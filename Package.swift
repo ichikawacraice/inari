@@ -1,0 +1,17 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "Inari",
+    platforms: [.macOS(.v15)],
+    targets: [
+        .target(name: "InariNucleo"),
+        .executableTarget(name: "inari-hook", dependencies: ["InariNucleo"]),
+        .executableTarget(
+            name: "Inari",
+            dependencies: ["InariNucleo"],
+            resources: [.copy("Recursos")]
+        ),
+        .testTarget(name: "InariNucleoTests", dependencies: ["InariNucleo"]),
+    ]
+)
