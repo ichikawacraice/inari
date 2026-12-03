@@ -19,8 +19,8 @@ Eventos que **não esperam** (o hook sai logo, sem escrever nada):
 
 | Evento | Efeito no app |
 |---|---|
-| `Stop` | cria a "sessão parada" (cartão "Esperando você", com a última mensagem do Claude); substitui a anterior da mesma sessão |
-| `Notification` com `notification_type = idle_prompt` | o mesmo que `Stop` |
+| `Stop` | nada (o cartão a cada fim de turno incomodava; pedido do operador em 03/12/2026) |
+| `Notification` com `notification_type = idle_prompt` | cria a "sessão parada" (cartão "Esperando você", com a última mensagem do Claude); substitui a anterior da mesma sessão |
 | `Notification` (outros tipos) | ignorado |
 | `StopFailure` | cartão "O turno falhou", com a mensagem do erro |
 | `UserPromptSubmit` | remove "sessão parada" e "turno falhou" da sessão |

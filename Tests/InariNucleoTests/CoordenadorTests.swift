@@ -86,7 +86,7 @@ private final class Marca: @unchecked Sendable {
         let c = Coordenador(esperaMaxima: .milliseconds(50))
         let env = envelope("PermissionRequest", ferramenta: "Bash")
         _ = await c.receber(env)
-        let outra = envelope("Stop", sessao: "outra")
+        let outra = envelope("Notification", sessao: "outra", tipoDeAviso: "idle_prompt")
         _ = await c.receber(outra)
         await c.decidir(env.id, .permitir)
         #expect(await c.pendencias.map(\.id) == [outra.id])
@@ -126,26 +126,21 @@ private final class Marca: @unchecked Sendable {
         #expect(await c.pendencias.isEmpty)
     }
 
-    @Test func fimDeTurnoViraSessaoParada() async {
+    /// Pedido do operador: o cartão "Esperando você" a cada fim de turno incomodava.
+    @Test func fimDeTurnoNaoGeraPendencia() async {
         let c = Coordenador()
         let d = await c.receber(envelope("Stop"))
         #expect(d == .semDecisao)
-        #expect(await c.pendencias.count == 1)
-        #expect(await c.pendencias.first?.tipo == .sessaoParada)
+        #expect(await c.pendencias.isEmpty)
+    }
+
+    @Test func sessaoParadaSaiSoComSessionEndQueNaoSejaOther() async {
+        let c = Coordenador()
+        _ = await c.receber(envelope("Notification", tipoDeAviso: "idle_prompt"))
         _ = await c.receber(envelope("SessionEnd", motivo: "other"))
         #expect(await c.pendencias.count == 1)
         _ = await c.receber(envelope("SessionEnd", motivo: "clear"))
         #expect(await c.pendencias.isEmpty)
-    }
-
-    @Test func stopRepetidoSubstituiEAtualiza() async {
-        let c = Coordenador()
-        let segundo = envelope("Stop")
-        _ = await c.receber(envelope("Stop"))
-        _ = await c.receber(segundo)
-        let lista = await c.pendencias
-        #expect(lista.count == 1)
-        #expect(lista.first?.id == segundo.id)
     }
 
     @Test func turnoFalhouSaiNoNovoPrompt() async {
@@ -161,8 +156,8 @@ private final class Marca: @unchecked Sendable {
 
     @Test func permissaoRemoveSessaoParadaDaMesmaSessao() async {
         let c = Coordenador()
-        _ = await c.receber(envelope("Stop"))
-        _ = await c.receber(envelope("Stop", sessao: "s2"))
+        _ = await c.receber(envelope("Notification", tipoDeAviso: "idle_prompt"))
+        _ = await c.receber(envelope("Notification", sessao: "s2", tipoDeAviso: "idle_prompt"))
         let env = envelope("PermissionRequest", ferramenta: "Bash")
         let tarefa = Task { await c.receber(env) }
         let lista = await aguardar(c) { $0.contains { $0.id == env.id } }
@@ -186,11 +181,11 @@ private final class Marca: @unchecked Sendable {
 
     @Test func decidirSessaoParadaDispensa() async {
         let c = Coordenador()
-        _ = await c.receber(envelope("Stop"))
+        _ = await c.receber(envelope("Notification", tipoDeAviso: "idle_prompt"))
         let id = await c.pendencias[0].id
         await c.decidir(id, .semDecisao)
         #expect(await c.pendencias.isEmpty)
-        _ = await c.receber(envelope("Stop"))
+        _ = await c.receber(envelope("Notification", tipoDeAviso: "idle_prompt"))
         await c.abandonar(await c.pendencias[0].id)
         #expect(await c.pendencias.isEmpty)
     }
@@ -201,7 +196,7 @@ private final class Marca: @unchecked Sendable {
         var b = await c.observar().makeAsyncIterator()
         #expect(await a.next()?.isEmpty == true)
         #expect(await b.next()?.isEmpty == true)
-        _ = await c.receber(envelope("Stop"))
+        _ = await c.receber(envelope("Notification", tipoDeAviso: "idle_prompt"))
         #expect(await a.next()?.count == 1)
         #expect(await b.next()?.count == 1)
     }
@@ -216,9 +211,9 @@ private final class Marca: @unchecked Sendable {
         await c.decidir(env.id, .permitir)
         #expect(await primeiro.value == .permitir)
         // id de aviso já na lista também é recusado
-        let parada = envelope("Stop")
+        let parada = envelope("Notification", tipoDeAviso: "idle_prompt")
         _ = await c.receber(parada)
-        _ = await c.receber(Envelope(id: parada.id, evento: envelope("Stop", sessao: "s9").evento))
+        _ = await c.receber(Envelope(id: parada.id, evento: envelope("Notification", sessao: "s9", tipoDeAviso: "idle_prompt").evento))
         #expect(await c.pendencias.map(\.sessao) == ["s1"])
     }
 

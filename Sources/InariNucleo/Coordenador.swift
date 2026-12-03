@@ -103,8 +103,7 @@ public actor Coordenador {
         let evento = envelope.evento
         let antes = lista
         switch evento.nome {
-        case "Stop":
-            marcarParada(envelope)
+        // `Stop` (fim de turno) não gera aviso: o cartão a cada turno incomodava (pedido do operador).
         case "Notification" where evento.tipoDeAviso == "idle_prompt":
             marcarParada(envelope)
         case "StopFailure":
