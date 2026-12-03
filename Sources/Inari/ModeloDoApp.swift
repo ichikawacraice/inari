@@ -3,7 +3,7 @@ import Foundation
 import InariNucleo
 import Observation
 
-enum Aba { case precisaDeVoce, contas }
+enum Aba { case precisaDeVoce, contas, ajustes }
 
 @MainActor @Observable
 final class ModeloDoApp {

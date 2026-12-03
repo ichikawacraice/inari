@@ -16,6 +16,7 @@ struct PainelView: View {
                 }
                 conteudo
                 Spacer(minLength: 0)
+                rodape
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -29,6 +30,21 @@ struct PainelView: View {
         HStack(spacing: 16) {
             aba("Precisa de você (\(modelo.pendencias.count))", .precisaDeVoce)
             aba("Contas", .contas)
+        }
+    }
+
+    private var rodape: some View {
+        HStack {
+            Spacer()
+            Button {
+                modelo.aba = modelo.aba == .ajustes ? .precisaDeVoce : .ajustes
+            } label: {
+                Image(systemName: "gearshape")
+                    .foregroundStyle(modelo.aba == .ajustes ? .primary : .secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Ajustes")
+            .accessibilityLabel("Ajustes")
         }
     }
 
@@ -60,6 +76,8 @@ struct PainelView: View {
             }
         case .contas:
             Text("Em breve").foregroundStyle(.secondary)
+        case .ajustes:
+            AjustesView()
         }
     }
 }

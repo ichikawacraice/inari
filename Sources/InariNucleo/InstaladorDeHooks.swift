@@ -9,10 +9,20 @@ public enum ErroDoInstalador: Error, Equatable {
 public struct InstaladorDeHooks {
     private static let marca = "inari-hook"
 
-    private struct Evento {
-        let nome: String
-        let matcher: String?
-        let timeout: Int
+    /// Um evento que o instalador grava no `settings.json`.
+    public struct Evento: Sendable, Equatable {
+        public let nome: String
+        public let matcher: String?
+        public let timeout: Int
+    }
+
+    /// Eventos que `instalar` grava, na ordem; a tela de ajustes mostra esta lista antes de instalar.
+    public static var eventosGravados: [Evento] { eventos }
+
+    /// Caminho do `inari-hook` dentro do `.app` em execução; `nil` fora de um `.app` (ex.: `swift run`).
+    public static func caminhoDoHook(noApp bundle: URL) -> String? {
+        guard bundle.pathExtension == "app" else { return nil }
+        return bundle.appending(path: "Contents/Helpers/inari-hook", directoryHint: .notDirectory).path
     }
 
     private static let eventos: [Evento] = [

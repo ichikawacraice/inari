@@ -1,0 +1,110 @@
+# Contratos do Inari
+
+Descreve o que o código faz hoje. Fontes: `EventoDeHook.swift`, `Decisao.swift`, `Socket.swift`, `Coordenador.swift`, `InstaladorDeHooks.swift`, `ModeloDeCartao.swift`.
+
+## Eventos de hook e o que cada um vira
+
+O Claude Code chama o `inari-hook` com o JSON do evento no stdin. O hook só lê os campos `hook_event_name`, `session_id`, `cwd`, `transcript_path`, `permission_mode`, `tool_name`, `tool_input`, `notification_type`, `message`, `reason` e `last_assistant_message`; o resto é ignorado.
+
+Eventos que **esperam resposta** (o Claude Code fica parado até o hook responder):
+
+| Evento | Quando | Vira |
+|---|---|---|
+| `PermissionRequest` (qualquer ferramenta, menos `AskUserQuestion`) | permissão pedida | cartão "permissão": Permitir, Negar, Abrir no Claude |
+| `PreToolUse` com `tool_name = AskUserQuestion` | pergunta ao operador | cartão "pergunta": Responder, Abrir no Claude |
+
+O `PermissionRequest` de `AskUserQuestion` **não decide e não espera**: a pergunta vai pelo `PreToolUse`. Um "permitir" no `PermissionRequest` liberaria a ferramenta sem resposta.
+
+Eventos que **não esperam** (o hook sai logo, sem escrever nada):
+
+| Evento | Efeito no app |
+|---|---|
+| `Stop` | cria a "sessão parada" (cartão "Esperando você", com a última mensagem do Claude); substitui a anterior da mesma sessão |
+| `Notification` com `notification_type = idle_prompt` | o mesmo que `Stop` |
+| `Notification` (outros tipos) | ignorado |
+| `StopFailure` | cartão "O turno falhou", com a mensagem do erro |
+| `UserPromptSubmit` | remove "sessão parada" e "turno falhou" da sessão |
+| `SessionEnd` | remove "sessão parada" e "turno falhou" da sessão, **exceto** com `reason = "other"` (no app desktop é o app encerrando o processo ocioso; a sessão continua esperando) |
+| `SessionStart` | ignorado |
+
+Quando um evento que espera resposta chega, o aviso de "sessão parada" da mesma sessão sai (ela voltou a trabalhar).
+
+## Socket
+
+- Arquivo: `~/Library/Application Support/Inari/inari.sock`. Socket local (AF_UNIX), modo `0600`, em pasta `0700` (criada pelo app se faltar).
+- Uma conexão por envelope. Linhas JSON terminadas em `\n`; linha maior que 4 MiB fecha a conexão sem resposta.
+- Se outro Inari já atende no caminho, o segundo não sobe (`emUso`) e nunca apaga o arquivo do primeiro.
+
+### Cliente para servidor: envelope
+
+```json
+{"id":"<UUID>","evento":{"hook_event_name":"PermissionRequest","session_id":"...","cwd":"/pasta/do/projeto","tool_name":"Bash","tool_input":{"command":"ls"}},"sessaoDoApp":"local_..."}
+```
+
+- `id`: UUID novo a cada chamada do hook.
+- `evento`: o payload do Claude Code (campos acima).
+- `sessaoDoApp`: variável de ambiente `CLAUDE_CODE_HOST_SESSION_ID`, ausente fora do app desktop. Se começa com `local_`, o link do cartão é `claude://claude.ai/epitaxy/<sessaoDoApp>`.
+
+### Servidor para cliente
+
+1. Assim que decodifica o envelope: `{"recebido":true}\n`.
+2. Quando há decisão: uma linha JSON da `Decisao`, e fecha.
+
+Decisão (formato do `Codable` do Swift):
+
+- `{"permitir":{}}`
+- `{"negar":{"mensagem":"..."}}`
+- `{"responder":{"respostas":{"<texto da pergunta>":"<resposta>"}}}`
+- `{"semDecisao":{}}`
+
+Eventos que não esperam resposta recebem `semDecisao` logo após a confirmação.
+
+### Prazos
+
+- Conectar: 100 ms. Confirmação `{"recebido":true}`: 300 ms depois de enviar; sem ela o hook desiste (um socket que aceita e não lê não segura o Claude Code).
+- Evento que espera resposta: o cliente espera até **120 s** no total. O coordenador desiste antes, em **115 s**, para o cartão sair antes de o hook cair sozinho.
+- Evento que não espera: o cliente desiste em 200 ms no total.
+- O `timeout` gravado no `settings.json` é 130 s para os dois eventos que esperam e 5 s para os demais.
+
+### Saída do hook (stdout)
+
+O hook sempre sai com código 0 e nunca escreve em stderr. Qualquer falha (app fechado, prazo, socket recusado) é silêncio: o Claude Code segue com o aviso nativo.
+
+- `PermissionRequest` + permitir: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`
+- `PermissionRequest` + negar: o mesmo com `"behavior":"deny","message":"..."`.
+- `PreToolUse` de `AskUserQuestion` + responder: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","updatedInput":{...entrada original..., "answers":{"<pergunta>":"<resposta>"}}}}`. Só sai se `questions` é uma lista não vazia, há respostas e toda chave de resposta é o texto de uma pergunta; senão, nada é escrito. Múltipla escolha vira uma resposta com as opções separadas por `, `.
+- `semDecisao`, evento que não espera ou combinação inesperada: nada é escrito.
+
+## O que o Inari grava
+
+| Onde | O quê |
+|---|---|
+| `~/Library/Application Support/Inari/` (0700) | pasta do app |
+| `~/Library/Application Support/Inari/inari.sock` (0600) | o socket; removido ao sair |
+| `~/.claude/settings.json` | só a chave `hooks`, quando o operador clica em Instalar/Remover hooks |
+| `~/.claude/settings.json.bak-inari-AAAAMMDD-HHMMSS` | cópia do arquivo antes de cada mudança |
+| Itens de login do macOS | só se o operador liga "Abrir no login" (`SMAppService`) |
+
+Os cartões ficam só na memória: reiniciar o app os perde.
+
+### Hooks gravados
+
+Cada evento recebe uma entrada `{"type":"command","command":"\"<.app>/Contents/Helpers/inari-hook\"","timeout":N}`:
+
+| Evento | matcher | timeout |
+|---|---|---|
+| `PermissionRequest` | todos | 130 |
+| `PreToolUse` | `AskUserQuestion` | 130 |
+| `Notification`, `Stop`, `StopFailure`, `SessionStart`, `SessionEnd`, `UserPromptSubmit` | todos | 5 |
+
+A tela de ajustes lista estes eventos (derivados de `InstaladorDeHooks.eventosGravados`) antes de instalar.
+
+## O que desinstalar garante
+
+- Remove só os itens cujo comando, sem aspas, termina em `inari-hook` (`inari-hook-log.sh` não conta). Hook de terceiros no mesmo bloco ou no mesmo evento fica; bloco que ficou vazio some; `hooks` vazio some.
+- Não toca em nenhuma outra chave (`statusLine`, `permissions`...).
+- Faz backup antes de gravar; se nada mudaria, não grava nem faz backup. Arquivo ausente: desinstalar não cria nada.
+- JSON inválido (ou `hooks`/lista de evento com formato inesperado) aborta com erro antes de qualquer gravação; a tela mostra o erro.
+- A gravação é por arquivo temporário e troca; segue symlink do `settings.json`.
+- Instalar é idempotente: reinstalar troca as entradas do Inari sem duplicar.
+- O arquivo é reescrito formatado (chaves ordenadas) na primeira gravação; o backup guarda o original.

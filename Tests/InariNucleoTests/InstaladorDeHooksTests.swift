@@ -228,4 +228,18 @@ import Testing
         #expect(throws: ErroDoInstalador.jsonInvalido) { try instalador.comHooks(json("{\"hooks\":{\"Stop\":{}}}")) }
         #expect(throws: ErroDoInstalador.jsonInvalido) { try instalador.semHooks(json("{\"hooks\":{\"Stop\":1}}")) }
     }
+
+    @Test func descreveOsEventosQueGrava() {
+        let descricao = InstaladorDeHooks.eventosGravados
+        #expect(descricao.map(\.nome) == Self.eventos)
+        #expect(descricao.first { $0.nome == "PreToolUse" }?.matcher == "AskUserQuestion")
+        #expect(descricao.first { $0.nome == "PermissionRequest" }?.timeout == 130)
+    }
+
+    @Test func caminhoDoHookSoExisteDentroDeUmApp() {
+        let app = URL(fileURLWithPath: "/Applications/Inari.app", isDirectory: true)
+        #expect(InstaladorDeHooks.caminhoDoHook(noApp: app) == "/Applications/Inari.app/Contents/Helpers/inari-hook")
+        let solto = URL(fileURLWithPath: "/Users/x/inari/.build/debug", isDirectory: true)
+        #expect(InstaladorDeHooks.caminhoDoHook(noApp: solto) == nil)
+    }
 }
