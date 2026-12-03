@@ -1,0 +1,71 @@
+import Foundation
+
+/// Payload que o Claude Code entrega ao hook pelo stdin. Campos desconhecidos são ignorados.
+public struct EventoDeHook: Codable, Sendable, Equatable {
+    public var nome: String
+    public var sessao: String
+    public var pasta: String
+    public var transcricao: String?
+    public var modoDePermissao: String?
+    public var ferramenta: String?
+    public var entrada: ValorJSON?
+    public var tipoDeAviso: String?
+    public var mensagem: String?
+    /// `reason` do `SessionEnd`. No app desktop, `other` = o app encerrou o processo ocioso (a sessão continua).
+    public var motivo: String?
+    /// `last_assistant_message` do `Stop`.
+    public var ultimaMensagem: String?
+
+    public init(
+        nome: String, sessao: String, pasta: String, transcricao: String? = nil,
+        modoDePermissao: String? = nil, ferramenta: String? = nil, entrada: ValorJSON? = nil,
+        tipoDeAviso: String? = nil, mensagem: String? = nil,
+        motivo: String? = nil, ultimaMensagem: String? = nil
+    ) {
+        self.nome = nome
+        self.sessao = sessao
+        self.pasta = pasta
+        self.transcricao = transcricao
+        self.modoDePermissao = modoDePermissao
+        self.ferramenta = ferramenta
+        self.entrada = entrada
+        self.tipoDeAviso = tipoDeAviso
+        self.mensagem = mensagem
+        self.motivo = motivo
+        self.ultimaMensagem = ultimaMensagem
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case nome = "hook_event_name"
+        case sessao = "session_id"
+        case pasta = "cwd"
+        case transcricao = "transcript_path"
+        case modoDePermissao = "permission_mode"
+        case ferramenta = "tool_name"
+        case entrada = "tool_input"
+        case tipoDeAviso = "notification_type"
+        case mensagem = "message"
+        case motivo = "reason"
+        case ultimaMensagem = "last_assistant_message"
+    }
+
+    /// Verdadeiro só quando o Claude Code fica esperando uma decisão do hook.
+    public var esperaResposta: Bool {
+        // Pergunta só se responde em PreToolUse; um "permitir" em PermissionRequest liberaria sem resposta.
+        (nome == "PermissionRequest" && ferramenta != "AskUserQuestion")
+            || (nome == "PreToolUse" && ferramenta == "AskUserQuestion")
+    }
+}
+
+/// Evento mais identificação, o que vai pelo socket entre `inari-hook` e o app.
+public struct Envelope: Codable, Sendable, Equatable {
+    public var id: UUID
+    public var evento: EventoDeHook
+    public var sessaoDoApp: String?
+
+    public init(id: UUID, evento: EventoDeHook, sessaoDoApp: String? = nil) {
+        self.id = id
+        self.evento = evento
+        self.sessaoDoApp = sessaoDoApp
+    }
+}
