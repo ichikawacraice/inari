@@ -4,12 +4,13 @@ import Testing
 
 private func pendencia(
     _ tipo: Pendencia.Tipo, nome: String = "PermissionRequest", ferramenta: String? = nil,
-    entrada: ValorJSON? = nil, ultimaMensagem: String? = nil, sessaoDoApp: String? = nil
+    entrada: ValorJSON? = nil, ultimaMensagem: String? = nil, sessaoDoApp: String? = nil,
+    sessao: String = "s1"
 ) -> Pendencia {
     Pendencia(
-        id: UUID(), tipo: tipo, sessao: "s1", sessaoDoApp: sessaoDoApp, pasta: "/Users/x/proj",
+        id: UUID(), tipo: tipo, sessao: sessao, sessaoDoApp: sessaoDoApp, pasta: "/Users/x/proj",
         evento: EventoDeHook(
-            nome: nome, sessao: "s1", pasta: "/Users/x/proj", ferramenta: ferramenta,
+            nome: nome, sessao: sessao, pasta: "/Users/x/proj", ferramenta: ferramenta,
             entrada: entrada, ultimaMensagem: ultimaMensagem),
         criadaEm: Date(), expiraEm: nil)
 }
@@ -17,7 +18,7 @@ private func pendencia(
 @Suite struct ModeloDeCartaoTests {
     @Test func cartaoDePermissaoMostraOComando() {
         let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("git push")])))
-        #expect(c.cabecalho == "proj")
+        #expect(c.cabecalho == "proj · s1")
         #expect(c.titulo == "Rodar comando")
         #expect(c.corpo == "git push")
         #expect(c.corpoCompleto == "git push")
@@ -89,6 +90,61 @@ private func pendencia(
         #expect(linkDaSessao(nil) == nil)
         #expect(linkDaSessao("abc") == nil)
         #expect(cartao(de: pendencia(.sessaoParada, nome: "Stop", sessaoDoApp: "local_abc")).link != nil)
+    }
+
+    @Test func variasLinhasCurtasOferecemVerTudo() {
+        let dez = (1...10).map { "echo \($0)" }.joined(separator: "\n")
+        let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto(dez)])))
+        #expect(c.corpo != c.corpoCompleto)
+        #expect(c.corpo.split(whereSeparator: \.isNewline).count <= 6)
+        #expect(c.corpo.hasSuffix("…"))
+        #expect(c.corpoCompleto == dez)
+        let seis = (1...6).map { "echo \($0)" }.joined(separator: "\n")
+        let s = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto(seis)])))
+        #expect(s.corpo == s.corpoCompleto)
+    }
+
+    @Test func cabecalhoTemPastaESessao() {
+        let app = cartao(de: pendencia(
+            .permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("git push")]),
+            sessaoDoApp: "local_4b640684-aaaa", sessao: "9f8e7d6c-bbbb"))
+        #expect(app.cabecalho == "proj · 4b6406")
+        #expect(app.dica.contains("/Users/x/proj"))
+        #expect(app.dica.contains("local_4b640684-aaaa"))
+        let terminal = cartao(de: pendencia(
+            .permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("git push")]), sessao: "9f8e7d6c-bbbb"))
+        #expect(terminal.cabecalho == "proj · 9f8e7d")
+        #expect(terminal.dica.contains("9f8e7d6c-bbbb"))
+        // Duas sessões no mesmo projeto pedindo o mesmo comando não ficam iguais.
+        #expect(app.cabecalho != terminal.cabecalho)
+    }
+
+    @Test func editarEEscreverMostramOConteudo() {
+        let w = cartao(de: pendencia(.permissao, ferramenta: "Write", entrada: .objeto([
+            "file_path": .texto("/a/b.swift"), "content": .texto("let x = 1"),
+        ])))
+        #expect(w.corpo == "/a/b.swift")
+        #expect(w.corpoCompleto != w.corpo)
+        #expect(w.corpoCompleto.contains("/a/b.swift"))
+        #expect(w.corpoCompleto.contains("let x = 1"))
+
+        let e = cartao(de: pendencia(.permissao, ferramenta: "Edit", entrada: .objeto([
+            "file_path": .texto("/a/b.swift"), "old_string": .texto("velho"), "new_string": .texto("novo"),
+        ])))
+        #expect(e.corpo == "/a/b.swift")
+        #expect(e.corpoCompleto.contains("velho"))
+        #expect(e.corpoCompleto.contains("novo"))
+        #expect(e.corpoCompleto.range(of: "velho")!.lowerBound < e.corpoCompleto.range(of: "novo")!.lowerBound)
+
+        let m = cartao(de: pendencia(.permissao, ferramenta: "MultiEdit", entrada: .objeto([
+            "file_path": .texto("/a/b.swift"),
+            "edits": .lista([
+                .objeto(["old_string": .texto("um"), "new_string": .texto("dois")]),
+                .objeto(["old_string": .texto("tres"), "new_string": .texto("quatro")]),
+            ]),
+        ])))
+        #expect(m.corpo == "/a/b.swift")
+        for t in ["um", "dois", "tres", "quatro"] { #expect(m.corpoCompleto.contains(t)) }
     }
 
     @Test func multiplaEscolhaJunta() {

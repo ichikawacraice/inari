@@ -1,6 +1,6 @@
 # Contratos do Inari
 
-Descreve o que o código faz hoje. Fontes: `EventoDeHook.swift`, `Decisao.swift`, `Socket.swift`, `Coordenador.swift`, `InstaladorDeHooks.swift`, `ModeloDeCartao.swift`.
+Descreve o que o código faz hoje. Fontes: `EventoDeHook.swift`, `Decisao.swift`, `Socket.swift`, `Coordenador.swift`, `InstaladorDeHooks.swift`, `ModeloDeCartao.swift`, `Interacao.swift`.
 
 ## Eventos de hook e o que cada um vira
 
@@ -28,6 +28,16 @@ Eventos que **não esperam** (o hook sai logo, sem escrever nada):
 | `SessionStart` | ignorado |
 
 Quando um evento que espera resposta chega, o aviso de "sessão parada" da mesma sessão sai (ela voltou a trabalhar).
+
+## Cartão e clique
+
+- Cabeçalho: pasta (último componente) e os 6 primeiros caracteres da sessão (`sessaoDoApp` sem `local_`; fora do app desktop, `session_id`). A dica e o "Ver tudo" trazem a pasta inteira e o id completo.
+- Resumo: corta acima de 240 caracteres ou de 6 linhas, termina em `…`, e então aparece "Ver tudo". A tela não corta o resumo por conta própria.
+- `Edit`/`MultiEdit`/`Write`: o resumo é o caminho; o "Ver tudo" traz o conteúdo (`content`, ou cada `old_string` → `new_string`).
+- Botão → decisão (`decisao(para:em:)`): Permitir → `allow`; Negar → `deny` com "Negado pelo operador no Inari"; Responder → as escolhas; Dispensar → sem decisão; Abrir no Claude → sem decisão só para pedido que espera resposta (o aviso nativo assume), nada para aviso.
+- Trava de clique: até 500 ms depois de qualquer mudança no que o painel ou o balão mostram, o clique é ignorado (o segundo clique de um clique duplo não cai no cartão que subiu).
+- Cartão decidido fica 1 s no lugar, sem botões, com "Permitido", "Negado", "Respondido", "Dispensado" ou "Aberto no Claude", e só então sai.
+- Balão: pedido aberto (permissão, pergunta) não é trocado por outro que chega; o balão mostra "+N no painel". Aviso (sessão parada, turno falhou) dá lugar ao pedido novo.
 
 ## Socket
 

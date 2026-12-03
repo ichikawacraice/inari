@@ -10,6 +10,8 @@ final class ModeloDoApp {
     var pendencias: [Pendencia] = [] {
         didSet { humor.pendenciasMudaram(para: pendencias.count) }
     }
+    /// O que o painel desenha: pendências mais os cartões recém-decididos, e a trava de clique.
+    private(set) var caixa = Caixa()
     var aba: Aba = .precisaDeVoce
     var humor = HumorDaRaposinha()
     /// Preenchido quando o servidor do socket não sobe.
@@ -35,6 +37,7 @@ final class ModeloDoApp {
             for await lista in await coordenador.observar() {
                 guard let self else { return }
                 self.pendencias = lista
+                self.caixa.receber(lista, agora: Date())
             }
         }
     }
@@ -44,26 +47,26 @@ final class ModeloDoApp {
         servidor?.parar()
     }
 
-    func decidir(_ id: UUID, _ decisao: Decisao) {
+    /// Clique num botão do cartão. `mudouEm`: última mudança do que estava sob o cursor (painel ou balão);
+    /// dentro da trava o clique é ignorado e devolve `false`. Pendência que já sumiu: o coordenador ignora.
+    @discardableResult
+    func agir(_ acao: Acao, em p: Pendencia, escolhas: [String: [String]] = [:], mudouEm: Date?) -> Bool {
+        let agora = Date()
+        guard aceitaClique(agora: agora, ultimaMudanca: mudouEm) else { return false }
+        if acao == .abrirNoClaude { abrirNoClaude(linkDaSessao(p.sessaoDoApp)) }
+        guard let decisao = decisao(para: acao, em: p, escolhas: escolhas) else { return true }
+        caixa.decidido(p.id, Desfecho(acao), agora: agora)
+        agendarLimpeza()
         let coordenador = coordenador
-        Task { await coordenador.decidir(id, decisao) }
+        Task { await coordenador.decidir(p.id, decisao) }
+        return true
     }
 
-    /// Traduz o clique num botão do cartão em decisão. Pendência que já sumiu: o coordenador ignora.
-    func agir(_ acao: Acao, em p: Pendencia, escolhas: [String: [String]] = [:]) {
-        switch acao {
-        case .permitir:
-            decidir(p.id, .permitir)
-        case .negar:
-            decidir(p.id, .negar(mensagem: "Negado pelo operador no Inari"))
-        case .responder:
-            decidir(p.id, .responder(respostas: respostas(de: escolhas)))
-        case .abrirNoClaude:
-            abrirNoClaude(linkDaSessao(p.sessaoDoApp))
-            // O aviso nativo assume quando o Inari deixa de responder.
-            if p.expiraEm != nil { decidir(p.id, .semDecisao) }
-        case .dispensar:
-            decidir(p.id, .semDecisao)
+    /// O cartão decidido sai depois de `Caixa.permanencia`.
+    private func agendarLimpeza() {
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Caixa.permanencia))
+            self?.caixa.limpar(agora: Date())
         }
     }
 

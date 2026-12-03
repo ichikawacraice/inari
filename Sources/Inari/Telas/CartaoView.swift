@@ -3,6 +3,10 @@ import SwiftUI
 
 struct CartaoView: View {
     let pendencia: Pendencia
+    /// Já decidido: mostra o desfecho no lugar dos botões.
+    var desfecho: Desfecho? = nil
+    /// Balão: quantas pendências mais esperam no painel.
+    var outras: Int = 0
     let aoAgir: (Acao, [String: [String]]) -> Void
 
     @State private var expandido = false
@@ -18,14 +22,24 @@ struct CartaoView: View {
                 Text("·").font(.caption).foregroundStyle(.secondary)
                 Text(m.titulo).font(.callout.weight(.semibold))
             }
+            .help(m.dica)
             if !m.corpo.isEmpty { corpo(m) }
             ForEach(m.perguntas, id: \.texto) { pergunta in
                 perguntaView(pergunta)
             }
             HStack(spacing: 8) {
-                ForEach(m.acoes, id: \.self) { acao in
-                    botao(acao, m)
+                if let desfecho {
+                    Text(desfecho.rotulo).font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                } else {
+                    ForEach(m.acoes, id: \.self) { acao in
+                        botao(acao, m)
+                    }
                 }
+            }
+            // Mesma altura com e sem botões: o cartão decidido não encolhe sob o cursor.
+            .frame(minHeight: 24, alignment: .leading)
+            if outras > 0 {
+                Text("+\(outras) no painel").font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(10)
@@ -37,16 +51,21 @@ struct CartaoView: View {
         let truncado = m.corpo != m.corpoCompleto
         if expandido && truncado {
             ScrollView {
-                Text(m.corpoCompleto)
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(m.corpoCompleto)
+                        .font(.system(.caption, design: .monospaced))
+                        .textSelection(.enabled)
+                    Text(m.dica).font(.caption2).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: 140)
         } else {
+            // Sem `lineLimit`: o corte (240 caracteres, 6 linhas) é do núcleo, que então oferece "Ver tudo".
+            // Linha longa que embrulha ocupa mais linhas na tela, mas nunca some sem aviso.
             Text(m.corpo)
                 .font(.system(.caption, design: .monospaced))
-                .lineLimit(6)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         if truncado {
@@ -68,6 +87,7 @@ struct CartaoView: View {
                         .font(.caption)
                 }
                 .buttonStyle(.plain)
+                .disabled(desfecho != nil)
             }
         }
     }

@@ -20,13 +20,15 @@ public enum Acao: Sendable, Equatable {
 public struct ModeloDeCartao: Sendable, Equatable {
     public var cabecalho: String
     public var titulo: String
-    /// Texto curto (até 240 caracteres, termina em `…` quando cortado).
+    /// Texto curto (até 240 caracteres e 6 linhas, termina em `…` quando cortado).
     public var corpo: String
     /// Texto inteiro: a UI oferece "Ver tudo" quando difere de `corpo`.
     public var corpoCompleto: String
     public var perguntas: [Pergunta]
     public var acoes: [Acao]
     public var link: URL?
+    /// Dica do cabeçalho: pasta inteira e id completo da sessão.
+    public var dica: String = ""
 
     public init(
         cabecalho: String, titulo: String, corpo: String, corpoCompleto: String,
@@ -44,15 +46,23 @@ public struct ModeloDeCartao: Sendable, Equatable {
 
 public func cartao(de p: Pendencia) -> ModeloDeCartao {
     let link = linkDaSessao(p.sessaoDoApp)
-    func montar(_ titulo: String, _ completo: String, perguntas: [Pergunta] = [], _ acoes: [Acao]) -> ModeloDeCartao {
-        ModeloDeCartao(
-            cabecalho: p.projeto, titulo: titulo, corpo: encurtar(completo), corpoCompleto: completo,
+    let idCurto = idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
+    let cabecalho = idCurto.isEmpty ? p.projeto : "\(p.projeto) · \(idCurto)"
+    let dica = "\(p.pasta)\nSessão \(p.sessaoDoApp ?? p.sessao)"
+    func montar(
+        _ titulo: String, _ completo: String, resumo: String? = nil,
+        perguntas: [Pergunta] = [], _ acoes: [Acao]
+    ) -> ModeloDeCartao {
+        var m = ModeloDeCartao(
+            cabecalho: cabecalho, titulo: titulo, corpo: encurtar(resumo ?? completo), corpoCompleto: completo,
             perguntas: perguntas, acoes: acoes, link: link)
+        m.dica = dica
+        return m
     }
     switch p.tipo {
     case .permissao:
-        let (titulo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
-        return montar(titulo, completo, [.permitir, .negar, .abrirNoClaude])
+        let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
+        return montar(titulo, completo, resumo: resumo, [.permitir, .negar, .abrirNoClaude])
     case .pergunta:
         return montar("Pergunta", "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
     case .sessaoParada:
@@ -61,6 +71,15 @@ public func cartao(de p: Pendencia) -> ModeloDeCartao {
     case .turnoFalhou:
         return montar("O turno falhou", p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
     }
+}
+
+/// 6 primeiros caracteres do id da sessão do app (sem `local_`); sem ele, do `session_id`.
+func idCurtoDaSessao(sessaoDoApp: String?, sessao: String) -> String {
+    if let sessaoDoApp, !sessaoDoApp.isEmpty {
+        let semPrefixo = sessaoDoApp.hasPrefix("local_") ? String(sessaoDoApp.dropFirst("local_".count)) : sessaoDoApp
+        if !semPrefixo.isEmpty { return String(semPrefixo.prefix(6)) }
+    }
+    return String(sessao.prefix(6))
 }
 
 public func linkDaSessao(_ sessaoDoApp: String?) -> URL? {
@@ -74,27 +93,65 @@ public func respostas(de escolhas: [String: [String]]) -> [String: String] {
 }
 
 private let limiteDoCorpo = 240
+/// A tela mostra o resumo sem `lineLimit`; o corte por linhas fica aqui para o "Ver tudo" aparecer.
+private let limiteDeLinhas = 6
 
+/// Corta acima de 240 caracteres ou de 6 linhas; quando corta, termina em `…`.
 private func encurtar(_ texto: String) -> String {
-    texto.count <= limiteDoCorpo ? texto : String(texto.prefix(limiteDoCorpo - 1)) + "…"
+    let linhas = texto.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+    let cortouLinhas = linhas.count > limiteDeLinhas
+    guard cortouLinhas || texto.count > limiteDoCorpo else { return texto }
+    let base = cortouLinhas ? linhas.prefix(limiteDeLinhas).joined(separator: "\n") : texto
+    return String(base.prefix(limiteDoCorpo - 1)) + "…"
 }
 
-private func tituloECorpo(ferramenta: String?, entrada: ValorJSON?) -> (String, String) {
+/// Título, resumo (o que o cartão mostra fechado; `nil` = o próprio texto completo) e texto completo.
+private func tituloECorpo(ferramenta: String?, entrada: ValorJSON?) -> (String, String?, String) {
     let nome = ferramenta ?? "Ferramenta"
-    func campo(_ chave: String) -> String? {
-        if case .objeto(let o)? = entrada, case .texto(let t)? = o[chave] { return t }
+    func campo(_ chave: String, em objeto: ValorJSON? = entrada) -> String? {
+        if case .objeto(let o)? = objeto, case .texto(let t)? = o[chave] { return t }
         return nil
     }
-    let conhecida: (String, String?)? = switch nome {
-    case "Bash": ("Rodar comando", campo("command"))
-    case "Edit", "MultiEdit": ("Editar arquivo", campo("file_path"))
-    case "Write": ("Criar arquivo", campo("file_path"))
-    case "Read": ("Ler arquivo", campo("file_path"))
-    case "WebFetch": ("Abrir página", campo("url"))
-    default: nil
+    func troca(_ objeto: ValorJSON?) -> String? {
+        guard let velho = campo("old_string", em: objeto), let novo = campo("new_string", em: objeto) else { return nil }
+        return "Trocar:\n\(velho)\n\nPor:\n\(novo)"
     }
-    if let (titulo, corpo) = conhecida, let corpo { return (titulo, corpo) }
-    return (conhecida?.0 ?? nome, jsonLegivel(entrada))
+    func comConteudo(_ caminho: String, _ conteudo: String?) -> (String?, String) {
+        guard let conteudo, !conteudo.isEmpty else { return (nil, caminho) }
+        return (caminho, "\(caminho)\n\n\(conteudo)")
+    }
+    switch nome {
+    case "Bash":
+        if let c = campo("command") { return ("Rodar comando", nil, c) }
+    case "Edit":
+        if let c = campo("file_path") {
+            let (r, completo) = comConteudo(c, troca(entrada))
+            return ("Editar arquivo", r, completo)
+        }
+    case "MultiEdit":
+        if let c = campo("file_path") {
+            var trocas: [String] = []
+            if case .objeto(let o)? = entrada, case .lista(let edicoes)? = o["edits"] {
+                trocas = edicoes.compactMap(troca)
+            }
+            let (r, completo) = comConteudo(c, trocas.isEmpty ? nil : trocas.joined(separator: "\n\n"))
+            return ("Editar arquivo", r, completo)
+        }
+    case "Write":
+        if let c = campo("file_path") {
+            let (r, completo) = comConteudo(c, campo("content"))
+            return ("Criar arquivo", r, completo)
+        }
+    case "Read":
+        if let c = campo("file_path") { return ("Ler arquivo", nil, c) }
+    case "WebFetch":
+        if let c = campo("url") { return ("Abrir página", nil, c) }
+    default:
+        break
+    }
+    let titulos = ["Bash": "Rodar comando", "Edit": "Editar arquivo", "MultiEdit": "Editar arquivo",
+                   "Write": "Criar arquivo", "Read": "Ler arquivo", "WebFetch": "Abrir página"]
+    return (titulos[nome] ?? nome, nil, jsonLegivel(entrada))
 }
 
 private func jsonLegivel(_ valor: ValorJSON?) -> String {

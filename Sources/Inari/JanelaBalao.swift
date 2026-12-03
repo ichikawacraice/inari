@@ -4,20 +4,21 @@ import Observation
 import SwiftUI
 
 /// Aviso rápido sob o ícone quando surge uma pendência nova e o painel está fechado.
+/// Qual cartão mostrar é do núcleo (`EstadoDoBalao`): pedido aberto nunca é trocado sob o cursor.
 @MainActor
 final class JanelaBalao: NSPanel {
     private static let largura: CGFloat = 360
     private let modelo: ModeloDoApp
     private let painelVisivel: () -> Bool
     private let ancora: () -> NSRect?
-    private var conhecidas: Set<UUID> = []
-    private var idMostrado: UUID?
+    private var estado: EstadoDoBalao
     private var temporizador: Task<Void, Never>?
 
     init(modelo: ModeloDoApp, painelVisivel: @escaping () -> Bool, ancora: @escaping () -> NSRect?) {
         self.modelo = modelo
         self.painelVisivel = painelVisivel
         self.ancora = ancora
+        self.estado = EstadoDoBalao(conhecidas: Set(modelo.pendencias.map(\.id)))
         super.init(
             contentRect: NSRect(x: 0, y: 0, width: Self.largura, height: 120),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -28,7 +29,6 @@ final class JanelaBalao: NSPanel {
         hasShadow = true
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        conhecidas = Set(modelo.pendencias.map(\.id))
         observar()
     }
 
@@ -36,7 +36,7 @@ final class JanelaBalao: NSPanel {
 
     func esconder() {
         temporizador?.cancel()
-        idMostrado = nil
+        estado.esconder()
         orderOut(nil)
     }
 
@@ -51,24 +51,28 @@ final class JanelaBalao: NSPanel {
     }
 
     private func reagir(a lista: [Pendencia]) {
-        let ids = Set(lista.map(\.id))
-        let nova = lista.last { !conhecidas.contains($0.id) }
-        conhecidas = ids
-        if let idMostrado, !ids.contains(idMostrado) { esconder() }
-        if let nova, !painelVisivel() { mostrar(nova) }
+        let mostradoAntes = estado.mostrado
+        switch estado.reagir(a: lista, painelVisivel: painelVisivel(), agora: Date()) {
+        case .nada: break
+        case .esconder: esconder()
+        case .mostrar(let p, let outras): mostrar(p, outras: outras, novo: p.id != mostradoAntes)
+        }
     }
 
-    private func mostrar(_ p: Pendencia) {
-        idMostrado = p.id
-        let vista = CartaoView(pendencia: p) { [weak self] acao, escolhas in
+    private func mostrar(_ p: Pendencia, outras: Int, novo: Bool) {
+        let vista = BalaoVista(pendencia: p, outras: outras, largura: Self.largura) { [weak self] acao, escolhas in
             guard let self else { return }
-            modelo.agir(acao, em: p, escolhas: escolhas)
-            esconder()
+            // Trava de 500 ms depois de qualquer troca de conteúdo do balão.
+            if modelo.agir(acao, em: p, escolhas: escolhas, mudouEm: estado.ultimaMudanca) { esconder() }
         }
-        .frame(width: Self.largura)
-        .padding(6)
-        .background(Color.black)
-        .preferredColorScheme(.dark)
+        // Mesmo cartão (só o "+N" mudou): atualiza no lugar, sem perder as escolhas marcadas.
+        if !novo, let atual = contentView as? NSHostingView<BalaoVista> {
+            atual.rootView = vista
+            let tamanho = atual.fittingSize
+            let topo = frame.maxY
+            setFrame(NSRect(x: frame.minX, y: topo - tamanho.height, width: tamanho.width, height: tamanho.height), display: true)
+            return
+        }
         let hospedeiro = NSHostingView(rootView: vista)
         hospedeiro.wantsLayer = true
         hospedeiro.layer?.cornerRadius = 14
@@ -102,5 +106,21 @@ final class JanelaBalao: NSPanel {
             if Task.isCancelled { return }
             self?.esconder()
         }
+    }
+}
+
+private struct BalaoVista: View {
+    let pendencia: Pendencia
+    let outras: Int
+    let largura: CGFloat
+    let aoAgir: (Acao, [String: [String]]) -> Void
+
+    var body: some View {
+        CartaoView(pendencia: pendencia, outras: outras, aoAgir: aoAgir)
+            .id(pendencia.id)
+            .frame(width: largura)
+            .padding(6)
+            .background(Color.black)
+            .preferredColorScheme(.dark)
     }
 }

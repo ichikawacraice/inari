@@ -60,14 +60,16 @@ struct PainelView: View {
     @ViewBuilder private var conteudo: some View {
         switch modelo.aba {
         case .precisaDeVoce:
-            if modelo.pendencias.isEmpty {
+            if modelo.caixa.itens.isEmpty {
                 Text("Tudo seguindo").foregroundStyle(.secondary)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        ForEach(modelo.pendencias) { p in
-                            CartaoView(pendencia: p) { acao, escolhas in
-                                modelo.agir(acao, em: p, escolhas: escolhas)
+                        ForEach(modelo.caixa.itens) { item in
+                            CartaoView(pendencia: item.pendencia, desfecho: item.desfecho) { acao, escolhas in
+                                modelo.agir(
+                                    acao, em: item.pendencia, escolhas: escolhas,
+                                    mudouEm: modelo.caixa.ultimaMudanca)
                             }
                         }
                     }
