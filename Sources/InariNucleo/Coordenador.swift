@@ -1,0 +1,152 @@
+import Foundation
+
+/// Guarda as pendências e liga cada decisão ao pedido (hook) que a espera, pelo `id`.
+public actor Coordenador {
+    /// O hook espera 120 s; o app desiste antes, para o cartão sair antes de o hook cair sozinho.
+    public static let esperaMaximaPadrao: Duration = .seconds(115)
+
+    private let esperaMaxima: Duration
+    private let agora: @Sendable () -> Date
+    private var lista: [Pendencia] = []
+    private var continuacoes: [UUID: CheckedContinuation<Decisao, Never>] = [:]
+    private var expiracoes: [UUID: Task<Void, Never>] = [:]
+    /// Ids abandonados cujo `receber` ainda não chegou; entradas mais velhas que `esperaMaxima` saem.
+    private var abandonados: [UUID: Date] = [:]
+    private var observadores: [UUID: AsyncStream<[Pendencia]>.Continuation] = [:]
+
+    public init(
+        esperaMaxima: Duration = Coordenador.esperaMaximaPadrao,
+        agora: @Sendable @escaping () -> Date = Date.init
+    ) {
+        self.esperaMaxima = esperaMaxima
+        self.agora = agora
+    }
+
+    /// Mais antiga primeiro.
+    public var pendencias: [Pendencia] { lista }
+
+    public func observar() -> AsyncStream<[Pendencia]> {
+        let chave = UUID()
+        let (stream, continuacao) = AsyncStream.makeStream(
+            of: [Pendencia].self, bufferingPolicy: .unbounded)
+        observadores[chave] = continuacao
+        continuacao.yield(lista)
+        continuacao.onTermination = { [weak self] _ in
+            Task { await self?.removerObservador(chave) }
+        }
+        return stream
+    }
+
+    /// Para evento que espera resposta, suspende até `decidir`, `abandonar` ou `esperaMaxima`.
+    /// Para os demais, devolve `.semDecisao` na hora.
+    public func receber(_ envelope: Envelope) async -> Decisao {
+        let evento = envelope.evento
+        // Abandonado antes de chegar: ninguém mais espera por esta resposta.
+        if abandonados.removeValue(forKey: envelope.id) != nil { return .semDecisao }
+        // Id já em uso: não toca no pedido que já existe.
+        if continuacoes[envelope.id] != nil || lista.contains(where: { $0.id == envelope.id }) {
+            return .semDecisao
+        }
+        if evento.esperaResposta {
+            // A sessão voltou a trabalhar: o aviso de "parada" dela deixa de valer.
+            lista.removeAll { $0.tipo == .sessaoParada && $0.sessao == evento.sessao }
+            let tipo: Pendencia.Tipo = evento.nome == "PermissionRequest" ? .permissao : .pergunta
+            let criada = agora()
+            lista.append(
+                criar(envelope, tipo: tipo, criadaEm: criada, expiraEm: criada.addingTimeInterval(esperaMaxima.emSegundos)))
+            notificar()
+            let id = envelope.id
+            return await withCheckedContinuation { continuacao in
+                continuacoes[id] = continuacao
+                expiracoes[id] = Task { [esperaMaxima] in
+                    try? await Task.sleep(for: esperaMaxima)
+                    if Task.isCancelled { return }
+                    self.encerrar(id, com: .semDecisao)
+                }
+            }
+        }
+        aplicarSemEspera(envelope)
+        return .semDecisao
+    }
+
+    /// Entrega a decisão ao pedido que espera. Sem continuação (cartão de aviso), só remove a pendência.
+    /// Id desconhecido ou já encerrado (expirou, abandonado): não faz nada.
+    public func decidir(_ id: UUID, _ decisao: Decisao) {
+        encerrar(id, com: decisao)
+    }
+
+    /// A conexão do hook caiu.
+    public func abandonar(_ id: UUID) {
+        let conhecido = continuacoes[id] != nil || lista.contains { $0.id == id }
+        encerrar(id, com: .semDecisao)
+        if !conhecido {
+            // Pode ter chegado antes do `receber` do mesmo id (o socket chama os dois em tarefas soltas).
+            let hoje = agora()
+            let limite = hoje.addingTimeInterval(-esperaMaxima.emSegundos)
+            abandonados = abandonados.filter { $0.value > limite }
+            abandonados[id] = hoje
+        }
+    }
+
+    // MARK: - Interno
+
+    private func encerrar(_ id: UUID, com decisao: Decisao) {
+        expiracoes.removeValue(forKey: id)?.cancel()
+        let continuacao = continuacoes.removeValue(forKey: id)
+        let antes = lista.count
+        lista.removeAll { $0.id == id }
+        if lista.count != antes { notificar() }
+        continuacao?.resume(returning: decisao)
+    }
+
+    private func aplicarSemEspera(_ envelope: Envelope) {
+        let evento = envelope.evento
+        let antes = lista
+        switch evento.nome {
+        case "Stop":
+            marcarParada(envelope)
+        case "Notification" where evento.tipoDeAviso == "idle_prompt":
+            marcarParada(envelope)
+        case "StopFailure":
+            lista.append(criar(envelope, tipo: .turnoFalhou, criadaEm: agora(), expiraEm: nil))
+        case "UserPromptSubmit":
+            removerAvisos(da: evento.sessao)
+        case "SessionEnd" where evento.motivo != "other":
+            removerAvisos(da: evento.sessao)
+        default:
+            break
+        }
+        if lista != antes { notificar() }
+    }
+
+    private func marcarParada(_ envelope: Envelope) {
+        lista.removeAll { $0.tipo == .sessaoParada && $0.sessao == envelope.evento.sessao }
+        lista.append(criar(envelope, tipo: .sessaoParada, criadaEm: agora(), expiraEm: nil))
+    }
+
+    private func removerAvisos(da sessao: String) {
+        lista.removeAll { ($0.tipo == .sessaoParada || $0.tipo == .turnoFalhou) && $0.sessao == sessao }
+    }
+
+    private func criar(_ envelope: Envelope, tipo: Pendencia.Tipo, criadaEm: Date, expiraEm: Date?) -> Pendencia {
+        Pendencia(
+            id: envelope.id, tipo: tipo, sessao: envelope.evento.sessao,
+            sessaoDoApp: envelope.sessaoDoApp, pasta: envelope.evento.pasta,
+            evento: envelope.evento, criadaEm: criadaEm, expiraEm: expiraEm)
+    }
+
+    private func notificar() {
+        for continuacao in observadores.values { continuacao.yield(lista) }
+    }
+
+    private func removerObservador(_ chave: UUID) {
+        observadores.removeValue(forKey: chave)
+    }
+}
+
+private extension Duration {
+    var emSegundos: TimeInterval {
+        let c = components
+        return TimeInterval(c.seconds) + TimeInterval(c.attoseconds) / 1e18
+    }
+}
