@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import InariNucleo
 import Observation
@@ -46,5 +47,32 @@ final class ModeloDoApp {
     func decidir(_ id: UUID, _ decisao: Decisao) {
         let coordenador = coordenador
         Task { await coordenador.decidir(id, decisao) }
+    }
+
+    /// Traduz o clique num botão do cartão em decisão. Pendência que já sumiu: o coordenador ignora.
+    func agir(_ acao: Acao, em p: Pendencia, escolhas: [String: [String]] = [:]) {
+        switch acao {
+        case .permitir:
+            decidir(p.id, .permitir)
+        case .negar:
+            decidir(p.id, .negar(mensagem: "Negado pelo operador no Inari"))
+        case .responder:
+            decidir(p.id, .responder(respostas: respostas(de: escolhas)))
+        case .abrirNoClaude:
+            abrirNoClaude(linkDaSessao(p.sessaoDoApp))
+            // O aviso nativo assume quando o Inari deixa de responder.
+            if p.expiraEm != nil { decidir(p.id, .semDecisao) }
+        case .dispensar:
+            decidir(p.id, .semDecisao)
+        }
+    }
+
+    private func abrirNoClaude(_ link: URL?) {
+        if let link, NSWorkspace.shared.open(link) { return }
+        if let app = NSWorkspace.shared.runningApplications.first(where: { $0.localizedName == "Claude" }) {
+            app.activate()
+        } else {
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Claude.app"))
+        }
     }
 }

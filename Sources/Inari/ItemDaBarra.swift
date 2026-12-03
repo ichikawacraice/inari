@@ -6,6 +6,7 @@ final class ItemDaBarra {
     private let modelo: ModeloDoApp
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let painel: JanelaPainel
+    private var balao: JanelaBalao?
 
     init(modelo: ModeloDoApp) {
         self.modelo = modelo
@@ -17,6 +18,10 @@ final class ItemDaBarra {
             botao.action = #selector(alternar)
         }
         atualizar()
+        balao = JanelaBalao(
+            modelo: modelo,
+            painelVisivel: { [weak self] in self?.painel.isVisible ?? false },
+            ancora: { [weak self] in self?.item.button?.window?.frame })
     }
 
     private static func icone() -> NSImage? {
@@ -42,6 +47,7 @@ final class ItemDaBarra {
     }
 
     @objc private func alternar() {
+        balao?.esconder()
         guard let janelaDoBotao = item.button?.window else { return }
         painel.alternar(ancoradaEm: janelaDoBotao.frame)
     }

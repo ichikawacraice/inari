@@ -50,7 +50,9 @@ struct PainelView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(modelo.pendencias) { p in
-                            Text("\(p.projeto) · \(rotulo(p.tipo))")
+                            CartaoView(pendencia: p) { acao, escolhas in
+                                modelo.agir(acao, em: p, escolhas: escolhas)
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,15 +60,6 @@ struct PainelView: View {
             }
         case .contas:
             Text("Em breve").foregroundStyle(.secondary)
-        }
-    }
-
-    private func rotulo(_ tipo: Pendencia.Tipo) -> String {
-        switch tipo {
-        case .permissao: "pede permissão"
-        case .pergunta: "tem uma pergunta"
-        case .sessaoParada: "sessão parada"
-        case .turnoFalhou: "o turno falhou"
         }
     }
 }
