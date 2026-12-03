@@ -1,0 +1,20 @@
+import Foundation
+
+public enum Caminhos {
+    /// `~/Library/Application Support/Inari/`
+    public static var pastaDeDados: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appending(path: "Library/Application Support/Inari", directoryHint: .isDirectory)
+    }
+
+    /// `~/Library/Application Support/Inari/inari.sock`
+    public static var socket: URL {
+        pastaDeDados.appending(path: "inari.sock", directoryHint: .notDirectory)
+    }
+
+    /// `~/.claude/settings.json`
+    public static var ajustesDoClaude: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appending(path: ".claude/settings.json", directoryHint: .notDirectory)
+    }
+}
