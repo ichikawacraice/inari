@@ -1,0 +1,104 @@
+# Pedidos de arte da raposinha
+
+Arte que falta para a raposinha viva (INA-F38). Cada pedido traz o nome do arquivo e o prompt pronto para colar no
+gerador de imagem. Ordem = prioridade. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
+
+## Como devolver
+
+1. Gere cada imagem com o **bloco de estilo** abaixo colado antes do prompt do pedido.
+2. Confira: PNG 1024 × 1024, fundo transparente de verdade, nada cortado, mesmo alinhamento da referência.
+3. Ponha os arquivos na pasta do kit (`inari/acessorios/` para acessórios e efeitos, `inari/modelo/` para vistas,
+   `inari/quadros/<sequencia>/01.png…` para sequências) com o nome pedido.
+4. Rode `scripts/importar-modelo-do-kit.sh <pasta-inari-do-kit>`: ele reduz para 320 px e copia para
+   `Sources/Inari/Recursos/raposinha/kit/`. Sequências novas e acessórios novos ainda pedem uma linha de código
+   (bíblia, "Acrescentar um roteiro" / "Acrescentar um acessório do dia").
+
+Anexe sempre ao gerador `referencia/00-repouso.png` do kit (e, para acessórios, o PNG do acessório frontal que já
+existe), pedindo para manter o personagem idêntico.
+
+## Bloco de estilo (cole antes de cada prompt)
+
+> Arte de produção para o MESMO personagem da referência anexada: Inari, raposinha de cabeça grande com só duas
+> patinhas apoiadas embaixo, sem corpo. Veludo laranja (#F7742A, luz #F97932, sombra #C84B13), bochechas largas
+> creme (#F4BB93), olhos grandes castanho-escuros (#261309) com brilho claro (#F8E8E4), nariz pequeno, orelhas
+> grandes. Luz de estúdio suave vinda de cima à esquerda, luz de recorte quente. Quadro quadrado 1024 × 1024, fundo
+> transparente real, eixo da cabeça em x = 512 e patinhas apoiadas em y = 820, exatamente como na referência. Sem
+> chão, sem sombra projetada, sem borda, sem texto, sem moldura. Nada pode encostar na borda do quadro.
+
+Para **acessório sozinho** acrescente: *"Desenhe SOMENTE o acessório, sem a raposa, na posição exata em que ele
+ficaria sobre a cabeça da referência; o resto do quadro transparente."*
+
+## P1 · Acessórios do dia nas outras vistas (12 imagens)
+
+Hoje o acessório some quando ela vira de perfil ou de costas, e o diretor evita esses roteiros (`voltinha`, parte do
+`passeio`) quando ela está de acessório. Com estas imagens, ela dá a voltinha de fone, de coroa etc.
+
+Anexe também a vista correspondente (`modelo/vista-perfil-esq.png`, `vista-perfil-dir.png`, `vista-costas.png`).
+
+| Arquivo | Prompt |
+|---|---|
+| `fone-de-ouvido-perfil-esq.png` | Só o fone de ouvido do acessório anexado, visto de perfil olhando para a esquerda, encaixado sobre a cabeça da vista de perfil esquerda anexada: concha cobrindo a orelha do lado de quem olha, arco por cima da cabeça. |
+| `fone-de-ouvido-perfil-dir.png` | O mesmo, espelhando para a vista de perfil olhando para a direita. |
+| `fone-de-ouvido-costas.png` | O mesmo fone visto por trás, sobre a nuca laranja da vista de costas: arco por cima, as duas conchas aparecendo dos lados. |
+| `oculos-de-leitura-perfil-esq.png` | Só os óculos de leitura do acessório anexado, de perfil para a esquerda: uma lente na frente do olho, haste até a orelha. |
+| `oculos-de-leitura-perfil-dir.png` | O mesmo, de perfil para a direita. |
+| `oculos-de-leitura-costas.png` | Os óculos vistos por trás: só as duas hastes aparecendo junto às orelhas, quase nada visível. |
+| `coroa-perfil-esq.png` | Só a coroa do acessório anexado, de perfil para a esquerda, pousada entre as orelhas, levemente inclinada para trás. |
+| `coroa-perfil-dir.png` | O mesmo, de perfil para a direita. |
+| `coroa-costas.png` | A coroa vista por trás, entre as orelhas, sobre a nuca. |
+| `gorro-de-dormir-perfil-esq.png` | Só o gorro de dormir do acessório anexado, de perfil para a esquerda, a ponta caindo para trás com o pompom. |
+| `gorro-de-dormir-perfil-dir.png` | O mesmo, de perfil para a direita. |
+| `gorro-de-dormir-costas.png` | O gorro visto por trás, a ponta caindo de lado com o pompom. |
+
+## P2 · Acessórios do dia novos (frontais)
+
+Um por imagem, só o acessório, alinhado à cabeça da referência (frente). Cada um vira um caso novo em `Acessorio`.
+
+| Arquivo | Prompt |
+|---|---|
+| `gorro-de-natal.png` | Gorro de Papai Noel vermelho com barra e pompom brancos, pousado entre as orelhas, a ponta caindo para o lado direito de quem olha. |
+| `oculos-escuros.png` | Óculos escuros redondos de armação preta fina, lentes pretas com um reflexo claro, na frente dos olhos. |
+| `laco-na-orelha.png` | Laço de fita cor-de-rosa preso na base da orelha esquerda de quem olha. |
+| `cachecol.png` | Cachecol de tricô listrado creme e verde-escuro em volta do pescoço, logo abaixo das bochechas, uma ponta caindo na frente das patinhas. |
+| `flor-na-orelha.png` | Uma florzinha branca de miolo amarelo presa atrás da orelha direita de quem olha. |
+| `bone.png` | Boné azul-marinho com aba para a frente, entre as orelhas, as orelhas passando por fora. |
+| `tiara-de-estrelas.png` | Tiara fina dourada com três estrelinhas, entre as orelhas. |
+| `chapeu-de-bruxa.png` | Chapéu de bruxa roxo com fita laranja, pequeno, entre as orelhas, a ponta dobrada para trás. |
+| `chapeu-de-aniversario.png` | Chapéu de festa cônico listrado com pompom, entre as orelhas, levemente torto. |
+| `fone-de-gatinho.png` | Fone de ouvido branco com orelhinhas de gato iluminadas em rosa, sobre a cabeça. |
+
+## P3 · Efeitos novos
+
+Aparecem perto da cabeça por 2,2 s. Só o efeito, sem a raposa, posicionado acima e ao lado da cabeça como
+`acessorios/coracao.png` do kit (anexe-o como referência de lugar e tamanho).
+
+| Arquivo | Prompt |
+|---|---|
+| `notas-musicais.png` | Duas ou três notas musicais pretas com brilho, subindo em curva à direita da cabeça. |
+| `xicara-de-cafe.png` | Xicarazinha de café com fumacinha, flutuando à direita da cabeça. |
+| `flocos-de-neve.png` | Quatro flocos de neve brancos de tamanhos diferentes caindo em volta da cabeça. |
+| `borboleta.png` | Uma borboleta azul pequena pousando na ponta da orelha esquerda de quem olha. |
+| `arco-iris.png` | Arco-íris pequeno e macio em cima da cabeça. |
+| `brilho-de-ideia.png` | Raios curtos amarelos em volta da cabeça, como um "plim" de ideia. |
+
+## P4 · Sequências novas
+
+Sequências de quadros (4 a 8), cada quadro um PNG 1024 × 1024 com o personagem inteiro, como `quadros/<nome>/` do
+kit. Anexe a referência e uma sequência do kit parecida.
+
+| Pasta | Quadros | Prompt |
+|---|---|---|
+| `trocando-de-acessorio/` | 6 | Como `trocando-de-chapeu`, mas SEM chapéu pintado: as duas patinhas sobem até o topo da cabeça, ajeitam algo invisível e descem; olhos fechados de satisfação no quadro 4. O acessório é composto por código por cima. |
+| `pulinho/` | 6 | Pulinho de alegria: agacha (cabeça desce 20 px), sobe (40 px acima do apoio, patinhas no ar), desce e assenta. Sorriso aberto. |
+| `abracando-coracao/` | 6 | Segura um coração vermelho com as duas patinhas, aperta junto da bochecha com os olhos fechados, solta. |
+| `admirando/` | 5 | Olha para cima com os olhos virados para o topo da própria cabeça (como quem admira o chapéu), sorriso fechado, bochechas coradas no quadro 3. |
+| `dancinha/` | 8 | Balança a cabeça de um lado para o outro no ritmo, olhos fechados, sorriso; patinhas batendo alternadas. |
+| `espreguicando/` | 6 | Estica as duas patinhas para cima, boca de bocejo, volta ao repouso. |
+
+## Depois de importar
+
+- P1: ligar as vistas de perfil e costas ao acessório (hoje a vista sem âncora esconde o acessório) e tirar a
+  condição `semAcessorioNaCabeca` da `voltinha`.
+- P2: caso novo em `Acessorio` + peso no `GuardaRoupa.sortear` (+ teste de pesos).
+- P3: caso novo em `Efeito` + roteiro que o use.
+- P4: `Reacao` com a sequência + roteiro no `CatalogoDeRoteiros`.
