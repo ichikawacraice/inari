@@ -15,6 +15,8 @@ O cartão de sessão sugerida só aperta Criar sessão, Fazer aqui e Descartar n
 4. Clique na ilha no topo da tela → engrenagem → **Todas as configurações** → **Geral** → **Instalar hooks**. A tela lista os eventos antes de gravar em `~/.claude/settings.json` e mostra o caminho do backup depois.
 5. Abra sessões novas do Claude Code: hooks são lidos na abertura da sessão.
 
+No Mac de desenvolvimento, `scripts/voltar-para-develop.sh` faz os passos 2 e 3 com a `origin/develop`: monta numa pasta só dela (`~/Developer/worktrees/inari/develop-app`), copia para `~/Applications/Inari.app`, fecha o Inari aberto e abre o novo. Rode depois de testar um build seu e depois de todo merge na `develop`. Instale os hooks (passo 4) a partir desse app, para não apontarem para um worktree que some.
+
 O botão fica desabilitado fora de um `.app` (por exemplo, com `swift run`), porque o caminho gravado no hook é o do `inari-hook` dentro do `.app` em execução. Se mover o app, instale de novo.
 
 ## Assinatura
