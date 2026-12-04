@@ -1,105 +1,169 @@
 import AppKit
 import InariNucleo
-import ServiceManagement
 import SwiftUI
 
+/// Aba Ajustes da ilha: só as configurações mais usadas; o resto fica na janela de configurações.
 struct AjustesView: View {
-    @State private var instalado = false
-    @State private var aviso: String?
-    @State private var erro: String?
-    @State private var abreNoLogin = false
-
-    private let instalador: InstaladorDeHooks?
-
-    let modelo: ModeloDoApp
+    @Bindable var modelo: ModeloDoApp
     var modo: ModoDaIlha = .normal
 
-    private var contas: ModeloDeContas { modelo.contas }
+    private var medidas: MedidasDaIlha { .de(modo) }
 
     init(modelo: ModeloDoApp, modo: ModoDaIlha) {
         self.modelo = modelo
         self.modo = modo
-        instalador = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL)
-            .map { InstaladorDeHooks(caminhoDoHook: $0) }
     }
 
     var body: some View {
         // Sem `ScrollView` própria: a ilha rola e mede o conteúdo inteiro.
-        VStack(alignment: .leading, spacing: 12) {
-            hooks
-            Divider()
-            Toggle("Abrir no login", isOn: Binding(get: { abreNoLogin }, set: { mudarLogin($0) }))
-            Divider()
-            Button("Sair do Inari") { NSApplication.shared.terminate(nil) }
-                .disabled(contas.trocando)
-            if let aviso { Text(aviso).font(.callout).foregroundStyle(.green) }
-            if let erro { Text(erro).font(.callout).foregroundStyle(.orange) }
+        VStack(spacing: 8) {
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                GridRow(alignment: .top) {
+                    cartaoDeLembretes
+                    cartaoDaIlha
+                }
+            }
+            Button("Todas as configurações") { modelo.abrirConfiguracoes() }
+                .buttonStyle(BotaoContorno(altura: medidas.botao, borda: Paleta.laranja))
+                .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onAppear(perform: atualizar)
     }
 
-    @ViewBuilder private var hooks: some View {
-        Text("Hooks do Claude Code").fontWeight(.semibold)
-        Text(instalado ? "Instalados em ~/.claude/settings.json." : "Não instalados.")
-            .foregroundStyle(.secondary)
-        if instalador == nil {
-            Text("Só dá para instalar a partir do Inari.app (scripts/montar-app.sh). Este processo não está dentro de um .app.")
-                .font(.callout).foregroundStyle(.orange)
+    private var cartaoDeLembretes: some View {
+        let lembretes = modelo.ajustes.lembretes
+        return cartao("Lembretes") {
+            linha("Beber água · \(lembretes.minutos(.agua)) min") {
+                Chave(ligada: $modelo.ajustes.lembretes.agua, rotulo: "Lembrar de beber água")
+            }
+            linha("Levantar e alongar · \(lembretes.minutos(.alongar)) min") {
+                Chave(ligada: $modelo.ajustes.lembretes.alongar, rotulo: "Lembrar de levantar e alongar")
+            }
+            Text(lembretes.resumoDoHorario)
+                .font(.system(size: 12))
+                .foregroundStyle(Paleta.secundario)
+                .frame(minHeight: medidas.linhaDeAjuste, alignment: .leading)
         }
-        if !instalado {
-            Text("Serão gravados em ~/.claude/settings.json (com backup antes):")
-                .font(.callout).foregroundStyle(.secondary)
-            ForEach(InstaladorDeHooks.eventosGravados, id: \.nome) { evento in
-                Text("• \(descricao(evento))").font(.caption).foregroundStyle(.secondary)
+    }
+
+    private var cartaoDaIlha: some View {
+        cartao("Ilha") {
+            linha("Tamanho") { seletorDeTamanho }
+            linha("Tela") { SeletorDeTela(tela: $modelo.ajustes.tela) }
+            linha("Abrir sozinha com aviso") {
+                Chave(ligada: $modelo.ajustes.abrirSozinha, rotulo: "Abrir a ilha sozinha quando chegar aviso")
+            }
+            linha("Mostrar cota na barra") {
+                Chave(ligada: $modelo.ajustes.mostrarCota, rotulo: "Mostrar a cota da conta em uso na barra")
             }
         }
-        HStack {
-            Button("Instalar hooks") { executar { try $0.instalar(em: Caminhos.ajustesDoClaude) } }
-                .disabled(instalador == nil || instalado)
-            Button("Remover hooks") { executar { try $0.desinstalar(de: Caminhos.ajustesDoClaude) } }
-                .disabled(instalador == nil || !instalado)
-        }
     }
 
-    private func descricao(_ evento: InstaladorDeHooks.Evento) -> String {
-        var texto = evento.nome
-        if let matcher = evento.matcher { texto += " (\(matcher))" }
-        return texto + ", limite de \(evento.timeout) s"
-    }
-
-    private func atualizar() {
-        let dados = try? Data(contentsOf: Caminhos.ajustesDoClaude)
-        instalado = instalador?.estaInstalado(dados) ?? false
-        abreNoLogin = SMAppService.mainApp.status == .enabled
-    }
-
-    private func executar(_ acao: (InstaladorDeHooks) throws -> URL?) {
-        guard let instalador else { return }
-        aviso = nil
-        erro = nil
-        do {
-            if let backup = try acao(instalador) {
-                aviso = "Feito. Backup do arquivo anterior: \(backup.path)"
-            } else {
-                aviso = "Feito. Não havia arquivo anterior para copiar (ou nada mudou), então não há backup."
+    private var seletorDeTamanho: some View {
+        HStack(spacing: 2) {
+            ForEach(ModoDaIlha.allCases, id: \.self) { opcao in
+                let ativo = modelo.ajustes.modo == opcao
+                Button(opcao == .compacto ? "Compacto" : "Normal") { modelo.ajustes.modo = opcao }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(ativo ? Paleta.sobreLaranja : Paleta.texto)
+                    .padding(.horizontal, 10)
+                    .frame(height: 24)
+                    .background(ativo ? Paleta.laranja : Color.clear, in: Capsule())
+                    .accessibilityLabel(opcao == .compacto ? "Tamanho compacto" : "Tamanho normal")
+                    .accessibilityAddTraits(ativo ? .isSelected : [])
             }
-        } catch ErroDoInstalador.jsonInvalido {
-            erro = "O ~/.claude/settings.json não é um JSON válido (ou a chave hooks tem formato inesperado). Nada foi alterado."
-        } catch {
-            erro = "Não consegui alterar o settings.json: \(error.localizedDescription)"
         }
-        atualizar()
+        .padding(2)
+        .background(Paleta.preto, in: Capsule())
     }
 
-    private func mudarLogin(_ ligar: Bool) {
-        aviso = nil
-        erro = nil
-        do {
-            if ligar { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-        } catch {
-            erro = "Não consegui mudar \"Abrir no login\": \(error.localizedDescription)"
+    private func cartao<Conteudo: View>(_ titulo: String, @ViewBuilder _ conteudo: () -> Conteudo) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(titulo.uppercased())
+                .font(.system(size: 10, weight: .bold))
+                .tracking(0.6)
+                .foregroundStyle(Paleta.laranja)
+                .padding(.bottom, 4)
+            conteudo()
         }
-        atualizar()
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func linha<Controle: View>(_ texto: String, @ViewBuilder _ controle: () -> Controle) -> some View {
+        HStack(spacing: 8) {
+            Text(texto)
+                .font(.system(size: 13))
+                .foregroundStyle(Paleta.texto)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            controle()
+        }
+        .frame(minHeight: medidas.linhaDeAjuste)
+    }
+}
+
+/// Chave laranja (ligada) ou cinza (desligada), 36 × 20, com área de toque de 44 × 30.
+private struct Chave: View {
+    @Binding var ligada: Bool
+    let rotulo: String
+
+    var body: some View {
+        Button { ligada.toggle() } label: {
+            ZStack(alignment: ligada ? .trailing : .leading) {
+                Capsule().fill(ligada ? Paleta.laranja : Paleta.contorno)
+                Circle().fill(ligada ? Paleta.sobreLaranja : Paleta.texto)
+                    .padding(2)
+            }
+            .frame(width: 36, height: 20)
+            .frame(width: 44, height: 30)
+            .contentShape(Rectangle())
+            .animation(.easeOut(duration: 0.15), value: ligada)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(rotulo)
+        .accessibilityValue(ligada ? "ligado" : "desligado")
+        .accessibilityAddTraits(.isToggle)
+    }
+}
+
+/// Lista de telas para a ilha. A janela de configurações usa a mesma.
+struct SeletorDeTela: View {
+    @Binding var tela: PreferenciaDeTela
+
+    private var nomesLigados: [String] {
+        NSScreen.screens.filter { $0.safeAreaInsets.top <= 0 }.map(\.localizedName)
+    }
+
+    var body: some View {
+        Picker("Tela", selection: $tela) {
+            Text("MacBook (com notch)").tag(PreferenciaDeTela.comNotch)
+            ForEach(opcoesPorNome, id: \.self) { nome in
+                Text(rotulo(do: nome)).tag(PreferenciaDeTela.nome(nome))
+            }
+            Text("A tela onde está o mouse").tag(PreferenciaDeTela.mouse)
+            Text("A tela principal").tag(PreferenciaDeTela.principal)
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel("Tela da ilha")
+    }
+
+    /// Telas sem notch; a preferência por uma tela desligada continua na lista.
+    private var opcoesPorNome: [String] {
+        var nomes = nomesLigados
+        if case .nome(let guardado) = tela, !NSScreen.screens.map(\.localizedName).contains(guardado) {
+            nomes.append(guardado)
+        }
+        return nomes
+    }
+
+    private func rotulo(do nome: String) -> String {
+        NSScreen.screens.map(\.localizedName).contains(nome) ? nome : nome + " (desligada)"
     }
 }
