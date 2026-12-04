@@ -8,19 +8,32 @@ public protocol FonteDeQuadros: AnyObject {
     func proximo() -> (imagem: CGImage, duracao: TimeInterval)?
 }
 
-/// Uma sequência do kit, como o script `importar-sequencias-do-kit.sh` a grava em `v13/sequencias.json`.
+/// Transição do repouso para o laço (toca uma vez, antes do primeiro ciclo).
+public struct EntradaDoKit: Decodable, Equatable, Sendable {
+    public let quadros: [String]
+    public let duracoesMs: [Int]
+
+    public init(quadros: [String], duracoesMs: [Int]) {
+        self.quadros = quadros
+        self.duracoesMs = duracoesMs
+    }
+}
+
+/// Uma sequência do kit, como o script `importar-sequencias-do-kit.sh` a grava em `kit/sequencias.json`.
 public struct SequenciaDoKit: Decodable, Equatable, Sendable {
     public let quadros: [String]
     public let duracoesMs: [Int]
     public let laco: Bool
     /// Trecho de ação `[i, j]`, índices 0-based inclusive.
     public let acao: [Int]?
+    public let entrada: EntradaDoKit?
 
-    public init(quadros: [String], duracoesMs: [Int], laco: Bool, acao: [Int]? = nil) {
+    public init(quadros: [String], duracoesMs: [Int], laco: Bool, acao: [Int]? = nil, entrada: EntradaDoKit? = nil) {
         self.quadros = quadros
         self.duracoesMs = duracoesMs
         self.laco = laco
         self.acao = acao
+        self.entrada = entrada
     }
 }
 
@@ -48,52 +61,89 @@ public enum RitmoDoApp {
     static let meio: TimeInterval = 1.4
     static let ultimo: TimeInterval = 0.9
     static let fatorDeLaco: Double = 2.5
-    static let acaoMinima: TimeInterval = 1.4
+    /// Laços com menos quadros que isto ganham o fator; os longos tocam no tempo do kit.
+    static let lacoCurto = 6
+    public static let sustentacao: TimeInterval = 1.4
 
-    public static func duracoes(_ s: SequenciaDoKit) -> [TimeInterval] {
+    /// (índice em quadros, duração). Laço: um ciclo. Ação com `acao`: ida + sustentação alternada + volta.
+    /// Sem `acao`: a regra antiga (0,25 / meio divide 1,4 / 0,9). Laço < 6 quadros: ×2,5.
+    public static func roteiro(_ s: SequenciaDoKit) -> [(quadro: Int, duracao: TimeInterval)] {
         let manifesto = s.duracoesMs.map { Double($0) / 1000 }
-        if s.laco { return manifesto.map { $0 * fatorDeLaco } }
+        let n = manifesto.count
+        if s.laco {
+            let fator = n < lacoCurto ? fatorDeLaco : 1
+            return manifesto.enumerated().map { ($0.offset, $0.element * fator) }
+        }
         if let acao = s.acao, acao.count == 2, acao[0] <= acao[1], manifesto.indices.contains(acao[0]),
            manifesto.indices.contains(acao[1])
         {
-            let faixa = acao[0]...acao[1]
-            var d = manifesto
-            let soma = faixa.reduce(0) { $0 + manifesto[$1] }
-            if soma < acaoMinima {
-                for i in faixa { d[i] = acaoMinima / Double(faixa.count) }
+            let (a, b) = (acao[0], acao[1])
+            var indices = Array(0...b)
+            // A sustentação conta só o trecho da ação (a ida e a volta ficam de fora).
+            var soma = (a...b).reduce(0) { $0 + manifesto[$1] }
+            if b > a {
+                // Repete b-1…a, a+1…b (sem duplicar as pontas) até sustentar o tempo mínimo.
+                let volta = Array((a..<b).reversed()) + Array((a + 1)...b)
+                while soma < sustentacao {
+                    indices += volta
+                    soma += volta.reduce(0) { $0 + manifesto[$1] }
+                }
             }
-            return d
+            indices += Array((b + 1)..<max(n, b + 1))
+            var r = indices.map { (quadro: $0, duracao: manifesto[$0]) }
+            if b == a, soma < sustentacao, let i = r.firstIndex(where: { $0.quadro == a }) {
+                r[i].duracao += sustentacao - soma
+            }
+            return r
         }
-        switch manifesto.count {
-        case 0: return []
-        case 1: return [ultimo]
-        case 2: return [primeiro, ultimo]
+        let d: [TimeInterval]
+        switch n {
+        case 0: d = []
+        case 1: d = [ultimo]
+        case 2: d = [primeiro, ultimo]
         default:
-            let parte = meio / Double(manifesto.count - 2)
-            return [primeiro] + Array(repeating: parte, count: manifesto.count - 2) + [ultimo]
+            let parte = meio / Double(n - 2)
+            d = [primeiro] + Array(repeating: parte, count: n - 2) + [ultimo]
         }
+        return d.enumerated().map { ($0.offset, $0.element) }
+    }
+
+    /// Índice do quadro parado para Reduzir Movimento: meio do trecho `acao`; laço → 0; sem `acao` → n/2.
+    public static func quadroParado(_ s: SequenciaDoKit) -> Int {
+        if s.laco { return 0 }
+        if let acao = s.acao, acao.count == 2, acao[0] <= acao[1], s.quadros.indices.contains(acao[1]) {
+            return (acao[0] + acao[1]) / 2
+        }
+        return s.quadros.count / 2
     }
 }
 
-/// Quadros PNG de uma pasta, decodificados de uma vez (são 3 a 12 imagens de 320 px).
+/// Quadros PNG de uma pasta, decodificados de uma vez por arquivo (são 3 a 12 imagens de 320 px);
+/// o roteiro pode repetir o mesmo arquivo sem decodificar de novo.
 public final class QuadrosPNG: FonteDeQuadros {
     private let imagens: [CGImage]
     private let duracoes: [TimeInterval]
     private var indice = 0
 
-    /// nil se algum PNG faltar ou não decodificar (para cair na reserva).
-    public init?(pasta: URL, quadros: [String], duracoes: [TimeInterval]) {
-        guard !quadros.isEmpty, quadros.count == duracoes.count else { return nil }
-        var lidas: [CGImage] = []
-        for nome in quadros {
-            let url = pasta.appendingPathComponent(nome)
+    /// nil se o roteiro for vazio ou algum PNG faltar/não decodificar (para cair na reserva).
+    public init?(pasta: URL, roteiro: [(arquivo: String, duracao: TimeInterval)]) {
+        guard !roteiro.isEmpty else { return nil }
+        var lidas: [String: CGImage] = [:]
+        var sequencia: [CGImage] = []
+        for passo in roteiro {
+            if let imagem = lidas[passo.arquivo] {
+                sequencia.append(imagem)
+                continue
+            }
+            let url = pasta.appendingPathComponent(passo.arquivo)
             guard let fonte = CGImageSourceCreateWithURL(url as CFURL, nil),
                   let imagem = CGImageSourceCreateImageAtIndex(fonte, 0, nil)
             else { return nil }
-            lidas.append(imagem)
+            lidas[passo.arquivo] = imagem
+            sequencia.append(imagem)
         }
-        imagens = lidas
-        self.duracoes = duracoes
+        imagens = sequencia
+        duracoes = roteiro.map(\.duracao)
     }
 
     public var quantidade: Int { imagens.count }

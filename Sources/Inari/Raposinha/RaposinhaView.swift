@@ -13,7 +13,7 @@ struct RaposinhaView: View {
 
     private static let subpasta = "Recursos/raposinha"
     private static let catalogo = Bundle.module.resourceURL.flatMap {
-        CatalogoDoKit(url: $0.appendingPathComponent("\(subpasta)/v13/sequencias.json"))
+        CatalogoDoKit(url: $0.appendingPathComponent("\(subpasta)/kit/sequencias.json"))
     }
     /// Dissolve entre os quadros de uma sequência PNG do kit.
     private static let dissolve: TimeInterval = 0.12
@@ -60,7 +60,7 @@ struct RaposinhaView: View {
         }
     }
 
-    /// Resolve arquivo ou pasta de `Recursos/raposinha/`, com subpasta (`v13/carinho/02.png`).
+    /// Resolve arquivo ou pasta de `Recursos/raposinha/`, com subpasta (`kit/carinho/07.png`).
     private func url(_ nome: String) -> URL? {
         guard let base = Bundle.module.resourceURL else { return nil }
         let u = base.appendingPathComponent("\(Self.subpasta)/\(nome)")
@@ -79,14 +79,14 @@ struct RaposinhaView: View {
             return
         }
         if reduzirMovimento {
-            quadro = TocadorDeReacao.parada(reacao.paradas, url: url)
+            quadro = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo)
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
         guard let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) else {
             // Sem animação que decodifique: a imagem parada, como antes.
-            if let parada = TocadorDeReacao.parada(reacao.paradas, url: url) { quadro = parada }
+            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { quadro = parada }
             humor.animacaoTerminou()
             return
         }

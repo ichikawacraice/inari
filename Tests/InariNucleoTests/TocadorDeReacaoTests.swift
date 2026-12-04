@@ -48,21 +48,33 @@ import Testing
         #expect(quadros < 85)
     }
 
-    private static let catalogo = CatalogoDoKit(url: pasta.appendingPathComponent("v13/sequencias.json"))
+    private static let catalogo = CatalogoDoKit(url: pasta.appendingPathComponent("kit/sequencias.json"))
 
     @Test func sequenciaDoKitTocaComRitmoDoApp() throws {
         let catalogo = try #require(Self.catalogo)
         let aberta = try #require(TocadorDeReacao.abrir(Reacao.triste.fontes, url: Self.url, catalogo: catalogo))
         #expect(aberta.fonte.sequencia == "triste")
-        #expect(aberta.suave)
         #expect(!aberta.laco)
-        let esperado = RitmoDoApp.duracoes(try #require(catalogo["triste"]))
-        #expect(abs(esperado.reduce(0, +) - 2.55) < 1e-9)
+        let esperado = RitmoDoApp.roteiro(try #require(catalogo["triste"]))
+        #expect(abs(esperado.reduce(0) { $0 + $1.duracao } - 2.24) < 1e-9)
         var soma: TimeInterval = 0
         var quadros = 0
         while let q = aberta.quadros.proximo() { soma += q.duracao; quadros += 1 }
-        #expect(quadros == 3)
-        #expect(abs(soma - 2.55) < 1e-9)
+        #expect(quadros == 28)
+        #expect(abs(soma - 2.24) < 1e-9)
+    }
+
+    @Test func semDissolveComMuitosQuadros() throws {
+        let catalogo = try #require(Self.catalogo)
+        let longa = try #require(TocadorDeReacao.abrir(Reacao.carinho.fontes, url: Self.url, catalogo: catalogo))
+        #expect(!longa.suave)
+        let curta = SequenciaDoKit(
+            quadros: ["01.png", "02.png", "03.png"], duracoesMs: [120, 120, 300], laco: false
+        )
+        let pequeno = CatalogoDoKit(["carinho": curta])
+        let aberta = try #require(TocadorDeReacao.abrir(Reacao.carinho.fontes, url: Self.url, catalogo: pequeno))
+        #expect(aberta.suave)
+        #expect(aberta.quadros.quantidade == 3)
     }
 
     @Test func semCatalogoCaiNaReserva() throws {
@@ -72,25 +84,49 @@ import Testing
         #expect(!aberta.laco)
     }
 
-    @Test func lacoRepeteAteCancelar() async throws {
+    @Test func entradaSoNoPrimeiroCiclo() async throws {
         let catalogo = try #require(Self.catalogo)
         let aberta = try #require(TocadorDeReacao.abrir(Reacao.ouvindo.fontes, url: Self.url, catalogo: catalogo))
         #expect(aberta.laco)
-        var quadros = 0
+        #expect(!aberta.suave)
+        #expect(aberta.quadros.quantidade == 12)
+        let outra = try #require(TocadorDeReacao.abrir(Reacao.ouvindo.fontes, url: Self.url, catalogo: catalogo))
+        let primeiras = (0..<4).compactMap { _ in outra.quadros.proximo()?.duracao }
+        #expect(primeiras == [0.06, 0.07, 0.075, 0.075])
+        var imagens: [CGImage] = []
         var tarefa: Task<Bool, Never>?
         tarefa = Task { @MainActor in
-            await TocadorDeReacao.tocar(aberta) { _ in
-                quadros += 1
-                if quadros == 4 { tarefa?.cancel() }
+            await TocadorDeReacao.tocar(aberta) { imagem in
+                imagens.append(imagem)
+                if imagens.count == 13 { tarefa?.cancel() }
             }
         }
         let terminou = await tarefa?.value
         #expect(terminou == false)
-        #expect(quadros == 4)
+        #expect(imagens.count == 13)
+        // O 13º quadro é o 1º do laço (igual ao 5º, que fecha a entrada), não a entrada outra vez.
+        func bytes(_ i: CGImage) -> Data? { i.dataProvider?.data as Data? }
+        #expect(bytes(imagens[12]) == bytes(imagens[4]))
+        #expect(bytes(imagens[12]) != bytes(imagens[0]))
+    }
+
+    @Test func paradaDoKitEhAPoseDaAcao() throws {
+        let catalogo = try #require(Self.catalogo)
+        let imagem = try #require(TocadorDeReacao.parada(reacao: .carinho, url: Self.url, catalogo: catalogo))
+        let arquivo = try #require(Self.url("kit/carinho/07.png"))
+        let esperada = try #require(AnimacaoWebP(url: arquivo)?.proximo()?.imagem)
+        #expect(imagem.width == 320)
+        #expect(imagem.dataProvider?.data as Data? == esperada.dataProvider?.data as Data?)
+    }
+
+    @Test func paradaSemCatalogoUsaOPNGAntigo() throws {
+        let imagem = try #require(TocadorDeReacao.parada(reacao: .carinho, url: Self.url, catalogo: nil))
+        #expect(imagem.width != 320)
     }
 
     @Test func paradaDoKitPorSubpasta() throws {
-        let imagem = try #require(TocadorDeReacao.parada(Reacao.carinho.paradas, url: Self.url))
+        let catalogo = try #require(Self.catalogo)
+        let imagem = try #require(TocadorDeReacao.parada(reacao: .ouvindo, url: Self.url, catalogo: catalogo))
         #expect(imagem.width == 320)
     }
 

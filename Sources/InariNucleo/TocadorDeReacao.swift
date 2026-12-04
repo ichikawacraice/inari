@@ -13,17 +13,27 @@ import Foundation
         let reabrir: () -> (any FonteDeQuadros)?
     }
 
+    /// Menos quadros que isto: a vista dissolve entre eles (com mais, 120 ms de dissolve borraria quadros de 80 ms).
+    static let quadrosParaDissolver = 6
+
     /// Primeira fonte que resolve e decodifica. Fonte de sequência sem catálogo, pasta ou PNG passa para a próxima.
+    /// Laço com `entrada`: a primeira fonte é entrada + ciclo; `reabrir` devolve só o ciclo.
     public static func abrir(_ fontes: [FonteDeReacao], url: (String) -> URL?, catalogo: CatalogoDoKit?) -> Aberta? {
         for fonte in fontes {
             if let nome = fonte.sequencia {
-                guard let sequencia = catalogo?[nome], let pasta = url("v13/\(nome)") else { continue }
-                let duracoes = RitmoDoApp.duracoes(sequencia)
-                let quadros = sequencia.quadros
-                guard let png = QuadrosPNG(pasta: pasta, quadros: quadros, duracoes: duracoes) else { continue }
+                guard let sequencia = catalogo?[nome], let pasta = url("kit/\(nome)") else { continue }
+                let ciclo = RitmoDoApp.roteiro(sequencia).compactMap { passo -> (arquivo: String, duracao: TimeInterval)? in
+                    sequencia.quadros.indices.contains(passo.quadro) ? (sequencia.quadros[passo.quadro], passo.duracao) : nil
+                }
+                var primeiro = ciclo
+                if sequencia.laco, let entrada = sequencia.entrada, entrada.quadros.count == entrada.duracoesMs.count {
+                    primeiro = zip(entrada.quadros, entrada.duracoesMs).map { ($0, Double($1) / 1000) } + ciclo
+                }
+                guard let png = QuadrosPNG(pasta: pasta, roteiro: primeiro) else { continue }
                 return Aberta(
-                    fonte: fonte, quadros: png, laco: sequencia.laco, suave: true,
-                    reabrir: { QuadrosPNG(pasta: pasta, quadros: quadros, duracoes: duracoes) }
+                    fonte: fonte, quadros: png, laco: sequencia.laco,
+                    suave: sequencia.quadros.count < quadrosParaDissolver,
+                    reabrir: { QuadrosPNG(pasta: pasta, roteiro: ciclo) }
                 )
             }
             if let u = url(fonte.arquivo), let animacao = AnimacaoWebP(url: u) {
@@ -31,6 +41,19 @@ import Foundation
             }
         }
         return nil
+    }
+
+    /// Imagem parada de Reduzir Movimento: a pose da ação no catálogo (`RitmoDoApp.quadroParado`),
+    /// depois as `paradas` da reação.
+    public static func parada(reacao: Reacao, url: (String) -> URL?, catalogo: CatalogoDoKit?) -> CGImage? {
+        for fonte in reacao.fontes {
+            guard let nome = fonte.sequencia, let sequencia = catalogo?[nome], let pasta = url("kit/\(nome)") else { continue }
+            let i = RitmoDoApp.quadroParado(sequencia)
+            guard sequencia.quadros.indices.contains(i) else { continue }
+            let arquivo = pasta.appendingPathComponent(sequencia.quadros[i])
+            if let imagem = AnimacaoWebP(url: arquivo)?.proximo()?.imagem { return imagem }
+        }
+        return parada(reacao.paradas, url: url)
     }
 
     /// Primeiro quadro da primeira imagem parada que decodifica.

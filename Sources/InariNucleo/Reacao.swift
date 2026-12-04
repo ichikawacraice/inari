@@ -22,7 +22,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         }
     }
 
-    /// Sequência do kit v1.3 que a reação toca (pasta em `Recursos/raposinha/v13/`).
+    /// Sequência do kit que a reação toca (pasta em `Recursos/raposinha/kit/`).
     private var sequenciaDoKit: String? {
         switch self {
         case .ouvindo: "ouvindo"
@@ -39,7 +39,7 @@ public enum Reacao: String, Sendable, CaseIterable {
     /// Duração da fala antiga (10 s); a fala nova repete ciclos de 600 ms até perto disso.
     public static let duracaoDaFalaAntiga: TimeInterval = 10
 
-    /// Fontes da animação, em ordem de preferência: o kit v1.3 primeiro, a arte antiga de reserva.
+    /// Fontes da animação, em ordem de preferência: o kit primeiro, a arte antiga de reserva.
     /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46) e é o único WebP com
     /// recorte, que só vale para ele. A reação do kit vem da sequência (ritmo do app); o WebP
     /// antigo só entra se ela faltar.
@@ -61,10 +61,9 @@ public enum Reacao: String, Sendable, CaseIterable {
         switch self {
         case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca: ["v13-repouso.png", "00-repouso.png"]
         case .piscada, .falando: ["v13-repouso.png", "\(nomeBase).png"]
-        case .ouvindo: ["v13/ouvindo/01.png", "\(nomeBase).png"]
         default:
-            // Quadro de ação do kit (o 2º) primeiro, o PNG antigo de reserva.
-            [sequenciaDoKit.map { "v13/\($0)/02.png" }, "\(nomeBase).png"].compactMap { $0 }
+            // A pose do kit vem do catálogo (`TocadorDeReacao.parada(reacao:url:catalogo:)`); aqui, o PNG antigo de reserva.
+            ["\(nomeBase).png"]
         }
     }
 
@@ -81,7 +80,7 @@ public enum Reacao: String, Sendable, CaseIterable {
 
 public struct FonteDeReacao: Equatable, Sendable {
     public let arquivo: String
-    /// Sequência do kit (`v13/sequencias.json`); com ela o `arquivo` é vazio.
+    /// Sequência do kit (`kit/sequencias.json`); com ela o `arquivo` é vazio.
     public let sequencia: String?
     public let trecho: ClosedRange<Int>?
     public let duracaoAlvo: TimeInterval?
