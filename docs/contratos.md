@@ -102,6 +102,7 @@ O hook sempre sai com código 0 e nunca escreve em stderr. Qualquer falha (app f
 | `~/.claude/settings.json.bak-inari-AAAAMMDD-HHMMSS` | cópia do arquivo antes de cada mudança |
 | `~/.codex/hooks.json` (`$CODEX_HOME/hooks.json` quando a variável existe) | só a chave `hooks`, quando o operador clica em Instalar/Remover hooks do Codex; ver "Codex" |
 | `~/.codex/hooks.json.bak-inari-AAAAMMDD-HHMMSS` | cópia do arquivo antes de cada mudança |
+| `~/Library/Application Support/Inari/hook/inari-hook` | cópia fixa do `inari-hook` para o Codex: criada ao Instalar hooks do Codex, atualizada a cada abertura do app quando já existe |
 | `~/Library/Application Support/Inari/caixa/entrada/` e `saida/` (0700) | criadas se faltarem; ver "Caixa de cartões" |
 | `~/Library/Application Support/Inari/caixa/saida/<id>.json` (0600) | a resposta do operador a um cartão da caixa |
 | `UserDefaults`: `inari.github.vistos` | chaves dos avisos do GitHub dispensados; ver "GitHub" |
@@ -341,9 +342,9 @@ Ao fim, a aba mostra `Agora na conta <nome>.` (mais ` N conversas retomadas.` qu
 
 ## Codex (INA-F41)
 
-O Codex (`codex-cli` 0.167) tem hooks no formato do Claude Code. O Inari grava o mesmo `inari-hook` no `~/.codex/hooks.json`, com o argumento `codex`. O `~/.codex/config.toml` (e o `notify` dele) nunca é tocado. Decisão em `docs/adr/2026-12-04-hooks-do-codex.md`.
+O Codex (`codex-cli` 0.167) tem hooks no formato do Claude Code. O Inari grava no `~/.codex/hooks.json` uma cópia fixa do `inari-hook` (`~/Library/Application Support/Inari/hook/inari-hook`), com o argumento `codex`. O `~/.codex/config.toml` (e o `notify` dele) nunca é tocado. Decisão em `docs/adr/2026-12-04-hooks-do-codex.md`.
 
-**Confiança.** O Codex só roda hook que o operador confiou (`/hooks` no Codex; no app, Ajustes > Hooks), pelo hash da definição. Depois de instalar, a tela de ajustes pede esse passo. Trocar o caminho do `.app` pede nova confiança.
+**Confiança.** O Codex só roda hook que o operador confiou (`/hooks` no Codex; no app, Ajustes > Hooks), pelo hash da definição. Depois de instalar, a tela de ajustes pede esse passo. O comando aponta para a cópia fixa, não para o `.app`: atualizar ou trocar o build não muda o texto do comando, então a confiança dada uma vez continua valendo. Cada abertura do Inari troca o conteúdo da cópia (troca atômica) quando ela já existe.
 
 Hooks gravados, todos sem matcher, comando `"\"<.app>/Contents/Helpers/inari-hook\" codex"`:
 

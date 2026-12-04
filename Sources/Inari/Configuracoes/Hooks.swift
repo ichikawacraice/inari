@@ -12,11 +12,15 @@ struct HooksView: View {
     @State private var erro: String?
 
     private let instalador: InstaladorDeHooks?
+    /// O `inari-hook` dentro deste `.app`.
+    private let origem: String?
 
     init(produto: Produto) {
         self.produto = produto
-        instalador = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL)
-            .map { InstaladorDeHooks(caminhoDoHook: $0, produto: produto) }
+        origem = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL)
+        // Codex: a cópia fixa, para a confiança do `/hooks` valer entre builds (INA-F41).
+        let caminho = produto == .codex ? origem.map { _ in HookFixo.caminho().path } : origem
+        instalador = caminho.map { InstaladorDeHooks(caminhoDoHook: $0, produto: produto) }
     }
 
     private var arquivo: URL {
@@ -61,7 +65,17 @@ struct HooksView: View {
                 }
             }
             HStack {
-                Button("Instalar hooks") { executar { [arquivo] in try $0.instalar(em: arquivo) } }
+                Button("Instalar hooks") {
+                    executar { [arquivo, produto, origem] instalador in
+                        if produto == .codex, let origem,
+                           HookFixo.atualizar(origem: URL(fileURLWithPath: origem)) == nil {
+                            throw CocoaError(.fileWriteUnknown, userInfo: [
+                                NSLocalizedDescriptionKey: "não consegui copiar o inari-hook para \(HookFixo.caminho().path)",
+                            ])
+                        }
+                        return try instalador.instalar(em: arquivo)
+                    }
+                }
                     .disabled(instalador == nil || instalado)
                 Button("Remover hooks") { executar { [arquivo] in try $0.desinstalar(de: arquivo) } }
                     .disabled(instalador == nil || !instalado)
@@ -96,7 +110,7 @@ struct HooksView: View {
         } catch ErroDoInstalador.jsonInvalido {
             erro = "O \(nomeDoArquivo) não é um JSON válido (ou a chave hooks tem formato inesperado). Nada foi alterado."
         } catch {
-            erro = "Não consegui alterar o \(nomeDoArquivo): \(error.localizedDescription)"
+            erro = "Não consegui mudar o \(nomeDoArquivo): \(error.localizedDescription)"
         }
         atualizar()
     }

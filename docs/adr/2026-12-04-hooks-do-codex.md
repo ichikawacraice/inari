@@ -10,7 +10,7 @@ O operador quer no Inari, com o Codex (`codex-cli` 0.167), as mesmas funções q
 
 ## Decisão
 
-- O Inari grava o mesmo `inari-hook` no `~/.codex/hooks.json` (ou `$CODEX_HOME/hooks.json`), com o argumento `codex`. O hook marca o envelope com `produto: codex` e, nesse caso, ignora `CLAUDE_CODE_HOST_SESSION_ID`.
+- O Inari grava no `~/.codex/hooks.json` (ou `$CODEX_HOME/hooks.json`) uma cópia fixa do `inari-hook`, em `~/Library/Application Support/Inari/hook/`, com o argumento `codex`. A cada abertura, o app atualiza o conteúdo da cópia; o caminho, e com ele o hash da confiança, não muda entre builds. O hook marca o envelope com `produto: codex` e, nesse caso, ignora `CLAUDE_CODE_HOST_SESSION_ID`.
 - O envelope sem `produto` continua sendo do Claude: hooks já instalados seguem funcionando.
 - O coordenador aplica ao Codex o que falta nele: "esperando você" 60 s depois do `Stop` (cancelado por novo prompt, pedido ou fim de sessão), `Interrupt` fecha os pedidos, `PostToolUse` tira o pedido solto, `SessionEnd` é fim de verdade.
 - O cartão mostra o produto, abre `codex://threads/<id>` e lê o título no `session_index.jsonl`.
@@ -25,6 +25,6 @@ O operador quer no Inari, com o Codex (`codex-cli` 0.167), as mesmas funções q
 
 ## Consequências
 
-- Um passo manual na instalação: confiar nos hooks em `/hooks`. Mudar o caminho do `inari-hook` (outro `.app`) muda o hash e pede nova confiança.
+- Um passo manual, uma vez só: confiar nos hooks em `/hooks`. Atualizações do Inari não pedem nova confiança (caminho fixo). Build de teste aberto de outra pasta troca o conteúdo da cópia até o Inari da develop abrir de novo.
 - No Codex, o hook roda antes do pedido nativo aparecer no terminal: enquanto o cartão está na ilha (até 115 s), o terminal espera. "Abrir no Codex" ou o prazo soltam o hook, e o pedido nativo aparece.
 - Sem equivalente no Codex: pergunta com resposta pela ilha (o `request_user_input` não passa pelos hooks que respondem), turno que falhou e sessão sugerida.
