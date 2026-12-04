@@ -33,10 +33,11 @@ public struct SugestaoDeTroca: Sendable, Equatable {
     public var nomeDestino: String?
     public var usoDestino: Double?
     public var janelaDestino: String?
+    public var produto: Produto
 
     public init(
         contaEmUso: String, nomeEmUso: String, uso: Double, janela: String, destino: String?, nomeDestino: String?,
-        usoDestino: Double?, janelaDestino: String?
+        usoDestino: Double?, janelaDestino: String?, produto: Produto = .claude
     ) {
         self.contaEmUso = contaEmUso
         self.nomeEmUso = nomeEmUso
@@ -46,10 +47,12 @@ public struct SugestaoDeTroca: Sendable, Equatable {
         self.nomeDestino = nomeDestino
         self.usoDestino = usoDestino
         self.janelaDestino = janelaDestino
+        self.produto = produto
     }
 
     public var texto: String {
-        let base = "Conta \(nomeEmUso) está em \(Int(uso.rounded()))% (\(janela))."
+        let prefixo = produto == .codex ? "Codex · " : ""
+        let base = prefixo + "Conta \(nomeEmUso) está em \(Int(uso.rounded()))% (\(janela))."
         guard let nomeDestino else { return base + " Nenhuma outra conta tem folga agora." }
         let rotulo = janelaDestino.map { " (\($0))" } ?? ""
         return base + " A conta \(nomeDestino) tem \(Int((usoDestino ?? 0).rounded()))%\(rotulo)."
@@ -64,7 +67,10 @@ public struct VigiaDeTroca: Sendable {
 
     public init() {}
 
-    public mutating func avaliar(_ linhas: [LinhaDeConta], limite: Double) -> SugestaoDeTroca? {
+    public mutating func avaliar(
+        _ todas: [LinhaDeConta], limite: Double, produto: Produto = .claude
+    ) -> SugestaoDeTroca? {
+        let linhas = todas.filter { $0.produto == produto }
         guard let ativa = linhas.first(where: \.ativa), !ativa.semLeitura, let maior = ativa.maiorCota else {
             return nil
         }
@@ -80,6 +86,6 @@ public struct VigiaDeTroca: Sendable {
         return SugestaoDeTroca(
             contaEmUso: ativa.id, nomeEmUso: ativa.nome, uso: maior.uso, janela: maior.rotulo,
             destino: destino?.id, nomeDestino: destino?.nome, usoDestino: maiorDestino?.uso,
-            janelaDestino: maiorDestino?.rotulo)
+            janelaDestino: maiorDestino?.rotulo, produto: produto)
     }
 }

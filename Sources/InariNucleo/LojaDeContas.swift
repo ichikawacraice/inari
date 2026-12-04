@@ -1,16 +1,30 @@
 import Foundation
 
+/// A que ferramenta a conta pertence.
+public enum Produto: String, Sendable, Codable, CaseIterable {
+    case claude, codex
+
+    public var nome: String {
+        switch self {
+        case .claude: "Claude"
+        case .codex: "Codex"
+        }
+    }
+}
+
 public struct ContaGuardada: Sendable, Equatable, Identifiable {
     public var id: String
     public var nome: String
     public var salva: Bool
     public var ativa: Bool
+    public var produto: Produto
 
-    public init(id: String, nome: String, salva: Bool, ativa: Bool) {
+    public init(id: String, nome: String, salva: Bool, ativa: Bool, produto: Produto = .claude) {
         self.id = id
         self.nome = nome
         self.salva = salva
         self.ativa = ativa
+        self.produto = produto
     }
 }
 

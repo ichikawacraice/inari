@@ -23,6 +23,7 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
     public var cincoHorasNoLimite: Bool = false
     /// Hora da última leitura sem erro; `nil` sem leitura.
     public var lidaEm: Date? = nil
+    public var produto: Produto = .claude
 
     public static let limiarVermelho = 85.0
 
@@ -122,6 +123,7 @@ public func linhasDeConta(
         return (2, .distantPast)
     }
     let ordenadas = contas.map { ($0, nome($0), grupo($0)) }.sorted { a, b in
+        if a.0.produto != b.0.produto { return a.0.produto == .claude }
         if a.2.0 != b.2.0 { return a.2.0 < b.2.0 }
         if a.2.1 != b.2.1 { return a.2.1 < b.2.1 }
         return a.1.localizedStandardCompare(b.1) == .orderedAscending
@@ -142,7 +144,7 @@ public func linhasDeConta(
             renovaCincoHoras: cinco?.renovaEm.map { renovacao($0, agora: agora, fuso: fuso) },
             renovaSemana: sem?.renovaEm.map { diaDaRenovacao($0, agora: agora, fuso: fuso) },
             cincoHorasNoLimite: (cinco?.uso ?? 0) >= LinhaDeConta.limiarVermelho,
-            lidaEm: lida?.lidaEm)
+            lidaEm: lida?.lidaEm, produto: conta.produto)
     }
 }
 
@@ -173,7 +175,8 @@ public struct CotaDaBarra: Sendable, Equatable {
 }
 
 /// `nil` sem conta nenhuma; conta ativa sem leitura → `uso` nil; nenhuma ativa → `uso` nil.
-public func cotaDaBarra(_ linhas: [LinhaDeConta], agora: Date, fuso: TimeZone = .current) -> CotaDaBarra? {
+public func cotaDaBarra(_ todas: [LinhaDeConta], agora: Date, fuso: TimeZone = .current) -> CotaDaBarra? {
+    let linhas = todas.filter { $0.produto == .claude }
     guard !linhas.isEmpty else { return nil }
     guard let ativa = linhas.first(where: \.ativa) else {
         return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "Nenhuma conta em uso")
@@ -195,10 +198,13 @@ public func cotaDaBarra(_ linhas: [LinhaDeConta], agora: Date, fuso: TimeZone = 
         }
         aviso = "Leitura parada desde \(desde) · abra Contas e clique em Ler cotas\n"
     }
+    var dica = "\(ativa.nome)\n\(aviso)Mostrando: \(maior.rotulo)\n\(ativa.cincoHoras)\n\(ativa.semana)"
+    if let codex = todas.first(where: { $0.produto == .codex && $0.ativa }), let uso = codex.maiorCota {
+        dica += "\nCodex · \(codex.nome) · \(uso.rotulo) \(Int(uso.uso.rounded()))%"
+    }
     return CotaDaBarra(
         uso: maior.uso, noLimite: maior.uso >= CotaDaBarra.limiar, texto: "\(Int(maior.uso.rounded()))%",
-        dica: "\(ativa.nome)\n\(aviso)Mostrando: \(maior.rotulo)\n\(ativa.cincoHoras)\n\(ativa.semana)",
-        parada: parada)
+        dica: dica, parada: parada)
 }
 
 public struct AvisoDeCota: Sendable, Equatable {

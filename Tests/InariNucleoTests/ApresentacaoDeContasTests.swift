@@ -413,3 +413,41 @@ import Testing
             == "Você entrou com a mesma conta (Casa); o login dela foi atualizado.")
     }
 }
+
+@Suite struct ProdutoNasLinhasTests {
+    private let sp = TimeZone(identifier: "America/Sao_Paulo")!
+    private let agora = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func cota(_ uso: Double) -> Cota {
+        Cota(
+            cincoHoras: Janela(uso: uso, renovaEm: agora.addingTimeInterval(3600)),
+            semana: Janela(uso: 1, renovaEm: agora.addingTimeInterval(86400)), lidaEm: agora, erro: nil)
+    }
+
+    @Test func claudeVemAntesDoCodexMesmoComCodexAtivaEProdutoECopiado() {
+        let contas = [
+            ContaGuardada(id: "x", nome: "Xis", salva: true, ativa: true, produto: .codex),
+            ContaGuardada(id: "a", nome: "Alfa", salva: true, ativa: false, produto: .claude),
+        ]
+        let linhas = linhasDeConta(contas, cotas: ["x": cota(10), "a": cota(10)], agora: agora, fuso: sp)
+        #expect(linhas.map(\.nome) == ["Alfa", "Xis"])
+        #expect(linhas.map(\.produto) == [.claude, .codex])
+    }
+
+    @Test func barraUsaSoClaudeEADicaGanhaALinhaDoCodex() throws {
+        let contas = [
+            ContaGuardada(id: "c", nome: "Casa", salva: true, ativa: true, produto: .claude),
+            ContaGuardada(id: "x", nome: "Xis", salva: true, ativa: true, produto: .codex),
+        ]
+        let linhas = linhasDeConta(contas, cotas: ["c": cota(40), "x": cota(95)], agora: agora, fuso: sp)
+        let b = try #require(cotaDaBarra(linhas, agora: agora, fuso: sp))
+        #expect(b.uso == 40)
+        #expect(b.dica.hasSuffix("\nCodex · Xis · 5 h 95%"))
+    }
+
+    @Test func semLinhaClaudeABarraEhNil() {
+        let contas = [ContaGuardada(id: "x", nome: "Xis", salva: true, ativa: true, produto: .codex)]
+        let linhas = linhasDeConta(contas, cotas: ["x": cota(95)], agora: agora, fuso: sp)
+        #expect(cotaDaBarra(linhas, agora: agora, fuso: sp) == nil)
+    }
+}
