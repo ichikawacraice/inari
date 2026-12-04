@@ -101,4 +101,11 @@ import Testing
     @Test func jsonQueNaoELista() {
         #expect(throws: (any Error).self) { try avisos(deJSON: dados("{\"message\":\"Bad credentials\"}")) }
     }
+
+    @Test func ajustesAntigosLigamGitHub() throws {
+        let antigo = dados("{\"modo\":\"normal\",\"som\":false}")
+        let ajustes = try JSONDecoder().decode(AjustesDoInari.self, from: antigo)
+        #expect(ajustes.github == true)
+        #expect(ajustes.som == false)
+    }
 }

@@ -21,6 +21,7 @@ final class ModeloDoApp {
         didSet {
             Self.gravar(ajustes)
             repassarLimiteDaSugestao()
+            github.ligado = ajustes.github
         }
     }
     /// Lembretes na tela, na ordem do vencimento.
@@ -49,6 +50,7 @@ final class ModeloDoApp {
     /// Sobe 1 quando um cartão pede o teclado (campo de texto); a janela da ilha vira janela-chave.
     private(set) var pedidosDeTeclado = 0
     let contas = ModeloDeContas()
+    let github = ModeloDoGitHub()
 
     @ObservationIgnored private let coordenador = Coordenador()
     @ObservationIgnored private var servidor: ServidorDeSocket?
@@ -81,13 +83,14 @@ final class ModeloDoApp {
     /// Quantos avisos a pílula conta: pendências mais lembretes.
     /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
     var ultimaMudancaNaLista: Date? {
-        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm)
+        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm)
     }
     /// Última vez que o cartão da troca sugerida entrou ou saiu: entra na trava de clique.
     private(set) var sugestaoMudouEm = Date.distantPast
 
     var avisosNaTela: Int {
         pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) + cartoesDaCaixaAbertos
+            + github.avisos.count
     }
 
     /// Cartões da caixa ainda sem resposta.
@@ -161,6 +164,12 @@ final class ModeloDoApp {
             erroDeCanal = "Não consegui abrir o canal com o Claude: \(error.localizedDescription)"
         }
         iniciarCaixaDeArquivos()
+        github.aoChegar = { [weak self] in
+            guard let self else { return }
+            self.pedirParaAbrir()
+            if self.ajustes.som { NSSound(named: "Tink")?.play() }
+        }
+        github.iniciar(ligado: ajustes.github)
         espelho = Task { [weak self] in
             for await lista in await coordenador.observar() {
                 guard let self else { return }
@@ -171,6 +180,7 @@ final class ModeloDoApp {
     }
 
     func parar() {
+        github.parar()
         vigiaDaCaixa?.parar()
         releituraDaCaixa?.cancel()
         contas.parar()
