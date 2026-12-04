@@ -55,8 +55,8 @@ Brief: `~/.claude/ichikawa/briefs/inari/2026-12-03-INA-F3.md`. Protótipo: artef
 3. Oito contas ou dez avisos → altura para em 560 e a coluna rola; nunca passa da tela. Teste em `GeometriaDaIlhaTests` (teto) + conferência no app.
 4. Aviso que chega com a ilha aberta não troca o cartão sob o cursor: a trava de 500 ms (`Caixa.ultimaMudanca`) continua valendo na lista. Teste existente `TravaDeCliqueTests`; conferir que a `IlhaView` passa `modelo.caixa.ultimaMudanca`.
 5. Ajustes gravados de uma versão antiga (sem chave nova) → abre com os padrões, não zera tudo. Teste em `AjustesDoInariTests`.
-7. Cota na barra sem conta ativa, com a conta ativa sem leitura ou com erro de leitura → anel cinza vazio, sem número e sem "0%" enganoso; sem conta nenhuma → só o anel cinza. Teste em `CotaDaBarraTests`.
 6. Horário de lembrete inválido (fim antes do início, nenhum dia marcado, intervalo 0) → nunca trava o relógio nem dispara sem parar: normaliza (fim = início + 1 h; sem dia = nunca dispara; intervalo preso em 15–180). Teste em `AjustesDoInariTests` e `AgendaDeLembretesTests`.
+7. Cota na barra sem conta ativa, com a conta ativa sem leitura ou com erro de leitura → anel cinza vazio, sem número e sem "0%" enganoso; sem conta nenhuma → só o anel cinza. Teste em `CotaDaBarraTests`.
 
 ## Decisões assumidas (*assumidas, a confirmar*)
 
