@@ -33,6 +33,7 @@ public struct ModeloDeCartao: Sendable, Equatable {
     public var dica: String = ""
     /// Linha de estado do cartão (ex.: pedido que já está no app do Claude); `nil` quando não há.
     public var nota: String? = nil
+    public var produto: Produto = .claude
 
     public init(
         cabecalho: String, titulo: String, corpo: String, corpoCompleto: String,
@@ -51,7 +52,7 @@ public struct ModeloDeCartao: Sendable, Equatable {
 /// `tituloDaSessao`: o título da barra lateral do app; sem ele, o cabeçalho é `projeto · id curto`.
 /// `apertaNoClaude`: o Inari pode apertar os botões do app (Acessibilidade); só vale para proposta `own_initiative`.
 public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaude: Bool = false) -> ModeloDeCartao {
-    let link = linkDaSessao(p.sessaoDoApp)
+    let link = linkDaSessao(de: p)
     let idCurto = idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
     let reserva = idCurto.isEmpty ? p.projeto : "\(p.projeto) · \(idCurto)"
     let cabecalho = tituloDaSessao ?? reserva
@@ -64,7 +65,8 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
             cabecalho: cabecalho, titulo: titulo, corpo: encurtar(resumo ?? completo), corpoCompleto: completo,
             perguntas: perguntas, acoes: acoes, link: link)
         m.dica = dica
-        if p.soltoNoApp { m.nota = "Esperando você no app do Claude" }
+        m.produto = p.produto
+        if p.soltoNoApp { m.nota = "Esperando você no app do \(p.produto.nome)" }
         return m
     }
     let soltas: [Acao] = [.abrirNoClaude, .dispensar]
@@ -122,6 +124,14 @@ func idCurtoDaSessao(sessaoDoApp: String?, sessao: String) -> String {
 public func linkDaSessao(_ sessaoDoApp: String?) -> URL? {
     guard let sessaoDoApp, sessaoDoApp.hasPrefix("local_") else { return nil }
     return URL(string: "claude://claude.ai/epitaxy/\(sessaoDoApp)")
+}
+
+/// Codex abre pelo id da conversa; Claude pelo id da sessão do app.
+public func linkDaSessao(de p: Pendencia) -> URL? {
+    switch p.produto {
+    case .codex: URL(string: "codex://threads/\(p.sessao)")
+    case .claude: linkDaSessao(p.sessaoDoApp)
+    }
 }
 
 /// Múltipla escolha junta com `, `.

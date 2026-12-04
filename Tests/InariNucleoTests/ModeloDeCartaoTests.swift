@@ -5,17 +5,35 @@ import Testing
 private func pendencia(
     _ tipo: Pendencia.Tipo, nome: String = "PermissionRequest", ferramenta: String? = nil,
     entrada: ValorJSON? = nil, ultimaMensagem: String? = nil, sessaoDoApp: String? = nil,
-    sessao: String = "s1", soltoNoApp: Bool = false
+    sessao: String = "s1", soltoNoApp: Bool = false, produto: Produto = .claude
 ) -> Pendencia {
     Pendencia(
         id: UUID(), tipo: tipo, sessao: sessao, sessaoDoApp: sessaoDoApp, pasta: "/Users/x/proj",
         evento: EventoDeHook(
             nome: nome, sessao: sessao, pasta: "/Users/x/proj", ferramenta: ferramenta,
             entrada: entrada, ultimaMensagem: ultimaMensagem),
-        criadaEm: Date(), expiraEm: nil, soltoNoApp: soltoNoApp)
+        criadaEm: Date(), expiraEm: nil, soltoNoApp: soltoNoApp, produto: produto)
 }
 
 @Suite struct ModeloDeCartaoTests {
+    @Test func cartaoDoCodexTemLinkEProduto() {
+        let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("ls")]), sessao: "019e1c44-aaaa", produto: .codex))
+        #expect(c.produto == .codex)
+        #expect(c.link == URL(string: "codex://threads/019e1c44-aaaa"))
+        #expect(c.cabecalho == "proj · 019e1c")
+    }
+
+    @Test func cartaoSoltoDoCodexDizCodex() {
+        let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", soltoNoApp: true, produto: .codex))
+        #expect(c.nota == "Esperando você no app do Codex")
+    }
+
+    @Test func cartaoDoClaudeSegueIgual() {
+        let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", sessaoDoApp: "local_abc"))
+        #expect(c.produto == .claude)
+        #expect(c.link == URL(string: "claude://claude.ai/epitaxy/local_abc"))
+    }
+
     @Test func cartaoDePermissaoMostraOComando() {
         let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("git push")])))
         #expect(c.cabecalho == "proj · s1")

@@ -46,4 +46,28 @@ import Testing
         gravar(#"{"title":"  Foto da rodada \n"}"#)
         #expect(tituloDaSessao("local_abc-123", em: raiz) == "Foto da rodada")
     }
+
+    @Test func tituloDoCodexPegaAUltimaLinha() throws {
+        let pasta = FileManager.default.temporaryDirectory.appendingPathComponent("indice-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: true)
+        let indice = pasta.appendingPathComponent("session_index.jsonl")
+        let linhas = [
+            #"{"id":"u1","thread_name":"A","updated_at":"1"}"#,
+            "{quebrada",
+            #"{"id":"u2","thread_name":"Outra"}"#,
+            #"{"id":"u1","thread_name":"B"}"#,
+            "{quebrada",
+        ]
+        try linhas.joined(separator: "\n").write(to: indice, atomically: true, encoding: .utf8)
+        #expect(tituloDaSessaoDoCodex("u1", indice: indice) == "B")
+        #expect(tituloDaSessaoDoCodex("zzz", indice: indice) == nil)
+        #expect(tituloDaSessaoDoCodex("u1", indice: pasta.appendingPathComponent("nao-existe.jsonl")) == nil)
+    }
+
+    @Test func pastaDoCodexUsaCodexHomeOuOPadrao() {
+        #expect(PastaDoCodex.raiz(ambiente: ["CODEX_HOME": "/tmp/x"]).path == "/tmp/x")
+        let padrao = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex").path
+        #expect(PastaDoCodex.raiz(ambiente: ["CODEX_HOME": ""]).path == padrao)
+        #expect(PastaDoCodex.raiz(ambiente: [:]).path == padrao)
+    }
 }
