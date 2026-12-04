@@ -13,6 +13,8 @@ struct RaposinhaView: View {
     @State private var suave = false
     /// Cabeça do quadro mostrado em relação ao olhar-centro; nil esconde o acessório.
     @State private var ancora: AncoraDaCabeca?
+    /// Quadros seguidos em que a medida falhou e a âncora anterior foi mantida.
+    @State private var faltasDeAncora = 0
     /// Passo lateral das vistas; separado de `deslocamento`, que `tocar` zera ao fim.
     @State private var passoDaVista: CGFloat = 0
     @State private var largura: CGFloat = 0
@@ -35,6 +37,8 @@ struct RaposinhaView: View {
     private static let passoDoLado: CGFloat = 4
     private static let subidaParaCima: CGFloat = 4
     private static let escalaParaCima: CGFloat = 1.03
+    /// Quadros soltos sem âncora que ainda seguram a anterior antes de o acessório sumir.
+    private static let faltasToleradas = 2
     private static let molaDaVista = Animation.spring(response: 0.45, dampingFraction: 0.75)
     private static let variavelDoRelogio = "INARI_RELOGIO_DA_RAPOSINHA"
     private static let quadroDeReferencia = "kit/modelo/olhar-centro.png"
@@ -106,13 +110,23 @@ struct RaposinhaView: View {
     }
 
     /// Mostra o quadro e mede a cabeça dele; vista sem acessório (perfil, costas) deixa a âncora nula.
+    /// Sem acessório na cena não mede. Um quadro solto sem âncora segura a anterior por poucos quadros.
     private func mostrar(_ imagem: CGImage, comAcessorio: Bool = true) {
         quadro = imagem
-        guard comAcessorio, let referencia = Self.referencia else {
+        guard comAcessorio, humor.acessorioVisivel != nil, let referencia = Self.referencia else {
             ancora = nil
+            faltasDeAncora = 0
             return
         }
-        ancora = MedidorDaCabeca.ancora(MedidorDaCabeca.medir(imagem), referencia: referencia, anterior: ancora)
+        let medida = MedidorDaCabeca.medir(imagem)
+        if let nova = MedidorDaCabeca.ancora(medida, referencia: referencia, anterior: ancora) {
+            ancora = nova
+            faltasDeAncora = 0
+        } else if ancora != nil, faltasDeAncora < Self.faltasToleradas {
+            faltasDeAncora += 1
+        } else {
+            ancora = nil
+        }
     }
 
     /// Acorda o humor quando a birra completa os 2 min (INA-F28).

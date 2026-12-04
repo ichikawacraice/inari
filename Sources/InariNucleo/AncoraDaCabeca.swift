@@ -43,6 +43,10 @@ public struct AncoraDaCabeca: Equatable, Sendable {
 
 public enum MedidorDaCabeca {
     public static let lado = 128
+    /// Escala mínima do par de olhos para valer como âncora (a ¾ esquerda chega a ~0,76).
+    static let escalaMinima = 0.75
+    /// Quanto o nariz pode se afastar da translação anterior; além disso é olho fechado ou boca, não nariz.
+    static let saltoMaximoDoNariz = 0.03
 
     private struct Mancha {
         var area: Int
@@ -162,15 +166,20 @@ public enum MedidorDaCabeca {
             let escala = hypot(d.x - e.x, d.y - e.y) / hypot(rD.x - rE.x, rD.y - rE.y)
             var giro = atan2(d.y - e.y, d.x - e.x) - atan2(rD.y - rE.y, rD.x - rE.x)
             giro = atan2(sin(giro), cos(giro))
-            guard escala >= 0.8, escala <= 1.25, abs(giro) <= 25 * Double.pi / 180 else { return nil }
+            guard escala >= escalaMinima, escala <= 1.25, abs(giro) <= 25 * Double.pi / 180 else { return nil }
             let meio = CGPoint(x: (e.x + d.x) / 2, y: (e.y + d.y) / 2)
             return AncoraDaCabeca(
                 dx: meio.x - meioRef.x, dy: meio.y - meioRef.y, escala: escala, giro: giro, centro: meioRef)
         }
 
         if let n = m.nariz, let rn = r.nariz {
+            let dx = n.x - rn.x
+            let dy = n.y - rn.y
+            let esperadoX = anterior?.dx ?? 0
+            let esperadoY = anterior?.dy ?? 0
+            guard hypot(dx - esperadoX, dy - esperadoY) <= saltoMaximoDoNariz else { return anterior }
             return AncoraDaCabeca(
-                dx: n.x - rn.x, dy: n.y - rn.y, escala: anterior?.escala ?? 1, giro: anterior?.giro ?? 0,
+                dx: dx, dy: dy, escala: anterior?.escala ?? 1, giro: anterior?.giro ?? 0,
                 centro: meioRef)
         }
         return nil

@@ -46,12 +46,13 @@ import Testing
 
     @Test func eventoInterrompeRoteiroETiraAcessorioDaCena() {
         var h = HumorDaRaposinha()
+        h.vestirLook(LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600)))
         #expect(iniciar(&h, "musica"))
         #expect(h.reacao == .ouvirMusica)
         #expect(h.acessorioVisivel == .fone)
         h.sinal(.pedidoEnviado(sessao: "a"), em: base)
         #expect(h.reacao == .digitando)
-        #expect(h.acessorioVisivel == h.look?.acessorio)
+        #expect(h.acessorioVisivel == .oculos)
         #expect(!h.emRoteiro)
         h.animacaoTerminou()
         #expect(h.reacao == .digitando)
@@ -112,5 +113,58 @@ import Testing
         h.animacaoTerminou()
         #expect(h.efeito?.numero == 2)
         #expect(h.efeito?.efeito == .coracao)
+    }
+
+    @Test func roteiroNaoComecaNaBirra() {
+        var h = HumorDaRaposinha()
+        for i in 0..<6 { h.clique(em: base.addingTimeInterval(Double(i) * 5)) }
+        #expect(h.fimDaBirra != nil)
+        #expect(!iniciar(&h, "ideia"))
+        #expect(!h.emRoteiro)
+    }
+
+    @Test func roteiroNaoComecaDormindo() {
+        var h = HumorDaRaposinha()
+        h.tempoPassou(em: base)
+        h.tempoPassou(em: base.addingTimeInterval(600))
+        #expect(h.reacao != .repouso)
+        #expect(!iniciar(&h, "ideia"))
+        #expect(!h.emRoteiro)
+    }
+
+    @Test func efeitoSomeQuandoEventoInterrompe() {
+        var h = HumorDaRaposinha()
+        #expect(iniciar(&h, "ue"))
+        #expect(h.efeito?.efeito == .exclamacao)
+        h.sinal(.pedidoEnviado(sessao: "s"), em: base)
+        #expect(h.efeito == nil)
+    }
+
+    @Test func efeitoSobreviveAoFimNaturalDoRoteiro() {
+        var h = HumorDaRaposinha()
+        #expect(iniciar(&h, "ue"))
+        h.animacaoTerminou()
+        #expect(!h.emRoteiro)
+        #expect(h.efeito?.efeito == .exclamacao)
+    }
+
+    @Test func trocarChapeuEscondeOAcessorio() {
+        var h = HumorDaRaposinha()
+        h.vestirLook(LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600)))
+        #expect(h.acessorioVisivel == .oculos)
+        h.contaTrocou(em: base)
+        #expect(h.reacao == .trocarChapeu)
+        #expect(h.acessorioVisivel == nil)
+        h.animacaoTerminou()
+        #expect(h.acessorioVisivel == .oculos)
+    }
+
+    @Test func vestirPendenteAplicaELimpa() {
+        var h = HumorDaRaposinha()
+        let novo = LookDoDia(acessorio: .coroa, ate: base.addingTimeInterval(3600))
+        h.proporLook(novo)
+        h.vestirPendente()
+        #expect(h.look == novo)
+        #expect(h.lookPendente == nil)
     }
 }

@@ -298,7 +298,9 @@ final class ModeloDoApp {
     /// Look vencido e sem outro à espera: sorteia. Com "Reduzir movimento" veste direto; senão a troca
     /// espera a batida `vestirDoDia` de um roteiro. Grava o look que o roteiro tenha aplicado.
     private func renovarLookSeVenceu(em agora: Date) {
-        if let atual = humor.look, atual.vencido(em: agora), humor.lookPendente == nil {
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, humor.lookPendente != nil {
+            humor.vestirPendente()  // sem cena para a batida `vestirDoDia`: não fica preso
+        } else if let atual = humor.look, atual.vencido(em: agora), humor.lookPendente == nil {
             let novo = sortearLook(em: agora, atual: atual)
             if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
                 humor.vestirLook(novo)
@@ -318,8 +320,9 @@ final class ModeloDoApp {
     /// Erro de gravação é ignorado: o look do dia é só um enfeite.
     private func gravarLookSeMudou() {
         guard let look = humor.look, look != lookGravado else { return }
+        // Só marca como gravado se deu certo; senão tenta de novo no próximo relógio.
+        guard (try? GuardaRoupa.gravar(look, em: Caminhos.raposinha)) != nil else { return }
         lookGravado = look
-        try? GuardaRoupa.gravar(look, em: Caminhos.raposinha)
     }
 
     func parar() {

@@ -139,6 +139,7 @@ final class VistaDoCorpo: NSView {
             camada.position = CGPoint(x: bounds.midX, y: 0)
         }
         ajustarGeometriaDoAcessorioEDoEfeito()
+        if let ancora { acessorio.transform = transformacao(ancora) }
         CATransaction.commit()
     }
 
@@ -331,7 +332,16 @@ final class VistaDoCorpo: NSView {
             ultimoEfeito = novo?.numero ?? 0
             return
         }
-        guard let novo, novo.numero != anterior else { return }
+        guard let novo else {
+            // O humor largou o efeito (interrupção): some na hora, sem esperar o fim da animação.
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            efeito.removeAnimation(forKey: Self.chaveDoEfeito)
+            efeito.opacity = 0
+            CATransaction.commit()
+            return
+        }
+        guard novo.numero != anterior else { return }
         ultimoEfeito = novo.numero
         guard !reduzirMovimento else { return }
         let l = lado

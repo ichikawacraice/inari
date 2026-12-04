@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 
 @testable import InariNucleo
@@ -92,10 +93,23 @@ struct AncoraDaCabecaTests {
         disco(&b, 69, 85, raio: 2.5)
         let m = MedidorDaCabeca.medir(rgba: b, lado: lado)
         #expect(m.olhoEsq == nil && m.olhoDir == nil)
-        let anterior = AncoraDaCabeca(dx: 0, dy: 0, escala: 1.05, giro: 0, centro: AncoraDaCabeca.neutra.centro)
+        // Anterior já desceu quase tudo o que o nariz desceu: o nariz é coerente e vale.
+        let anterior = AncoraDaCabeca(dx: 0, dy: 0.04, escala: 1.05, giro: 0, centro: AncoraDaCabeca.neutra.centro)
         let a = try #require(MedidorDaCabeca.ancora(m, referencia: ref, anterior: anterior))
         #expect(abs(a.dy - 6.0 / 128) < 0.01)
         #expect(a.escala == 1.05)
+    }
+
+    @Test func narizQueSaltaDaAnteriorSegura() throws {
+        let ref = MedidorDaCabeca.medir(rgba: cena(), lado: lado)
+        var b = quadro()
+        traco(&b, 50, 74)
+        traco(&b, 83, 70)
+        disco(&b, 69, 85, raio: 2.5)
+        let m = MedidorDaCabeca.medir(rgba: b, lado: lado)
+        let anterior = AncoraDaCabeca(dx: 0, dy: 0, escala: 1.05, giro: 0, centro: AncoraDaCabeca.neutra.centro)
+        #expect(MedidorDaCabeca.ancora(m, referencia: ref, anterior: anterior) == anterior)
+        #expect(MedidorDaCabeca.ancora(m, referencia: ref, anterior: nil) == nil)
     }
 
     @Test func semOlhosNemNarizNaoAncora() {
@@ -134,5 +148,44 @@ struct AncoraDaCabecaTests {
             let p = try #require(p), q = try #require(q)
             #expect(abs(p.x - q.x) <= 0.01 && abs(p.y - q.y) <= 0.01)
         }
+    }
+
+    // MARK: arte real do app
+
+    private static let pastaDoKit = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Sources/Inari/Recursos/raposinha/kit")
+
+    private func medirArquivo(_ caminho: String) throws -> MedidaDaCabeca {
+        let url = Self.pastaDoKit.appendingPathComponent(caminho)
+        let fonte = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        let imagem = try #require(CGImageSourceCreateImageAtIndex(fonte, 0, nil))
+        return MedidorDaCabeca.medir(imagem)
+    }
+
+    @Test(arguments: [
+        ("bocejo", 12), ("espiando", 12), ("bebendo-agua", 12), ("levantando-e-alongando", 12),
+        ("comemorando-com-trofeu", 12),
+    ])
+    func narizSemOlhosNaoSaltaNaArteReal(sequencia: String, quadros: Int) throws {
+        let ref = try medirArquivo("modelo/olhar-centro.png")
+        var anterior: AncoraDaCabeca?
+        for n in 1...quadros {
+            let nome = String(format: "%02d", n)
+            let m = try medirArquivo("\(sequencia)/\(nome).png")
+            let antes = anterior
+            anterior = MedidorDaCabeca.ancora(m, referencia: ref, anterior: antes)
+            // Sem o par de olhos (olho fechado, boca aberta) a âncora não pode saltar do quadro anterior;
+            // com o par, a cabeça pode mesmo ter descido (espiando).
+            guard m.olhoEsq == nil || m.olhoDir == nil, let a = anterior else { continue }
+            #expect(abs(a.dx - (antes?.dx ?? 0)) < 0.03, "\(sequencia)/\(nome): dx \(a.dx)")
+            #expect(abs(a.dy - (antes?.dy ?? 0)) < 0.03, "\(sequencia)/\(nome): dy \(a.dy)")
+        }
+    }
+
+    @Test func tresQuartosEsquerdaTemAncora() throws {
+        let ref = try medirArquivo("modelo/olhar-centro.png")
+        let m = try medirArquivo("modelo/vista-tres-quartos-esq.png")
+        #expect(MedidorDaCabeca.ancora(m, referencia: ref, anterior: nil) != nil)
     }
 }

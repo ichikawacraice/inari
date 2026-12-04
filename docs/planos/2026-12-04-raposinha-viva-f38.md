@@ -456,3 +456,6 @@ região da ilha mostrando acessório do dia em várias animações, olhar, passe
 - Tarefa 6: feita (onda 4, commit 93f1c40, `swift build` → ok; 102 testes afetados passando)
 - Decisão: look gravado ao vir do relógio de 15 s e no `parar()` (`@Observable` não aceita `didSet`) — custo se errado: kill do app perde uma troca de menos de 15 s.
 - Decisão: `dirigir()` reinicia quando "Reduzir movimento" muda; cooldowns zeram junto.
+- Revisão da branch (orquestracao:revisor): corrigir antes. Importantes corrigidos numa rodada: nariz pegava boca/olho fechado e o acessório saltava 0,10–0,17 (salto máximo do nariz 0,03 contra a âncora anterior; escala mínima do par de olhos 0,75); efeito não zerava ao interromper o roteiro; acessório visível durante `trocarChapeu`; com "Reduzir movimento" o look pendente nunca entrava (`vestirPendente`); `layout()` não reaplicava a âncora; âncora segura por até 2 quadros sem medida. `swift test` → 637 passando; vermelho visto só nos testes da âncora.
+- Menor (adiado): a mola do puf anima `transform` inteiro e segura a posição antiga da cabeça por até 1 s.
+- Decisão: o teste de arte real só checa os quadros sem par de olhos contra a âncora anterior (espiando e alongando descem a cabeça de verdade, dy até 0,20) — custo se errado: salto em quadro com olhos passa sem teste.

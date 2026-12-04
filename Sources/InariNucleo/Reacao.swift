@@ -253,6 +253,8 @@ public struct HumorDaRaposinha: Sendable {
     /// Dormindo, o gorro; senão o acessório da cena; senão o do look do dia.
     public var acessorioVisivel: Acessorio? {
         if base == .dormindo { return .gorro }
+        // A arte de trocar de chapéu já traz o chapéu desenhado.
+        if atual == .trocarChapeu { return nil }
         return acessorioDaCena ?? look?.acessorio
     }
 
@@ -279,7 +281,7 @@ public struct HumorDaRaposinha: Sendable {
     }
 
     private mutating func tocarLembrete(_ tipo: TipoDeLembrete) {
-        largarRoteiro()
+        largarRoteiro(interrompido: true)
         ultimoLembrete = tipo
         repeticao += 1
         atual = Self.animacao(tipo)
@@ -300,7 +302,7 @@ public struct HumorDaRaposinha: Sendable {
         } else if atual == .acordar {
             guardado = r
         } else {
-            largarRoteiro()
+            largarRoteiro(interrompido: true)
             guardado = nil
             atual = r
             repeticao += 1
@@ -347,7 +349,7 @@ public struct HumorDaRaposinha: Sendable {
         let cede = atual == base || (semSono != base && roteiroAtivo)
         base = semSono
         if cede {
-            largarRoteiro()
+            largarRoteiro(interrompido: true)
             atual = semSono
         }
     }
@@ -441,6 +443,13 @@ public struct HumorDaRaposinha: Sendable {
     }
 
     /// Guarda o look novo; só a batida `vestirDoDia` o aplica.
+    /// Aplica já o look que estava à espera da batida (sem cena: "Reduzir movimento"). Sem pendente, nada.
+    public mutating func vestirPendente() {
+        guard let pendente = lookPendente else { return }
+        look = pendente
+        lookPendente = nil
+    }
+
     public mutating func proporLook(_ l: LookDoDia) {
         lookPendente = l
     }
@@ -477,8 +486,10 @@ public struct HumorDaRaposinha: Sendable {
         voltarAoRepouso()
     }
 
-    /// Fim ou interrupção: some a fila, a cena e o acessório da cena.
-    private mutating func largarRoteiro() {
+    /// Fim ou interrupção: some a fila, a cena e o acessório da cena. Só a interrupção (evento, clique, base)
+    /// zera o efeito; no fim natural a tela deixa o efeito em curso terminar.
+    private mutating func largarRoteiro(interrompido: Bool = false) {
+        if interrompido, roteiroAtivo { efeito = nil }
         roteiroAtivo = false
         fila = []
         cena = nil
