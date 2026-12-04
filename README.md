@@ -5,6 +5,8 @@ Um hook (`inari-hook`) conversa com o app por um socket local; o operador aprova
 
 Contratos e formato do socket: `docs/contratos.md`. Plano: `docs/planos/2026-12-03-inari-v1.md`.
 
+O cartão de sessão sugerida só aperta Criar sessão, Fazer aqui e Descartar no app do Claude com a permissão de Acessibilidade (pedida uma vez, ou em Ajustes › Geral); sem ela, só abre a sessão.
+
 ## Instalar
 
 1. `scripts/montar-app.sh` gera `build/Inari.app` (assinado ad hoc).

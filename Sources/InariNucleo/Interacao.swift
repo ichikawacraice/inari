@@ -18,13 +18,20 @@ public func decisao(para acao: Acao, em p: Pendencia, escolhas: [String: [String
     case .responder: .responder(respostas: respostas(de: escolhas))
     // Quem espera resposta é solto e o aviso nativo assume; aviso (sessão parada) fica na caixa.
     case .abrirNoClaude: p.expiraEm != nil ? .semDecisao : nil
-    case .dispensar: .semDecisao
+    case .dispensar, .criarSessao, .fazerAqui, .descartarSugestao: .semDecisao
     }
 }
 
 /// O que o cartão mostra no lugar dos botões depois do clique.
 public struct Desfecho: Sendable, Equatable {
     public var rotulo: String
+
+    /// Recuo quando o botão do cartão não foi achado no app.
+    public static let naoAchouNoApp = Desfecho(rotulo: "Não achei o botão; abri a sessão")
+
+    private init(rotulo: String) {
+        self.rotulo = rotulo
+    }
 
     public init(_ acao: Acao) {
         rotulo = switch acao {
@@ -33,6 +40,9 @@ public struct Desfecho: Sendable, Equatable {
         case .responder: "Respondido"
         case .abrirNoClaude: "Aberto no Claude"
         case .dispensar: "Dispensado"
+        case .criarSessao: "Sessão criada"
+        case .fazerAqui: "Feito aqui"
+        case .descartarSugestao: "Descartada"
         }
     }
 }

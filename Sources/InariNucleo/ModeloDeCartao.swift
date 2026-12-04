@@ -14,6 +14,8 @@ public struct Pergunta: Sendable, Equatable {
 
 public enum Acao: Sendable, Equatable {
     case permitir, negar, responder, abrirNoClaude, dispensar
+    /// Botões do cartão nativo no app do Claude, apertados pela Acessibilidade.
+    case criarSessao, fazerAqui, descartarSugestao
 }
 
 /// O que um cartão mostra e o que o operador pode fazer nele.
@@ -47,7 +49,8 @@ public struct ModeloDeCartao: Sendable, Equatable {
 }
 
 /// `tituloDaSessao`: o título da barra lateral do app; sem ele, o cabeçalho é `projeto · id curto`.
-public func cartao(de p: Pendencia, tituloDaSessao: String? = nil) -> ModeloDeCartao {
+/// `apertaNoClaude`: o Inari pode apertar os botões do app (Acessibilidade); só vale para proposta `own_initiative`.
+public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaude: Bool = false) -> ModeloDeCartao {
     let link = linkDaSessao(p.sessaoDoApp)
     let idCurto = idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
     let reserva = idCurto.isEmpty ? p.projeto : "\(p.projeto) · \(idCurto)"
@@ -78,7 +81,10 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil) -> ModeloDeCa
     case .turnoFalhou:
         return montar("O turno falhou", p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
     case .sessaoSugerida:
-        return montar("Sessão sugerida", propostaDeSessao(p.evento)?.titulo ?? "", [.abrirNoClaude, .dispensar])
+        let proposta = propostaDeSessao(p.evento)
+        let acoes: [Acao] = apertaNoClaude && proposta?.tarefa != nil
+            ? [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude] : [.abrirNoClaude, .dispensar]
+        return montar("Sessão sugerida", proposta?.titulo ?? "", acoes)
     }
 }
 

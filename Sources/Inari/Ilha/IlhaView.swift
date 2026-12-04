@@ -40,6 +40,7 @@ struct IlhaView: View {
             .animation(animacaoDaAltura, value: alturaAlvo)
             .contentShape(Rectangle())
             .onTapGesture { if !aberta { aoAlternar() } }
+            .onChange(of: aberta) { _, agora in if agora { modelo.relerPermissaoDeAcessibilidade() } }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .preferredColorScheme(.dark)
     }
@@ -235,7 +236,10 @@ struct IlhaView: View {
             .entrada(2 + antes + lembretes.count + i, aberta: aberta, reduzir: reduzirMovimento)
         }
         ForEach(Array(itens.enumerated()), id: \.element.id) { i, item in
-            CartaoView(pendencia: item.pendencia, desfecho: item.desfecho, modo: modoDoCartao(item.pendencia)) {
+            CartaoView(
+                pendencia: item.pendencia, desfecho: item.desfecho, modo: modoDoCartao(item.pendencia),
+                apertaNoClaude: modelo.apertaNoClaude
+            ) {
                 acao, escolhas in
                 modelo.agir(acao, em: item.pendencia, escolhas: escolhas, mudouEm: modelo.ultimaMudancaNaLista)
             }

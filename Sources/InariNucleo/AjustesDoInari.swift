@@ -17,12 +17,15 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// Atalho global que abre e fecha a ilha.
     public var atalho: AtalhoDaIlha = .controleOpcaoI
 
+    /// O pedido de permissão de Acessibilidade já apareceu uma vez.
+    public var pediuAcessibilidade = false
+
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, pediuAcessibilidade
     }
 
     public init(from decoder: Decoder) throws {
@@ -40,6 +43,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         limiteDeTroca = min(max(limite, Self.limitesDeTroca.lowerBound), Self.limitesDeTroca.upperBound)
         github = try c.decodeIfPresent(Bool.self, forKey: .github) ?? p.github
         atalho = (try? c.decodeIfPresent(AtalhoDaIlha.self, forKey: .atalho)) ?? p.atalho
+        pediuAcessibilidade = try c.decodeIfPresent(Bool.self, forKey: .pediuAcessibilidade) ?? p.pediuAcessibilidade
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -55,5 +59,6 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(limiteDeTroca, forKey: .limiteDeTroca)
         try c.encode(github, forKey: .github)
         try c.encode(atalho, forKey: .atalho)
+        try c.encode(pediuAcessibilidade, forKey: .pediuAcessibilidade)
     }
 }
