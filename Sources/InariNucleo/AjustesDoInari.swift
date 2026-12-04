@@ -9,11 +9,16 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public var som = true
     public var mostrarCota = true
     public var lembretes = ConfigDeLembretes()
+    /// Cartão "troca sugerida" quando a conta em uso passa de `limiteDeTroca`% na janela de 5 h.
+    public var sugerirTroca = true
+    public var limiteDeTroca = 85
+
+    public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca
     }
 
     public init(from decoder: Decoder) throws {
@@ -26,6 +31,9 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         som = try c.decodeIfPresent(Bool.self, forKey: .som) ?? p.som
         mostrarCota = try c.decodeIfPresent(Bool.self, forKey: .mostrarCota) ?? p.mostrarCota
         lembretes = (try c.decodeIfPresent(ConfigDeLembretes.self, forKey: .lembretes) ?? p.lembretes).normalizada()
+        sugerirTroca = try c.decodeIfPresent(Bool.self, forKey: .sugerirTroca) ?? p.sugerirTroca
+        let limite = try c.decodeIfPresent(Int.self, forKey: .limiteDeTroca) ?? p.limiteDeTroca
+        limiteDeTroca = min(max(limite, Self.limitesDeTroca.lowerBound), Self.limitesDeTroca.upperBound)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -37,5 +45,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(som, forKey: .som)
         try c.encode(mostrarCota, forKey: .mostrarCota)
         try c.encode(lembretes, forKey: .lembretes)
+        try c.encode(sugerirTroca, forKey: .sugerirTroca)
+        try c.encode(limiteDeTroca, forKey: .limiteDeTroca)
     }
 }
