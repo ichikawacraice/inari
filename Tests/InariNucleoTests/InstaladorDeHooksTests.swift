@@ -301,6 +301,64 @@ import Testing
         #expect(Set(descricao).count == descricao.count)
     }
 
+    // MARK: Codex (INA-F41)
+
+    var instaladorCodex: InstaladorDeHooks { InstaladorDeHooks(caminhoDoHook: "/x/inari-hook", produto: .codex) }
+
+    @Test func codexInstalaSeteEventosComArgumento() throws {
+        let saida = try objeto(instaladorCodex.comHooks(nil))
+        let hooks = try #require(saida["hooks"] as? NSDictionary)
+        let esperados: [(String, Int)] = [
+            ("PermissionRequest", 130), ("Stop", 5), ("Interrupt", 3), ("UserPromptSubmit", 5),
+            ("SessionStart", 5), ("SessionEnd", 3), ("PostToolUse", 5),
+        ]
+        #expect(Set(hooks.allKeys as! [String]) == Set(esperados.map(\.0)))
+        #expect(InstaladorDeHooks.eventosGravados(para: .codex).map(\.nome) == esperados.map(\.0))
+        #expect(InstaladorDeHooks.eventosGravados(para: .codex).map(\.timeout) == esperados.map(\.1))
+        for (nome, timeout) in esperados {
+            let lista = try #require(hooks[nome] as? [NSDictionary])
+            #expect(lista.count == 1)
+            #expect(lista[0]["matcher"] == nil)
+            let item = try #require((lista[0]["hooks"] as? [NSDictionary])?.first)
+            #expect(item["command"] as? String == "\"/x/inari-hook\" codex")
+            #expect(item["timeout"] as? Int == timeout)
+        }
+        #expect(instaladorCodex.estaInstalado(try instaladorCodex.comHooks(nil)))
+    }
+
+    @Test func codexPreservaHooksDeTerceiros() throws {
+        let outro = """
+        {"hooks":{"Stop":[{"hooks":[{"type":"command","command":"/usr/bin/outro"}]}]}}
+        """
+        let ida = try objeto(instaladorCodex.comHooks(json(outro)))
+        let stop = try #require((ida["hooks"] as? NSDictionary)?["Stop"] as? [NSDictionary])
+        #expect(stop.count == 2)
+        let volta = try instaladorCodex.semHooks(instaladorCodex.comHooks(json(outro)))
+        #expect(try objeto(volta).isEqual(objeto(json(outro))))
+    }
+
+    @Test func codexEstaInstaladoSoComArgumento() throws {
+        let doClaude = InstaladorDeHooks(caminhoDoHook: "/x/inari-hook")
+        let hooksClaude = try doClaude.comHooks(nil)
+        #expect(!instaladorCodex.estaInstalado(hooksClaude))
+        // Mesmos eventos do Codex, mas com o comando do Claude (sem argumento).
+        let semArgumento = String(decoding: try instaladorCodex.comHooks(nil), as: UTF8.self)
+            .replacingOccurrences(of: " codex\"", with: "\"")
+        #expect(!instaladorCodex.estaInstalado(json(semArgumento)))
+        #expect(!doClaude.estaInstalado(try instaladorCodex.comHooks(nil)))
+    }
+
+    @Test func codexNaoMexeNosEventosSoDoClaude() throws {
+        let comClaude = try InstaladorDeHooks(caminhoDoHook: "/x/inari-hook").comHooks(nil)
+        let saida = try objeto(instaladorCodex.comHooks(comClaude))
+        let hooks = try #require(saida["hooks"] as? NSDictionary)
+        #expect(hooks["Notification"] != nil)
+        let stop = try #require(hooks["Stop"] as? [NSDictionary])
+        #expect(stop.count == 1)
+        let item = try #require((stop[0]["hooks"] as? [NSDictionary])?.first)
+        #expect(item["command"] as? String == "\"/x/inari-hook\" codex")
+    }
+
     @Test func caminhoDoHookSoExisteDentroDeUmApp() {
         let app = URL(fileURLWithPath: "/Applications/Inari.app", isDirectory: true)
         #expect(InstaladorDeHooks.caminhoDoHook(noApp: app) == "/Applications/Inari.app/Contents/Helpers/inari-hook")
