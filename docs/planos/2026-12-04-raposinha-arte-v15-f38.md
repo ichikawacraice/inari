@@ -154,3 +154,9 @@ orquestradora antes de abrir o build), gravação da ilha mostrando ao menos um 
 novo; `scripts/voltar-para-develop.sh` ao fim.
 
 ## Andamento
+- Pré-voo: interfaces T2→T3→T4 e T1→T3 conferidas; batem.
+- Tarefa 1: feita (onda 1, commit c685b4c, `swift test --filter SequenciasDoKitTests` → 11/11; vermelho visto: `catalogo[nome] → nil`, rodado numa cópia porque a T2 estava pela metade)
+- Tarefa 2: feita (onda 1, commit 6408ea8, `swift test --filter GuardaRoupaTests` → 10/10; vermelho visto: `no member 'gorroDeNatal'`)
+- Decisão: `sazonais` também afirma a presença da bruxa em outubro e do cachecol em julho (executora) — pega peso errado nos dois.
+- Tarefa 3: feita (onda 2, commit cc92ca2, `swift test` → 777/777; vermelho visto: `no member 'espreguicar'`)
+- Decisão: `.deFrio` é lista literal no `vale` do diretor (gorro, gorroDeNatal, cachecol); `HumorComRoteiroTests.trocaPendenteSoMudaNaBatida` ajustado porque a nova troca começa por `vestirDoDia` (o look muda ao iniciar, a primeira cena é `.trocarAcessorio`) — custo se errado: nenhum além do teste.
