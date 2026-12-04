@@ -101,3 +101,13 @@ Regra de `localizarBotao`: percorre `filhos`; `AXPopUpButton` com título ≠ `O
 Onda 1: Tarefa 1
 Onda 2: Tarefa 2
 Onda 3: Tarefa 3
+
+## Andamento
+
+- Tarefa 1 (núcleo): feita, commit 942d106, 35 testes do núcleo verdes.
+- Tarefa 2 (app): feita, commit 1933d5e, 43 testes verdes. Ajuste na conferência: o alerta de permissão saiu de dentro do `didSet` de `pendencias` e roda num `Task { @MainActor in … }`.
+- Tarefa 3 (prova real), 04/12 SP, com o build da branch:
+  - Bloqueio achado: a máquina tinha os 9 hooks antigos, sem os de `start_session` da INA-F13, então nenhum cartão "Sessão sugerida" chegava ao Inari. O operador reinstalou os hooks pelas Configurações (INA-Q36) e concedeu a Acessibilidade.
+  - **Criar sessão** (prova 4): o operador clicou no Inari; a sessão nasceu e respondeu.
+  - **Descartar sugestão** (prova 7) e **Fazer aqui** (prova 8), com os dois cartões abertos ao mesmo tempo: o cartão da prova 7 foi descartado no app do Claude e a tarefa da prova 8 chegou à sessão dona como "Faça esta tarefa aqui". O operador confirmou que a janela do Claude não se mexeu.
+  - Atrito observado (fora do escopo): o cartão de permissão do `start_session` bloqueia a tela antes do cartão de sessão sugerida; na primeira tentativa o operador clicou Permitir e depois Criar nos dois.
