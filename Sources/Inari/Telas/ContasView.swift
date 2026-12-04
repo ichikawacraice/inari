@@ -23,7 +23,9 @@ struct ContasView: View {
                     }
                 }
             } else if modelo.trocando {
-                Text("Trocando… o Claude fecha e abre de novo (pode levar 1 a 2 min). Não abra o Claude até terminar.")
+                Text(modelo.produtoDaTroca == .codex
+                    ? "Trocando a conta do Codex…"
+                    : "Trocando… o Claude fecha e abre de novo (pode levar 1 a 2 min). Não abra o Claude até terminar.")
                     .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
             } else if let mensagem = modelo.mensagem {
                 Text(mensagem).font(.system(size: 12)).foregroundStyle(Paleta.laranja)
@@ -32,19 +34,8 @@ struct ContasView: View {
                     .font(.system(size: 12)).foregroundStyle(Paleta.laranja)
             }
             // Sem `ScrollView` própria: a ilha rola e mede o conteúdo inteiro.
-            VStack(alignment: .leading, spacing: 0) {
-                if modelo.linhas.isEmpty {
-                    Text("Nenhuma conta encontrada")
-                        .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
-                        .padding(14)
-                }
-                ForEach(Array(modelo.linhas.enumerated()), id: \.element.id) { indice, linha in
-                    if indice > 0 { Rectangle().fill(Paleta.trilho).frame(height: 1) }
-                    LinhaDeContaView(linha: linha, modelo: modelo, modo: modo, medidas: medidas)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
+            tituloDoBloco(.claude)
+            cartao(.claude, vazio: "Nenhuma conta encontrada")
             if modelo.conferindoAdicionar || modelo.pedidoDeAdicionar != nil {
                 caixaDeAdicionar
             }
@@ -53,13 +44,88 @@ struct ContasView: View {
                 Button("Adicionar conta") { modelo.pedirAdicionar() }
                     .buttonStyle(BotaoContorno(altura: 26))
                     .disabled(modelo.ocupado || modelo.pedido != nil || modelo.pedidoDeAdicionar != nil
-                        || modelo.conferindoAdicionar)
+                        || modelo.conferindoAdicionar || modelo.pedidoDeAdicionarCodex != nil)
             }
+            tituloDoBloco(.codex).padding(.top, 4)
+            cartao(.codex, vazio: "Nenhuma conta do Codex. Entre no Codex ou adicione uma.")
+            blocoDeAdicionarDoCodex
         }
         .onDisappear {
             modelo.cancelarTroca()
             modelo.cancelarPedidoDeAdicionar()
+            modelo.cancelarPedidoDeAdicionarCodex()
             modelo.cancelarNome()
+        }
+    }
+
+    private func tituloDoBloco(_ produto: Produto) -> some View {
+        Text(produto.nome).font(.system(size: 11)).foregroundStyle(Paleta.secundario)
+    }
+
+    private func cartao(_ produto: Produto, vazio: String) -> some View {
+        let doProduto = modelo.linhas.filter { $0.produto == produto }
+        return VStack(alignment: .leading, spacing: 0) {
+            if doProduto.isEmpty {
+                Text(vazio)
+                    .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+                    .padding(14)
+            }
+            ForEach(Array(doProduto.enumerated()), id: \.element.id) { indice, linha in
+                if indice > 0 { Rectangle().fill(Paleta.trilho).frame(height: 1) }
+                LinhaDeContaView(linha: linha, modelo: modelo, modo: modo, medidas: medidas)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private static let horaDoPrazo: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+
+    @ViewBuilder private var blocoDeAdicionarDoCodex: some View {
+        if let fase = modelo.faseDoCodex {
+            HStack(alignment: .top, spacing: 8) {
+                switch fase {
+                case .abrindo:
+                    Text("Abrindo o login do Codex…")
+                        .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                case .esperando(let prazo, let endereco):
+                    Text("Entre com a outra conta no navegador até \(Self.horaDoPrazo.string(from: prazo)).")
+                        .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let endereco {
+                        Button("Abrir de novo") { NSWorkspace.shared.open(endereco) }
+                            .buttonStyle(BotaoContorno(altura: 26))
+                    }
+                }
+                Button("Cancelar") { modelo.cancelarAdicionarCodex() }
+                    .buttonStyle(BotaoContorno(altura: 26))
+            }
+        } else if modelo.pedidoDeAdicionarCodex != nil {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("O Inari abre o navegador para entrar na OpenAI. Entre com a outra conta (saia da atual no navegador, se preciso) em até 10 min. A conta em uso no Codex não muda.")
+                    .font(.system(size: 12)).foregroundStyle(Paleta.texto)
+                HStack {
+                    Button("Cancelar") { modelo.cancelarPedidoDeAdicionarCodex() }
+                        .buttonStyle(BotaoContorno(altura: 26))
+                        .keyboardShortcut(.cancelAction)
+                    Spacer()
+                    Button("Abrir o navegador") { modelo.confirmarAdicionarCodex(agora: Date()) }
+                        .buttonStyle(BotaoCheio(altura: 26))
+                        .disabled(modelo.ocupado)
+                }
+            }
+            .padding(10)
+            .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 8))
+        } else {
+            Button("Adicionar conta do Codex") { modelo.pedirAdicionarCodex() }
+                .buttonStyle(BotaoContorno(altura: 26))
+                .disabled(modelo.ocupado || modelo.pedido != nil || modelo.pedidoDeAdicionar != nil
+                    || modelo.conferindoAdicionar)
         }
     }
 
@@ -82,7 +148,7 @@ struct ContasView: View {
     }
 
     @ViewBuilder private var botao: some View {
-        if modelo.trocando || modelo.faseDoAdicionar != nil {
+        if modelo.trocando || modelo.faseDoAdicionar != nil || modelo.faseDoCodex != nil {
             botaoPequeno(modelo.estadoDaChave == .pronta ? "Ler agora" : "Ler cotas", desligado: true) {}
         } else if modelo.lendo || modelo.estadoDaChave == .lendo {
             botaoPequeno(modelo.estadoDaChave == .pronta ? "Lendo…" : "Esperando o Keychain…", desligado: true) {}
@@ -192,16 +258,20 @@ private struct LinhaDeContaView: View {
 
     private func caixa(_ pedido: ModeloDeContas.PedidoDeTroca) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(pedido.confirmacao?.texto ?? "Conferindo as conversas…")
+            Text(pedido.produto == .codex
+                ? (pedido.confirmacaoDoCodex ?? "Conferindo os processos do Codex…")
+                : (pedido.confirmacao?.texto ?? "Conferindo as conversas…"))
                 .font(.system(size: 12)).foregroundStyle(Paleta.texto)
             HStack {
                 Button("Cancelar") { modelo.cancelarTroca() }
                     .buttonStyle(BotaoContorno(altura: 26))
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Fechar o Claude e trocar") { modelo.confirmarTroca(agora: Date()) }
-                    .buttonStyle(BotaoCheio(altura: 26, fundo: Paleta.vermelho))
-                    .disabled(pedido.confirmacao == nil || modelo.lendo)
+                Button(pedido.produto == .codex ? "Trocar a conta do Codex" : "Fechar o Claude e trocar") {
+                    modelo.confirmarTroca(agora: Date())
+                }
+                .buttonStyle(BotaoCheio(altura: 26, fundo: pedido.produto == .codex ? Paleta.laranja : Paleta.vermelho))
+                .disabled(!pedido.pronto || modelo.lendo)
             }
         }
         .padding(10)

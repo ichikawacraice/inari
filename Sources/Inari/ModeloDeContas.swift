@@ -18,6 +18,12 @@ final class ModeloDeContas {
     /// A caixa de confirmação aberta numa linha (uma por vez). `confirmacao` é `nil` enquanto as conversas são conferidas.
     private(set) var pedido: PedidoDeTroca?
     private(set) var trocando = false
+    /// De que produto é a troca em andamento (o texto de "Trocando…" muda).
+    private(set) var produtoDaTroca: Produto = .claude
+    /// A caixa de confirmação do "Adicionar conta do Codex": quando abriu (a trava de 0,5 s); `nil` = fechada.
+    private(set) var pedidoDeAdicionarCodex: Date?
+    /// Não nulo enquanto o `codex login` numa pasta temporária roda.
+    private(set) var faseDoCodex: FaseDaEntradaNoCodex?
     /// A caixa de confirmação do "Adicionar conta"; `conferindoAdicionar` enquanto as conversas são conferidas.
     private(set) var pedidoDeAdicionar: ConfirmacaoDeAdicionar?
     private(set) var conferindoAdicionar = false
@@ -42,6 +48,18 @@ final class ModeloDeContas {
         let id: String
         let confirmacao: ConfirmacaoDeTroca?
         let destino: String
+        var produto: Produto = .claude
+        /// O texto da caixa de uma troca do Codex (`nil` enquanto os processos são contados) e quando abriu.
+        var confirmacaoDoCodex: String?
+        var abertaEm: Date?
+
+        /// A confirmação já pode ser mostrada com o botão ligado.
+        var pronto: Bool { produto == .codex ? confirmacaoDoCodex != nil : confirmacao != nil }
+
+        func aceitaConfirmar(agora: Date) -> Bool {
+            if produto == .codex { return abertaEm.map { agora.timeIntervalSince($0) >= 0.5 } ?? false }
+            return confirmacao?.aceitaConfirmar(agora: agora) ?? false
+        }
     }
 
     /// Chamado depois de cada recálculo das linhas (a raposinha reage a ele).
@@ -52,9 +70,12 @@ final class ModeloDeContas {
     @ObservationIgnored private let loja: LojaDeContas
     @ObservationIgnored private let leitor: LeitorDeCotas
     @ObservationIgnored private let troca: TrocaDeConta
+    @ObservationIgnored private let lojaDoCodex: LojaDoCodex
+    @ObservationIgnored private let leitorDoCodex: LeitorDoCodex
     @ObservationIgnored private var conferencia: Task<Void, Never>?
     @ObservationIgnored private var vigia = VigiaDeCotas()
     @ObservationIgnored private var vigiaDeTroca = VigiaDeTroca()
+    @ObservationIgnored private var vigiaDeTrocaDoCodex = VigiaDeTroca()
     @ObservationIgnored private var laco: Task<Void, Never>?
     /// Verdadeiro depois que o laço tentou `retomar()` (antes disso "sem chave" ainda não quer dizer nada).
     @ObservationIgnored private var retomadaTentada = false
@@ -64,8 +85,13 @@ final class ModeloDeContas {
     @ObservationIgnored private var conferenciaDoAdicionar: Task<Void, Never>?
     /// Lido pela espera do adicionar, fora do `MainActor`.
     @ObservationIgnored private let cancelarEspera = Bandeira()
+    @ObservationIgnored private let cancelarEsperaDoCodex = Bandeira()
 
     init() {
+        let lojaDoCodex = LojaDoCodex(raiz: LojaDoCodex.raizPadrao, casaDoCodex: LojaDoCodex.casaPadrao)
+        self.lojaDoCodex = lojaDoCodex
+        self.leitorDoCodex = LeitorDoCodex(
+            loja: lojaDoCodex, cache: LojaDoCodex.cachePadrao, http: ClienteURLSessionDoCodex())
         let loja = LojaDeContas(raiz: LojaDeContas.padrao, app: PastaDoApp(raiz: PastaDoApp.padrao))
         self.loja = loja
         let cofre = Self.prepararCofre()
@@ -103,11 +129,11 @@ final class ModeloDeContas {
     }
 
     /// Troca, leitura ou adicionar em andamento: os outros gestos esperam.
-    var ocupado: Bool { trocando || lendo || faseDoAdicionar != nil }
+    var ocupado: Bool { trocando || lendo || faseDoAdicionar != nil || faseDoCodex != nil }
 
     /// A conta ativa está com cota perto do fim, ou sem leitura.
     var cotaPerto: Bool {
-        aviso != nil || precisaPermitir || linhas.first(where: \.ativa)?.semLeitura == true
+        aviso != nil || precisaPermitir || linhas.first(where: { $0.ativa && $0.produto == .claude })?.semLeitura == true
     }
 
     /// Monta as linhas do cache (sem pedir senha), retoma a chave guardada (INA-F31) e liga a releitura (em uso a
@@ -117,6 +143,7 @@ final class ModeloDeContas {
         guard laco == nil else { return }
         atualizarLista()
         laco = Task { [weak self] in
+            await self?.lerDoCodex(outrasACada: nil) // o Codex não depende da chave do Claude
             if let self {
                 if await self.leitor.retomar() {
                     self.estadoDaChave = .pronta
@@ -138,6 +165,7 @@ final class ModeloDeContas {
     }
 
     private func voltaDoLaco() async {
+        await lerDoCodex(outrasACada: Self.releituraDasOutras)
         guard await leitor.estadoDaChave == .pronta else {
             if !ocupado { await montarLinhas(avaliar: false) }
             return
@@ -151,17 +179,20 @@ final class ModeloDeContas {
         montagem?.cancel()
         conferencia?.cancel() // a troca em andamento nunca é cancelada: cancelar pula a espera e mata o Claude
         conferenciaDoAdicionar?.cancel() // o adicionar também não: ele sempre volta para a conta de antes
+        cancelarEsperaDoCodex.valor = true // o login do Codex só roda numa pasta temporária: pode parar
     }
 
     /// Gesto do operador: pede a senha do Keychain (uma vez por execução) e lê as cotas.
     func lerCotas() {
-        guard !lendo, !trocando, faseDoAdicionar == nil else { return }
+        guard !lendo, !trocando, faseDoAdicionar == nil, faseDoCodex == nil else { return }
         lendo = true
         mensagem = nil
         if estadoDaChave != .pronta { estadoDaChave = .lendo }
         Task { [weak self] in
             guard let self else { return }
+            async let codex: Void = leitorDoCodex.ler() // o Codex relê junto, sem esperar o Keychain
             let desfecho = await leitor.lerComGesto()
+            await codex
             await concluir(desfecho)
         }
     }
@@ -170,8 +201,24 @@ final class ModeloDeContas {
     func pedirTroca(_ id: String) {
         guard !ocupado, let linha = linhas.first(where: { $0.id == id }), linha.podeTrocar else { return }
         cancelarPedidoDeAdicionar()
+        cancelarPedidoDeAdicionarCodex()
         conferencia?.cancel()
         mensagem = nil
+        if linha.produto == .codex {
+            pedido = PedidoDeTroca(id: id, confirmacao: nil, destino: linha.nome, produto: .codex)
+            conferencia = Task { [weak self] in
+                let abertos = await Task.detached { await processosDoCodexAbertos() }.value
+                guard !Task.isCancelled, let self, self.pedido?.id == id, self.pedido?.pronto == false else { return }
+                let texto = "O Codex passa a usar a conta \(linha.nome). "
+                    + (abertos == 0
+                        ? "Nenhum processo do Codex está aberto."
+                        : "\(abertos) processo(s) do Codex aberto(s) podem seguir na conta antiga até serem reabertos.")
+                self.pedido = PedidoDeTroca(
+                    id: id, confirmacao: nil, destino: linha.nome, produto: .codex, confirmacaoDoCodex: texto,
+                    abertaEm: Date())
+            }
+            return
+        }
         pedido = PedidoDeTroca(id: id, confirmacao: nil, destino: linha.nome)
         let troca = troca
         conferencia = Task { [weak self] in
@@ -202,13 +249,23 @@ final class ModeloDeContas {
 
     /// Ignora o clique dentro da trava de 0,5 s da caixa. A troca roda fora do `MainActor` e não tem cancelamento.
     func confirmarTroca(agora: Date) {
-        guard !trocando, !lendo, let pedido, let confirmacao = pedido.confirmacao,
-              confirmacao.aceitaConfirmar(agora: agora) else { return }
+        guard !trocando, !lendo, let pedido, pedido.pronto, pedido.aceitaConfirmar(agora: agora) else { return }
         let id = pedido.id
         let nome = pedido.destino
         self.pedido = nil
         trocando = true
+        produtoDaTroca = pedido.produto
         mensagem = nil
+        if pedido.produto == .codex {
+            let loja = lojaDoCodex
+            Task { [weak self] in
+                let desfecho = await Task.detached { () -> Result<Bool, ErroDoCodex> in
+                    do throws(ErroDoCodex) { return .success(try loja.trocar(para: id, agora: Date())) } catch { return .failure(error) }
+                }.value
+                await self?.terminouTrocaDoCodex(desfecho, nome: nome)
+            }
+            return
+        }
         let troca = troca
         Task { [weak self] in
             let desfecho = await Task.detached { () -> Result<ResultadoDaTroca, ErroDeTroca> in
@@ -216,6 +273,17 @@ final class ModeloDeContas {
             }.value
             await self?.terminouTroca(desfecho, nome: nome)
         }
+    }
+
+    private func terminouTrocaDoCodex(_ desfecho: Result<Bool, ErroDoCodex>, nome: String) async {
+        switch desfecho {
+        case .success(true): mensagem = "Codex agora na conta \(nome)."
+        case .success(false): mensagem = "Essa conta do Codex já está em uso."
+        case .failure(let erro): mensagem = erro.mensagem
+        }
+        trocando = false
+        atualizarLista()
+        await lerDoCodex(outrasACada: nil)
     }
 
     private func terminouTroca(_ desfecho: Result<ResultadoDaTroca, ErroDeTroca>, nome: String) async {
@@ -243,11 +311,12 @@ final class ModeloDeContas {
     /// Abre a confirmação do "Adicionar conta" (fecha a da troca) e confere as conversas no meio de um turno.
     func pedirAdicionar() {
         guard !ocupado, pedidoDeAdicionar == nil, !conferindoAdicionar else { return }
-        guard let ativa = linhas.first(where: \.ativa) else {
+        guard let ativa = linhas.first(where: { $0.ativa && $0.produto == .claude }) else {
             mensagem = ErroDeTroca.semAtiva.mensagem
             return
         }
         cancelarTroca()
+        cancelarPedidoDeAdicionarCodex()
         mensagem = nil
         conferindoAdicionar = true
         let troca = troca
@@ -315,6 +384,76 @@ final class ModeloDeContas {
         atualizarLista()
     }
 
+    // MARK: Adicionar conta do Codex
+
+    func pedirAdicionarCodex() {
+        guard !ocupado, pedidoDeAdicionarCodex == nil, !conferindoAdicionar, pedidoDeAdicionar == nil else { return }
+        cancelarTroca()
+        mensagem = nil
+        pedidoDeAdicionarCodex = Date()
+    }
+
+    func cancelarPedidoDeAdicionarCodex() {
+        pedidoDeAdicionarCodex = nil
+    }
+
+    /// Ignora o clique dentro da trava de 0,5 s. O `codex login` roda fora do `MainActor`; só a espera se cancela.
+    func confirmarAdicionarCodex(agora: Date) {
+        guard !ocupado, pedido == nil, let desde = pedidoDeAdicionarCodex, agora.timeIntervalSince(desde) >= 0.5
+        else { return }
+        pedidoDeAdicionarCodex = nil
+        editandoNome = nil
+        mensagem = nil
+        let casa = FileManager.default.homeDirectoryForCurrentUser
+        guard let codex = acharCodex(casa: casa, path: ProcessInfo.processInfo.environment["PATH"]) else {
+            mensagem = ErroDoCodex.semCodex.mensagem
+            return
+        }
+        faseDoCodex = .abrindo
+        cancelarEsperaDoCodex.valor = false
+        let entrada = EntradaNoCodex(
+            loja: lojaDoCodex, codex: codex, pastaTemporaria: LojaDoCodex.raizPadrao.appending(path: "tmp"))
+        let cancelar = cancelarEsperaDoCodex
+        let fase: @Sendable (FaseDaEntradaNoCodex) -> Void = { [weak self] nova in
+            Task { @MainActor in
+                guard let self, self.faseDoCodex != nil else { return } // fase que chega depois do fim é descartada
+                self.faseDoCodex = nova
+            }
+        }
+        Task { [weak self] in
+            let desfecho = await Task.detached { () -> Result<(id: String, jaExistia: Bool), ErroDoCodex> in
+                do throws(ErroDoCodex) {
+                    return .success(try await entrada.entrar(cancelado: { cancelar.valor }, fase: fase))
+                } catch { return .failure(error) }
+            }.value
+            await self?.terminouAdicionarCodex(desfecho)
+        }
+    }
+
+    /// "Cancelar" durante a espera pela outra conta: nada muda.
+    func cancelarAdicionarCodex() {
+        guard faseDoCodex != nil else { return }
+        cancelarEsperaDoCodex.valor = true
+    }
+
+    private func terminouAdicionarCodex(_ desfecho: Result<(id: String, jaExistia: Bool), ErroDoCodex>) async {
+        switch desfecho {
+        case .success(let r):
+            await montarLinhas(avaliar: false) // a linha precisa existir antes de abrir o "Dar nome"
+            if r.jaExistia {
+                mensagem = "Essa conta do Codex já estava na lista; o login dela foi atualizado."
+            } else {
+                mensagem = "Conta do Codex adicionada. Agora dê um nome a ela."
+                editandoNome = r.id
+                erroDoNome = nil
+            }
+        case .failure(let erro):
+            mensagem = erro.mensagem
+        }
+        faseDoCodex = nil
+        await lerDoCodex(outrasACada: nil)
+    }
+
     // MARK: Dar nome
 
     func editarNome(_ id: String) {
@@ -330,12 +469,13 @@ final class ModeloDeContas {
 
     /// Grava no `estado.json` (arquivo pequeno: no `MainActor` mesmo).
     func salvarNome(_ nome: String) {
-        guard let id = editandoNome, faseDoAdicionar == nil, !trocando else { return }
+        guard let id = editandoNome, faseDoAdicionar == nil, faseDoCodex == nil, !trocando else { return }
+        let produto = linhas.first(where: { $0.id == id })?.produto ?? .claude
         do throws(ErroDeNome) {
-            _ = try loja.nomear(id, nome: nome)
+            _ = produto == .codex ? try lojaDoCodex.nomear(id, nome: nome) : try loja.nomear(id, nome: nome)
             editandoNome = nil
             erroDoNome = nil
-            if mensagem?.hasPrefix("Conta adicionada.") == true { mensagem = nil } // o pedido de nome foi atendido
+            if mensagem?.hasPrefix("Conta adicionada.") == true || mensagem?.hasPrefix("Conta do Codex adicionada.") == true { mensagem = nil } // o pedido de nome foi atendido
             atualizarLista()
         } catch {
             erroDoNome = error.mensagem
@@ -348,6 +488,12 @@ final class ModeloDeContas {
         montagem = Task { [weak self] in
             await self?.montarLinhas(avaliar: false)
         }
+    }
+
+    /// Lê as contas do Codex (rede, sem a chave do Claude) e remonta as linhas.
+    private func lerDoCodex(outrasACada: TimeInterval?) async {
+        await leitorDoCodex.ler(outrasACada: outrasACada)
+        await montarLinhas(avaliar: true)
     }
 
     /// `outrasACada` `nil` lê todas as contas (depois da troca).
@@ -384,21 +530,32 @@ final class ModeloDeContas {
 
     private func montarLinhas(avaliar: Bool) async {
         let cotas = await leitor.cotas()
-        guard let contas = try? loja.contas() else {
+        let cotasDoCodex = await leitorDoCodex.cotas()
+        let contasDoCodex = lojaDoCodex.contas()
+        let contasDoClaude = try? loja.contas()
+        guard contasDoClaude != nil || !contasDoCodex.isEmpty else {
             if linhas.isEmpty { aoAtualizar?() }
             return
         }
+        let contas = contasDoClaude ?? []
         let agora = Date()
-        linhas = linhasDeConta(contas, cotas: cotas, agora: agora)
+        linhas = linhasDeConta(
+            contas + contasDoCodex, cotas: cotas.merging(cotasDoCodex) { a, _ in a }, agora: agora)
         montadasEm = agora
-        if let s = sugestao, linhas.first(where: \.ativa)?.id != s.contaEmUso { sugestao = nil }
-        if avaliar, let limite = limiteDaSugestao, let nova = vigiaDeTroca.avaliar(linhas, limite: limite) {
-            sugestao = nova
+        if let s = sugestao,
+           linhas.first(where: { $0.ativa && $0.produto == s.produto })?.id != s.contaEmUso { sugestao = nil }
+        if avaliar, let limite = limiteDaSugestao {
+            // O cartão mais novo vence: o do Codex é avaliado por último.
+            let novas = [
+                vigiaDeTroca.avaliar(linhas, limite: limite, produto: .claude),
+                vigiaDeTrocaDoCodex.avaliar(linhas, limite: limite, produto: .codex),
+            ]
+            if let nova = novas.compactMap({ $0 }).last { sugestao = nova }
         }
         if estadoDaChave == .sem { estadoDaChave = await leitor.estadoDaChave }
         recalcularPermissao()
         if avaliar, let ativa = contas.first(where: \.ativa) {
-            let nome = linhas.first(where: \.ativa)?.nome ?? ativa.nome
+            let nome = linhas.first(where: { $0.id == ativa.id })?.nome ?? ativa.nome
             if let novo = vigia.avaliar(conta: ativa.id, cota: cotas[ativa.id]) {
                 aviso = textoDoAviso(novo, nome: nome, agora: agora)
             } else if !acimaDoLimiar(cotas[ativa.id]) {
