@@ -170,3 +170,4 @@ Botão "Ler agora" (`lerAgora()`), desligado com o ajuste desligado. Texto de ap
 - Decisão: leitor recriado a cada volta sem `gh` — pega o `gh` instalado com o app aberto — custo nenhum.
 - Tarefa 3: feita (onda 2, commit 1185bdc, `swift test --filter GitHub` → 24 passando)
 - Tarefa 4: feita (onda 2, commit d593585, `swift build` 0 avisos, `scripts/montar-app.sh` montou)
+- Decisão: Menores 2–4 corrigidos junto em vez de adiados — o 2 resolve uma contradição do próprio plano (Foco diz "sem cartão" sem login) e 3–4 são uma linha cada — custo nenhum.

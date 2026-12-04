@@ -159,3 +159,18 @@ public func linkNoGitHub(repositorio: String, tipo: String, urlDaApi: String?) -
     c.path = caminho
     return c.url
 }
+
+/// Quanto tempo um dispensado que sumiu da leitura continua lembrado.
+public let memoriaDosVistos: TimeInterval = 30 * 86_400
+
+/// Guarda os dispensados que vieram na leitura e os de atividade recente. A leitura traz só uma página:
+/// podar pelo que veio faria o dispensado que saiu da página voltar como novo.
+public func podarVistos(_ vistos: Set<String>, lista: [AvisoDoGitHub], agora: Date) -> Set<String> {
+    let naLista = Set(lista.map(\.chaveDeVisto))
+    let limite = agora.timeIntervalSince1970 - memoriaDosVistos
+    return vistos.filter { chave in
+        if naLista.contains(chave) { return true }
+        guard let segundos = chave.split(separator: "@").last.flatMap({ Double($0) }) else { return false }
+        return segundos >= limite
+    }
+}

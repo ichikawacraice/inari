@@ -12,7 +12,7 @@ private struct SecaoGitHubView: View {
 
     private var estado: String {
         switch modelo.github.estado {
-        case .ok: "Lendo as notificações a cada minuto."
+        case .ok: "Lendo as notificações no ritmo que o GitHub pede (no mínimo 1 minuto)."
         case .lendo: "Lendo…"
         case .desligado: "Desligado."
         case .semGh: "GitHub CLI não encontrado. Instale com `brew install gh` e entre com `gh auth login`."

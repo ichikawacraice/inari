@@ -24,7 +24,7 @@ final class ModeloDoGitHub {
 
     @ObservationIgnored private var iniciado = false
     @ObservationIgnored private var laco: Task<Void, Never>?
-    /// Tudo que a última leitura 200 trouxe, visto ou não.
+    /// Tudo que a última leitura 200 trouxe, visto ou não; some sem `gh` ou sem login.
     @ObservationIgnored private var lidos: [AvisoDoGitHub] = []
     @ObservationIgnored private var vistos: Set<String> = ModeloDoGitHub.carregarVistos()
 
@@ -102,13 +102,16 @@ final class ModeloDoGitHub {
         switch leitura {
         case .novidades(let lista):
             lidos = lista
-            vistos.formIntersection(lista.map(\.chaveDeVisto))
+            vistos = podarVistos(vistos, lista: lista, agora: Date())
             gravarVistos()
             estado = .ok
             recalcular()
         case .semMudanca: estado = .ok
-        case .semGh: estado = .semGh
-        case .deslogado: estado = .deslogado
+        case .semGh, .deslogado:
+            // Duradouro: os cartões eram da conta que saiu.
+            lidos = []
+            estado = leitura == .semGh ? .semGh : .deslogado
+            recalcular()
         case .falhou: estado = .falhou
         }
     }

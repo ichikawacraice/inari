@@ -113,6 +113,10 @@ public actor LeitorDoGitHub {
     private var ultimaModificacao: String?
     private var segundos = 60
 
+    /// Só as conversas de que a pessoa participa (menção, revisão, autoria): o resto não empurra estas para fora
+    /// da página. Na URL, porque `-f` faria o `gh` mandar POST.
+    static let caminho = "notifications?participating=true&per_page=50"
+
     public init(rodador: (any RodadorDeGh)?) { self.rodador = rodador }
 
     /// `max(X-Poll-Interval, 60 s)`; começa em 60 s.
@@ -120,7 +124,7 @@ public actor LeitorDoGitHub {
 
     public func ler() async -> LeituraDoGitHub {
         guard let rodador else { return .semGh }
-        var argumentos = ["api", "-i", "notifications"]
+        var argumentos = ["api", "-i", Self.caminho]
         if let etag { argumentos += ["-H", "If-None-Match: \(etag)"] }
         if let ultimaModificacao { argumentos += ["-H", "If-Modified-Since: \(ultimaModificacao)"] }
         guard let saida = await rodador.rodar(argumentos) else { return .falhou }

@@ -43,7 +43,7 @@ private actor RodadorFalso: RodadorDeGh {
         let leitura = await LeitorDoGitHub(rodador: falso).ler()
         guard case .novidades(let lista) = leitura else { Issue.record("esperava novidades: \(leitura)"); return }
         #expect(lista.count == 1)
-        #expect(await falso.chamadas == [["api", "-i", "notifications"]])
+        #expect(await falso.chamadas == [["api", "-i", "notifications?participating=true&per_page=50"]])
     }
 
     @Test func segundaLeituraMandaCondicionais() async {
@@ -56,7 +56,7 @@ private actor RodadorFalso: RodadorDeGh {
         _ = await leitor.ler()
         #expect(
             await falso.chamadas[1] == [
-                "api", "-i", "notifications",
+                "api", "-i", "notifications?participating=true&per_page=50",
                 "-H", "If-None-Match: \"e1\"",
                 "-H", "If-Modified-Since: Fri, 04 Dec 2026 12:00:00 GMT",
             ])

@@ -33,6 +33,18 @@ import Testing
         #expect(r?.corpo.isEmpty == true)
     }
 
+    /// Formato medido no gh 2.92: a linha de status termina em `\n`, os cabeçalhos em `\r\n`.
+    @Test func interpretaSaidaRealDoGh() {
+        let r200 = interpretarSaidaDoGh(dados("HTTP/2.0 200 OK\nEtag: \"e1\"\r\nX-Poll-Interval: 60\r\n\r\n[]"))
+        #expect(r200?.status == 200)
+        #expect(r200?.cabecalhos["etag"] == "\"e1\"")
+        #expect(r200?.cabecalhos["x-poll-interval"] == "60")
+        #expect(r200?.corpo == dados("[]"))
+        let r304 = interpretarSaidaDoGh(dados("HTTP/2.0 304 Not Modified\nEtag: \"e1\"\r\n\r\n"))
+        #expect(r304?.status == 304)
+        #expect(r304?.corpo.isEmpty == true)
+    }
+
     @Test func saidaSemLinhaHTTPDaNil() {
         #expect(interpretarSaidaDoGh(dados("To get started with GitHub CLI, please run: gh auth login")) == nil)
     }
@@ -107,5 +119,17 @@ import Testing
         let ajustes = try JSONDecoder().decode(AjustesDoInari.self, from: antigo)
         #expect(ajustes.github == true)
         #expect(ajustes.som == false)
+    }
+
+    // MARK: - Poda dos dispensados
+
+    @Test func podaGuardaOQueVeioEORecente() throws {
+        let agora = try #require(ISO8601DateFormatter().date(from: "2026-12-04T12:00:00Z"))
+        let lista = try avisos(deJSON: dados("[" + thread(atualizado: "2026-10-01T12:00:00Z") + "]"))
+        let naLista = lista[0].chaveDeVisto
+        let recente = "99@\(Int(agora.timeIntervalSince1970) - 86_400)"
+        let velho = "98@\(Int(agora.timeIntervalSince1970) - 31 * 86_400)"
+        let podados = podarVistos([naLista, recente, velho, "lixo"], lista: lista, agora: agora)
+        #expect(podados == [naLista, recente])
     }
 }

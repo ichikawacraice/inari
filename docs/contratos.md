@@ -260,11 +260,12 @@ Ao fim, a aba mostra `Agora na conta <nome>.` (mais ` N conversas retomadas.` qu
 
 ## GitHub
 
-- Comando: `gh api -i notifications` (só leitura), rodado sem shell e com prazo de 20 s; o stderr vai para `/dev/null`. O `gh` é procurado em `/opt/homebrew/bin`, `/usr/local/bin` e no `PATH`, a cada leitura que parte de "Ler agora" ou da abertura do app.
+- Comando: `gh api -i 'notifications?participating=true&per_page=50'` (só leitura, uma página), rodado sem shell e com prazo de 20 s; o stderr vai para `/dev/null`. O `gh` é procurado em `/opt/homebrew/bin`, `/usr/local/bin` e no `PATH`, a cada leitura que parte de "Ler agora" ou da abertura do app.
 - Intervalo: `max(X-Poll-Interval, 60 s)`, com `If-None-Match` e `If-Modified-Since`. A resposta 304 (o `gh` sai com código 1) é "sem mudança".
 - Recorte: só não lidas, com motivo `mention`, `team_mention`, `review_requested` ou `author`. Só github.com.
 - O token fica com o `gh`: o Inari não o lê, não o grava e não o mostra. Os erros na tela são textos fixos (`gh` ausente, `gh` sem login, falha de leitura).
-- O Inari grava só `inari.github.vistos` em `UserDefaults` (chaves `id@updated_at` dos avisos dispensados, podadas às da última leitura) e o ajuste `github` dentro de `inari.ajustes` (ligado por padrão).
+- O Inari grava só `inari.github.vistos` em `UserDefaults` (chaves `id@updated_at` dos avisos dispensados; ficam as que vieram na última leitura e as de atividade dos últimos 30 dias) e o ajuste `github` dentro de `inari.ajustes` (ligado por padrão).
+- Sem `gh` ou sem login, os cartões somem; falha passageira (rede, 403) mantém os que estavam.
 - Dispensar só esconde no Inari; a notificação continua como estava no GitHub. Aviso dispensado que ganha atividade nova (`updated_at` maior) volta.
 - "Abrir" usa um link `https://github.com/<dono>/<repo>[/pull|issues/<n>]` montado pelo Inari a partir de campos validados, nunca a URL da resposta.
 
