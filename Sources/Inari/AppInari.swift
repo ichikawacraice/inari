@@ -15,11 +15,19 @@ struct AppInari {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let modelo = ModeloDoApp()
     private var ilha: JanelaDaIlha?
+    private var configuracoes: JanelaDeConfiguracoes?
 
     func applicationDidFinishLaunching(_ notificacao: Notification) {
         modelo.iniciar()
         ilha = JanelaDaIlha(modelo: modelo)
         ilha?.mostrar()
+        let janela = JanelaDeConfiguracoes(modelo: modelo)
+        configuracoes = janela
+        // A ilha recolhe antes: ela não é janela-chave da janela de configurações.
+        modelo.abrirConfiguracoes = { [weak self] in
+            self?.ilha?.recolher()
+            janela.abrir()
+        }
     }
 
     /// Sair no meio de uma troca a interromperia (o Claude ficaria fechado ou com o login pela metade): espera ela acabar.

@@ -108,6 +108,9 @@ final class JanelaDaIlha: NSPanel {
         estado.aberta = true
     }
 
+    /// Fecha se estiver aberta (a janela de configurações chama antes de abrir).
+    func recolher() { fechar() }
+
     private func fechar(devolverTeclado: Bool = true) {
         guard estado.aberta else { return }
         if let monitorDeCliques { NSEvent.removeMonitor(monitorDeCliques) }
