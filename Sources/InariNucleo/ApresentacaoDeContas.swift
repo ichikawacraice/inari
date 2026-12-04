@@ -227,20 +227,75 @@ public struct ConfirmacaoDeTroca: Sendable, Equatable {
     }
 
     public var texto: String {
-        let base = "O app do Claude vai fechar e abrir de novo na conta \(destino)."
-        let n = conversasEmTurno.count
-        if n == 0 { return base + " Nenhuma conversa está no meio de um turno." }
-        let titulos = conversasEmTurno.joined(separator: ", ")
-        if n == 1 { return base + " 1 conversa no meio de um turno será retomada: \(titulos)." }
-        return base + " \(n) conversas no meio de um turno serão retomadas: \(titulos)."
+        "O app do Claude vai fechar e abrir de novo na conta \(destino)." + textoDasConversasEmTurno(conversasEmTurno)
     }
+}
+
+/// O fim das confirmações: quantas conversas estão no meio de um turno e serão retomadas.
+private func textoDasConversasEmTurno(_ conversas: [String]) -> String {
+    let n = conversas.count
+    if n == 0 { return " Nenhuma conversa está no meio de um turno." }
+    let titulos = conversas.joined(separator: ", ")
+    if n == 1 { return " 1 conversa no meio de um turno será retomada: \(titulos)." }
+    return " \(n) conversas no meio de um turno serão retomadas: \(titulos)."
+}
+
+private func textoDasRetomadas(_ n: Int) -> String {
+    if n == 1 { return " 1 conversa retomada." }
+    return n > 1 ? " \(n) conversas retomadas." : ""
+}
+
+/// A caixa de confirmação do "Adicionar conta".
+public struct ConfirmacaoDeAdicionar: Sendable, Equatable {
+    /// Nome da conta em que o Claude está (e para onde volta).
+    public var voltarPara: String
+    public var conversasEmTurno: [String]
+    public var abertaEm: Date
+
+    public init(voltarPara: String, conversasEmTurno: [String], abertaEm: Date) {
+        self.voltarPara = voltarPara
+        self.conversasEmTurno = conversasEmTurno
+        self.abertaEm = abertaEm
+    }
+
+    public func aceitaConfirmar(agora: Date) -> Bool {
+        agora.timeIntervalSince(abertaEm) >= 0.5
+    }
+
+    public var texto: String {
+        let minutos = Int(TrocaDeConta.prazoDoAdicionar.components.seconds / 60)
+        return "O Claude vai fechar e abrir na tela de entrada. Entre com a outra conta em até \(minutos) min; "
+            + "depois ele volta sozinho para \(voltarPara)." + textoDasConversasEmTurno(conversasEmTurno)
+    }
+}
+
+/// O que a aba Contas diz em cada fase do "Adicionar conta".
+public func textoDaFaseDoAdicionar(_ fase: FaseDoAdicionar, voltarPara: String, fuso: TimeZone = .current) -> String {
+    switch fase {
+    case .fechando:
+        return "Fechando o Claude… (pode levar até 30 s)"
+    case let .esperando(prazo, abriuSozinho):
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "pt_BR")
+        f.timeZone = fuso
+        f.dateFormat = "HH:mm"
+        let ate = f.string(from: prazo)
+        let depois = " Depois ele volta sozinho para \(voltarPara)."
+        if abriuSozinho { return "Entre com a outra conta no Claude até \(ate)." + depois }
+        return "O Claude não abriu sozinho: abra-o e entre com a outra conta até \(ate)." + depois
+    case .voltando:
+        return "Guardando o login e voltando para \(voltarPara)… (pode levar 1 a 2 min)"
+    }
+}
+
+/// O que a aba Contas diz quando o "Adicionar conta" termina bem.
+public func textoDoFimDoAdicionar(_ r: ResultadoDoAdicionar, nomeDeAntes: String) -> String {
+    if r.igualAAnterior { return "Você entrou com a mesma conta (\(nomeDeAntes)); o login dela foi atualizado." }
+    return "Conta adicionada. Agora dê um nome a ela." + textoDasRetomadas(r.cortadas.count)
 }
 
 /// O que a aba Contas diz quando a troca termina bem.
 public func textoDoFimDaTroca(_ resultado: ResultadoDaTroca, nome: String) -> String {
     if resultado.jaAtiva { return "Essa conta já está ativa." }
-    var texto = "Agora na conta \(nome)."
-    let n = resultado.cortadas.count
-    if n == 1 { texto += " 1 conversa retomada." } else if n > 1 { texto += " \(n) conversas retomadas." }
-    return texto
+    return "Agora na conta \(nome)." + textoDasRetomadas(resultado.cortadas.count)
 }
