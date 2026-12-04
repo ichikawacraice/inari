@@ -134,9 +134,12 @@ public func linhasDeConta(
     }
 }
 
-/// O que a pílula fechada mostra da conta em uso.
+/// O que a pílula fechada mostra da conta em uso: a maior das duas janelas (5 h ou semana).
 public struct CotaDaBarra: Sendable, Equatable {
-    /// 0–100 da janela de 5 h; `nil` = anel cinza vazio.
+    /// A partir daqui (%) o anel e o texto ficam vermelhos — o mesmo limiar do aviso de cota.
+    public static let limiar = VigiaDeCotas.limiar
+
+    /// 0–100 da maior janela; `nil` = anel cinza vazio.
     public var uso: Double?
     public var noLimite: Bool
     /// `62%`; `nil` sem leitura.
@@ -157,12 +160,15 @@ public func cotaDaBarra(_ linhas: [LinhaDeConta]) -> CotaDaBarra? {
     guard let ativa = linhas.first(where: \.ativa) else {
         return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "Nenhuma conta em uso")
     }
-    guard let uso = ativa.usoCincoHoras else {
+    // `max(by:)` fica com a primeira no empate: a de 5 h, que renova antes.
+    let janelas: [(rotulo: String, uso: Double)] = [("5 h", ativa.usoCincoHoras), ("semana", ativa.usoSemana)]
+        .compactMap { rotulo, uso in uso.map { (rotulo, $0) } }
+    guard let maior = janelas.max(by: { $0.uso < $1.uso }) else {
         return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "\(ativa.nome)\nSem leitura ainda")
     }
     return CotaDaBarra(
-        uso: uso, noLimite: ativa.cincoHorasNoLimite, texto: "\(Int(uso.rounded()))%",
-        dica: "\(ativa.nome)\n\(ativa.cincoHoras)\n\(ativa.semana)")
+        uso: maior.uso, noLimite: maior.uso >= CotaDaBarra.limiar, texto: "\(Int(maior.uso.rounded()))%",
+        dica: "\(ativa.nome)\nMostrando: \(maior.rotulo)\n\(ativa.cincoHoras)\n\(ativa.semana)")
 }
 
 public struct AvisoDeCota: Sendable, Equatable {

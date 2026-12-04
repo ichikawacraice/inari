@@ -30,6 +30,10 @@ final class ModeloDeContas {
         didSet { if limiteDaSugestao == nil { sugestao = nil } }
     }
 
+    /// A conta em uso é relida a cada minuto; as outras, a cada 5 min (segundos).
+    private static let releituraDaAtiva: TimeInterval = 60
+    private static let releituraDasOutras: TimeInterval = 300
+
     struct PedidoDeTroca: Equatable {
         let id: String
         let confirmacao: ConfirmacaoDeTroca?
@@ -74,16 +78,17 @@ final class ModeloDeContas {
         aviso != nil || linhas.first(where: \.ativa)?.semLeitura == true
     }
 
-    /// Monta as linhas do cache (sem pedir senha) e liga a releitura a cada 5 min enquanto a chave estiver pronta.
+    /// Monta as linhas do cache (sem pedir senha) e liga a releitura (em uso a cada 1 min, outras a cada 5 min)
+    /// enquanto a chave estiver pronta. Sem a chave (app reaberto), nada é lido até o gesto "Ler cotas".
     func iniciar() {
         guard laco == nil else { return }
         atualizarLista()
         laco = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(300))
+                try? await Task.sleep(for: .seconds(Self.releituraDaAtiva))
                 if Task.isCancelled { return }
                 guard let self else { return }
-                await self.reler()
+                await self.reler(outrasACada: Self.releituraDasOutras)
             }
         }
     }
@@ -287,10 +292,11 @@ final class ModeloDeContas {
         }
     }
 
-    private func reler() async {
+    /// `outrasACada` `nil` lê todas as contas (depois da troca).
+    private func reler(outrasACada: TimeInterval? = nil) async {
         guard !ocupado, pedido == nil, await leitor.estadoDaChave == .pronta, !ocupado, pedido == nil else { return } // o gesto pode ter começado no await
         lendo = true
-        let desfecho = await leitor.reler()
+        let desfecho = await leitor.reler(outrasACada: outrasACada)
         await concluir(desfecho)
     }
 
