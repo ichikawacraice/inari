@@ -1,55 +1,63 @@
 import Foundation
 
-/// Semana a partir daqui: a conta não serve de destino.
-let semanaCheia = 95.0
+/// Maior cota (5 h ou semana) a partir daqui: a conta não serve de destino. É o vermelho da pílula.
+let cotaCheia = CotaDaBarra.limiar
 /// O gatilho só rearma com a conta em uso abaixo de `limite - margemDeRearme`.
 let margemDeRearme = 5.0
 
-/// A conta salva, com leitura, que tem mais folga: menor % de 5 h (sem a janela = 0), depois menor % da semana,
-/// depois o nome. Contas com semana ≥ 95% ficam fora.
+/// A conta salva, com leitura, que tem mais folga: menor das maiores cotas (5 h ou semana; sem a janela de 5 h, só a
+/// semana), depois a semana que renova antes, depois o nome. Contas com a maior cota ≥ 90% ficam fora.
 public func contaComMaisFolga(_ linhas: [LinhaDeConta]) -> LinhaDeConta? {
-    let candidatas = linhas.filter { l in
-        guard l.podeTrocar, !l.semLeitura, let semana = l.usoSemana else { return false }
-        return semana < semanaCheia
+    let candidatas: [(linha: LinhaDeConta, maior: Double)] = linhas.compactMap { l in
+        guard l.podeTrocar, !l.semLeitura, l.usoSemana != nil, let maior = l.maiorCota, maior.uso < cotaCheia else {
+            return nil
+        }
+        return (l, maior.uso)
     }
     return candidatas.min { a, b in
-        let (ca, cb) = (a.usoCincoHoras ?? 0, b.usoCincoHoras ?? 0)
-        if ca != cb { return ca < cb }
-        let (sa, sb) = (a.usoSemana ?? 0, b.usoSemana ?? 0)
-        if sa != sb { return sa < sb }
-        return a.nome.localizedStandardCompare(b.nome) == .orderedAscending
-    }
+        if a.maior != b.maior { return a.maior < b.maior }
+        let (ra, rb) = (a.linha.semanaRenovaEm ?? .distantFuture, b.linha.semanaRenovaEm ?? .distantFuture)
+        if ra != rb { return ra < rb }
+        return a.linha.nome.localizedStandardCompare(b.linha.nome) == .orderedAscending
+    }?.linha
 }
 
-/// O cartão "troca sugerida": a conta em uso passou do limite de 5 h; `destino` nil = nenhuma com folga.
+/// O cartão "troca sugerida": a maior cota da conta em uso passou do limite; `destino` nil = nenhuma com folga.
+/// `janela` e `janelaDestino` são `"5 h"` ou `"semana"`: a maior cota de cada conta.
 public struct SugestaoDeTroca: Sendable, Equatable {
     public var contaEmUso: String
     public var nomeEmUso: String
     public var uso: Double
+    public var janela: String
     public var destino: String?
     public var nomeDestino: String?
     public var usoDestino: Double?
+    public var janelaDestino: String?
 
     public init(
-        contaEmUso: String, nomeEmUso: String, uso: Double, destino: String?, nomeDestino: String?, usoDestino: Double?
+        contaEmUso: String, nomeEmUso: String, uso: Double, janela: String, destino: String?, nomeDestino: String?,
+        usoDestino: Double?, janelaDestino: String?
     ) {
         self.contaEmUso = contaEmUso
         self.nomeEmUso = nomeEmUso
         self.uso = uso
+        self.janela = janela
         self.destino = destino
         self.nomeDestino = nomeDestino
         self.usoDestino = usoDestino
+        self.janelaDestino = janelaDestino
     }
 
     public var texto: String {
-        let base = "Conta \(nomeEmUso) está em \(Int(uso.rounded()))% (5 h)."
+        let base = "Conta \(nomeEmUso) está em \(Int(uso.rounded()))% (\(janela))."
         guard let nomeDestino else { return base + " Nenhuma outra conta tem folga agora." }
-        return base + " A conta \(nomeDestino) tem \(Int((usoDestino ?? 0).rounded()))%."
+        let rotulo = janelaDestino.map { " (\($0))" } ?? ""
+        return base + " A conta \(nomeDestino) tem \(Int((usoDestino ?? 0).rounded()))%\(rotulo)."
     }
 }
 
-/// Dispara uma vez quando a janela de 5 h da conta em uso cruza o limite (na subida). Rearma quando ela cai abaixo de
-/// `limite - 5` ou quando a conta em uso muda.
+/// Dispara uma vez quando a maior cota (5 h ou semana) da conta em uso cruza o limite (na subida). Rearma quando ela
+/// cai abaixo de `limite - 5` ou quando a conta em uso muda.
 public struct VigiaDeTroca: Sendable {
     private var armada = true
     private var ultimaConta: String?
@@ -57,19 +65,21 @@ public struct VigiaDeTroca: Sendable {
     public init() {}
 
     public mutating func avaliar(_ linhas: [LinhaDeConta], limite: Double) -> SugestaoDeTroca? {
-        guard let ativa = linhas.first(where: \.ativa), !ativa.semLeitura, let uso = ativa.usoCincoHoras else {
+        guard let ativa = linhas.first(where: \.ativa), !ativa.semLeitura, let maior = ativa.maiorCota else {
             return nil
         }
         if ativa.id != ultimaConta {
             ultimaConta = ativa.id
             armada = true
         }
-        if uso < limite - margemDeRearme { armada = true }
-        guard armada, uso >= limite else { return nil }
+        if maior.uso < limite - margemDeRearme { armada = true }
+        guard armada, maior.uso >= limite else { return nil }
         armada = false
         let destino = contaComMaisFolga(linhas)
+        let maiorDestino = destino?.maiorCota
         return SugestaoDeTroca(
-            contaEmUso: ativa.id, nomeEmUso: ativa.nome, uso: uso,
-            destino: destino?.id, nomeDestino: destino?.nome, usoDestino: destino.map { $0.usoCincoHoras ?? 0 })
+            contaEmUso: ativa.id, nomeEmUso: ativa.nome, uso: maior.uso, janela: maior.rotulo,
+            destino: destino?.id, nomeDestino: destino?.nome, usoDestino: maiorDestino?.uso,
+            janelaDestino: maiorDestino?.rotulo)
     }
 }

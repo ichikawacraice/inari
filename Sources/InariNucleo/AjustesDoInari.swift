@@ -9,7 +9,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public var som = true
     public var mostrarCota = true
     public var lembretes = ConfigDeLembretes()
-    /// Cartão "troca sugerida" quando a conta em uso passa de `limiteDeTroca`% na janela de 5 h.
+    /// Cartão "troca sugerida" quando a conta em uso passa de `limiteDeTroca`% na maior cota (5 h ou semana).
     public var sugerirTroca = true
     public var limiteDeTroca = 85
     /// Avisos do GitHub lidos pelo `gh` do Mac.

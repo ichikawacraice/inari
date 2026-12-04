@@ -13,6 +13,8 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
     /// 0–100; `nil` sem leitura ou sem a janela.
     public var usoCincoHoras: Double? = nil
     public var usoSemana: Double? = nil
+    /// Quando a semana renova; desempata a troca sugerida.
+    public var semanaRenovaEm: Date? = nil
     /// `23:40` hoje, `sáb 01:00` outro dia.
     public var renovaCincoHoras: String? = nil
     /// Só o dia: `seg`; `hoje` se renova hoje.
@@ -23,6 +25,13 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
     public var lidaEm: Date? = nil
 
     public static let limiarVermelho = 85.0
+
+    /// A maior das duas janelas lidas; no empate, a de 5 h (renova antes). `nil` sem nenhuma.
+    public var maiorCota: (rotulo: String, uso: Double)? {
+        [("5 h", usoCincoHoras), ("semana", usoSemana)]
+            .compactMap { rotulo, uso in uso.map { (rotulo: rotulo, uso: $0) } }
+            .max(by: { $0.uso < $1.uso })
+    }
 }
 
 private let diasDaSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
@@ -129,7 +138,7 @@ public func linhasDeConta(
             cincoHoras: cota == nil ? "5 h ?" : textoDaJanela("5 h", cota?.cincoHoras, agora: agora, fuso: fuso),
             semana: cota == nil ? "Semana ?" : textoDaJanela("Semana", cota?.semana, agora: agora, fuso: fuso),
             leitura: leitura.texto, semLeitura: leitura.semLeitura,
-            usoCincoHoras: cinco?.uso, usoSemana: sem?.uso,
+            usoCincoHoras: cinco?.uso, usoSemana: sem?.uso, semanaRenovaEm: sem?.renovaEm,
             renovaCincoHoras: cinco?.renovaEm.map { renovacao($0, agora: agora, fuso: fuso) },
             renovaSemana: sem?.renovaEm.map { diaDaRenovacao($0, agora: agora, fuso: fuso) },
             cincoHorasNoLimite: (cinco?.uso ?? 0) >= LinhaDeConta.limiarVermelho,
@@ -169,10 +178,7 @@ public func cotaDaBarra(_ linhas: [LinhaDeConta], agora: Date, fuso: TimeZone = 
     guard let ativa = linhas.first(where: \.ativa) else {
         return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "Nenhuma conta em uso")
     }
-    // `max(by:)` fica com a primeira no empate: a de 5 h, que renova antes.
-    let janelas: [(rotulo: String, uso: Double)] = [("5 h", ativa.usoCincoHoras), ("semana", ativa.usoSemana)]
-        .compactMap { rotulo, uso in uso.map { (rotulo, $0) } }
-    guard let maior = janelas.max(by: { $0.uso < $1.uso }) else {
+    guard let maior = ativa.maiorCota else {
         return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "\(ativa.nome)\nSem leitura ainda")
     }
     var aviso = ""
