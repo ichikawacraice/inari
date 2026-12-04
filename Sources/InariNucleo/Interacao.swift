@@ -152,3 +152,19 @@ public struct EstadoDoBalao: Sendable {
         return .mostrar(alvo, outras: n)
     }
 }
+
+/// Lembra os avisos já vistos para saber quando chega um novo.
+public struct ChegadaDeAvisos: Sendable {
+    private var conhecidos: Set<UUID>
+
+    public init(conhecidos: Set<UUID> = []) {
+        self.conhecidos = conhecidos
+    }
+
+    /// Verdadeiro quando `lista` tem id que nunca foi visto. Atualiza os conhecidos.
+    public mutating func chegou(_ lista: [UUID]) -> Bool {
+        let novos = Set(lista).subtracting(conhecidos)
+        conhecidos.formUnion(novos)
+        return !novos.isEmpty
+    }
+}

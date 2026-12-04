@@ -187,3 +187,20 @@ private func p(_ tipo: Pendencia.Tipo = .permissao, sessao: String = "s1", expir
         #expect(balao.reagir(a: [a], painelVisivel: false, agora: t0) == .nada)
     }
 }
+
+@Suite struct ChegadaDeAvisosTests {
+    @Test func soIdNuncaVistoConta() {
+        let a = UUID(), b = UUID()
+        var chegada = ChegadaDeAvisos()
+        let primeira = chegada.chegou([a])
+        let repetida = chegada.chegou([a])
+        let comNovo = chegada.chegou([a, b])
+        let soB = chegada.chegou([b])
+        let voltou = chegada.chegou([a])
+        #expect(primeira)
+        #expect(!repetida)
+        #expect(comNovo)
+        #expect(!soB)
+        #expect(!voltou)
+    }
+}

@@ -10,6 +10,17 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
     public var semana: String
     public var leitura: String
     public var semLeitura: Bool
+    /// 0–100; `nil` sem leitura ou sem a janela.
+    public var usoCincoHoras: Double? = nil
+    public var usoSemana: Double? = nil
+    /// `23:40` hoje, `sáb 01:00` outro dia.
+    public var renovaCincoHoras: String? = nil
+    /// Só o dia: `seg`; `hoje` se renova hoje.
+    public var renovaSemana: String? = nil
+    /// `usoCincoHoras >= limiarVermelho`.
+    public var cincoHorasNoLimite: Bool = false
+
+    public static let limiarVermelho = 85.0
 }
 
 private let diasDaSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
@@ -33,6 +44,13 @@ private func renovacao(_ d: Date, agora: Date, fuso: TimeZone) -> String {
     if cal.isDate(d, inSameDayAs: agora) { return horaMinuto(d, cal) }
     let dia = diasDaSemana[(cal.component(.weekday, from: d) - 1) % 7]
     return "\(dia) \(horaMinuto(d, cal))"
+}
+
+/// `hoje` se for hoje; senão só o dia abreviado (`seg`).
+private func diaDaRenovacao(_ d: Date, agora: Date, fuso: TimeZone) -> String {
+    let cal = calendario(fuso)
+    if cal.isDate(d, inSameDayAs: agora) { return "hoje" }
+    return diasDaSemana[(cal.component(.weekday, from: d) - 1) % 7]
 }
 
 private func textoDaJanela(_ rotulo: String, _ janela: Janela?, agora: Date, fuso: TimeZone) -> String {
@@ -100,13 +118,44 @@ public func linhasDeConta(
     return ordenadas.map { conta, nome, _ in
         let cota = cotas[conta.id]
         let leitura = leituraDe(cota, agora: agora, fuso: fuso)
+        let lida = cota?.erro == nil ? cota : nil
+        let cinco = lida?.cincoHoras
+        let sem = lida?.semana
         return LinhaDeConta(
             id: conta.id, nome: nome, ativa: conta.ativa,
             podeTrocar: conta.salva && !conta.ativa,
             cincoHoras: cota == nil ? "5 h ?" : textoDaJanela("5 h", cota?.cincoHoras, agora: agora, fuso: fuso),
             semana: cota == nil ? "Semana ?" : textoDaJanela("Semana", cota?.semana, agora: agora, fuso: fuso),
-            leitura: leitura.texto, semLeitura: leitura.semLeitura)
+            leitura: leitura.texto, semLeitura: leitura.semLeitura,
+            usoCincoHoras: cinco?.uso, usoSemana: sem?.uso,
+            renovaCincoHoras: cinco?.renovaEm.map { renovacao($0, agora: agora, fuso: fuso) },
+            renovaSemana: sem?.renovaEm.map { diaDaRenovacao($0, agora: agora, fuso: fuso) },
+            cincoHorasNoLimite: (cinco?.uso ?? 0) >= LinhaDeConta.limiarVermelho)
     }
+}
+
+/// O que a pílula fechada mostra da conta em uso.
+public struct CotaDaBarra: Sendable, Equatable {
+    /// 0–100 da janela de 5 h; `nil` = anel cinza vazio.
+    public var uso: Double?
+    public var noLimite: Bool
+    /// `62%`; `nil` sem leitura.
+    public var texto: String?
+    public var dica: String
+}
+
+/// `nil` sem conta nenhuma; conta ativa sem leitura → `uso` nil; nenhuma ativa → `uso` nil.
+public func cotaDaBarra(_ linhas: [LinhaDeConta]) -> CotaDaBarra? {
+    guard !linhas.isEmpty else { return nil }
+    guard let ativa = linhas.first(where: \.ativa) else {
+        return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "Nenhuma conta em uso")
+    }
+    guard let uso = ativa.usoCincoHoras else {
+        return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "\(ativa.nome)\nSem leitura ainda")
+    }
+    return CotaDaBarra(
+        uso: uso, noLimite: ativa.cincoHorasNoLimite, texto: "\(Int(uso.rounded()))%",
+        dica: "\(ativa.nome)\n\(ativa.cincoHoras)\n\(ativa.semana)")
 }
 
 public struct AvisoDeCota: Sendable, Equatable {

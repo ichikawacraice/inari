@@ -221,3 +221,112 @@ import Testing
         #expect(textoDoFimDaTroca(resultado(jaAtiva: true), nome: "Pessoal") == "Essa conta já está ativa.")
     }
 }
+
+@Suite struct BarrasDeContaTests {
+    private let sp = TimeZone(identifier: "America/Sao_Paulo")!
+    /// 03/12/2026 (quinta) 17:22 em São Paulo.
+    private let agora = ISO8601DateFormatter().date(from: "2026-12-03T20:22:00Z")!
+
+    private func linha(_ cota: Cota?) -> LinhaDeConta {
+        let cotas = cota.map { ["a": $0] } ?? [:]
+        return linhasDeConta([ContaGuardada(id: "a", nome: "A", salva: true, ativa: false)], cotas: cotas, agora: agora, fuso: sp)[0]
+    }
+
+    private func cota(cinco: Double, semana: Double = 38) -> Cota {
+        Cota(
+            cincoHoras: Janela(uso: cinco, renovaEm: ISO8601DateFormatter().date(from: "2026-12-03T23:40:00Z")),
+            semana: Janela(uso: semana, renovaEm: ISO8601DateFormatter().date(from: "2026-12-07T15:00:00Z")),
+            lidaEm: agora)
+    }
+
+    @Test func numerosDasBarras() {
+        let l = linha(cota(cinco: 62))
+        #expect(l.usoCincoHoras == 62)
+        #expect(l.renovaCincoHoras == "20:40")
+        #expect(l.usoSemana == 38)
+        #expect(l.renovaSemana == "seg")
+        #expect(l.cincoHorasNoLimite == false)
+    }
+
+    @Test func renovacaoDaSemanaHojeDizHoje() {
+        let c = Cota(
+            cincoHoras: Janela(uso: 1), semana: Janela(uso: 1, renovaEm: agora.addingTimeInterval(3600)), lidaEm: agora)
+        #expect(linha(c).renovaSemana == "hoje")
+    }
+
+    @Test func limiteEmOitentaECinco() {
+        #expect(linha(cota(cinco: 85)).cincoHorasNoLimite)
+        #expect(!linha(cota(cinco: 84.9)).cincoHorasNoLimite)
+    }
+
+    @Test func semCotaOuComErroNaoTemNumeros() {
+        for c in [nil, Cota(cincoHoras: Janela(uso: 50), semana: Janela(uso: 50), lidaEm: agora, erro: .rede)] {
+            let l = linha(c)
+            #expect(l.usoCincoHoras == nil)
+            #expect(l.usoSemana == nil)
+            #expect(l.renovaCincoHoras == nil)
+            #expect(l.renovaSemana == nil)
+            #expect(l.cincoHorasNoLimite == false)
+        }
+    }
+
+    @Test func semJanelaDeCincoHoras() {
+        let l = linha(Cota(semana: Janela(uso: 20), lidaEm: agora))
+        #expect(l.usoCincoHoras == nil)
+        #expect(l.usoSemana == 20)
+    }
+}
+
+@Suite struct CotaDaBarraTests {
+    private let sp = TimeZone(identifier: "America/Sao_Paulo")!
+    private let agora = ISO8601DateFormatter().date(from: "2026-12-03T20:22:00Z")!
+
+    private func linhas(_ cota: Cota?, ativa: Bool = true) -> [LinhaDeConta] {
+        let cotas = cota.map { ["a": $0] } ?? [:]
+        return linhasDeConta([ContaGuardada(id: "a", nome: "Conta A", salva: true, ativa: ativa)], cotas: cotas, agora: agora, fuso: sp)
+    }
+
+    private func cota(cinco: Double) -> Cota {
+        Cota(
+            cincoHoras: Janela(uso: cinco, renovaEm: ISO8601DateFormatter().date(from: "2026-12-03T23:40:00Z")),
+            semana: Janela(uso: 38, renovaEm: ISO8601DateFormatter().date(from: "2026-12-07T15:00:00Z")),
+            lidaEm: agora)
+    }
+
+    @Test func ativaComLeitura() {
+        let b = cotaDaBarra(linhas(cota(cinco: 61.6)))
+        #expect(b?.uso == 61.6)
+        #expect(b?.texto == "62%")
+        #expect(b?.noLimite == false)
+        #expect(b?.dica == "Conta A\n5 h 62% · renova 20:40\nSemana 38% · renova seg 12:00")
+    }
+
+    @Test func noLimite() {
+        #expect(cotaDaBarra(linhas(cota(cinco: 85)))?.noLimite == true)
+    }
+
+    @Test func ativaSemLeitura() {
+        let b = cotaDaBarra(linhas(nil))
+        #expect(b?.uso == nil)
+        #expect(b?.texto == nil)
+        #expect(b?.noLimite == false)
+        #expect(b?.dica == "Conta A\nSem leitura ainda")
+    }
+
+    @Test func ativaComErroDeLeitura() {
+        let b = cotaDaBarra(linhas(Cota(cincoHoras: Janela(uso: 90), lidaEm: agora, erro: .venceu)))
+        #expect(b?.uso == nil)
+        #expect(b?.texto == nil)
+        #expect(b?.noLimite == false)
+    }
+
+    @Test func nenhumaAtiva() {
+        let b = cotaDaBarra(linhas(cota(cinco: 50), ativa: false))
+        #expect(b?.uso == nil)
+        #expect(b?.dica == "Nenhuma conta em uso")
+    }
+
+    @Test func semContasNaoTemBarra() {
+        #expect(cotaDaBarra([]) == nil)
+    }
+}
