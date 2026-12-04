@@ -44,6 +44,8 @@ final class ModeloDeContas {
 
     /// Chamado depois de cada recálculo das linhas (a raposinha reage a ele).
     @ObservationIgnored var aoAtualizar: (() -> Void)?
+    /// A conta em uso mudou de fato (troca confirmada ou sugestão aceita): a raposinha troca de chapéu.
+    @ObservationIgnored var aoTrocarDeConta: (() -> Void)?
 
     @ObservationIgnored private let loja: LojaDeContas
     @ObservationIgnored private let leitor: LeitorDeCotas
@@ -181,7 +183,10 @@ final class ModeloDeContas {
         switch desfecho {
         case .success(let resultado):
             mensagem = textoDoFimDaTroca(resultado, nome: nome)
-            if !resultado.jaAtiva { aviso = nil } // era da conta que saiu
+            if !resultado.jaAtiva {
+                aviso = nil // era da conta que saiu
+                aoTrocarDeConta?()
+            }
         case .failure(let erro):
             mensagem = erro.mensagem
             if erro == .abriuNao { aviso = nil } // a conta mudou, só o app não abriu

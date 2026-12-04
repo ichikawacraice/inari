@@ -55,7 +55,40 @@ private final class Marca: @unchecked Sendable {
     func ligar() { trava.withLock { _valor = true } }
 }
 
+/// Lê os próximos `n` sinais do coordenador (o stream espera, sem relógio; o limite da suíte corta se faltar).
+private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude] {
+    var lidos: [SinalDoClaude] = []
+    guard n > 0 else { return lidos }
+    for await sinal in c.sinais {
+        lidos.append(sinal)
+        if lidos.count == n { break }
+    }
+    return lidos
+}
+
 @Suite(.timeLimit(.minutes(1))) struct CoordenadorTests {
+    @Test func cadaEventoDaSessaoEmiteSeuSinal() async {
+        let c = Coordenador()
+        _ = await c.receber(envelope("SessionStart", sessao: "a"))
+        _ = await c.receber(envelope("UserPromptSubmit", sessao: "a"))
+        _ = await c.receber(envelope("Stop", sessao: "a"))
+        _ = await c.receber(envelope("StopFailure", sessao: "b"))
+        _ = await c.receber(envelope("SessionEnd", sessao: "a", motivo: "clear"))
+        let sinais = await proximosSinais(c, 5)
+        #expect(sinais == [
+            .sessaoComecou(sessao: "a"), .pedidoEnviado(sessao: "a"), .respondeu(sessao: "a"),
+            .falhou(sessao: "b"), .sessaoTerminou(sessao: "a"),
+        ])
+    }
+
+    @Test func sessionEndPorOciosidadeNaoEmiteSinal() async {
+        let c = Coordenador()
+        _ = await c.receber(envelope("SessionEnd", sessao: "a", motivo: "other"))
+        _ = await c.receber(envelope("SessionEnd", sessao: "b", motivo: "logout"))
+        let sinais = await proximosSinais(c, 1)
+        #expect(sinais == [.sessaoTerminou(sessao: "b")])
+    }
+
     @Test func permissaoViraPendenciaEAguarda() async {
         let c = Coordenador()
         let env = envelope("PermissionRequest", ferramenta: "Bash")

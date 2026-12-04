@@ -146,6 +146,7 @@ final class JanelaDaIlha: NSPanel {
             Task { @MainActor in self?.fechar(devolverTeclado: false) }
         }
         estado.aberta = true
+        modelo.ilhaAbriu()
     }
 
     /// Um cartão pediu o teclado (campo de texto): a ilha aberta sozinha passa a aceitar foco.

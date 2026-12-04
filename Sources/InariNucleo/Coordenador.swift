@@ -14,6 +14,9 @@ public actor Coordenador {
     /// Ids abandonados cujo `receber` ainda não chegou; entradas mais velhas que `esperaMaxima` saem.
     private var abandonados: [UUID: Date] = [:]
     private var observadores: [UUID: AsyncStream<[Pendencia]>.Continuation] = [:]
+    /// Sinais de sessão para a raposinha (INA-F24): um por evento, na ordem em que chegam.
+    public nonisolated let sinais: AsyncStream<SinalDoClaude>
+    private let emissor: AsyncStream<SinalDoClaude>.Continuation
 
     public init(
         esperaMaxima: Duration = Coordenador.esperaMaximaPadrao,
@@ -21,6 +24,7 @@ public actor Coordenador {
     ) {
         self.esperaMaxima = esperaMaxima
         self.agora = agora
+        (sinais, emissor) = AsyncStream.makeStream(of: SinalDoClaude.self, bufferingPolicy: .unbounded)
     }
 
     /// Mais antiga primeiro.
@@ -149,6 +153,7 @@ public actor Coordenador {
             resolvidos = []
         }
         for id in resolvidos { encerrar(id, com: .semDecisao) }
+        emitirSinal(evento)
         let antes = lista
         removerOfertas(evento)
         switch evento.nome {
@@ -173,6 +178,18 @@ public actor Coordenador {
             break
         }
         if lista != antes { notificar() }
+    }
+
+    private func emitirSinal(_ evento: EventoDeHook) {
+        switch evento.nome {
+        case "UserPromptSubmit": emissor.yield(.pedidoEnviado(sessao: evento.sessao))
+        case "Stop": emissor.yield(.respondeu(sessao: evento.sessao))
+        case "StopFailure": emissor.yield(.falhou(sessao: evento.sessao))
+        case "SessionStart": emissor.yield(.sessaoComecou(sessao: evento.sessao))
+        // "other": o app desktop encerra processos ociosos; não é a sessão acabando.
+        case "SessionEnd" where evento.motivo != "other": emissor.yield(.sessaoTerminou(sessao: evento.sessao))
+        default: break
+        }
     }
 
     /// A oferta (`PreToolUse`) some quando o lote do agente acaba ou o turno termina; a de iniciativa
