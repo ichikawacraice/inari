@@ -46,20 +46,27 @@ public enum DesfechoDaLeitura: Sendable, Equatable {
     case lidas, ocupado, semChave, chaveNaoServe, semContas, negada(ErroDoCofre)
 }
 
-/// Lê a cota de todas as contas com a chave do Keychain (só em memória) e guarda o resultado, sem segredo, em `cache`.
+/// Lê a cota de todas as contas com a chave do Keychain e guarda o resultado, sem segredo, em `cache`.
+/// Com `cofre`, a chave que abriu um login fica guardada para a próxima execução (INA-F31).
 public actor LeitorDeCotas {
     private static let enderecoDeUso = URL(string: "https://api.anthropic.com/api/oauth/usage")!
     private static let enderecoDoPerfil = URL(string: "https://api.anthropic.com/api/oauth/profile")!
     private static let esperaPadrao: TimeInterval = 300
     private static let esperaMaxima: TimeInterval = 3600
+    private static let tamanhoDaChave = 16
 
     private let loja: LojaDeContas
     private let cache: URL
     private let senha: any FonteDaSenha
     private let http: any ClienteHTTP
+    private let cofre: (any CofreDaChave)?
     private let relogio: @Sendable () -> Date
 
     private var chave: ChaveDoApp?
+    /// A chave em uso já está no cofre (veio dele ou foi guardada depois de abrir um login).
+    private var chaveNoCofre = false
+    /// Alguma conta da leitura em curso decifrou o login com a chave.
+    private var decifrouAlgum = false
     private var lendo = false
     private var tentarDepois: [String: Date] = [:]
     /// A última ida à rede de cada conta (o intervalo das contas que não estão em uso conta daqui).
@@ -72,12 +79,13 @@ public actor LeitorDeCotas {
 
     public init(
         loja: LojaDeContas, cache: URL, senha: any FonteDaSenha, http: any ClienteHTTP,
-        relogio: @escaping @Sendable () -> Date = Date.init
+        cofre: (any CofreDaChave)? = nil, relogio: @escaping @Sendable () -> Date = Date.init
     ) {
         self.loja = loja
         self.cache = cache
         self.senha = senha
         self.http = http
+        self.cofre = cofre
         self.relogio = relogio
     }
 
@@ -125,10 +133,32 @@ public actor LeitorDeCotas {
         return await relerTodas(outrasACada: outrasACada)
     }
 
-    public func esquecerChave() {
+    /// Retoma a chave guardada no cofre (app reaberto), sem pedir a senha. Verdadeiro se a chave ficou pronta.
+    /// Chave de tamanho errado é apagada do cofre; a que não abre login nenhum cai na primeira leitura.
+    public func retomar() async -> Bool {
+        guard chave == nil else { return estadoDaChave == .pronta }
+        guard !lendo, let cofre else { return false }
+        lendo = true
+        defer { lendo = false }
+        guard let guardada = await cofre.ler() else { return false }
+        guard guardada.comBytes({ $0.count }) == Self.tamanhoDaChave else {
+            guardada.descartar()
+            await cofre.apagar()
+            return false
+        }
+        chave = guardada
+        chaveNoCofre = true
+        estadoDaChave = .pronta
+        return true
+    }
+
+    /// Descarta a chave da memória e do cofre.
+    public func esquecerChave() async {
         chave?.descartar()
         chave = nil
+        chaveNoCofre = false
         estadoDaChave = .sem
+        await cofre?.apagar()
     }
 
     // MARK: leitura
@@ -148,6 +178,7 @@ public actor LeitorDeCotas {
         var tentadas = 0
         var ruins = 0
         var puladas = 0
+        decifrouAlgum = false
         for conta in contas {
             let velho = antes[conta.id] ?? Cota()
             if let intervalo = outrasACada, !conta.ativa, let ultima = tentadaEm[conta.id],
@@ -174,8 +205,12 @@ public actor LeitorDeCotas {
         }
         // Só com todas tentadas: a conta em uso sozinha com login torto não prova que a chave não serve.
         if tentadas > 0, ruins == tentadas, puladas == 0 {
-            esquecerChave()
+            await esquecerChave()
             return .chaveNaoServe
+        }
+        if decifrouAlgum, !chaveNoCofre, let cofre {
+            await cofre.guardar(chave)
+            chaveNoCofre = true
         }
         ultimas = depois
         guardouNoDisco = gravarCache(depois)
@@ -220,7 +255,9 @@ public actor LeitorDeCotas {
         else { return .venceu }
         do {
             let texto = try decifrar(bruto, com: chave)
-            guard let token = try tokenDaConta(texto, conta: conta.id, agora: relogio()) else { return .venceu }
+            let lido = try tokenDaConta(texto, conta: conta.id, agora: relogio())
+            decifrouAlgum = true // decifrou e é JSON: a chave abriu o login, com ou sem token válido
+            guard let token = lido else { return .venceu }
             return .token(token)
         } catch {
             return .chaveRuim

@@ -64,7 +64,15 @@ public struct ChaveDoApp: Sendable, CustomStringConvertible, CustomDebugStringCo
         for i in senhaBytes.indices { senhaBytes[i] = 0 }
     }
 
+    /// Chave já derivada (a que o cofre guardou). Quem chama zera a própria cópia dos bytes.
+    public init(bytes: [UInt8]) {
+        caixa = Caixa(bytes)
+    }
+
     public var vazia: Bool { caixa.quantidade == 0 }
+
+    /// Os bytes da chave, só dentro de `corpo` (para o cofre gravar); vazio depois de `descartar()`.
+    public func comBytes<R>(_ corpo: (UnsafeBufferPointer<UInt8>) -> R) -> R { caixa.usar(corpo) }
 
     public func descartar() { caixa.descartar() }
 
@@ -143,6 +151,14 @@ private func temEscopo(_ chave: String, _ entrada: [String: Any]) -> Bool {
             return false
         }
     }
+}
+
+/// Onde a chave derivada fica guardada entre uma execução do Inari e a próxima (INA-F31).
+public protocol CofreDaChave: Sendable {
+    /// A chave guardada, ou `nil` se não há nenhuma (ou o cofre não deixou ler sem aviso).
+    func ler() async -> ChaveDoApp?
+    func guardar(_ chave: ChaveDoApp) async
+    func apagar() async
 }
 
 public protocol FonteDaSenha: Sendable {

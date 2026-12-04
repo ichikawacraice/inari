@@ -109,6 +109,16 @@ actor SenhaFalsa: FonteDaSenha {
     }
 }
 
+/// Cofre na memória; nunca toca o Keychain.
+actor CofreFalso: CofreDaChave {
+    private(set) var bytes: [UInt8]?
+    private(set) var apagados = 0
+    init(_ bytes: [UInt8]? = nil) { self.bytes = bytes }
+    func ler() async -> ChaveDoApp? { bytes.map { ChaveDoApp(bytes: $0) } }
+    func guardar(_ chave: ChaveDoApp) async { bytes = chave.comBytes { Array($0) } }
+    func apagar() async { bytes = nil; apagados += 1 }
+}
+
 final class RelogioFalso: Sendable {
     private let agora = Mutex(t0)
     var valor: Date { agora.withLock { $0 } }
@@ -141,9 +151,9 @@ private struct Cenario {
         try escrever(JSONOrdenado.objeto([("contas", .objeto(estado))]).texto(recuo: .espacos(2)), em: pasta.appendingPathComponent("estado.json"))
     }
 
-    func leitor(senha: any FonteDaSenha, http: any ClienteHTTP) -> LeitorDeCotas {
+    func leitor(senha: any FonteDaSenha, http: any ClienteHTTP, cofre: (any CofreDaChave)? = nil) -> LeitorDeCotas {
         let r = relogio
-        return LeitorDeCotas(loja: loja, cache: cache, senha: senha, http: http, relogio: { r.valor })
+        return LeitorDeCotas(loja: loja, cache: cache, senha: senha, http: http, cofre: cofre, relogio: { r.valor })
     }
 
     func apagar() { try? FileManager.default.removeItem(at: raiz) }
@@ -505,5 +515,67 @@ private func duasContas() throws -> Cenario {
         try escrever("{ isto não", em: c.cache)
         let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: ClienteFalso())
         #expect(await leitor.cotas().isEmpty)
+    }
+
+    // MARK: chave guardada (INA-F31)
+
+    @Test func gestoQueAbreUmLoginGuardaAChave() async throws {
+        let c = try duasContas(); defer { c.apagar() }
+        let http = ClienteFalso()
+        await http.definirUso("TOKEN-A", .ok(200, corpo(corpoBom)))
+        let cofre = CofreFalso()
+        let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: http, cofre: cofre)
+        #expect(await leitor.lerComGesto() == .lidas)
+        #expect(await cofre.bytes == derivar("peanuts"))
+    }
+
+    @Test func gestoComChaveQueNaoAbreNadaNaoGuardaEApaga() async throws {
+        let c = try duasContas(); defer { c.apagar() }
+        let cofre = CofreFalso()
+        let leitor = c.leitor(senha: SenhaFalsa(.success("outra")), http: ClienteFalso(), cofre: cofre)
+        #expect(await leitor.lerComGesto() == .chaveNaoServe)
+        #expect(await cofre.bytes == nil)
+        #expect(await cofre.apagados == 1)
+    }
+
+    @Test func gestoSemNenhumLoginNaoGuardaAChave() async throws {
+        let c = try Cenario(logins: [("aaa", true, nil, nil)]); defer { c.apagar() }
+        let cofre = CofreFalso()
+        let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: ClienteFalso(), cofre: cofre)
+        #expect(await leitor.lerComGesto() == .lidas)
+        #expect(await cofre.bytes == nil)
+    }
+
+    @Test func retomarComChaveGuardadaLeSemPedirASenha() async throws {
+        let c = try duasContas(); defer { c.apagar() }
+        let http = ClienteFalso()
+        await http.definirUso("TOKEN-A", .ok(200, corpo(corpoBom)))
+        let senha = SenhaFalsa(.success("peanuts"))
+        let leitor = c.leitor(senha: senha, http: http, cofre: CofreFalso(derivar("peanuts")))
+        #expect(await leitor.retomar())
+        #expect(await leitor.estadoDaChave == .pronta)
+        #expect(await leitor.reler() == .lidas)
+        #expect(await leitor.cotas()["aaa"]?.semana?.uso == 10)
+        #expect(await senha.chamadas == 0)
+    }
+
+    @Test func retomarComChaveQueNaoServeApagaOCofre() async throws {
+        let c = try duasContas(); defer { c.apagar() }
+        let cofre = CofreFalso(derivar("outra"))
+        let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: ClienteFalso(), cofre: cofre)
+        #expect(await leitor.retomar())
+        #expect(await leitor.reler() == .chaveNaoServe)
+        #expect(await leitor.estadoDaChave == .sem)
+        #expect(await cofre.bytes == nil)
+    }
+
+    @Test func retomarSemChaveValidaNoCofreFicaSemChave() async throws {
+        let c = try duasContas(); defer { c.apagar() }
+        for cofre in [CofreFalso(), CofreFalso([UInt8](repeating: 7, count: 15))] {
+            let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: ClienteFalso(), cofre: cofre)
+            #expect(await leitor.retomar() == false)
+            #expect(await leitor.estadoDaChave == .sem)
+            #expect(await leitor.reler() == .semChave)
+        }
     }
 }

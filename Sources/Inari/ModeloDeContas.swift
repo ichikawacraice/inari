@@ -82,13 +82,17 @@ final class ModeloDeContas {
         aviso != nil || linhas.first(where: \.ativa)?.semLeitura == true
     }
 
-    /// Monta as linhas do cache (sem pedir senha) e liga a releitura (em uso a cada 1 min, outras a cada 5 min)
-    /// enquanto a chave estiver pronta. Sem a chave (app reaberto), nada é lido até o gesto "Ler cotas": o laço só
-    /// remonta as linhas, para a idade da leitura andar e a pílula ficar cinza.
+    /// Monta as linhas do cache (sem pedir senha), retoma a chave guardada (INA-F31) e liga a releitura (em uso a
+    /// cada 1 min, outras a cada 5 min) enquanto a chave estiver pronta. Sem chave guardada, nada é lido até o gesto
+    /// "Ler cotas": o laço só remonta as linhas, para a idade da leitura andar e a pílula ficar cinza.
     func iniciar() {
         guard laco == nil else { return }
         atualizarLista()
         laco = Task { [weak self] in
+            if let self, await self.leitor.retomar() {
+                self.estadoDaChave = .pronta
+                await self.reler() // a primeira leitura sai já, de todas as contas
+            }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Self.releituraDaAtiva))
                 if Task.isCancelled { return }
