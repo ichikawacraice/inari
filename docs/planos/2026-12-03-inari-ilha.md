@@ -370,10 +370,10 @@ Passos (tela não tem teste automático; a prova é o app montado — ver Tarefa
 
 **Interfaces — Consome:** `Paleta`, `BotaoCheio`, `BotaoContorno`, `MedidasDaIlha.de(modo)`, `ModeloDeCartao`.
 Mapeamento: título do Desenho = `m.cabecalho` (projeto · sessão); resumo = `m.titulo` ("Rodar comando…", "Pergunta"); "quando" = idade de `pendencia.criadaEm` ("agora", "4 min", "2 h"); corpo = `m.corpo` em mono sobre preto se a pendência é permissão, texto 13 senão; ações: a primeira de `m.acoes` que não é `.abrirNoClaude` vira `BotaoCheio`, a segunda `BotaoContorno`, `.abrirNoClaude` vira o texto "Abrir sessão" à direita. Perguntas mantêm as opções (marcar com `checkmark.square.fill`/`largecircle.fill.circle` em laranja). "Ver tudo"/"Ver menos" ficam, cor laranja. Desfecho no lugar dos botões, como hoje (mesma altura).
-- [ ] **Passo 1:** cartão normal conforme o Desenho.
-- [ ] **Passo 2:** `modo == .compacto` e sem perguntas → linha de 38 pt (ponto, cabeçalho, resumo `m.corpo` numa linha cortada, dois botões de 26; sem "Abrir sessão"; `help(m.dica)` na linha).
-- [ ] **Passo 3: verificar** — `swift build` → 0 erros.
-- [ ] **Passo 4: commit** — `feat: cartões de aviso no estilo da ilha`
+- [x] **Passo 1:** cartão normal conforme o Desenho.
+- [x] **Passo 2:** `modo == .compacto` e sem perguntas → linha de 38 pt (ponto, cabeçalho, resumo `m.corpo` numa linha cortada, dois botões de 26; sem "Abrir sessão"; `help(m.dica)` na linha).
+- [x] **Passo 3: verificar** — `swift build` → 0 erros.
+- [x] **Passo 4: commit** — `feat: cartões de aviso no estilo da ilha`
 
 ### Tarefa 8: Contas no estilo da ilha
 
@@ -383,10 +383,10 @@ Mapeamento: título do Desenho = `m.cabecalho` (projeto · sessão); resumo = `m
 - Mudar: `Sources/Inari/Telas/ContasView.swift`
 
 **Interfaces — Consome:** `LinhaDeConta.usoCincoHoras/usoSemana/renovaCincoHoras/renovaSemana/cincoHorasNoLimite` (Tarefa 4), `Paleta`, `MedidasDaIlha`.
-- [ ] **Passo 1:** aviso de cota, "Trocando…" e mensagem no topo (texto 12, laranja/secundário); um cartão `Paleta.cartao` com uma linha por conta em `Grid` `82 | 1fr | 1fr | 70`, altura `linhaDeConta`, divisória `Paleta.trilho` entre linhas; barra de 5 pt (trilho + preenchimento: 5 h laranja ou `Paleta.vermelho` se `cincoHorasNoLimite`; semana `Paleta.texto`); rótulo normal "5 h · \(renovaCincoHoras ?? "—")" / "semana · \(renovaSemana ?? "—")", compacto "5 h" / "sem"; percentual à direita do rótulo ("—" sem leitura); `linha.leitura` como `help` da linha e, se `semLeitura`, nome em laranja. "EM USO" na ativa; "Trocar" (`BotaoContorno(altura: 26, borda: Paleta.laranja)`) em `podeTrocar`, com as mesmas condições de `disabled`. A caixa de confirmação aparece sob a linha, como hoje, com botões da `Paleta` ("Fechar o Claude e trocar" em `BotaoCheio`).
-- [ ] **Passo 2:** botão "Ler cotas"/"Ler agora" abaixo do cartão, `BotaoContorno` pequeno, mesmos estados de hoje.
-- [ ] **Passo 3: verificar** — `swift build` → 0 erros.
-- [ ] **Passo 4: commit** — `feat: aba Contas no estilo da ilha`
+- [x] **Passo 1:** aviso de cota, "Trocando…" e mensagem no topo (texto 12, laranja/secundário); um cartão `Paleta.cartao` com uma linha por conta em `Grid` `82 | 1fr | 1fr | 70`, altura `linhaDeConta`, divisória `Paleta.trilho` entre linhas; barra de 5 pt (trilho + preenchimento: 5 h laranja ou `Paleta.vermelho` se `cincoHorasNoLimite`; semana `Paleta.texto`); rótulo normal "5 h · \(renovaCincoHoras ?? "—")" / "semana · \(renovaSemana ?? "—")", compacto "5 h" / "sem"; percentual à direita do rótulo ("—" sem leitura); `linha.leitura` como `help` da linha e, se `semLeitura`, nome em laranja. "EM USO" na ativa; "Trocar" (`BotaoContorno(altura: 26, borda: Paleta.laranja)`) em `podeTrocar`, com as mesmas condições de `disabled`. A caixa de confirmação aparece sob a linha, como hoje, com botões da `Paleta` ("Fechar o Claude e trocar" em `BotaoCheio`).
+- [x] **Passo 2:** botão "Ler cotas"/"Ler agora" abaixo do cartão, `BotaoContorno` pequeno, mesmos estados de hoje.
+- [x] **Passo 3: verificar** — `swift build` → 0 erros.
+- [x] **Passo 4: commit** — `feat: aba Contas no estilo da ilha`
 
 ### Tarefa 9: aba Ajustes da ilha (as mais usadas)
 
@@ -396,11 +396,11 @@ Mapeamento: título do Desenho = `m.cabecalho` (projeto · sessão); resumo = `m
 - Mudar: `Sources/Inari/Telas/AjustesView.swift`
 
 **Interfaces — Consome:** `modelo.ajustes` e `modelo.abrirConfiguracoes` (Tarefa 6), `PreferenciaDeTela` (Tarefa 2), `ConfigDeLembretes.resumoDoHorario` e `minutos(_:)` (Tarefa 3), `Paleta`. **Produz:** `struct SeletorDeTela: View { @Binding var tela: PreferenciaDeTela }` (a Tarefa 10 usa).
-- [ ] **Passo 1:** dois cartões lado a lado (`Grid` de 2 colunas iguais, espaço 8) conforme o Desenho. LEMBRETES: "Beber água · \(minutos(.agua)) min" e "Levantar e alongar · \(minutos(.alongar)) min" com chave própria (36 × 20, laranja ligada, `#57534E` desligada, área de toque 44 × 30, `accessibilityLabel` "Lembrar de beber água" / "Lembrar de levantar e alongar") ligada a `ajustes.lembretes.agua/alongar`; linha de texto `resumoDoHorario`. ILHA: Tamanho = dois botões em cápsula preta ("Compacto", "Normal"; o ativo laranja com texto `#141210`); Tela = `SeletorDeTela`; Abrir sozinha com aviso [chave]; Mostrar cota na barra [chave] → `ajustes.mostrarCota`.
-- [ ] **Passo 2:** `SeletorDeTela` no mesmo arquivo, não privado: `Picker` `.menu` com "MacBook (com notch)", uma entrada por `NSScreen.screens` sem notch pelo `localizedName` (`.nome(nome)`), "A tela onde está o mouse", "A tela principal"; preferência por nome cuja tela está desligada continua na lista, com " (desligada)".
-- [ ] **Passo 3:** abaixo, na largura toda, `Button("Todas as configurações") { modelo.abrirConfiguracoes() }` em `BotaoContorno(altura: medidas.botao, borda: Paleta.laranja)`. Hooks, "Abrir no login" e "Sair" saem daqui (a Tarefa 10 os leva para a janela).
-- [ ] **Passo 4: verificar** — `swift build` → 0 erros.
-- [ ] **Passo 5: commit** — `feat: aba Ajustes da ilha com as mais usadas`
+- [x] **Passo 1:** dois cartões lado a lado (`Grid` de 2 colunas iguais, espaço 8) conforme o Desenho. LEMBRETES: "Beber água · \(minutos(.agua)) min" e "Levantar e alongar · \(minutos(.alongar)) min" com chave própria (36 × 20, laranja ligada, `#57534E` desligada, área de toque 44 × 30, `accessibilityLabel` "Lembrar de beber água" / "Lembrar de levantar e alongar") ligada a `ajustes.lembretes.agua/alongar`; linha de texto `resumoDoHorario`. ILHA: Tamanho = dois botões em cápsula preta ("Compacto", "Normal"; o ativo laranja com texto `#141210`); Tela = `SeletorDeTela`; Abrir sozinha com aviso [chave]; Mostrar cota na barra [chave] → `ajustes.mostrarCota`.
+- [x] **Passo 2:** `SeletorDeTela` no mesmo arquivo, não privado: `Picker` `.menu` com "MacBook (com notch)", uma entrada por `NSScreen.screens` sem notch pelo `localizedName` (`.nome(nome)`), "A tela onde está o mouse", "A tela principal"; preferência por nome cuja tela está desligada continua na lista, com " (desligada)".
+- [x] **Passo 3:** abaixo, na largura toda, `Button("Todas as configurações") { modelo.abrirConfiguracoes() }` em `BotaoContorno(altura: medidas.botao, borda: Paleta.laranja)`. Hooks, "Abrir no login" e "Sair" saem daqui (a Tarefa 10 os leva para a janela).
+- [x] **Passo 4: verificar** — `swift build` → 0 erros.
+- [x] **Passo 5: commit** — `feat: aba Ajustes da ilha com as mais usadas`
 
 ### Tarefa 10: janela de configurações
 
@@ -528,3 +528,10 @@ A Tarefa 6 liga: lembrete novo → `humor.lembreteChegou(tipo)`; "Bebi"/"Alongue
 - Decisão (executora): sem `ScrollView` interno em Contas/Ajustes; "Fechar sozinha" só na aba Precisa de você; aviso de cota só abre sozinha sem aviso pendente; mouse em cima medido por `NSEvent.mouseLocation`; `constrainFrameRect` sem ajuste — custo se errado: pequeno, ajuste local.
 - Pendente da Tarefa 6 para a prova (Tarefa 11): dica `.help` da cota no painel não-ativante (se não aparecer, rótulo próprio com `onHover`); teclado devolvido ao fechar; sombra cortada na margem de 30 pt.
 - Menor (adiado): reabrir durante os 0,3 s do fechamento corta a forma; `atualizarTela` aplica tamanho na hora; `parar()` não desliga `observarConfig`; desligar um lembrete não tira o cartão da tela; observador de `didWake` não guardado; decodificação falha dos ajustes regrava padrões sem log; "1 contas"; `AjustesView.atualizar` só no `onAppear`; barra de rolagem sobre a borda direita.
+- Tarefa 7: feita (onda 4, commit , `swift build` → Build complete)
+- Tarefa 8: feita (onda 4, commit , `swift build` → Build complete)
+- Tarefa 9: feita (onda 4, commit , `swift build` → Build complete)
+- Onda 4 conferida: `swift test` → 323 passando; `swift build` limpo.
+- Decisão (executora): a trava de clique dos cartões continua em `modelo.agir(mudouEm:)`, não dentro do `CartaoView`; "quando" do cartão não se atualiza sozinho (sem `TimelineView`) — custo se errado: "agora" fica velho até a lista redesenhar.
+- Decisão (executora): "Fechar o Claude e trocar" fica vermelho (ação que fecha o Claude); desabilitado com opacidade 0,5; caixa de confirmação sobre preto — custo se errado: cor.
+- Decisão (executora): `SeletorDeTela` considera "sem notch" `safeAreaInsets.top <= 0`, o mesmo critério da `JanelaDaIlha`.
