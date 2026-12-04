@@ -84,4 +84,15 @@ private func titulo(
         let b = pendencia(.permissao, ferramenta: "Edit", pasta: "/x/b")
         #expect(titulo([a, b]) == "Permitir Bash · a")
     }
+
+    @Test func sessaoSugeridaMostraOTituloDaProposta() {
+        let entrada: ValorJSON = .objeto(["title": .texto("Migrar o cofre"), "initiation": .texto("offer")])
+        let p = Pendencia(
+            id: UUID(), tipo: .sessaoSugerida, sessao: "s1", sessaoDoApp: nil, pasta: "/x/inari",
+            evento: EventoDeHook(
+                nome: "PreToolUse", sessao: "s1", pasta: "/x/inari",
+                ferramenta: "mcp__ccd_session__start_session", entrada: entrada),
+            criadaEm: Date(), expiraEm: nil)
+        #expect(titulo([p], sessao: { _ in "Outra coisa" }) == "Sessão sugerida · Migrar o cofre")
+    }
 }

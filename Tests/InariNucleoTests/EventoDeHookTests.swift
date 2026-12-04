@@ -17,6 +17,12 @@ let jsonPermissao = """
         #expect(e.esperaResposta == true)
     }
 
+    @Test func decodificaARespostaDaFerramenta() throws {
+        let json = #"{"session_id":"s","cwd":"/x","hook_event_name":"PostToolUse","tool_name":"mcp__ccd_session__start_session","tool_response":[{"type":"text","text":"ok task_ab12"}]}"#
+        let e = try JSONDecoder().decode(EventoDeHook.self, from: Data(json.utf8))
+        #expect(e.resposta == .lista([.objeto(["type": .texto("text"), "text": .texto("ok task_ab12")])]))
+    }
+
     @Test func preToolUseComumNaoEspera() throws {
         let json = #"{"session_id":"s","cwd":"/x","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}"#
         let e = try JSONDecoder().decode(EventoDeHook.self, from: Data(json.utf8))

@@ -94,6 +94,15 @@ private func pendencia(
         #expect(com.corpoCompleto == longa)
     }
 
+    @Test func cartaoDeSessaoSugerida() {
+        let entrada: ValorJSON = .objeto(["title": .texto("Migrar o cofre"), "initiation": .texto("offer")])
+        let c = cartao(de: pendencia(
+            .sessaoSugerida, nome: "PreToolUse", ferramenta: "mcp__ccd_session__start_session", entrada: entrada))
+        #expect(c.titulo == "Sessão sugerida")
+        #expect(c.corpo == "Migrar o cofre")
+        #expect(c.acoes == [.abrirNoClaude, .dispensar])
+    }
+
     @Test func cartaoDeTurnoFalhou() {
         let c = cartao(de: pendencia(.turnoFalhou, nome: "StopFailure"))
         #expect(c.titulo == "O turno falhou")

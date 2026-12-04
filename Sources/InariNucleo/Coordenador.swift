@@ -134,6 +134,7 @@ public actor Coordenador {
         }
         for id in resolvidos { encerrar(id, com: .semDecisao) }
         let antes = lista
+        removerOfertas(evento)
         switch evento.nome {
         // `Stop` (fim de turno) não gera aviso: o cartão a cada turno incomodava (pedido do operador).
         case "Notification" where evento.tipoDeAviso == "idle_prompt":
@@ -143,13 +144,62 @@ public actor Coordenador {
         case "UserPromptSubmit":
             removerAvisos(da: evento.sessao)
             removerSoltos(da: evento.sessao)
+            lista.removeAll { $0.tipo == .sessaoSugerida && $0.sessao == evento.sessao }
         case "SessionEnd":
-            if evento.motivo != "other" { removerAvisos(da: evento.sessao) }
+            if evento.motivo != "other" {
+                removerAvisos(da: evento.sessao)
+                lista.removeAll { $0.tipo == .sessaoSugerida && $0.sessao == evento.sessao }
+            }
             removerSoltos(da: evento.sessao)
+        case "PreToolUse", "PostToolUse":
+            tratarSessaoSugerida(envelope)
         default:
             break
         }
         if lista != antes { notificar() }
+    }
+
+    /// A oferta (`PreToolUse`) some quando o lote do agente acaba ou o turno termina; a de iniciativa
+    /// própria (`PostToolUse`) fica até ser descartada, iniciada ou o operador voltar à sessão.
+    private func removerOfertas(_ evento: EventoDeHook) {
+        switch evento.nome {
+        case "PostToolBatch":
+            lista.removeAll { ehOferta($0) && $0.sessao == evento.sessao && $0.evento.agente == evento.agente }
+        case "Stop", "StopFailure":
+            lista.removeAll { ehOferta($0) && $0.sessao == evento.sessao }
+        default:
+            break
+        }
+    }
+
+    private func ehOferta(_ p: Pendencia) -> Bool { p.tipo == .sessaoSugerida && p.evento.nome == "PreToolUse" }
+
+    private func tratarSessaoSugerida(_ envelope: Envelope) {
+        let evento = envelope.evento
+        guard evento.nome == "PostToolUse" || evento.ferramenta == ferramentaIniciarSessao else { return }
+        if evento.nome == "PostToolUse" {
+            // Dispensar a tarefa ou começar a sessão dela encerra a proposta de iniciativa própria.
+            let fechada: String?
+            switch evento.ferramenta {
+            case ferramentaDispensarTarefa: fechada = campoTexto(evento.entrada, "task_id")
+            case ferramentaIniciarSessao: fechada = campoTexto(evento.entrada, "proposal_id")
+            default: fechada = nil
+            }
+            if let fechada {
+                lista.removeAll {
+                    $0.tipo == .sessaoSugerida && $0.sessao == evento.sessao
+                        && propostaDeSessao($0.evento)?.tarefa == fechada
+                }
+            }
+        }
+        guard let proposta = propostaDeSessao(evento) else { return }
+        let repetida = lista.contains {
+            guard $0.tipo == .sessaoSugerida, $0.sessao == evento.sessao,
+                let existente = propostaDeSessao($0.evento)
+            else { return false }
+            return proposta.tarefa != nil ? existente.tarefa == proposta.tarefa : ehOferta($0) && existente.titulo == proposta.titulo
+        }
+        if !repetida { lista.append(criar(envelope, tipo: .sessaoSugerida, criadaEm: agora(), expiraEm: nil)) }
     }
 
     private func marcarParada(_ envelope: Envelope) {

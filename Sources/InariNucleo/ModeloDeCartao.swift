@@ -77,6 +77,8 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil) -> ModeloDeCa
         return montar("Esperando você", completo, [.abrirNoClaude, .dispensar])
     case .turnoFalhou:
         return montar("O turno falhou", p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
+    case .sessaoSugerida:
+        return montar("Sessão sugerida", propostaDeSessao(p.evento)?.titulo ?? "", [.abrirNoClaude, .dispensar])
     }
 }
 
