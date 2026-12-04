@@ -77,3 +77,19 @@ Os PNG novos são idênticos byte a byte aos atuais (`cmp`): só os WebP mudam.
 
 ## Ondas
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2 · Onda 3: Tarefa 3 · Onda 4: Tarefa 4
+
+## Medição final (04/12)
+
+Laço igual ao do `RaposinhaView`, fora do app (harness em Swift -O, um processo por arquivo), M-series:
+
+| arquivo | leitor velho: duração real / CPU | leitor novo: duração real / CPU |
+|---|---|---|
+| comemoração antiga (3,5 s) | 9,4 s / 55% | — |
+| comemoração nova (10 s) | 23,3 s / 54% | 10,0 s / 2,4% |
+| alongar novo (10 s) | 24,8 s / 43% | 10,0 s / 1,9% |
+| piscada nova (10 s) | 31,3 s / 38% | 10,0 s / 2,3% |
+
+- Memória (footprint, o que o Monitor de Atividade mostra): ~10 MB com o leitor velho, 12–14 MB com o novo; estável tocando seis animações seguidas.
+- App montado: 14,0 MB → 35,1 MB (recursos 9,1 → 30,1 MB).
+- Leitor velho já tocava a comemoração antiga 2,7× mais devagar que o desenhado; o novo toca no tempo.
+- Não medido: CPU dentro do app rodando (outro Inari de teste estava aberto noutro worktree; o laço medido é o mesmo da view).
