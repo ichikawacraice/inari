@@ -2,8 +2,8 @@
 
 > Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [ ]`).
 
-**Objetivo:** trocar o painel e o balão por uma ilha preta presa ao topo da tela, que cresce da pílula até o quadro inteiro, com modos compacto e normal, escolha de tela e lembretes de água e de alongar.
-**Arquitetura:** um `NSPanel` sem borda (`JanelaDaIlha`) preso ao topo da tela escolhida; a janela só muda de tamanho nos extremos da animação, e a forma (pílula → quadro) anima dentro dela em SwiftUI. As contas (tamanhos, tela, agenda dos lembretes, chegada de avisos) são funções puras no `InariNucleo`, com teste; o app só desenha. ADR: `docs/adr/2026-12-03-ilha-janela-que-segue-a-forma.md`.
+**Objetivo:** trocar o painel e o balão por uma ilha preta presa ao topo da tela, que cresce da pílula até o quadro inteiro, com modos compacto e normal, escolha de tela e lembretes de água e de alongar; e uma janela de configurações própria (barra lateral Geral, Ilha, Lembretes, Contas), aberta pelo botão "Todas as configurações" da aba Ajustes da ilha.
+**Arquitetura:** um `NSPanel` sem borda (`JanelaDaIlha`) preso ao topo da tela escolhida; a janela só muda de tamanho nos extremos da animação, e a forma (pílula → quadro) anima dentro dela em SwiftUI. As contas (tamanhos, tela, agenda dos lembretes, chegada de avisos) são funções puras no `InariNucleo`, com teste; o app só desenha. As configurações completas moram numa `NSWindow` comum com `NavigationSplitView`; cada seção é um arquivo, e a barra lateral lê um catálogo ordenado, para o INA-F4 (Conectores) entrar com um arquivo novo e uma linha no catálogo. ADR: `docs/adr/2026-12-03-ilha-janela-que-segue-a-forma.md`.
 **Stack:** Swift 6.1, SwiftPM, AppKit + SwiftUI, Swift Testing, macOS 15+.
 **Branch:** `feat/ilha` a partir de `origin/develop` **depois** do merge do PR #1 (`feat/contas`).
 **Verificação por tarefa:** `swift test --filter <Suite>` + `swift build` (do CLAUDE.md). Fim: `swift test` + `scripts/montar-app.sh`.
@@ -32,7 +32,12 @@ Brief: `~/.claude/ichikawa/briefs/inari/2026-12-03-INA-F3.md`. Protótipo: artef
 - Aviso normal: título (13 negrito) + resumo (12, secundário, corta com …) + "quando" à direita (11); código em mono 12 sobre preto, cantos 7; texto 13; botões: principal laranja cheio com texto `#141210`, secundário contorno 1,5 `#57534E`; "Abrir sessão" à direita, texto secundário. Compacto: linha 38 pt, cantos 10: ponto, título, resumo cortado, dois botões de 26.
 - Lembrete: cartão laranja cheio, texto `#141210`, botões "Bebi"/"Alonguei" (preto cheio, texto claro) e "Adiar 10 min" (contorno `#141210`). Vem antes dos avisos.
 - Contas: um cartão `#161514`; linha em grade `82 | 1fr | 1fr | 70`: nome, barra 5 h, barra semana, "EM USO" (pílula laranja, 10 pt) ou "Trocar" (contorno laranja, 26 pt). Rótulo da barra: normal "5 h · 23:40" / "semana · seg"; compacto "5 h" / "sem". Barra de 5 h laranja, vermelha a partir de 85 %; semana clara.
-- Ajustes: dois cartões lado a lado, título em laranja 10 pt maiúsculo. LEMBRETES: Beber água · 60 min [chave], Levantar e alongar · 50 min [chave], "Só entre 09:00 e 19:00, seg a sex". ILHA: Tamanho [Compacto | Normal], Tela [lista], Abrir sozinha com aviso [chave], Som [chave], Abrir ao ligar o Mac [chave]. Embaixo, largura toda: hooks do Claude Code e "Sair do Inari".
+- Ajustes da ilha (só as mais usadas — pedido do operador de 03/12, repassado pela orquestradora): dois cartões lado a lado, título em laranja 10 pt maiúsculo. LEMBRETES: Beber água · 60 min [chave], Levantar e alongar · 50 min [chave], o horário em texto ("Só entre 09:00 e 19:00, seg a sex", vindo da configuração). ILHA: Tamanho [Compacto | Normal], Tela [lista], Abrir sozinha com aviso [chave]. Embaixo, na largura toda, o botão "Todas as configurações" (contorno laranja).
+- Janela de configurações (pedido do operador: "dentro da tela da barra ficam as configs mais usadas e um botão abre todas as configs"): janela comum do macOS, título "Configurações do Inari", 720 × 480 (mínimo 640 × 420), barra lateral com ícone e nome: **Geral** (`gearshape`), **Ilha** (`rectangle.topthird.inset.filled`), **Lembretes** (`bell.badge`), **Contas** (`person.2`). Conteúdo em `Form` `.grouped`, no tema do sistema (não preto/laranja: é janela de sistema; só o `tint` é laranja).
+  - Geral: Abrir ao ligar o Mac; Som ao chegar aviso; Hooks do Claude Code (o que a aba Ajustes tem hoje: estado, lista de eventos, Instalar/Remover, mensagens de backup e erro); Sair do Inari.
+  - Ilha: Tamanho (segmentado), Tela (a mesma lista da ilha), Abrir sozinha com aviso, Fechar sozinha quando a lista esvazia.
+  - Lembretes: por tipo, chave + intervalo (`Stepper` de 5 em 5 min, 15–180); horário (início e fim, de hora em hora, fim maior que início); dias da semana (sete chaves, seg a dom); "Adiar" fica em 10 min.
+  - Contas: a lista das contas com nome, as duas cotas em texto (`linha.cincoHoras`, `linha.semana`) e a leitura completa (`linha.leitura`), mais o botão "Ler cotas"/"Ler agora". Trocar de conta continua só na ilha.
 
 ## Restrições globais
 
@@ -48,7 +53,8 @@ Brief: `~/.claude/ichikawa/briefs/inari/2026-12-03-INA-F3.md`. Protótipo: artef
 2. Lembrete que vence de madrugada, no fim de semana ou com o Mac dormindo → não dispara fora de 09:00–19:00 seg–sex; ao acordar atrasado, dispara uma vez só. Teste em `AgendaDeLembretesTests`.
 3. Oito contas ou dez avisos → altura para em 560 e a coluna rola; nunca passa da tela. Teste em `GeometriaDaIlhaTests` (teto) + conferência no app.
 4. Aviso que chega com a ilha aberta não troca o cartão sob o cursor: a trava de 500 ms (`Caixa.ultimaMudanca`) continua valendo na lista. Teste existente `TravaDeCliqueTests`; conferir que a `IlhaView` passa `modelo.caixa.ultimaMudanca`.
-5. Ajustes gravados de uma versão antiga (sem chave nova) → abre com os padrões, não zera tudo. Teste em `AjustesDaIlhaTests`.
+5. Ajustes gravados de uma versão antiga (sem chave nova) → abre com os padrões, não zera tudo. Teste em `AjustesDoInariTests`.
+6. Horário de lembrete inválido (fim antes do início, nenhum dia marcado, intervalo 0) → nunca trava o relógio nem dispara sem parar: normaliza (fim = início + 1 h; sem dia = nunca dispara; intervalo preso em 15–180). Teste em `AjustesDoInariTests` e `AgendaDeLembretesTests`.
 
 ## Decisões assumidas (*assumidas, a confirmar*)
 
@@ -59,20 +65,24 @@ Brief: `~/.claude/ichikawa/briefs/inari/2026-12-03-INA-F3.md`. Protótipo: artef
 - **Aviso de cota** (antes, balão de uma linha): abre a ilha na aba Contas, se ela estiver fechada, sem aviso pendente e com "Abrir sozinha" ligado; o texto aparece no topo da aba.
 - **Pergunta com opções no modo compacto** vira cartão normal (as opções não cabem numa linha de 38 pt).
 - **"Som e abrir ao ligar o Mac"** do protótipo vira duas linhas (Som; Abrir ao ligar o Mac): são duas coisas. Som = `NSSound(named: "Tink")` ao chegar aviso.
-- **Lembretes:** contam a partir do início da janela (09:00) ou da última confirmação; "Bebi"/"Alonguei" zera; "Adiar 10 min" empurra 10 min. Fora da janela não dispara; o próximo é o início da próxima janela + intervalo. Ligados por padrão.
+- **Lembretes:** contam a partir do início do horário (09:00 por padrão) ou da última confirmação; "Bebi"/"Alonguei" zera; "Adiar 10 min" empurra 10 min. Fora da janela não dispara; o próximo é o início da próxima janela + intervalo. Ligados por padrão.
 - **Tela "mouse":** a ilha vai para a tela do mouse a cada abertura e a cada aviso; parada, fica onde está.
 - **Tela guardada pelo nome do macOS** (`localizedName`), porque o id da tela muda ao religar. Duas telas com o mesmo nome: vale a primeira.
 - **Altura fechada:** `max(32, safeAreaInsets.top)` para cobrir o notch inteiro em qualquer MacBook.
 - Some o `EstadoDoBalao` (e os testes dele): sem balão, a regra "não trocar o cartão sob o cursor" já é a trava da lista.
+- **Janela de configurações sem ícone no Dock:** o app segue `.accessory`; abrir a janela chama `NSApp.activate()` e a traz para a frente. Fechar só esconde (uma instância). Custo se errado: trocar a política para `.regular` enquanto a janela estiver aberta.
+- **"Sair do Inari" só na janela** (Geral) e por ⌘Q com a janela na frente: a ilha fica com o mais usado.
+- **Som e Abrir ao ligar o Mac só na janela**: mudam uma vez e ficam.
+- **Seções extensíveis por catálogo:** `SecaoDeConfiguracao` com `ordem` (Geral 10, Ilha 20, Lembretes 30, Contas 40; Conectores do INA-F4 entra com 50 ou o que o desenho dele pedir). O INA-F4 cria o próprio arquivo e acrescenta uma linha em `Configuracoes/Catalogo.swift`; nada nas quatro seções muda.
 
 ## Mapa de arquivos
 
 | Arquivo | Responsabilidade |
 |---|---|
 | `Sources/InariNucleo/GeometriaDaIlha.swift` (novo) | `ModoDaIlha`, `MedidasDaIlha`, tamanho aberto/fechado |
-| `Sources/InariNucleo/AjustesDaIlha.swift` (novo) | ajustes gravados (Codable com padrões) |
+| `Sources/InariNucleo/AjustesDoInari.swift` (novo) | ajustes gravados (Codable com padrões), incluindo a configuração dos lembretes |
 | `Sources/InariNucleo/EscolhaDeTela.swift` (novo) | `PreferenciaDeTela`, `DescricaoDeTela`, `escolherTela` |
-| `Sources/InariNucleo/Lembretes.swift` (novo) | `TipoDeLembrete`, `AgendaDeLembretes` |
+| `Sources/InariNucleo/Lembretes.swift` (novo) | `TipoDeLembrete`, `ConfigDeLembretes`, `AgendaDeLembretes` |
 | `Sources/InariNucleo/Interacao.swift` | + `ChegadaDeAvisos`; − `EstadoDoBalao` (Tarefa 5) |
 | `Sources/InariNucleo/ApresentacaoDeContas.swift` | + campos numéricos na `LinhaDeConta` |
 | `Sources/Inari/Ilha/Paleta.swift` (novo) | cores e estilos de botão |
@@ -85,20 +95,25 @@ Brief: `~/.claude/ichikawa/briefs/inari/2026-12-03-INA-F3.md`. Protótipo: artef
 | `Sources/Inari/Telas/CartaoView.swift` | cartão normal e linha compacta, cores novas |
 | `Sources/Inari/Telas/CartaoDeLembreteView.swift` (novo) | cartão laranja do lembrete |
 | `Sources/Inari/Telas/ContasView.swift` | cartão de linhas com barras |
-| `Sources/Inari/Telas/AjustesView.swift` | dois cartões + hooks + sair |
+| `Sources/Inari/Telas/AjustesView.swift` | dois cartões com as mais usadas + botão "Todas as configurações" + `SeletorDeTela` |
+| `Sources/Inari/Configuracoes/JanelaDeConfiguracoes.swift` (novo) | `NSWindow`, uma instância, `abrir(secao:)` |
+| `Sources/Inari/Configuracoes/ConfiguracoesView.swift` (novo) | `NavigationSplitView` lendo o catálogo |
+| `Sources/Inari/Configuracoes/Catalogo.swift` (novo) | `SecaoDeConfiguracao` e a lista ordenada (ponto de extensão do INA-F4) |
+| `Sources/Inari/Configuracoes/SecaoGeral.swift`, `SecaoIlha.swift`, `SecaoLembretes.swift`, `SecaoContas.swift` (novos) | uma seção cada |
+| `Sources/Inari/Configuracoes/Hooks.swift` (novo) | a parte de hooks e "Abrir no login" que hoje mora na `AjustesView`, movida |
 | Apagar: `ItemDaBarra.swift`, `JanelaBalao.swift`, `JanelaPainel.swift`, `Telas/PainelView.swift` | |
 | `docs/adr/2026-12-03-ilha-janela-que-segue-a-forma.md` (já escrito) | decisão da janela |
-| `README.md` | uso novo (sem ícone na barra; ajustes) |
+| `README.md` | uso novo (sem ícone na barra; ajustes; janela de configurações) |
 
 ---
 
-### Tarefa 1: geometria e ajustes da ilha (núcleo)
+### Tarefa 1: geometria da ilha (núcleo)
 
 **Risco:** não
 **Depende de:** nenhuma
 **Arquivos:**
-- Criar: `Sources/InariNucleo/GeometriaDaIlha.swift`, `Sources/InariNucleo/AjustesDaIlha.swift`
-- Teste: `Tests/InariNucleoTests/GeometriaDaIlhaTests.swift`, `Tests/InariNucleoTests/AjustesDaIlhaTests.swift`
+- Criar: `Sources/InariNucleo/GeometriaDaIlha.swift`
+- Teste: `Tests/InariNucleoTests/GeometriaDaIlhaTests.swift`
 
 **Interfaces — Produz:**
 ```swift
@@ -119,24 +134,13 @@ public func alturaAberta(conteudo: CGFloat, modo: ModoDaIlha) -> CGFloat
 /// max(32, notch).
 public func alturaFechada(notch: CGFloat) -> CGFloat
 
-public struct AjustesDaIlha: Codable, Sendable, Equatable {
-    public var modo: ModoDaIlha = .normal
-    public var tela: String = "comNotch"   // PreferenciaDeTela.codigo (Tarefa 2); ver nota
-    public var abrirSozinha = true
-    public var som = true
-    public var lembrarAgua = true
-    public var lembrarAlongar = true
-    public init() {}
-    // init(from:) decodifica cada chave com decodeIfPresent e cai no padrão.
-}
 ```
-Nota: `PreferenciaDeTela` nasce na Tarefa 2, que corre na mesma onda. Para não haver dependência, `AjustesDaIlha` guarda o código em texto (`PreferenciaDeTela.codigo`/`init(codigo:)`); a conversão fica no app.
 
-- [ ] **Passo 1: testes que falham** — `GeometriaDaIlhaTests`: `MedidasDaIlha.de(.normal)` tem largura 700, alturaMinima 190, raposinha 80, inicioDoConteudo 128, botao 28, linhaDeAviso 0 (não se aplica: use 0), linhaDeConta 46, linhaDeAjuste 42, espacoEntreAvisos 8; `.compacto` → 620, 140, 56, 100, 26, 38, 34, 34, 6. `alturaAberta(conteudo: 50, modo: .normal) == 190`; `alturaAberta(conteudo: 50, modo: .compacto) == 140`; `alturaAberta(conteudo: 300, modo: .normal) == 354`; `alturaAberta(conteudo: 900, modo: .normal) == 560`. `alturaFechada(notch: 0) == 32`, `alturaFechada(notch: 37) == 37`. `AjustesDaIlhaTests`: `AjustesDaIlha()` tem os padrões acima; decodificar `{"modo":"compacto"}` dá modo compacto e o resto padrão; decodificar `{}` dá `AjustesDaIlha()`; ida e volta JSON preserva tudo.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "GeometriaDaIlhaTests|AjustesDaIlhaTests"` → erro de compilação (tipos inexistentes).
+- [ ] **Passo 1: testes que falham** — `GeometriaDaIlhaTests`: `MedidasDaIlha.de(.normal)` tem largura 700, alturaMinima 190, raposinha 80, inicioDoConteudo 128, botao 28, linhaDeAviso 0 (não se aplica: use 0), linhaDeConta 46, linhaDeAjuste 42, espacoEntreAvisos 8; `.compacto` → 620, 140, 56, 100, 26, 38, 34, 34, 6. `alturaAberta(conteudo: 50, modo: .normal) == 190`; `alturaAberta(conteudo: 50, modo: .compacto) == 140`; `alturaAberta(conteudo: 300, modo: .normal) == 354`; `alturaAberta(conteudo: 900, modo: .normal) == 560`. `alturaFechada(notch: 0) == 32`, `alturaFechada(notch: 37) == 37`.
+- [ ] **Passo 2: ver falhar** — `swift test --filter GeometriaDaIlhaTests` → erro de compilação (tipos inexistentes).
 - [ ] **Passo 3: implementar** os tipos acima.
 - [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: medidas e ajustes da ilha`
+- [ ] **Passo 5: commit** — `feat: medidas da ilha`
 
 ### Tarefa 2: escolha de tela (núcleo)
 
@@ -148,7 +152,7 @@ Nota: `PreferenciaDeTela` nasce na Tarefa 2, que corre na mesma onda. Para não 
 
 **Interfaces — Produz:**
 ```swift
-public enum PreferenciaDeTela: Sendable, Equatable, Hashable {
+public enum PreferenciaDeTela: Sendable, Equatable, Hashable, Codable {   // Codable = um texto com `codigo`
     case comNotch            // "MacBook (com notch)"
     case nome(String)        // uma tela pelo nome do macOS
     case mouse               // "A tela onde está o mouse"
@@ -164,7 +168,7 @@ public struct DescricaoDeTela: Sendable, Equatable {
 /// Id da tela onde a ilha mora. Preferida ausente → a principal; sem principal marcada → a primeira; lista vazia → nil.
 public func escolherTela(_ pref: PreferenciaDeTela, entre telas: [DescricaoDeTela]) -> UInt32?
 ```
-- [ ] **Passo 1: testes que falham** — com `mac = (1, "Tela integrada", notch, principal)` e `ext = (2, "LG HDR WQHD", sem notch)`: `.comNotch` → 1; `.nome("LG HDR WQHD")` → 2; `.nome("LG HDR WQHD")` só com `[mac]` → 1 (caiu na principal) e com `[mac, ext]` de novo → 2 (voltou sozinha); `.comNotch` só com `[ext principal]` → 2; `.mouse` com `temMouse` em ext → 2; `.principal` → a marcada principal; `[]` → nil; `PreferenciaDeTela(codigo: x.codigo) == x` para os quatro casos (nome com ":" dentro incluso); `PreferenciaDeTela(codigo: "lixo") == .comNotch`.
+- [ ] **Passo 1: testes que falham** — com `mac = (1, "Tela integrada", notch, principal)` e `ext = (2, "LG HDR WQHD", sem notch)`: `.comNotch` → 1; `.nome("LG HDR WQHD")` → 2; `.nome("LG HDR WQHD")` só com `[mac]` → 1 (caiu na principal) e com `[mac, ext]` de novo → 2 (voltou sozinha); `.comNotch` só com `[ext principal]` → 2; `.mouse` com `temMouse` em ext → 2; `.principal` → a marcada principal; `[]` → nil; `PreferenciaDeTela(codigo: x.codigo) == x` para os quatro casos (nome com ":" dentro incluso); `PreferenciaDeTela(codigo: "lixo") == .comNotch`; JSON de `.nome("LG")` é `"nome:LG"` e volta igual.
 - [ ] **Passo 2: ver falhar** — `swift test --filter EscolhaDeTelaTests` → erro de compilação.
 - [ ] **Passo 3: implementar.**
 - [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
@@ -176,35 +180,50 @@ public func escolherTela(_ pref: PreferenciaDeTela, entre telas: [DescricaoDeTel
 **Depende de:** nenhuma
 **Arquivos:**
 - Criar: `Sources/InariNucleo/Lembretes.swift`
-- Teste: `Tests/InariNucleoTests/AgendaDeLembretesTests.swift`
+- Teste: `Tests/InariNucleoTests/AgendaDeLembretesTests.swift` (suítes `AgendaDeLembretesTests` e `ConfigDeLembretesTests`)
 
 **Interfaces — Produz:**
 ```swift
 public enum TipoDeLembrete: String, Sendable, CaseIterable, Codable {
     case agua, alongar
-    public var intervalo: TimeInterval   // agua 60 min, alongar 50 min
     public var titulo: String            // "Hora da água" | "Hora de levantar e alongar"
-    public var resumo: String            // "faz 60 min desde o último copo" | "faz 50 min sentado"
+    public func resumo(minutos: Int) -> String  // "faz 60 min desde o último copo" | "faz 50 min sentado"
     public var confirmar: String         // "Bebi" | "Alonguei"
+}
+/// Configuração gravada (vai dentro de `AjustesDoInari`, Tarefa 5). Cada chave decodifica com `decodeIfPresent` e cai no padrão.
+public struct ConfigDeLembretes: Codable, Sendable, Equatable {
+    public var agua = true, alongar = true
+    public var minutosAgua = 60, minutosAlongar = 50
+    public var inicio = 9, fim = 19            // horas cheias; fim exclusivo; 24 = meia-noite
+    public var dias: Set<Int> = [2, 3, 4, 5, 6] // `Calendar.weekday`: 1 = dom … 7 = sáb
+    public static let minutosValidos = 15...180
+    public init() {}
+    /// Intervalos presos em 15–180; horas presas em 0–23 (início) e 1–24 (fim); `fim <= inicio` → `fim = min(inicio + 1, 24)`.
+    public func normalizada() -> ConfigDeLembretes
+    public var ligados: Set<TipoDeLembrete> { get }
+    public func minutos(_ t: TipoDeLembrete) -> Int
+    /// "Só entre 09:00 e 19:00, seg a sex"; dias corridos viram "seg a sex"; soltos "seg, qua e sex"; os sete "todos os dias"; nenhum "nenhum dia".
+    public var resumoDoHorario: String { get }
 }
 public struct AgendaDeLembretes: Sendable {
     public static let adiamento: TimeInterval = 600
-    public static let inicio = 9, fim = 19   // horas; seg a sex
-    /// `intervalos`/`semJanela`: só para a prova manual (INARI_LEMBRETE_SEGUNDOS); padrão = intervalos do tipo e janela 09–19 seg–sex.
-    public init(agora: Date, fuso: TimeZone = .current, intervalos: [TipoDeLembrete: TimeInterval] = [:], semJanela: Bool = false)
-    /// Quando o `tipo` vence a seguir (sempre dentro de uma janela de trabalho).
-    public func proximo(_ tipo: TipoDeLembrete) -> Date
-    /// Tipos vencidos em `agora` (ligados), cada um uma vez; marca como mostrado até `confirmar` ou `adiar`.
-    public mutating func vencidos(agora: Date, ligados: Set<TipoDeLembrete>) -> [TipoDeLembrete]
-    public mutating func confirmar(_ tipo: TipoDeLembrete, agora: Date)   // próximo = agora + intervalo, ajustado à janela
-    public mutating func adiar(_ tipo: TipoDeLembrete, agora: Date)       // próximo = agora + 600 s
-    /// Menor `proximo` entre os ligados que ainda não estão na tela; nil se nenhum.
-    public func proximoDespertar(ligados: Set<TipoDeLembrete>) -> Date?
+    /// `segundos`: só para a prova manual (INARI_LEMBRETE_SEGUNDOS) — substitui os dois intervalos e ignora horário e dias.
+    public init(agora: Date, config: ConfigDeLembretes, fuso: TimeZone = .current, segundos: TimeInterval? = nil)
+    /// Nova configuração: refaz o `proximo` de cada tipo a partir da última confirmação (ou do `init`), sem disparar o que já está na tela.
+    public mutating func mudar(_ config: ConfigDeLembretes)
+    /// Quando o `tipo` vence a seguir (sempre dentro do horário); `nil` se nenhum dia marcado.
+    public func proximo(_ tipo: TipoDeLembrete) -> Date?
+    /// Tipos ligados vencidos em `agora`, na ordem do vencimento, cada um uma vez; ficam "na tela" até `confirmar` ou `adiar`.
+    public mutating func vencidos(agora: Date) -> [TipoDeLembrete]
+    public mutating func confirmar(_ tipo: TipoDeLembrete, agora: Date)   // próximo = agora + intervalo, ajustado ao horário
+    public mutating func adiar(_ tipo: TipoDeLembrete, agora: Date)       // próximo = agora + 600 s (mesmo fora do horário)
+    /// Menor `proximo` entre os ligados que não estão na tela; nil se nenhum.
+    public func proximoDespertar() -> Date?
 }
 ```
-Regra de ajuste à janela: candidato `c`; se `c` cai em seg–sex entre 09:00 (inclusive) e 19:00 (exclusive), vale `c`; senão vale o próximo início de janela (seg–sex 09:00) + intervalo. O `init` agenda cada tipo como `ajustar(agora + intervalo)`.
-- [ ] **Passo 1: testes que falham** (fuso fixo `America/Sao_Paulo`, datas montadas por `DateComponents`): qua 10:00 → `proximo(.agua)` = qua 11:00, `proximo(.alongar)` = qua 10:50; qua 18:30 → `proximo(.agua)` = qui 10:00; sex 18:30 → seg 10:00; sáb 12:00 → seg 10:00 (água) e seg 09:50 (alongar); `vencidos(qua 11:00, ligados: [.agua, .alongar])` depois de init qua 10:00 → `[.alongar, .agua]` (ordem do vencimento) e uma segunda chamada em 11:05 → `[]` (já mostrado); `confirmar(.agua, agora: 11:05)` → `proximo(.agua)` = 12:05; `adiar(.agua, agora: 11:05)` → 11:15 e volta a vencer em 11:15; Mac dormiu de 10:00 a 15:00 → `vencidos(15:00)` devolve cada tipo uma vez; desligado (`ligados: [.agua]`) → `.alongar` nunca vem e `proximoDespertar` ignora; `semJanela: true, intervalos: [.agua: 30]` em sáb 03:00 → `proximo(.agua)` = sáb 03:00:30.
-- [ ] **Passo 2: ver falhar** — `swift test --filter AgendaDeLembretesTests` → erro de compilação.
+Regra de ajuste ao horário (config normalizada): candidato `c`; se `c` cai num dia de `dias` entre `inicio` (inclusive) e `fim` (exclusive), vale `c`; senão vale o próximo início de horário (dia marcado, `inicio`:00) + intervalo. O `init` e o `mudar` agendam cada tipo como `ajustar(base + intervalo)`, onde `base` = última confirmação ou o instante do `init`.
+- [ ] **Passo 1: testes que falham** (fuso fixo `America/Sao_Paulo`, datas montadas por `DateComponents`, `ConfigDeLembretes()` salvo dito): qua 10:00 → `proximo(.agua)` = qua 11:00, `proximo(.alongar)` = qua 10:50; qua 18:30 → `proximo(.agua)` = qui 10:00; sex 18:30 → seg 10:00; sáb 12:00 → seg 10:00 (água) e seg 09:50 (alongar); `vencidos(agora: qua 11:00)` depois de init qua 10:00 → `[.alongar, .agua]` (ordem do vencimento) e uma segunda chamada em 11:05 → `[]` (já mostrado); `confirmar(.agua, agora: 11:05)` → `proximo(.agua)` = 12:05; `adiar(.agua, agora: 11:05)` → 11:15 e volta a vencer em 11:15; Mac dormiu de 10:00 a 15:00 → `vencidos(15:00)` devolve cada tipo uma vez; `config.alongar = false` → `.alongar` nunca vem e `proximoDespertar` ignora; `segundos: 30` em sáb 03:00 → `proximo(.agua)` = sáb 03:00:30; `minutosAgua = 30, inicio = 8, fim = 12, dias = [1, 7]` em sáb 11:50 → `proximo(.agua)` = dom 08:30; `dias = []` → `proximo` nil e `proximoDespertar` nil; `mudar` com `minutosAgua = 90` depois de init qua 10:00 → `proximo(.agua)` = qua 11:30. `ConfigDeLembretesTests`: `normalizada()` de `minutosAgua = 0, inicio = 19, fim = 9` → 15, 19, 20; `resumoDoHorario` padrão = "Só entre 09:00 e 19:00, seg a sex"; `dias = [2, 4, 6]` → "Só entre 09:00 e 19:00, seg, qua e sex"; sete dias → "Só entre 09:00 e 19:00, todos os dias".
+- [ ] **Passo 2: ver falhar** — `swift test --filter "AgendaDeLembretesTests|ConfigDeLembretesTests"` → erro de compilação.
 - [ ] **Passo 3: implementar** com `Calendar(identifier: .gregorian)` no fuso dado.
 - [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
 - [ ] **Passo 5: commit** — `feat: agenda dos lembretes de água e alongar`
@@ -240,17 +259,44 @@ public struct ChegadaDeAvisos: Sendable {
 - [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
 - [ ] **Passo 5: commit** — `feat: números das barras de conta e chegada de avisos`
 
-### Tarefa 5: a ilha (janela, forma, animação, modelo)
+### Tarefa 5: ajustes gravados (núcleo)
+
+**Risco:** não
+**Depende de:** Tarefas 1, 2, 3
+**Arquivos:**
+- Criar: `Sources/InariNucleo/AjustesDoInari.swift`
+- Teste: `Tests/InariNucleoTests/AjustesDoInariTests.swift`
+
+**Interfaces — Produz:**
+```swift
+public struct AjustesDoInari: Codable, Sendable, Equatable {
+    public var modo: ModoDaIlha = .normal
+    public var tela: PreferenciaDeTela = .comNotch
+    public var abrirSozinha = true
+    public var fecharSozinha = true
+    public var som = true
+    public var lembretes = ConfigDeLembretes()
+    public init() {}
+    // init(from:) com decodeIfPresent em cada chave; `lembretes` passa por `normalizada()` ao decodificar.
+}
+```
+- [ ] **Passo 1: testes que falham** — `AjustesDoInari()` tem os padrões acima; decodificar `{"modo":"compacto"}` dá compacto e o resto padrão; `{}` dá `AjustesDoInari()`; `{"lembretes":{"minutosAgua":5}}` dá `minutosAgua == 15` e o resto padrão; `{"tela":"nome:LG"}` dá `.nome("LG")`; ida e volta JSON preserva tudo.
+- [ ] **Passo 2: ver falhar** — `swift test --filter AjustesDoInariTests` → erro de compilação.
+- [ ] **Passo 3: implementar.**
+- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [ ] **Passo 5: commit** — `feat: ajustes gravados do Inari`
+
+### Tarefa 6: a ilha (janela, forma, animação, modelo)
 
 **Risco:** sim — diff grande (~600 linhas) e decisão nova de janela
-**Depende de:** Tarefas 1, 2, 3, 4
+**Depende de:** Tarefas 1–5
 **Arquivos:**
 - Criar: `Sources/Inari/Ilha/Paleta.swift`, `Sources/Inari/Ilha/EstadoDaIlha.swift`, `Sources/Inari/Ilha/JanelaDaIlha.swift`, `Sources/Inari/Ilha/IlhaView.swift`, `Sources/Inari/Lembretes/RelogioDeLembretes.swift`, `Sources/Inari/Telas/CartaoDeLembreteView.swift`
-- Mudar: `Sources/Inari/ModeloDoApp.swift`, `Sources/Inari/AppInari.swift`, `Sources/InariNucleo/Interacao.swift` (apagar `EstadoDoBalao`), `Tests/InariNucleoTests/InteracaoTests.swift` (apagar `EstadoDoBalaoTests`)
+- Mudar: `Sources/Inari/ModeloDoApp.swift`, `Sources/Inari/AppInari.swift`, `Sources/Inari/Telas/CartaoView.swift`, `Sources/Inari/Telas/ContasView.swift`, `Sources/Inari/Telas/AjustesView.swift` (só as assinaturas do Passo 7), `Sources/InariNucleo/Interacao.swift` (apagar `EstadoDoBalao`), `Tests/InariNucleoTests/InteracaoTests.swift` (apagar `EstadoDoBalaoTests`)
 - Apagar: `Sources/Inari/ItemDaBarra.swift`, `Sources/Inari/JanelaBalao.swift`, `Sources/Inari/JanelaPainel.swift`, `Sources/Inari/Telas/PainelView.swift`
 
 **Interfaces:**
-- Consome: Tarefas 1–4.
+- Consome: Tarefas 1–5.
 - Produz:
 ```swift
 enum Paleta { static let laranja, preto, cartao, texto, secundario, trilho, contorno, sobreLaranja, vermelho: Color }
@@ -266,7 +312,8 @@ struct BotaoContorno: ButtonStyle { let altura: CGFloat; var borda = Paleta.cont
 }
 
 // ModeloDoApp ganha:
-var ajustes: AjustesDaIlha        // lido/gravado em UserDefaults, chave "inari.ajustesDaIlha" (JSON); didSet grava
+var ajustes: AjustesDoInari       // lido/gravado em UserDefaults, chave "inari.ajustes" (JSON); didSet grava
+@ObservationIgnored var abrirConfiguracoes: () -> Void = {}   // a Tarefa 10 liga no AppDelegate
 var lembretes: [TipoDeLembrete]   // na tela, na ordem do vencimento
 func confirmarLembrete(_ t: TipoDeLembrete)
 func adiarLembrete(_ t: TipoDeLembrete)
@@ -275,27 +322,27 @@ var abaPedida: Aba?               // .contas quando o pedido é de cota
 ```
 `Aba` sai do `ModeloDoApp` para o `EstadoDaIlha` (o `modelo.aba` some; `ContasView`/`AjustesView` não usam).
 
-Passos (tela não tem teste automático; a prova é o app montado — ver Tarefa 9):
+Passos (tela não tem teste automático; a prova é o app montado — ver Tarefa 11):
 - [ ] **Passo 1: `Paleta.swift`** com as cores do Desenho e os dois estilos de botão.
 - [ ] **Passo 2: `ModeloDoApp`** — ajustes persistidos; `ChegadaDeAvisos` nas pendências (`chegou` → `pedidosDeAbrir += 1` e, com `ajustes.som`, `NSSound(named: "Tink")?.play()`); aviso de cota novo (observar `contas.aviso`) → `abaPedida = .contas; pedidosDeAbrir += 1`; `RelogioDeLembretes` ligado.
-- [ ] **Passo 3: `RelogioDeLembretes`** — `Task` que dorme até `agenda.proximoDespertar(ligados:)` (ou 60 s se nil), chama `vencidos`, acrescenta em `modelo.lembretes` e pede abrir. Reinicia quando os ajustes de lembrete mudam e em `NSWorkspace.didWakeNotification`. Para a prova: se a variável de ambiente `INARI_LEMBRETE_SEGUNDOS` existir, ela substitui os dois intervalos (lida só aqui) e vai à agenda como `intervalos: [.agua: n, .alongar: n], semJanela: true`. `confirmar`/`adiar` repassam à agenda e tiram o tipo da lista.
+- [ ] **Passo 3: `RelogioDeLembretes`** — `Task` que dorme até `agenda.proximoDespertar()` (ou 60 s se nil), chama `vencidos(agora:)`, acrescenta em `modelo.lembretes` e pede abrir. Chama `agenda.mudar(ajustes.lembretes)` e reinicia quando `ajustes.lembretes` muda; reinicia em `NSWorkspace.didWakeNotification`. Para a prova: se a variável de ambiente `INARI_LEMBRETE_SEGUNDOS` existir, ela vai à agenda como `segundos:` (lida só aqui). `confirmar`/`adiar` repassam à agenda e tiram o tipo da lista.
 - [ ] **Passo 4: `JanelaDaIlha`** (`NSPanel`, `.borderless + .nonactivatingPanel`, nível `.statusBar`, `canJoinAllSpaces + stationary + fullScreenAuxiliary + ignoresCycle`, sem sombra da janela — a sombra é da forma, com margem de 30 pt em volta). Responsável por:
   - tela: `DescricaoDeTela` de cada `NSScreen` (`id` = `NSScreenNumber`, `temNotch` = `safeAreaInsets.top > 0`, `temMouse` = contém `NSEvent.mouseLocation`), `escolherTela`; reposiciona em `NSApplication.didChangeScreenParametersNotification`, quando `ajustes.tela` muda e (preferência mouse) a cada abertura;
   - frame: topo da janela = `screen.frame.maxY`, centro x = `screen.frame.midX`; tamanho = forma alvo + margem da sombra. Abrir: cresce a janela para o tamanho aberto **antes**, depois `estado.aberta = true`. Fechar: `estado.aberta = false`, encolhe a janela para a pílula **depois** de 300 ms (ou 180 ms com "Reduzir movimento"). Altura do conteúdo que muda com a ilha aberta: cresce a janela antes de animar; encolhe depois;
   - `ignoresMouseEvents` só na margem transparente não é possível por região: aceite a margem de 30 pt (é transparente e pequena);
   - abrir: clique na pílula/raposinha (`IlhaView` chama `alternar()`); `pedidosDeAbrir` mudou e `ajustes.abrirSozinha` → `abrir(sozinha: true)` na aba `abaPedida ?? .precisaDeVoce` (lembrete e aviso vão para Precisa de você); sozinha não chama `makeKey`;
-  - fechar: Recolher, clique na raposinha aberta, Esc (`cancelOperation`), clique fora (monitor global de `leftMouseDown/rightMouseDown` enquanto aberta), e aberta sozinha com a lista vazia por 1,5 s sem o mouse em cima; ao fechar, `modelo.contas.cancelarTroca()` (como o painel fazia).
+  - fechar: Recolher, clique na raposinha aberta, Esc (`cancelOperation`), clique fora (monitor global de `leftMouseDown/rightMouseDown` enquanto aberta), e, com `ajustes.fecharSozinha`, aberta sozinha com a lista vazia por 1,5 s sem o mouse em cima; ao fechar, `modelo.contas.cancelarTroca()` (como o painel fazia).
 - [ ] **Passo 5: `IlhaView`** — `ZStack(alignment: .top)` de largura/altura animadas separadamente: `largura` com `.spring(response: 0.38, dampingFraction: 0.78)`, `altura` com `.spring(response: 0.44, dampingFraction: 0.85).delay(0.06)` ao abrir e `.easeInOut(duration: 0.3)` ao fechar; `UnevenRoundedRectangle(bottomLeadingRadius: aberta ? 28 : 14, bottomTrailingRadius: igual)` preto com sombra `0 20 60 rgba(0,0,0,.5)`; raposinha (`RaposinhaView(humor:)`) com tamanho e posição animados (28 em (10,2) ↔ 80/56 em (22,46)); fechada: ponto + número à direita (só se houver aviso ou lembrete); aberta: topo de ícones (SF Symbols `bell`, `person`, `gearshape`, `chevron.up`; `accessibilityLabel` "Precisa de você", "Contas", "Ajustes", "Recolher"), nome + estado, e o conteúdo num `ScrollView` que mede a altura natural com `onGeometryChange` → `estado.alturaDoConteudo`. Conteúdo: Precisa de você = lembretes (`CartaoDeLembreteView`) + `modelo.caixa.itens` (`CartaoView`, passando `modo` e `mudouEm: modelo.caixa.ultimaMudanca`), vazio → "Tudo seguindo"; Contas = `ContasView(modelo: modelo.contas, modo:)`; Ajustes = `AjustesView(modelo:, modo:)`. Entrada: cada bloco com `.opacity`/`.offset(y: -6)` animado com `.easeOut(duration: 0.26).delay(0.26 + 0.06 * i)`. "Reduzir movimento" (`@Environment(\.accessibilityReduceMotion)`): tamanho sem animação, só `.opacity` em 0,18 s.
 - [ ] **Passo 6: `CartaoDeLembreteView(tipo:, modo:, aoConfirmar:, aoAdiar:)`** — cartão laranja do Desenho; compacto em linha de 38 pt.
-- [ ] **Passo 7: assinaturas provisórias** para compilar antes das Tarefas 6–8: `CartaoView` ganha `var modo: ModoDaIlha = .normal` (ignorado por ora); `ContasView(modelo:, modo:)` e `AjustesView(modelo: ModeloDoApp, modo:)` com o corpo atual (AjustesView passa a receber o `ModeloDoApp` e usa `modelo.contas` onde usava `contas`).
+- [ ] **Passo 7: assinaturas provisórias** para compilar antes das Tarefas 7–10: `CartaoView` ganha `var modo: ModoDaIlha = .normal` (ignorado por ora); `ContasView(modelo:, modo:)` e `AjustesView(modelo: ModeloDoApp, modo:)` com o corpo atual (AjustesView passa a receber o `ModeloDoApp` e usa `modelo.contas` onde usava `contas`).
 - [ ] **Passo 8: `AppInari`** cria `JanelaDaIlha(modelo:)` no lugar do `ItemDaBarra`; apagar os quatro arquivos antigos e o `EstadoDoBalao` + testes.
 - [ ] **Passo 9: verificar** — `swift build` → 0 erros; `swift test` → tudo verde; `scripts/montar-app.sh` → imprime o caminho do `.app`.
 - [ ] **Passo 10: commit** — `feat: ilha no topo no lugar do painel e do balão`
 
-### Tarefa 6: avisos no estilo da ilha
+### Tarefa 7: avisos no estilo da ilha
 
 **Risco:** não
-**Depende de:** Tarefa 5
+**Depende de:** Tarefa 6
 **Arquivos:**
 - Mudar: `Sources/Inari/Telas/CartaoView.swift`
 
@@ -306,10 +353,10 @@ Mapeamento: título do Desenho = `m.cabecalho` (projeto · sessão); resumo = `m
 - [ ] **Passo 3: verificar** — `swift build` → 0 erros.
 - [ ] **Passo 4: commit** — `feat: cartões de aviso no estilo da ilha`
 
-### Tarefa 7: Contas no estilo da ilha
+### Tarefa 8: Contas no estilo da ilha
 
 **Risco:** não
-**Depende de:** Tarefa 5
+**Depende de:** Tarefa 6
 **Arquivos:**
 - Mudar: `Sources/Inari/Telas/ContasView.swift`
 
@@ -319,37 +366,77 @@ Mapeamento: título do Desenho = `m.cabecalho` (projeto · sessão); resumo = `m
 - [ ] **Passo 3: verificar** — `swift build` → 0 erros.
 - [ ] **Passo 4: commit** — `feat: aba Contas no estilo da ilha`
 
-### Tarefa 8: Ajustes com lembretes, tamanho e tela
+### Tarefa 9: aba Ajustes da ilha (as mais usadas)
 
 **Risco:** não
-**Depende de:** Tarefa 5
+**Depende de:** Tarefa 6
 **Arquivos:**
 - Mudar: `Sources/Inari/Telas/AjustesView.swift`
 
-**Interfaces — Consome:** `modelo.ajustes` (Tarefa 5), `PreferenciaDeTela` (Tarefa 2), `Paleta`.
-- [ ] **Passo 1:** dois cartões lado a lado (`Grid` de 2 colunas iguais, espaço 8) conforme o Desenho; chave = `Toggle` com estilo próprio (36 × 20, laranja ligada, `#57534E` desligada, área de toque 44 × 30, `accessibilityLabel` "Lembrar de beber água" / "Lembrar de levantar e alongar"); Tamanho = dois botões em cápsula preta ("Compacto", "Normal"; o ativo laranja com texto `#141210`); Tela = `Picker` `.menu` com: "MacBook (com notch)", uma entrada por `NSScreen.screens` sem notch pelo `localizedName` (`.nome(nome)`), "A tela onde está o mouse", "A tela principal"; preferência por nome cuja tela está desligada continua aparecendo, com "(desligada)". Abrir sozinha com aviso, Som, Abrir ao ligar o Mac (o `SMAppService` de hoje).
-- [ ] **Passo 2:** abaixo, cartão "CLAUDE CODE" na largura toda com a seção de hooks de hoje (botões `BotaoContorno`) e "Sair do Inari"; mensagens de aviso/erro como hoje.
-- [ ] **Passo 3: verificar** — `swift build` → 0 erros.
-- [ ] **Passo 4: commit** — `feat: ajustes de lembretes, tamanho e tela`
+**Interfaces — Consome:** `modelo.ajustes` e `modelo.abrirConfiguracoes` (Tarefa 6), `PreferenciaDeTela` (Tarefa 2), `ConfigDeLembretes.resumoDoHorario` e `minutos(_:)` (Tarefa 3), `Paleta`. **Produz:** `struct SeletorDeTela: View { @Binding var tela: PreferenciaDeTela }` (a Tarefa 10 usa).
+- [ ] **Passo 1:** dois cartões lado a lado (`Grid` de 2 colunas iguais, espaço 8) conforme o Desenho. LEMBRETES: "Beber água · \(minutos(.agua)) min" e "Levantar e alongar · \(minutos(.alongar)) min" com chave própria (36 × 20, laranja ligada, `#57534E` desligada, área de toque 44 × 30, `accessibilityLabel` "Lembrar de beber água" / "Lembrar de levantar e alongar") ligada a `ajustes.lembretes.agua/alongar`; linha de texto `resumoDoHorario`. ILHA: Tamanho = dois botões em cápsula preta ("Compacto", "Normal"; o ativo laranja com texto `#141210`); Tela = `SeletorDeTela`; Abrir sozinha com aviso [chave].
+- [ ] **Passo 2:** `SeletorDeTela` no mesmo arquivo, não privado: `Picker` `.menu` com "MacBook (com notch)", uma entrada por `NSScreen.screens` sem notch pelo `localizedName` (`.nome(nome)`), "A tela onde está o mouse", "A tela principal"; preferência por nome cuja tela está desligada continua na lista, com " (desligada)".
+- [ ] **Passo 3:** abaixo, na largura toda, `Button("Todas as configurações") { modelo.abrirConfiguracoes() }` em `BotaoContorno(altura: medidas.botao, borda: Paleta.laranja)`. Hooks, "Abrir no login" e "Sair" saem daqui (a Tarefa 10 os leva para a janela).
+- [ ] **Passo 4: verificar** — `swift build` → 0 erros.
+- [ ] **Passo 5: commit** — `feat: aba Ajustes da ilha com as mais usadas`
 
-### Tarefa 9: documentação e prova no app montado
+### Tarefa 10: janela de configurações
 
 **Risco:** não
-**Depende de:** Tarefas 6, 7, 8
+**Depende de:** Tarefas 6 e 9 (`SeletorDeTela`; e os hooks saem da `AjustesView` na 9)
+**Arquivos:**
+- Criar: `Sources/Inari/Configuracoes/JanelaDeConfiguracoes.swift`, `Sources/Inari/Configuracoes/ConfiguracoesView.swift`, `Sources/Inari/Configuracoes/Catalogo.swift`, `Sources/Inari/Configuracoes/SecaoGeral.swift`, `Sources/Inari/Configuracoes/SecaoIlha.swift`, `Sources/Inari/Configuracoes/SecaoLembretes.swift`, `Sources/Inari/Configuracoes/SecaoContas.swift`, `Sources/Inari/Configuracoes/Hooks.swift`
+- Mudar: `Sources/Inari/AppInari.swift` (criar a janela e ligar `modelo.abrirConfiguracoes`)
+
+**Interfaces:**
+- Consome: `ModeloDoApp.ajustes`, `ModeloDoApp.contas`, `SeletorDeTela`, `ConfigDeLembretes`, o código de hooks e de "Abrir no login" da `AjustesView` de antes da Tarefa 9 (`git show origin/develop:Sources/Inari/Telas/AjustesView.swift`).
+- Produz (ponto de extensão do INA-F4):
+```swift
+struct SecaoDeConfiguracao: Identifiable {
+    let id: String           // "geral", "ilha", "lembretes", "contas"
+    let titulo: String       // "Geral", "Ilha", "Lembretes", "Contas"
+    let icone: String        // SF Symbol do Desenho
+    let ordem: Int           // 10, 20, 30, 40
+    let conteudo: @MainActor (ModeloDoApp) -> AnyView
+}
+enum Catalogo {
+    /// Única lista do app: uma linha por seção; quem acrescenta seção põe a linha aqui e o arquivo dela ao lado.
+    static let secoes: [SecaoDeConfiguracao]   // [.geral, .ilha, .lembretes, .contas] ordenadas por `ordem`
+}
+extension SecaoDeConfiguracao { static let geral, ilha, lembretes, contas: SecaoDeConfiguracao }  // cada uma no arquivo dela
+@MainActor final class JanelaDeConfiguracoes {
+    init(modelo: ModeloDoApp)
+    func abrir(secao: String? = nil)   // cria na primeira vez, `NSApp.activate()`, `makeKeyAndOrderFront`; `secao` seleciona
+}
+```
+- [ ] **Passo 1: `Hooks.swift`** — `struct HooksView: View` com a parte de hooks da `AjustesView` antiga (estado, eventos, Instalar/Remover, backup, erro, aviso fora do `.app`), sem mudar o comportamento; `struct AbrirNoLoginToggle: View` com o `SMAppService` de antes.
+- [ ] **Passo 2: seções** — Geral (`AbrirNoLoginToggle`; Toggle "Som ao chegar aviso" → `ajustes.som`; `HooksView`; `Button("Sair do Inari")` desabilitado com `contas.trocando`); Ilha (Picker segmentado Compacto/Normal, `SeletorDeTela`, "Abrir sozinha com aviso", "Fechar sozinha quando a lista esvazia"); Lembretes (por tipo: Toggle + `Stepper("\(n) min", value:, in: 15...180, step: 5)`; "Das" / "às" com `Picker` de horas 0–23 e 1–24 mostradas "09:00"; sete Toggles "seg" … "dom" mapeados para `weekday` 2…7, 1; abaixo, `resumoDoHorario` em texto secundário); Contas (`ForEach(contas.linhas)`: nome em negrito, "EM USO" na ativa, `cincoHoras` e `semana` em texto, `leitura` em secundário — laranja se `semLeitura`; botão "Ler cotas"/"Ler agora" com os mesmos estados da aba Contas; nota "Trocar de conta fica na ilha, na aba Contas.").
+- [ ] **Passo 3: `ConfiguracoesView`** — `NavigationSplitView { List(Catalogo.secoes, selection:) { Label(titulo, systemImage: icone) } } detail: { secao.conteudo(modelo) }`, barra lateral de 180, `Form` `.formStyle(.grouped)` em cada seção, `.tint(Paleta.laranja)`.
+- [ ] **Passo 4: `JanelaDeConfiguracoes`** — `NSWindow` `[.titled, .closable, .miniaturizable, .resizable]`, 720 × 480, `minSize` 640 × 420, título "Configurações do Inari", `isReleasedWhenClosed = false`, `setFrameAutosaveName("inari.configuracoes")` (centralizada na primeira vez). `AppInari` cria e faz `modelo.abrirConfiguracoes = { janela.abrir() }`; a ilha fecha sozinha ao perder a chave.
+- [ ] **Passo 5: verificar** — `swift build` → 0 erros.
+- [ ] **Passo 6: commit** — `feat: janela de configurações com barra lateral`
+
+### Tarefa 11: documentação e prova no app montado
+
+**Risco:** não
+**Depende de:** Tarefas 7, 8, 9, 10
 **Arquivos:**
 - Mudar: `README.md`, `docs/planos/2026-12-03-inari-ilha.md` (andamento)
 
-- [ ] **Passo 1:** README — "Instalar" passo 3 vira "Clique na ilha no topo da tela → engrenagem → Instalar hooks"; tirar "A aba Contas ainda é um espaço reservado" e o item sobre balão; acrescentar a seção "Ilha" (modos, tela, lembretes, sem ícone na barra).
-- [ ] **Passo 2: prova (sessão que coordena)** — `swift test` verde; `scripts/montar-app.sh`; abrir `build/Inari.app` e conferir com captura de tela (`screencapture`): pílula no notch; abrir/fechar animado; três abas; compacto e normal; tela externa e "mouse"; lembrete forçado (agenda com intervalo curto via variável de ambiente `INARI_LEMBRETE_SEGUNDOS`, só lida em `RelogioDeLembretes`, documentada no README como ferramenta de teste); aviso real do Claude Code abrindo a ilha.
+- [ ] **Passo 1:** README — "Instalar" passo 3 vira "Clique na ilha no topo da tela → engrenagem → Todas as configurações → Geral → Instalar hooks"; seção "Configurações" com as quatro seções e como acrescentar uma (arquivo novo + linha no `Catalogo`); tirar "A aba Contas ainda é um espaço reservado" e o item sobre balão; acrescentar a seção "Ilha" (modos, tela, lembretes, sem ícone na barra).
+- [ ] **Passo 2: prova (sessão que coordena)** — `swift test` verde; `scripts/montar-app.sh`; abrir `build/Inari.app` e conferir com captura de tela (`screencapture`): pílula no notch; abrir/fechar animado; três abas; compacto e normal; tela externa e "mouse"; botão "Todas as configurações" abrindo a janela, as quatro seções, mudança de intervalo e de horário refletida na ilha; lembrete forçado (agenda com intervalo curto via variável de ambiente `INARI_LEMBRETE_SEGUNDOS`, só lida em `RelogioDeLembretes`, documentada no README como ferramenta de teste); aviso real do Claude Code abrindo a ilha.
 - [ ] **Passo 3: commit** — `docs: ilha no README e prova`
 
 ## Ondas
 
 - Onda 1: Tarefas 1, 2, 3, 4
 - Onda 2: Tarefa 5
-- Onda 3: Tarefas 6, 7, 8
-- Onda 4: Tarefa 9
+- Onda 3: Tarefa 6
+- Onda 4: Tarefas 7, 8, 9
+- Onda 5: Tarefa 10
+- Onda 6: Tarefa 11
 
 ## Andamento
 
 - 03/12 22:50 — plano escrito; código espera o merge do PR #1.
+- 03/12 23:30 — escopo cresceu (pedido do operador via orquestradora): janela de configurações com barra lateral; ajustes gravados viram a Tarefa 5 e levam a configuração dos lembretes; Tarefas 9 e 10 refeitas.
