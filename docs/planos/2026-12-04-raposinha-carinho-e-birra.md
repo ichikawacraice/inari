@@ -86,5 +86,17 @@ Nenhuma pose estática de brava no kit; o último quadro do resmungo volta ao ro
 - [ ] `.task(id: humor.fimDaBirra)`: dorme até o fim e chama `humor.tempoPassou(em: Date())`.
 - [ ] `swift build` + montar o app e provar: clique variado, 3 cliques → brava e toque ignorado, fim aos 2 min.
 
+### Tarefa 4: lembretes em laço (escopo a mais, pedido do operador pela orquestradora)
+
+**Risco:** não
+**Arquivos:** `Sources/InariNucleo/Reacao.swift`, `Sources/Inari/ModeloDoApp.swift`, `Sources/Inari/Lembretes/RelogioDeLembretes.swift`, `Sources/Inari/Raposinha/RaposinhaView.swift`, `Tests/InariNucleoTests/ReacaoTests.swift`
+
+Pedido: "quando aparece alerta de beber agua, ou de alongar, ela tem que aparecer bebendo agua ou alongando, se tiver os dois juntos ela intercala".
+
+- `lembreteChegou(_:)` sai; entra `lembretesMudaram(para: [TipoDeLembrete])`, chamado pelo `didSet` de `ModeloDoApp.lembretes`.
+- Lembrete aberto repete no lugar da base; dois abertos intercalam; o novo toca na hora; o que fechou (confirmado ou adiado) sai do laço.
+- Na birra o lembrete toca uma vez e volta à brava; acabada a birra, o laço continua (*assumida, a confirmar*).
+- A tela observa `toque` (reação + repetição) para tocar de novo o mesmo lembrete.
+
 ## Ondas
-Onda 1: Tarefa 1 · Onda 2: Tarefa 2 · Onda 3: Tarefa 3
+Onda 1: Tarefa 1 · Onda 2: Tarefa 2 · Onda 3: Tarefa 3 · Onda 4: Tarefa 4

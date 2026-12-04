@@ -119,22 +119,36 @@ import Testing
         var h = HumorDaRaposinha()
         let fim = cliquesDemais(&h, inicio: base)
         h.animacaoTerminou()
-        h.lembreteChegou(.agua)
+        h.lembretesMudaram(para: [.agua])
         #expect(h.reacao == .beberAgua)
+        h.animacaoTerminou()
+        #expect(h.reacao == .brava)
+        h.lembretesMudaram(para: [])
         h.lembreteConfirmado()
         #expect(h.reacao == .comemoracao)
         h.animacaoTerminou()
         #expect(h.reacao == .brava)
     }
 
+    @Test func lembreteAbertoVoltaAoLacoQuandoABirraAcaba() {
+        var h = HumorDaRaposinha()
+        let fim = cliquesDemais(&h, inicio: base)
+        h.animacaoTerminou()
+        h.lembretesMudaram(para: [.alongar])
+        h.animacaoTerminou()
+        #expect(h.reacao == .brava)
+        h.tempoPassou(em: fim.addingTimeInterval(120))
+        #expect(h.reacao == .alongar)
+    }
+
     @Test func eventoQueTerminaDepoisDaBirraVoltaABase() {
         var h = HumorDaRaposinha()
         let fim = cliquesDemais(&h, inicio: base)
         h.animacaoTerminou()
-        h.lembreteChegou(.alongar)
+        h.lembretesMudaram(para: [.alongar])
         h.tempoPassou(em: fim.addingTimeInterval(120))
         #expect(h.reacao == .alongar)
-        h.animacaoTerminou()
+        h.lembretesMudaram(para: [])
         #expect(h.reacao == .repouso)
     }
 
@@ -286,28 +300,64 @@ import Testing
         #expect(Reacao.alongar.paradas == ["10-levantar-e-alongar.png"])
     }
 
-    @Test func lembreteDeAguaToca() {
+    // MARK: lembretes em laço (INA-F28)
+
+    @Test func lembreteAbertoRepeteAteFechar() {
         var h = HumorDaRaposinha()
         h.pendenciasMudaram(para: 1)
-        h.lembreteChegou(.agua)
+        h.lembretesMudaram(para: [.agua])
         #expect(h.reacao == .beberAgua)
+        let antes = h.toque
         h.animacaoTerminou()
+        #expect(h.reacao == .beberAgua)
+        #expect(h.toque != antes)
+        h.lembretesMudaram(para: [])
         #expect(h.reacao == .ouvindo)
     }
 
-    @Test func lembreteDeAlongarTocaEVolta() {
+    @Test func doisLembretesIntercalam() {
         var h = HumorDaRaposinha()
-        h.lembreteChegou(.alongar)
+        h.lembretesMudaram(para: [.agua, .alongar])
+        var vistas = [h.reacao]
+        for _ in 0..<4 {
+            h.animacaoTerminou()
+            vistas.append(h.reacao)
+        }
+        #expect(vistas == [.alongar, .beberAgua, .alongar, .beberAgua, .alongar])
+    }
+
+    @Test func lembreteNovoTocaNaHora() {
+        var h = HumorDaRaposinha()
+        h.lembretesMudaram(para: [.agua])
+        h.lembretesMudaram(para: [.agua, .alongar])
         #expect(h.reacao == .alongar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .beberAgua)
+    }
+
+    @Test func confirmarComemoraESaiDoLembreteConfirmado() {
+        var h = HumorDaRaposinha()
+        h.lembretesMudaram(para: [.agua, .alongar])
+        h.lembretesMudaram(para: [.alongar])
+        h.lembreteConfirmado()
+        #expect(h.reacao == .comemoracao)
+        h.animacaoTerminou()
+        #expect(h.reacao == .alongar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .alongar)
+        h.lembretesMudaram(para: [])
+        h.lembreteConfirmado()
         h.animacaoTerminou()
         #expect(h.reacao == .repouso)
     }
 
-    @Test func confirmarComemora() {
+    @Test func cliqueNoLembreteFazCarinhoEVoltaAoLembrete() {
         var h = HumorDaRaposinha()
-        h.lembreteChegou(.agua)
-        h.lembreteConfirmado()
-        #expect(h.reacao == .comemoracao)
+        h.lembretesMudaram(para: [.agua])
+        h.clique(em: base)
+        #expect(Reacao.gestosDeCarinho.contains(h.reacao))
+        h.animacaoTerminou()
+        #expect(h.reacao == .beberAgua)
     }
 
     @Test func todoArquivoExiste() {

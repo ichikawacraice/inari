@@ -34,7 +34,11 @@ final class ModeloDoApp {
     @ObservationIgnored private var apertando: Set<UUID> = []
     /// Lembretes na tela, na ordem do vencimento.
     var lembretes: [TipoDeLembrete] = [] {
-        didSet { if lembretes != oldValue { lembretesMudaramEm = Date() } }
+        didSet {
+            guard lembretes != oldValue else { return }
+            lembretesMudaramEm = Date()
+            humor.lembretesMudaram(para: lembretes)
+        }
     }
     /// Última mudança da lista de lembretes: entra na trava de clique dos cartões.
     private(set) var lembretesMudaramEm = Date.distantPast

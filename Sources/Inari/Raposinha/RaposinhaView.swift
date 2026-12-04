@@ -46,7 +46,7 @@ struct RaposinhaView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { humor.clique(em: Date()) }
-        .task(id: humor.reacao) { await tocar(humor.reacao) }
+        .task(id: humor.toque) { await tocar(humor.reacao) }
         .task { await agendarGestos() }
         .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
     }
