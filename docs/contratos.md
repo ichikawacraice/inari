@@ -364,7 +364,7 @@ O que muda em relação ao Claude (só para envelope `codex`):
 | `Stop` | fecha pedidos abertos da sessão (como no Claude) e agenda "Esperando você" para **60 s** depois (o Codex não tem `Notification idle_prompt`); com uma pergunta do Codex aberta na sessão, o cartão não aparece (o sinal da raposinha sai igual) |
 | `UserPromptSubmit`, `PermissionRequest`, `SessionStart`, `SessionEnd`, `Interrupt` | cancelam o "Esperando você" agendado da sessão |
 | `Interrupt` | fecha, sem decisão, os pedidos abertos da sessão |
-| `PostToolUse` | tira o pedido solto da sessão (a ferramenta rodou; o Codex não tem `PostToolBatch`). Com `tool_name` `request_user_input*` (pergunta do Codex, medida no 0.173), cria o cartão "Pergunta" com o `title` e as `options` de cada item de `questions`, só com Abrir no Codex e Dispensar: o hook não responde a pergunta |
+| `PostToolUse` | tira o pedido solto da sessão (a ferramenta rodou; o Codex não tem `PostToolBatch`). Com `tool_name` `request_user_input*`, cria o cartão "Pergunta" com o `title` e as `options` de cada item de `questions` por inteiro, mesmo na ilha compacta. Abrir no Codex leva à conversa e Dispensar tira o cartão da ilha |
 | `UserPromptSubmit`, `SessionEnd`, `Interrupt` | tiram a pergunta do Codex da sessão (a resposta volta ao Codex como mensagem nova) |
 | `SessionEnd` | sempre vem com `reason: other` e é fim de verdade: tira avisos e soltos da sessão |
 

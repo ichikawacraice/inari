@@ -5,7 +5,7 @@ struct CartaoView: View {
     let pendencia: Pendencia
     /// Já decidido: mostra o desfecho no lugar dos botões.
     var desfecho: Desfecho? = nil
-    /// Compacto sem perguntas vira linha de 38 pt; o resto é cartão.
+    /// Modo da ilha. Perguntas usam cartão completo quando precisam mostrar as opções.
     var modo: ModoDaIlha = .normal
     /// O Inari tem a permissão de Acessibilidade: o cartão de sessão sugerida ganha os botões do app.
     var apertaNoClaude = false
@@ -18,11 +18,10 @@ struct CartaoView: View {
         cartao(de: pendencia, tituloDaSessao: TitulosDeSessao.compartilhado.titulo(de: pendencia),
             apertaNoClaude: apertaNoClaude)
     }
-    private var medidas: MedidasDaIlha { MedidasDaIlha.de(modo) }
 
     var body: some View {
         let m = modelo
-        if modo == .compacto && m.perguntas.isEmpty {
+        if modo == .compacto && m.perguntas.isEmpty && !pendencia.ehPerguntaNoApp {
             linha(m)
         } else {
             cartaoNormal(m)
@@ -32,7 +31,8 @@ struct CartaoView: View {
     // MARK: - Linha compacta
 
     private func linha(_ m: ModeloDeCartao) -> some View {
-        HStack(spacing: 8) {
+        let medidas = MedidasDaIlha.de(.compacto)
+        return HStack(spacing: 8) {
             Circle().fill(Paleta.laranja).frame(width: 6, height: 6)
             selo(m.produto)
             Text(m.cabecalho).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
@@ -44,7 +44,7 @@ struct CartaoView: View {
             if let desfecho {
                 Text(desfecho.rotulo).font(.system(size: 12, weight: .semibold)).foregroundStyle(Paleta.secundario)
             } else {
-                botoes(m, incluirAbrirSessao: false)
+                botoes(m, altura: medidas.botao, incluirAbrirSessao: false)
             }
         }
         .padding(.horizontal, 12)
@@ -57,7 +57,8 @@ struct CartaoView: View {
     // MARK: - Cartão normal
 
     private func cartaoNormal(_ m: ModeloDeCartao) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let medidas = MedidasDaIlha.de(.normal)
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 selo(m.produto)
                 Text(m.cabecalho).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
@@ -79,7 +80,7 @@ struct CartaoView: View {
                 if let desfecho {
                     Text(desfecho.rotulo).font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.secundario)
                 } else {
-                    botoes(m, incluirAbrirSessao: true)
+                    botoes(m, altura: medidas.botao, incluirAbrirSessao: true)
                 }
             }
             // Mesma altura com e sem botões: o cartão decidido não encolhe sob o cursor.
@@ -92,21 +93,22 @@ struct CartaoView: View {
 
     /// Primeira ação (que não é abrir no Claude) = cheio; segunda = contorno; abrir = texto à direita.
     /// Sem ação a decidir (só Dispensar), abrir a sessão vira o botão cheio, também no compacto.
-    @ViewBuilder private func botoes(_ m: ModeloDeCartao, incluirAbrirSessao: Bool) -> some View {
+    @ViewBuilder private func botoes(_ m: ModeloDeCartao, altura: CGFloat, incluirAbrirSessao: Bool) -> some View {
         let normais = m.acoes.filter { $0 != .abrirNoClaude }
         let abrirEhPrincipal = m.acoes.contains(.abrirNoClaude) && normais.allSatisfy { $0 == .dispensar }
         if abrirEhPrincipal {
-            Button("Abrir sessão") { aoAgir(.abrirNoClaude, escolhas) }
-                .buttonStyle(BotaoCheio(altura: medidas.botao))
+            let abrir = pendencia.ehPerguntaNoApp ? rotulo(.abrirNoClaude) : "Abrir sessão"
+            Button(abrir) { aoAgir(.abrirNoClaude, escolhas) }
+                .buttonStyle(BotaoCheio(altura: altura))
         }
         ForEach(Array(normais.enumerated()), id: \.element) { i, acao in
             if i == 0 && !abrirEhPrincipal {
                 Button(rotulo(acao)) { aoAgir(acao, escolhas) }
-                    .buttonStyle(BotaoCheio(altura: medidas.botao))
+                    .buttonStyle(BotaoCheio(altura: altura))
                     .disabled(acao == .responder && !respondivel(m))
             } else {
                 Button(rotulo(acao)) { aoAgir(acao, escolhas) }
-                    .buttonStyle(BotaoContorno(altura: medidas.botao))
+                    .buttonStyle(BotaoContorno(altura: altura))
                     .disabled(acao == .responder && !respondivel(m))
             }
         }

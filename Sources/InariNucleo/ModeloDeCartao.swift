@@ -22,7 +22,7 @@ public enum Acao: Sendable, Equatable {
 public struct ModeloDeCartao: Sendable, Equatable {
     public var cabecalho: String
     public var titulo: String
-    /// Texto curto (até 240 caracteres e 6 linhas, termina em `…` quando cortado).
+    /// Texto exibido. Perguntas do Codex aparecem inteiras; os demais cartões podem usar um resumo.
     public var corpo: String
     /// Texto inteiro: a UI oferece "Ver tudo" quando difere de `corpo`.
     public var corpoCompleto: String
@@ -84,7 +84,13 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
         return montar(titulo, completo, resumo: resumo, p.soltoNoApp ? soltas : [.permitir, .negar, .abrirNoClaude])
     case .pergunta:
-        if p.ehPerguntaNoApp { return montar("Pergunta", perguntasDoCodex(de: p.evento.entrada), soltas) }
+        if p.ehPerguntaNoApp {
+            let completo = perguntasDoCodex(de: p.evento.entrada)
+            var m = montar("Pergunta", completo, soltas)
+            // As opções ficam no fim do corpo e precisam aparecer mesmo quando o enunciado é longo.
+            m.corpo = completo
+            return m
+        }
         if p.soltoNoApp { return montar("Pergunta", "", soltas) }
         return montar("Pergunta", "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
     case .sessaoParada:

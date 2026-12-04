@@ -251,7 +251,7 @@ struct IlhaView: View {
         }
         ForEach(Array(itens.enumerated()), id: \.element.id) { i, item in
             CartaoView(
-                pendencia: item.pendencia, desfecho: item.desfecho, modo: modoDoCartao(item.pendencia),
+                pendencia: item.pendencia, desfecho: item.desfecho, modo: modo,
                 apertaNoClaude: modelo.apertaNoClaude
             ) {
                 acao, escolhas in
@@ -266,11 +266,6 @@ struct IlhaView: View {
             )
             .entrada(2 + antes + lembretes.count + daCaixa.count + itens.count + i, aberta: aberta, reduzir: reduzirMovimento)
         }
-    }
-
-    /// Pergunta com opções não cabe numa linha de 38 pt: vira cartão normal.
-    private func modoDoCartao(_ p: Pendencia) -> ModoDaIlha {
-        modo == .compacto && !cartao(de: p).perguntas.isEmpty ? .normal : modo
     }
 }
 
