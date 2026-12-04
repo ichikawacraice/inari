@@ -52,6 +52,13 @@ public func alturaAberta(conteudo: CGFloat, modo: ModoDaIlha) -> CGFloat {
     return min(max(bruta, MedidasDaIlha.de(modo).alturaMinima), MedidasDaIlha.alturaMaxima)
 }
 
+/// Altura da rolagem do conteúdo da ilha aberta: o que sobra de `alturaAberta` sem a margem e o rodapé.
+/// Vem do conteúdo medido, não da altura que a forma desenha: esta anima atrasada (INA-F33), e uma
+/// rolagem mais baixa que o conteúdo mostra a barra de rolagem e empurra o conteúdo (INA-F37).
+public func alturaDaRolagem(conteudo: CGFloat, modo: ModoDaIlha) -> CGFloat {
+    max(0, alturaAberta(conteudo: conteudo, modo: modo) - MedidasDaIlha.margemDoConteudo - MedidasDaIlha.rodape)
+}
+
 /// max(32, notch).
 public func alturaFechada(notch: CGFloat) -> CGFloat {
     max(MedidasDaIlha.alturaFechadaMinima, notch)

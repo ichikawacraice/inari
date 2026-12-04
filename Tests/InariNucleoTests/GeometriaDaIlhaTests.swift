@@ -46,6 +46,15 @@ import Testing
         #expect(alturaAberta(conteudo: 900, modo: .normal) == 560)
     }
 
+    /// Conteúdo que cabe na altura máxima nunca transborda a rolagem: sem barra de rolagem
+    /// (que, com "Mostrar barras: sempre", empurrava a tabela de Contas 7 pt — INA-F37).
+    @Test func rolagemCabeOConteudoAteOTeto() {
+        for conteudo: CGFloat in [0, 50, 362, 506] {
+            #expect(alturaDaRolagem(conteudo: conteudo, modo: .normal) >= conteudo)
+        }
+        #expect(alturaDaRolagem(conteudo: 900, modo: .normal) == 506)
+    }
+
     @Test func alturaFechadaCobreONotch() {
         #expect(alturaFechada(notch: 0) == 32)
         #expect(alturaFechada(notch: 37) == 37)
