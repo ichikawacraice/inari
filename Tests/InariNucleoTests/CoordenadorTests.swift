@@ -78,13 +78,81 @@ private final class Marca: @unchecked Sendable {
         #expect(await ta.value == .permitir)
     }
 
-    @Test func expiraSemDecisao() async {
+    /// Reproduz o sumiço do INA-F15 (o pedido ficou 3 min sem resposta; aqui o prazo é encurtado).
+    @Test func pedidoVencidoFicaSoltoNoApp() async {
         let c = Coordenador(esperaMaxima: .milliseconds(50))
         let d = await c.receber(envelope("PermissionRequest", ferramenta: "Bash"))
         #expect(d == .semDecisao)
+        let lista = await c.pendencias
+        #expect(lista.count == 1)
+        #expect(lista.first?.soltoNoApp == true)
+        #expect(lista.first?.expiraEm == nil)
+    }
+
+    /// Cria um pedido vivo e o solta, sem relógio.
+    private func soltoNoApp(_ c: Coordenador, sessao: String = "s1", agente: String? = nil) async -> UUID {
+        let env = envelope("PermissionRequest", sessao: sessao, ferramenta: "Bash", agente: agente)
+        let tarefa = Task { await c.receber(env) }
+        _ = await aguardar(c) { $0.contains { $0.id == env.id } }
+        await c.soltar(env.id)
+        _ = await tarefa.value
+        return env.id
+    }
+
+    @Test func soltoSaiPeloPostToolBatchEStop() async {
+        let c = Coordenador()
+        let id1 = await soltoNoApp(c, sessao: "s1")
+        let id2 = await soltoNoApp(c, sessao: "s2")
+        _ = await c.receber(envelope("PostToolBatch", sessao: "s1"))
+        #expect(await c.pendencias.map(\.id) == [id2])
+        _ = await c.receber(envelope("Stop", sessao: "s2"))
+        #expect(await c.pendencias.isEmpty)
+        _ = id1
+    }
+
+    @Test func soltoSaiPorNovoPromptOuFimDaSessao() async {
+        let c = Coordenador()
+        _ = await soltoNoApp(c, sessao: "s1")
+        let deOutraSessao = await soltoNoApp(c, sessao: "s2")
+        _ = await c.receber(envelope("UserPromptSubmit", sessao: "s1"))
+        #expect(await c.pendencias.map(\.id) == [deOutraSessao])
+        _ = await c.receber(envelope("SessionEnd", sessao: "s1", motivo: "other"))
+        #expect(await c.pendencias.map(\.id) == [deOutraSessao])
+        let outro = await soltoNoApp(c, sessao: "s1")
+        _ = await c.receber(envelope("SessionEnd", sessao: "s1", motivo: "other"))
+        #expect(await c.pendencias.map(\.id) == [deOutraSessao])
+        _ = outro
+    }
+
+    @Test func soltarLiberaOHookEMantemOCartao() async {
+        let c = Coordenador()
+        let env = envelope("PermissionRequest", ferramenta: "Bash")
+        let tarefa = Task { await c.receber(env) }
+        _ = await aguardar(c) { $0.count == 1 }
+        await c.soltar(env.id)
+        #expect(await tarefa.value == .semDecisao)
+        let depois = await c.pendencias
+        #expect(depois.count == 1)
+        #expect(depois.first?.soltoNoApp == true)
+        await c.soltar(env.id)
+        #expect(await c.pendencias == depois)
+    }
+
+    @Test func decidirSoltoRemove() async {
+        let c = Coordenador()
+        let id = await soltoNoApp(c)
+        await c.decidir(id, .permitir)
         #expect(await c.pendencias.isEmpty)
     }
 
+    @Test func abandonarSoltoNaoRemove() async {
+        let c = Coordenador()
+        let id = await soltoNoApp(c)
+        await c.abandonar(id)
+        #expect(await c.pendencias.map(\.id) == [id])
+    }
+
+    /// O pedido vencido fica, solto; o clique tardio nele é só Dispensar (não trava, não decide nada).
     @Test func cliqueTardioNaoFazNada() async {
         let c = Coordenador(esperaMaxima: .milliseconds(50))
         let env = envelope("PermissionRequest", ferramenta: "Bash")

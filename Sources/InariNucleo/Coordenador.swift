@@ -2,7 +2,8 @@ import Foundation
 
 /// Guarda as pendências e liga cada decisão ao pedido (hook) que a espera, pelo `id`.
 public actor Coordenador {
-    /// O hook espera 120 s; o app desiste antes, para o cartão sair antes de o hook cair sozinho.
+    /// O hook espera 120 s; o app desiste antes de ele cair sozinho. Só o hook é solto (o aviso nativo
+    /// do app assume): o cartão fica na ilha como "esperando você no app" até ser decidido lá.
     public static let esperaMaximaPadrao: Duration = .seconds(115)
 
     private let esperaMaxima: Duration
@@ -61,7 +62,7 @@ public actor Coordenador {
                 expiracoes[id] = Task { [esperaMaxima] in
                     try? await Task.sleep(for: esperaMaxima)
                     if Task.isCancelled { return }
-                    self.encerrar(id, com: .semDecisao)
+                    self.soltarHook(id)
                 }
             }
         }
@@ -75,8 +76,14 @@ public actor Coordenador {
         encerrar(id, com: decisao)
     }
 
-    /// A conexão do hook caiu.
+    /// Solta o hook sem tirar o cartão: o pedido segue aberto no app do Claude. Sem pedido vivo, não faz nada.
+    public func soltar(_ id: UUID) {
+        soltarHook(id)
+    }
+
+    /// A conexão do hook caiu. Pedido já solto não some por isso: o cartão sai pelos sinais do app ou por Dispensar.
     public func abandonar(_ id: UUID) {
+        if lista.contains(where: { $0.id == id && $0.soltoNoApp }) { return }
         let conhecido = continuacoes[id] != nil || lista.contains { $0.id == id }
         encerrar(id, com: .semDecisao)
         if !conhecido {
@@ -89,6 +96,17 @@ public actor Coordenador {
     }
 
     // MARK: - Interno
+
+    private func soltarHook(_ id: UUID) {
+        expiracoes.removeValue(forKey: id)?.cancel()
+        guard let continuacao = continuacoes.removeValue(forKey: id) else { return }
+        if let i = lista.firstIndex(where: { $0.id == id }) {
+            lista[i].soltoNoApp = true
+            lista[i].expiraEm = nil
+            notificar()
+        }
+        continuacao.resume(returning: .semDecisao)
+    }
 
     private func encerrar(_ id: UUID, com decisao: Decisao) {
         expiracoes.removeValue(forKey: id)?.cancel()
@@ -124,8 +142,10 @@ public actor Coordenador {
             lista.append(criar(envelope, tipo: .turnoFalhou, criadaEm: agora(), expiraEm: nil))
         case "UserPromptSubmit":
             removerAvisos(da: evento.sessao)
-        case "SessionEnd" where evento.motivo != "other":
-            removerAvisos(da: evento.sessao)
+            removerSoltos(da: evento.sessao)
+        case "SessionEnd":
+            if evento.motivo != "other" { removerAvisos(da: evento.sessao) }
+            removerSoltos(da: evento.sessao)
         default:
             break
         }
@@ -139,6 +159,11 @@ public actor Coordenador {
 
     private func removerAvisos(da sessao: String) {
         lista.removeAll { ($0.tipo == .sessaoParada || $0.tipo == .turnoFalhou) && $0.sessao == sessao }
+    }
+
+    /// Pedido vivo não sai por estes eventos; o solto sim (o operador seguiu em frente ou a sessão acabou).
+    private func removerSoltos(da sessao: String) {
+        lista.removeAll { $0.esperaResposta && $0.soltoNoApp && $0.sessao == sessao }
     }
 
     private func criar(_ envelope: Envelope, tipo: Pendencia.Tipo, criadaEm: Date, expiraEm: Date?) -> Pendencia {
