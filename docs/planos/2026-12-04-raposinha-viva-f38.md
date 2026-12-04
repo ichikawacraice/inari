@@ -440,3 +440,19 @@ evento do Claude interrompe o roteiro naturalmente, tudo testável no núcleo.
 `swift test` + `swift build` + `scripts/montar-app.sh`; app montado com `INARI_RELOGIO_DA_RAPOSINHA=20`, gravação só da
 região da ilha mostrando acessório do dia em várias animações, olhar, passeio, ideia (lâmpada) e troca do dia
 (coração); CPU em repouso pelo `top` com a ilha recolhida; `scripts/voltar-para-develop.sh` ao fim.
+
+## Andamento
+
+- Tarefa 5: feita (onda 1, commit 12c7590, `ls kit/modelo | wc -l` → 15, `ls kit/acessorios | wc -l` → 23)
+- Tarefa 1: feita (onda 1, commit a1c3b20, `swift test --filter AncoraDaCabecaTests` → 8/8)
+- Tarefa 2: feita (onda 1, commit 25d6861, `swift test --filter GuardaRoupaTests` → 7/7)
+- Tarefa 7: feita (onda 1, commit 1253c8a, docs; caminho enviado à orquestradora)
+- Decisão: as executoras da onda 1 pararam com o app fechado antes do relato; conferi os arquivos contra o plano e rodei os testes eu mesma — custo se errado: vermelho não visto antes do verde nessas duas tarefas.
+- Tarefa 3: feita (onda 2, commit 3d12b2b, `swift test --filter DiretorDaRaposinhaTests` → 10/10; vermelho visto: `cannot find 'DiretorDaRaposinha'`)
+- Tarefa 4: feita (onda 3, commit d6cac11, `swift test --filter "HumorComRoteiroTests|ReacaoTests|TocadorDeReacaoTests|DiretorDaRaposinhaTests"` → 87/87; vermelho visto: `no member 'efeito'`)
+- Decisão: revisão por agente da T4 junta com a da branch inteira no fim (o risco dela é o tamanho do PR, não a tarefa: ~150 linhas) — custo se errado: achado da T4 só aparece depois da T6.
+- Decisão: `vestirDoDia` sem look pendente não mexe no look (executora) — evita apagar o look por engano.
+- Decisão: saem `Reacao.gestosDeRepouso` e `atividadesDoDiaADia` (só a agenda os usava); `cede` e `ilhaAbriu` usam `emRoteiro`.
+- Tarefa 6: feita (onda 4, commit 93f1c40, `swift build` → ok; 102 testes afetados passando)
+- Decisão: look gravado ao vir do relógio de 15 s e no `parar()` (`@Observable` não aceita `didSet`) — custo se errado: kill do app perde uma troca de menos de 15 s.
+- Decisão: `dirigir()` reinicia quando "Reduzir movimento" muda; cooldowns zeram junto.
