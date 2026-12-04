@@ -247,8 +247,9 @@ Clique no nome da conta (ou menu de contexto → **Dar nome**). Grava `nome` na 
 
 - Cache `~/Library/Application Support/Inari/cotas.json` (0600): por conta, uso e renovação da janela de 5 h e da semana, hora da leitura, e-mail da conta, erro e "tentar depois". Nunca guarda token nem senha.
 - API lida: `GET https://api.anthropic.com/api/oauth/usage` (e `/api/oauth/profile`), só leitura, com `Authorization: Bearer` e o cabeçalho `anthropic-beta: oauth-2025-04-20`. Não envia prompt nem gasta cota.
-- A senha do Keychain ("Claude Safe Storage") só é pedida por gesto do operador (botão Ler cotas), vem pelo comando `security` e fica só em memória.
-- Com a senha em memória, a conta em uso é relida a cada 1 min e as outras a cada 5 min (contando da última ida à rede de cada uma); a conta em "tentar depois" (429) espera o prazo. Sem a senha (Inari reaberto), nada é relido até o gesto.
+- A senha do Keychain ("Claude Safe Storage") só é pedida por gesto do operador (botão Ler cotas), vem pelo comando `security` e fica só em memória: dela sai a chave de 16 bytes que abre os logins, e a senha é descartada.
+- Chave guardada (INA-F31, ADR `docs/adr/2026-12-04-chave-das-cotas-no-ajudante-fixo.md`): depois de uma leitura em que a chave abriu pelo menos um login, ela vai para o Keychain pelo ajudante fixo `~/Library/Application Support/Inari/cofre/inari-cofre-v<N>` (item "Inari: chave das cotas", serviço `dev.ichikawa.inari.chave-das-cotas`). Ao abrir, o Inari a retoma sem pedir nada e lê todas as contas logo. Chave que não abre nenhum login sai da memória e do Keychain. O ajudante só atende o Inari assinado com a identidade local e nunca abre aviso do macOS; build ad hoc ou `swift run` não usam o cofre (voltam ao gesto).
+- Com a chave pronta, a conta em uso é relida a cada 1 min e as outras a cada 5 min (contando da última ida à rede de cada uma); a conta em "tentar depois" (429) espera o prazo. Sem a chave (nada guardado, ou ajudante novo), nada é relido até o gesto.
 - Leitura da conta em uso com mais de 10 min (sem a senha, o laço só remonta as linhas a cada minuto para a idade andar): a pílula mostra o % em cinza e a dica "Leitura parada desde HH:MM · abra Contas e clique em Ler cotas".
 
 ### Mensagens de erro da troca e do adicionar

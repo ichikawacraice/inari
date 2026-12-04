@@ -18,6 +18,11 @@ public enum Caminhos {
             .appending(path: ".claude/settings.json", directoryHint: .notDirectory)
     }
 
+    /// `~/Library/Application Support/Inari/cofre/`: o `inari-cofre` instalado fora do app (INA-F31).
+    public static var pastaDoCofre: URL {
+        pastaDeDados.appending(path: "cofre", directoryHint: .isDirectory)
+    }
+
     /// `~/Library/Application Support/Inari/cotas.json`
     public static var cacheDeCotas: URL {
         pastaDeDados.appending(path: "cotas.json", directoryHint: .notDirectory)

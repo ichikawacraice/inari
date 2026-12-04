@@ -63,7 +63,8 @@ final class ModeloDeContas {
         let loja = LojaDeContas(raiz: LojaDeContas.padrao, app: PastaDoApp(raiz: PastaDoApp.padrao))
         self.loja = loja
         self.leitor = LeitorDeCotas(
-            loja: loja, cache: Caminhos.cacheDeCotas, senha: SenhaPorSecurity(), http: ClienteURLSession())
+            loja: loja, cache: Caminhos.cacheDeCotas, senha: SenhaPorSecurity(), http: ClienteURLSession(),
+            cofre: Self.prepararCofre())
         let app = PastaDoApp(raiz: PastaDoApp.padrao)
         let casa = FileManager.default.homeDirectoryForCurrentUser
         self.troca = TrocaDeConta(
@@ -74,6 +75,18 @@ final class ModeloDeContas {
             controle: ControleRealDoApp())
     }
 
+    /// Instala o `inari-cofre` do pacote fora do app (só se mudou) e devolve o cofre. `nil` sem a identidade local
+    /// (build ad hoc ou `swift run`): aí a chave não é guardada e tudo volta ao gesto "Ler cotas", sem aviso.
+    private static func prepararCofre() -> CofreNoAjudante? {
+        guard let folha = Assinatura.folhaPropria() else { return nil }
+        let origem = Bundle.main.bundleURL.appending(path: "Contents/Helpers/inari-cofre", directoryHint: .notDirectory)
+        let requisito = Assinatura.requisito(identificador: Assinatura.identificadorDoCofre, folha: folha)
+        guard let instalado = AjudanteDoCofre.instalar(
+            origem: origem, pasta: Caminhos.pastaDoCofre, confere: { Assinatura.arquivo($0, satisfaz: requisito) })
+        else { return nil }
+        return CofreNoAjudante(executavel: instalado)
+    }
+
     /// Troca, leitura ou adicionar em andamento: os outros gestos esperam.
     var ocupado: Bool { trocando || lendo || faseDoAdicionar != nil }
 
@@ -82,13 +95,17 @@ final class ModeloDeContas {
         aviso != nil || linhas.first(where: \.ativa)?.semLeitura == true
     }
 
-    /// Monta as linhas do cache (sem pedir senha) e liga a releitura (em uso a cada 1 min, outras a cada 5 min)
-    /// enquanto a chave estiver pronta. Sem a chave (app reaberto), nada é lido até o gesto "Ler cotas": o laço só
-    /// remonta as linhas, para a idade da leitura andar e a pílula ficar cinza.
+    /// Monta as linhas do cache (sem pedir senha), retoma a chave guardada (INA-F31) e liga a releitura (em uso a
+    /// cada 1 min, outras a cada 5 min) enquanto a chave estiver pronta. Sem chave guardada, nada é lido até o gesto
+    /// "Ler cotas": o laço só remonta as linhas, para a idade da leitura andar e a pílula ficar cinza.
     func iniciar() {
         guard laco == nil else { return }
         atualizarLista()
         laco = Task { [weak self] in
+            if let self, await self.leitor.retomar() {
+                self.estadoDaChave = .pronta
+                await self.reler() // a primeira leitura sai já, de todas as contas
+            }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Self.releituraDaAtiva))
                 if Task.isCancelled { return }
