@@ -13,6 +13,8 @@ final class ModeloDeContas {
     private(set) var lendo = false
     private(set) var mensagem: String?
     private(set) var aviso: String?
+    /// Sem chave guardada e sem gesto: só o clique em "Permitir leitura" destrava as cotas (INA-F39).
+    private(set) var precisaPermitir = false
     /// A caixa de confirmação aberta numa linha (uma por vez). `confirmacao` é `nil` enquanto as conversas são conferidas.
     private(set) var pedido: PedidoDeTroca?
     private(set) var trocando = false
@@ -54,6 +56,10 @@ final class ModeloDeContas {
     @ObservationIgnored private var vigia = VigiaDeCotas()
     @ObservationIgnored private var vigiaDeTroca = VigiaDeTroca()
     @ObservationIgnored private var laco: Task<Void, Never>?
+    /// Verdadeiro depois que o laço tentou `retomar()` (antes disso "sem chave" ainda não quer dizer nada).
+    @ObservationIgnored private var retomadaTentada = false
+    /// Sem cofre (build ad hoc ou `swift run`) não há chave a retomar: o Inari não avisa, fica no gesto "Ler cotas".
+    @ObservationIgnored private let temCofre: Bool
     @ObservationIgnored private var montagem: Task<Void, Never>?
     @ObservationIgnored private var conferenciaDoAdicionar: Task<Void, Never>?
     /// Lido pela espera do adicionar, fora do `MainActor`.
@@ -62,9 +68,11 @@ final class ModeloDeContas {
     init() {
         let loja = LojaDeContas(raiz: LojaDeContas.padrao, app: PastaDoApp(raiz: PastaDoApp.padrao))
         self.loja = loja
+        let cofre = Self.prepararCofre()
+        self.temCofre = cofre != nil
         self.leitor = LeitorDeCotas(
             loja: loja, cache: Caminhos.cacheDeCotas, senha: SenhaPorSecurity(), http: ClienteURLSession(),
-            cofre: Self.prepararCofre())
+            cofre: cofre)
         let app = PastaDoApp(raiz: PastaDoApp.padrao)
         let casa = FileManager.default.homeDirectoryForCurrentUser
         self.troca = TrocaDeConta(
@@ -76,15 +84,22 @@ final class ModeloDeContas {
     }
 
     /// Instala o `inari-cofre` do pacote fora do app (só se mudou) e devolve o cofre. `nil` sem a identidade local
-    /// (build ad hoc ou `swift run`): aí a chave não é guardada e tudo volta ao gesto "Ler cotas", sem aviso.
-    private static func prepararCofre() -> CofreNoAjudante? {
+    /// (build ad hoc ou `swift run`): aí a chave não é guardada e tudo volta ao gesto "Ler cotas", sem aviso
+    /// (`temCofre` falso não deixa `precisaPermitir` ligar).
+    private static func prepararCofre() -> (any CofreDaChave)? {
         guard let folha = Assinatura.folhaPropria() else { return nil }
         let origem = Bundle.main.bundleURL.appending(path: "Contents/Helpers/inari-cofre", directoryHint: .notDirectory)
         let requisito = Assinatura.requisito(identificador: Assinatura.identificadorDoCofre, folha: folha)
         guard let instalado = AjudanteDoCofre.instalar(
             origem: origem, pasta: Caminhos.pastaDoCofre, confere: { Assinatura.arquivo($0, satisfaz: requisito) })
         else { return nil }
-        return CofreNoAjudante(executavel: instalado)
+        let pasta = Caminhos.pastaDoCofre
+        let outros = AjudanteDoCofre.outras(em: pasta)
+            .filter { Assinatura.arquivo($0, satisfaz: requisito) } // binário que não confere nunca é executado
+            .map { CofreNoAjudante(executavel: $0) }
+        return CofreComMigracao(
+            atual: CofreNoAjudante(executavel: instalado), outros: outros,
+            limparOutros: { AjudanteDoCofre.apagarOutras(em: pasta) })
     }
 
     /// Troca, leitura ou adicionar em andamento: os outros gestos esperam.
@@ -92,7 +107,7 @@ final class ModeloDeContas {
 
     /// A conta ativa está com cota perto do fim, ou sem leitura.
     var cotaPerto: Bool {
-        aviso != nil || linhas.first(where: \.ativa)?.semLeitura == true
+        aviso != nil || precisaPermitir || linhas.first(where: \.ativa)?.semLeitura == true
     }
 
     /// Monta as linhas do cache (sem pedir senha), retoma a chave guardada (INA-F31) e liga a releitura (em uso a
@@ -102,9 +117,16 @@ final class ModeloDeContas {
         guard laco == nil else { return }
         atualizarLista()
         laco = Task { [weak self] in
-            if let self, await self.leitor.retomar() {
-                self.estadoDaChave = .pronta
-                await self.reler() // a primeira leitura sai já, de todas as contas
+            if let self {
+                if await self.leitor.retomar() {
+                    self.estadoDaChave = .pronta
+                    self.retomadaTentada = true
+                    self.recalcularPermissao()
+                    await self.reler() // a primeira leitura sai já, de todas as contas
+                } else if self.temCofre {
+                    self.retomadaTentada = true
+                    self.recalcularPermissao()
+                }
             }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Self.releituraDaAtiva))
@@ -356,6 +378,7 @@ final class ModeloDeContas {
         }
         estadoDaChave = await leitor.estadoDaChave
         lendo = false
+        recalcularPermissao()
         await montarLinhas(avaliar: desfecho == .lidas)
     }
 
@@ -373,6 +396,7 @@ final class ModeloDeContas {
             sugestao = nova
         }
         if estadoDaChave == .sem { estadoDaChave = await leitor.estadoDaChave }
+        recalcularPermissao()
         if avaliar, let ativa = contas.first(where: \.ativa) {
             let nome = linhas.first(where: \.ativa)?.nome ?? ativa.nome
             if let novo = vigia.avaliar(conta: ativa.id, cota: cotas[ativa.id]) {
@@ -382,6 +406,12 @@ final class ModeloDeContas {
             }
         }
         aoAtualizar?()
+    }
+
+    private func recalcularPermissao() {
+        let precisa = PedidoDePermissao.precisa(
+            estado: estadoDaChave, temContas: !linhas.isEmpty, retomadaTentada: retomadaTentada)
+        if precisa != precisaPermitir { precisaPermitir = precisa }
     }
 
     private func acimaDoLimiar(_ cota: Cota?) -> Bool {

@@ -115,7 +115,7 @@ actor CofreFalso: CofreDaChave {
     private(set) var apagados = 0
     init(_ bytes: [UInt8]? = nil) { self.bytes = bytes }
     func ler() async -> ChaveDoApp? { bytes.map { ChaveDoApp(bytes: $0) } }
-    func guardar(_ chave: ChaveDoApp) async { bytes = chave.comBytes { Array($0) } }
+    func guardar(_ chave: ChaveDoApp) async -> Bool { bytes = chave.comBytes { Array($0) }; return true }
     func apagar() async { bytes = nil; apagados += 1 }
 }
 

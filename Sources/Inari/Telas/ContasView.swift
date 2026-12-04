@@ -27,6 +27,9 @@ struct ContasView: View {
                     .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
             } else if let mensagem = modelo.mensagem {
                 Text(mensagem).font(.system(size: 12)).foregroundStyle(Paleta.laranja)
+            } else if modelo.precisaPermitir {
+                Text("As cotas não estão sendo lidas. Clique em Permitir leitura e escolha Permitir no aviso do macOS.")
+                    .font(.system(size: 12)).foregroundStyle(Paleta.laranja)
             }
             // Sem `ScrollView` própria: a ilha rola e mede o conteúdo inteiro.
             VStack(alignment: .leading, spacing: 0) {
@@ -86,7 +89,7 @@ struct ContasView: View {
         } else if modelo.estadoDaChave == .pronta {
             botaoPequeno("Ler agora", desligado: false) { modelo.lerCotas() }
         } else {
-            botaoPequeno("Ler cotas", desligado: false) { modelo.lerCotas() }
+            botaoPequeno(modelo.precisaPermitir ? "Permitir leitura" : "Ler cotas", desligado: false) { modelo.lerCotas() }
         }
     }
 

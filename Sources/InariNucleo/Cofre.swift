@@ -157,7 +157,8 @@ private func temEscopo(_ chave: String, _ entrada: [String: Any]) -> Bool {
 public protocol CofreDaChave: Sendable {
     /// A chave guardada, ou `nil` se não há nenhuma (ou o cofre não deixou ler sem aviso).
     func ler() async -> ChaveDoApp?
-    func guardar(_ chave: ChaveDoApp) async
+    /// Verdadeiro só se o cofre confirmou a gravação (o ajudante saiu com 0).
+    @discardableResult func guardar(_ chave: ChaveDoApp) async -> Bool
     func apagar() async
 }
 

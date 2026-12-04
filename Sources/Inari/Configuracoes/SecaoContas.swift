@@ -60,7 +60,7 @@ private struct SecaoContasView: View {
         } else if contas.estadoDaChave == .pronta {
             Button("Ler agora") { contas.lerCotas() }
         } else {
-            Button("Ler cotas") { contas.lerCotas() }
+            Button(contas.precisaPermitir ? "Permitir leitura" : "Ler cotas") { contas.lerCotas() }
         }
     }
 }

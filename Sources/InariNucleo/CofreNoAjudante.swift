@@ -65,13 +65,16 @@ public struct CofreNoAjudante: CofreDaChave {
         return ChaveDoApp(bytes: bytes)
     }
 
-    public func guardar(_ chave: ChaveDoApp) async {
+    @discardableResult public func guardar(_ chave: ChaveDoApp) async -> Bool {
         var texto = chave.comBytes { FormatoDaChave.hex($0) }
-        guard texto.count == FormatoDaChave.tamanho * 2 + 1 else { return }
+        guard texto.count == FormatoDaChave.tamanho * 2 + 1 else { return false }
         var entrada = Data(texto)
         for i in texto.indices { texto[i] = 0 }
         defer { entrada.resetBytes(in: 0..<entrada.count) }
-        _ = await executarComPrazo(executavel, ["guardar"], entrada: entrada, prazo: prazo)
+        guard case .terminou(0, _) = await executarComPrazo(executavel, ["guardar"], entrada: entrada, prazo: prazo) else {
+            return false
+        }
+        return true
     }
 
     public func apagar() async {
@@ -81,17 +84,16 @@ public struct CofreNoAjudante: CofreDaChave {
 
 /// Instala o `inari-cofre` fora do app, para ele não mudar a cada rebuild (o Keychain prende o item ao binário).
 public enum AjudanteDoCofre {
-    /// Suba quando o código do `inari-cofre` mudar: o novo é instalado e a chave guardada pelo velho se perde
-    /// (a primeira leitura volta a pedir o clique em "Ler cotas").
+    /// Suba quando o código do `inari-cofre` mudar: o novo é instalado ao lado do velho e o `CofreComMigracao`
+    /// passa a chave do velho ao novo sem aviso; só depois o velho some (INA-F39).
     public static let versao = 1
     static let prefixo = "inari-cofre-v"
 
     /// `pasta/inari-cofre-v<versao>`: instala `origem` se faltar ou se `confere` recusar a cópia instalada,
-    /// e apaga as outras versões. `nil` se a origem não confere ou a cópia falhou.
+    /// e mantém as outras versões (quem migra a chave delas é o `CofreComMigracao`). `nil` se a origem não confere ou a cópia falhou.
     public static func instalar(origem: URL, pasta: URL, versao: Int = versao, confere: (URL) -> Bool) -> URL? {
         let gestor = FileManager.default
         let destino = pasta.appending(path: "\(prefixo)\(versao)", directoryHint: .notDirectory)
-        apagarOutras(em: pasta, menos: destino.lastPathComponent)
         if gestor.fileExists(atPath: destino.path), confere(destino) { return destino }
         guard confere(origem),
               (try? gestor.createDirectory(
@@ -112,10 +114,19 @@ public enum AjudanteDoCofre {
         return confere(destino) ? destino : nil
     }
 
-    private static func apagarOutras(em pasta: URL, menos atual: String) {
+    /// Os `inari-cofre-v<N>` com N inteiro diferente de `versao`, do N maior para o menor (nome sem inteiro fica fora).
+    public static func outras(em pasta: URL, menos versao: Int = versao) -> [URL] {
         let nomes = (try? FileManager.default.contentsOfDirectory(atPath: pasta.path)) ?? []
-        for nome in nomes where nome.hasPrefix(prefixo) && nome != atual {
-            try? FileManager.default.removeItem(at: pasta.appending(path: nome, directoryHint: .notDirectory))
-        }
+        return nomes
+            .compactMap { nome -> (Int, String)? in
+                guard nome.hasPrefix(prefixo), let n = Int(nome.dropFirst(prefixo.count)), n != versao else { return nil }
+                return (n, nome)
+            }
+            .sorted { $0.0 > $1.0 }
+            .map { pasta.appending(path: $0.1, directoryHint: .notDirectory) }
+    }
+
+    public static func apagarOutras(em pasta: URL, menos versao: Int = versao) {
+        for url in outras(em: pasta, menos: versao) { try? FileManager.default.removeItem(at: url) }
     }
 }

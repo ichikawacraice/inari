@@ -80,6 +80,7 @@ final class ModeloDoApp {
     @ObservationIgnored private var relogio: RelogioDeLembretes?
     @ObservationIgnored private var avisoDeCotaVisto: String?
     @ObservationIgnored private var sugestaoVista: SugestaoDeTroca?
+    @ObservationIgnored private var precisaPermitirVisto = false
     @ObservationIgnored private let caixaDeArquivos = CaixaDeCartoes(raiz: Caminhos.caixa)
     @ObservationIgnored private var vigiaDaCaixa: VigiaDePasta?
     @ObservationIgnored private var releituraDaCaixa: Task<Void, Never>?
@@ -205,19 +206,21 @@ final class ModeloDoApp {
     /// Reage a cada aviso de cota ou sugestão de troca nova e se rearma. Os dois juntos: abre em "Precisa de você",
     /// onde está o cartão da sugestão.
     private func observarAvisoDeCota() {
-        let (aviso, sugestao) = withObservationTracking {
-            (contas.aviso, contas.sugestao)
+        let (aviso, sugestao, precisaPermitir) = withObservationTracking {
+            (contas.aviso, contas.sugestao, contas.precisaPermitir)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observarAvisoDeCota() }
         }
         let avisoNovo = aviso != avisoDeCotaVisto && aviso != nil
         let sugestaoNova = sugestao != sugestaoVista && sugestao != nil
+        let permissaoNova = precisaPermitir && !precisaPermitirVisto
+        precisaPermitirVisto = precisaPermitir
         avisoDeCotaVisto = aviso
         if sugestao != sugestaoVista { sugestaoMudouEm = Date() }
         sugestaoVista = sugestao
         if sugestaoNova {
             pedirParaAbrir()
-        } else if avisoNovo {
+        } else if avisoNovo || permissaoNova {
             pedirParaAbrir(aba: .contas)
         }
     }
