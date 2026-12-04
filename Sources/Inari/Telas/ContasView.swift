@@ -53,7 +53,6 @@ struct ContasView: View {
         Button(titulo, action: acao)
             .buttonStyle(BotaoContorno(altura: 26))
             .disabled(desligado)
-            .opacity(desligado ? 0.5 : 1)
     }
 }
 

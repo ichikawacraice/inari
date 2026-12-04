@@ -80,10 +80,16 @@ struct CartaoView: View {
     }
 
     /// Primeira ação (que não é abrir no Claude) = cheio; segunda = contorno; abrir = texto à direita.
+    /// Sem ação a decidir (só Dispensar), abrir a sessão vira o botão cheio, também no compacto.
     @ViewBuilder private func botoes(_ m: ModeloDeCartao, incluirAbrirSessao: Bool) -> some View {
         let normais = m.acoes.filter { $0 != .abrirNoClaude }
+        let abrirEhPrincipal = m.acoes.contains(.abrirNoClaude) && normais.allSatisfy { $0 == .dispensar }
+        if abrirEhPrincipal {
+            Button("Abrir sessão") { aoAgir(.abrirNoClaude, escolhas) }
+                .buttonStyle(BotaoCheio(altura: medidas.botao))
+        }
         ForEach(Array(normais.enumerated()), id: \.element) { i, acao in
-            if i == 0 {
+            if i == 0 && !abrirEhPrincipal {
                 Button(rotulo(acao)) { aoAgir(acao, escolhas) }
                     .buttonStyle(BotaoCheio(altura: medidas.botao))
                     .disabled(acao == .responder && !respondivel(m))
@@ -93,7 +99,7 @@ struct CartaoView: View {
                     .disabled(acao == .responder && !respondivel(m))
             }
         }
-        if incluirAbrirSessao && m.acoes.contains(.abrirNoClaude) {
+        if incluirAbrirSessao && !abrirEhPrincipal && m.acoes.contains(.abrirNoClaude) {
             Spacer(minLength: 8)
             Button("Abrir sessão") { aoAgir(.abrirNoClaude, escolhas) }
                 .buttonStyle(.plain)

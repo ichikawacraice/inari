@@ -36,7 +36,7 @@ struct BotaoCheio: ButtonStyle {
             .padding(.horizontal, altura <= 26 ? 11 : 14)
             .frame(height: altura)
             .background(fundo, in: Capsule())
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            .modifier(EstadoDoBotao(pressionado: configuration.isPressed))
     }
 }
 
@@ -54,6 +54,16 @@ struct BotaoContorno: ButtonStyle {
             .frame(height: altura)
             .overlay(Capsule().strokeBorder(borda, lineWidth: 1.5))
             .contentShape(Capsule())
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            .modifier(EstadoDoBotao(pressionado: configuration.isPressed))
+    }
+}
+
+/// Apaga o botão desligado (o estilo próprio não herda o visual de `.disabled`) e escurece o pressionado.
+private struct EstadoDoBotao: ViewModifier {
+    let pressionado: Bool
+    @Environment(\.isEnabled) private var habilitado
+
+    func body(content: Content) -> some View {
+        content.opacity(habilitado ? (pressionado ? 0.75 : 1) : 0.4)
     }
 }
