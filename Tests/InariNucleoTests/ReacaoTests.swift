@@ -651,6 +651,27 @@ import Testing
         }
     }
 
+    /// A ilha abre sozinha logo depois do aviso: a fala do aviso não é cortada pela notinha (revisão, achado 1).
+    @Test func ilhaAbrindoSozinhaNaoCortaOAviso() {
+        var h = HumorDaRaposinha()
+        h.pendenciasMudaram(para: 1)
+        h.avisoChegou(.permissao, em: t(1))
+        h.ilhaAbriu(comAvisos: true, em: t(1))
+        #expect(h.reacao == .avisando)
+        h.animacaoTerminou()
+        h.ilhaAbriu(comAvisos: true, em: t(5))
+        #expect(h.reacao == .lendoNotinha)
+    }
+
+    /// Esc no meio do turno: sem Stop, a sessão sai do "trabalhando" quando fica parada esperando (achado 2).
+    @Test func sessaoParadaDeixaDeTrabalhar() {
+        var h = HumorDaRaposinha()
+        h.sinal(.pedidoEnviado(sessao: "a"), em: t(0))
+        #expect(h.reacao == .digitando)
+        h.sinal(.ficouParada(sessao: "a"), em: t(1))
+        #expect(h.reacao == .repouso)
+    }
+
     /// INA-Q50: em standby ela faz as coisas dela (digita, ouve música) por mais tempo que um gesto.
     @Test func atividadesDoDiaADiaNoRepouso() {
         #expect(Reacao.digitarSozinha.fontes[0] == FonteDeReacao(sequencia: "digitando", duracaoAlvo: 8))

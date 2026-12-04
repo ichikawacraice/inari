@@ -81,6 +81,14 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
         ])
     }
 
+    /// Esc no meio do turno não manda Stop; a sessão parada esperando (idle_prompt) para de "trabalhar".
+    @Test func sessaoParadaEmiteSinal() async {
+        let c = Coordenador()
+        _ = await c.receber(envelope("Notification", sessao: "a", tipoDeAviso: "idle_prompt"))
+        let sinais = await proximosSinais(c, 1)
+        #expect(sinais == [.ficouParada(sessao: "a")])
+    }
+
     @Test func sessionEndPorOciosidadeNaoEmiteSinal() async {
         let c = Coordenador()
         _ = await c.receber(envelope("SessionEnd", sessao: "a", motivo: "other"))

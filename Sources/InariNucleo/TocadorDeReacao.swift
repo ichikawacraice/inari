@@ -6,7 +6,7 @@ import Foundation
     public struct Aberta {
         public let fonte: FonteDeReacao
         public let quadros: any FonteDeQuadros
-        /// Repete ciclos até a Task ser cancelada (a sequência do kit marca `laco`).
+        /// Repete ciclos até a Task ser cancelada (a sequência do kit marca `laco`); com `duracaoAlvo` na fonte, para ao atingir o alvo.
         public let laco: Bool
         /// Sequência PNG: a vista dissolve entre os quadros.
         public let suave: Bool

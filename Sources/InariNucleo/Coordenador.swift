@@ -186,6 +186,7 @@ public actor Coordenador {
         case "Stop": emissor.yield(.respondeu(sessao: evento.sessao))
         case "StopFailure": emissor.yield(.falhou(sessao: evento.sessao))
         case "SessionStart": emissor.yield(.sessaoComecou(sessao: evento.sessao))
+        case "Notification" where evento.tipoDeAviso == "idle_prompt": emissor.yield(.ficouParada(sessao: evento.sessao))
         // "other": o app desktop encerra processos ociosos; não é a sessão acabando.
         case "SessionEnd" where evento.motivo != "other": emissor.yield(.sessaoTerminou(sessao: evento.sessao))
         default: break

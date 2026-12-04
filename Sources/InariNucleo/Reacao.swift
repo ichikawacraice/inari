@@ -219,6 +219,8 @@ public struct AgendaDoRepouso: Sendable {
 public enum SinalDoClaude: Sendable, Equatable {
     case pedidoEnviado(sessao: String), respondeu(sessao: String), falhou(sessao: String)
     case sessaoComecou(sessao: String), sessaoTerminou(sessao: String)
+    /// Parada esperando o operador (`idle_prompt`): cobre o Esc no meio do turno, que não manda `Stop`.
+    case ficouParada(sessao: String)
 }
 
 /// Ações do operador sobre um aviso.
@@ -454,7 +456,7 @@ public struct HumorDaRaposinha: Sendable {
             sessoesTrabalhando.remove(sessao)
             recalcularBase()
             if !haPendencia { tocar(.respondeu) }
-        case .falhou(let sessao):
+        case .falhou(let sessao), .ficouParada(let sessao):
             sessoesTrabalhando.remove(sessao)
             recalcularBase()
         case .sessaoComecou:
@@ -492,8 +494,10 @@ public struct HumorDaRaposinha: Sendable {
     }
 
     /// A ilha abriu; com avisos pendentes ela lê a notinha. Sem avisos só conta como atividade.
+    /// Não corta uma reação de uma vez: a ilha que abre sozinha chega logo depois do aviso que a abriu.
     public mutating func ilhaAbriu(comAvisos: Bool, em instante: Date) {
         atividade(em: instante)
-        if comAvisos { tocar(.lendoNotinha) }
+        guard comAvisos, dormindo || atual == base || Reacao.gestosDeRepouso.contains(atual) else { return }
+        tocar(.lendoNotinha)
     }
 }
