@@ -133,3 +133,4 @@ Desenho: dispensado — o brief da orquestradora (`briefs/inari/2026-12-04-INA-F
 - Tarefa 2: feita (onda 2, `swift test --filter "TituloDaPilulaTests|GeometriaDaIlhaTests"` → 15/15, `swift build` ok; título via `cartaoDoTopo`)
 - Tarefa 3: feita (onda 3, feita pela coordenadora; `swift test` → 448/448, `swift build` ok, `scripts/montar-app.sh` → app montado). Não conferida na tela: abrir o `build/Inari.app` do worktree repõe os hooks do `~/.claude/settings.json` nele (nota do INA-F6).
 - Decisão: no modo compacto, o cartão solto mostra a nota ("Esperando você no app do Claude") no lugar do corpo, em laranja — a linha de 38 pt não cabe os dois — custo se errado: o comando some da linha compacta (segue no cartão normal e no "Abrir sessão").
+- Autorrevisão: 1 ajuste (README e contrato do "Aberto no Claude" atualizados)

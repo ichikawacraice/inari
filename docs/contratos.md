@@ -39,7 +39,7 @@ Quando um evento que espera resposta chega, o aviso de "sessão parada" da mesma
 - `Edit`/`MultiEdit`/`Write`: o resumo é o caminho; o "Ver tudo" traz o conteúdo (`content`, ou cada `old_string` → `new_string`).
 - Botão → decisão (`decisao(para:em:)`): Permitir → `allow`; Negar → `deny` com "Negado pelo operador no Inari"; Responder → as escolhas; Dispensar → sem decisão; Abrir no Claude → sem decisão só para pedido que espera resposta (o aviso nativo assume; o cartão fica como "esperando você no app"), nada para aviso.
 - Trava de clique: até 500 ms depois de qualquer mudança no que o painel ou o balão mostram, o clique é ignorado (o segundo clique de um clique duplo não cai no cartão que subiu).
-- Cartão decidido fica 1 s no lugar, sem botões, com "Permitido", "Negado", "Respondido", "Dispensado" ou "Aberto no Claude", e só então sai.
+- Cartão decidido fica 1 s no lugar, sem botões, com "Permitido", "Negado", "Respondido" ou "Dispensado", e só então sai. "Abrir no Claude" não decide: o cartão do pedido fica, solto no app.
 - Balão: pedido aberto (permissão, pergunta) não é trocado por outro que chega; o balão mostra "+N no painel". Aviso (sessão parada, turno falhou) dá lugar ao pedido novo.
 
 ## Socket

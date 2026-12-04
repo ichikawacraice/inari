@@ -27,7 +27,8 @@ Os backups `~/.claude/settings.json.bak-inari-*` ficam; apague quando quiser.
 - Não há ícone na barra de menus: a pílula no topo (no notch, nos MacBooks que têm) faz esse papel. Clique nela para abrir; Recolher, Esc ou um clique fora fecham. Com a ilha aberta, um clique na raposinha faz carinho; três seguidos, resmungo.
 - Três abas: **Precisa de você** (lembretes e avisos), **Contas** e **Ajustes** (as mais usadas).
 - Modos **Compacto** e **Normal**; tela: a com notch, uma tela pelo nome, a do mouse ou a principal. A tela escolhida desligada leva a ilha para a principal, e ela volta sozinha quando a tela religa.
-- Fechada, a pílula mostra o número de avisos e a cota de 5 h da conta em uso (anel laranja; vermelho a partir de 85 %). "Mostrar cota na barra" desliga.
+- Fechada, a pílula mostra o título do cartão do topo (o mesmo em que o Enter age, ex.: "Permitir Bash · inari"), o número de avisos e a cota de 5 h da conta em uso (anel laranja; vermelho a partir de 85 %). Com notch, o título fica à direita dele; a pílula alarga até 640 pt e corta o resto com "…". O ponto laranja pulsa quando chega aviso novo. "Mostrar cota na barra" desliga a cota.
+- Pedido de permissão ou pergunta sem resposta não some: passados 115 s, o Inari solta o hook (o aviso do app do Claude assume) e o cartão fica como "Esperando você no app do Claude", com Abrir sessão e Dispensar, até o pedido ser decidido no app.
 - Lembretes de **beber água** e de **levantar e alongar**: intervalo, horário e dias em **Todas as configurações** → **Lembretes**. "Bebi"/"Alonguei" zera; "Adiar 10 min" empurra.
 - Para testar os lembretes sem esperar: `INARI_LEMBRETE_SEGUNDOS=20 build/Inari.app/Contents/MacOS/Inari` faz os dois vencerem a cada 20 s, a qualquer hora (ferramenta de teste; não use no dia a dia).
 
