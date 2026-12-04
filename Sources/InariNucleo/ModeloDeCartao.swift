@@ -84,6 +84,7 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
         return montar(titulo, completo, resumo: resumo, p.soltoNoApp ? soltas : [.permitir, .negar, .abrirNoClaude])
     case .pergunta:
+        if p.ehPerguntaNoApp { return montar("Pergunta", perguntasDoCodex(de: p.evento.entrada), soltas) }
         if p.soltoNoApp { return montar("Pergunta", "", soltas) }
         return montar("Pergunta", "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
     case .sessaoParada:
@@ -230,6 +231,21 @@ private func jsonLegivel(_ valor: ValorJSON?) -> String {
     codificador.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
     guard let dados = try? codificador.encode(valor) else { return "" }
     return String(decoding: dados, as: UTF8.self)
+}
+
+/// `{"questions":[{"title":…,"options":["A","B"]}]}`: uma pergunta por bloco, as opções na linha de baixo.
+private func perguntasDoCodex(de entrada: ValorJSON?) -> String {
+    guard case .objeto(let o)? = entrada, case .lista(let lista)? = o["questions"] else { return "" }
+    let blocos: [String] = lista.compactMap { item in
+        guard case .objeto(let q) = item, case .texto(let titulo)? = q["title"] else { return nil }
+        guard case .lista(let ops)? = q["options"] else { return titulo }
+        let opcoes = ops.compactMap { op -> String? in
+            if case .texto(let t) = op { return t }
+            return nil
+        }
+        return opcoes.isEmpty ? titulo : titulo + "\n" + opcoes.joined(separator: " · ")
+    }
+    return blocos.joined(separator: "\n\n")
 }
 
 private func perguntas(de entrada: ValorJSON?) -> [Pergunta] {

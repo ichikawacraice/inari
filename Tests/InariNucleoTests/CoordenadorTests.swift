@@ -714,17 +714,71 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
     }
 
     /// Dois `Stop` seguidos: um só "ficou parada" (o segundo troca o agendamento, não soma).
+    /// O `Stop` de `s2` só sai depois do primeiro sinal de `s1`: dois relógios iguais não garantem a ordem.
     @Test func codexStopRepetidoDisparaUmaVez() async {
         let c = Coordenador(esperaAteParada: .milliseconds(20))
         _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
         _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
-        _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
         var paradas: [SinalDoClaude] = []
         for await sinal in c.sinais {
             if case .ficouParada = sinal { paradas.append(sinal) }
+            if sinal == .ficouParada(sessao: "s1"), paradas.count == 1 {
+                _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
+            }
             if sinal == .ficouParada(sessao: "s2") { break }
         }
         #expect(paradas == [.ficouParada(sessao: "s1"), .ficouParada(sessao: "s2")])
+    }
+
+    // MARK: - Pergunta do Codex (INA-F41)
+
+    private func perguntaDoCodex(sessao: String = "s1", produto: Produto? = .codex) -> Envelope {
+        envelope(
+            "PostToolUse", sessao: sessao, ferramenta: "request_user_input_async",
+            entrada: .objeto(["questions": .lista([.objeto(["title": .texto("A ou B?"), "options": .lista([.texto("A"), .texto("B")])])])]),
+            resposta: .texto("{\"accepted\":true}"), produto: produto)
+    }
+
+    @Test func codexPerguntaViraCartaoSemEsperar() async {
+        let c = Coordenador()
+        #expect(await c.receber(perguntaDoCodex()) == .semDecisao)
+        let lista = await c.pendencias
+        #expect(lista.map(\.tipo) == [.pergunta])
+        #expect(lista.first?.produto == .codex)
+    }
+
+    @Test func claudeComMesmaFerramentaNaoViraCartao() async {
+        #expect(await entregar(Coordenador(), perguntaDoCodex(produto: nil)).isEmpty)
+    }
+
+    /// A resposta do operador volta ao Codex como mensagem nova (`UserPromptSubmit`).
+    @Test func codexPerguntaSaiNoPrompt() async {
+        #expect(await entregar(Coordenador(), perguntaDoCodex(), envelope("UserPromptSubmit", produto: .codex)).isEmpty)
+    }
+
+    /// O Codex segue trabalhando e encerra o turno enquanto a pergunta espera no app.
+    @Test func codexPerguntaNaoSaiNoStopNemNaFerramentaSeguinte() async {
+        let lista = await entregar(
+            Coordenador(), perguntaDoCodex(), envelope("PostToolUse", ferramenta: "Bash", produto: .codex),
+            envelope("Stop", produto: .codex))
+        #expect(lista.map(\.tipo) == [.pergunta])
+    }
+
+    @Test func codexPerguntaSaiNoFimENaInterrupcao() async {
+        let lista = await entregar(
+            Coordenador(), perguntaDoCodex(sessao: "s1"), perguntaDoCodex(sessao: "s2"),
+            envelope("SessionEnd", sessao: "s1", motivo: "other", produto: .codex),
+            envelope("Interrupt", sessao: "s2", produto: .codex))
+        #expect(lista.isEmpty)
+    }
+
+    /// Com a pergunta na ilha, o "Esperando você" da mesma sessão repetiria o aviso.
+    @Test func codexPerguntaAbertaNaoGeraParada() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(perguntaDoCodex(sessao: "s1"))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        for await sinal in c.sinais where sinal == .ficouParada(sessao: "s1") { break }
+        #expect(await c.pendencias.map(\.tipo) == [.pergunta])
     }
 
     @Test func codexInterruptFechaPedido() async {

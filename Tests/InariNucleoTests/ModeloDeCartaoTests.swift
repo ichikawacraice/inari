@@ -29,6 +29,16 @@ private func pendencia(
         #expect(c.nota == "Esperando você no app do Codex")
     }
 
+    /// A pergunta do Codex só se responde no app: o cartão mostra o texto e as opções, sem Responder.
+    @Test func perguntaDoCodexMostraTextoEOpcoes() {
+        let entrada: ValorJSON = .objeto(["questions": .lista([.objeto(["title": .texto("A ou B?"), "options": .lista([.texto("A"), .texto("B")])])])])
+        let c = cartao(de: pendencia(.pergunta, nome: "PostToolUse", ferramenta: "request_user_input_async", entrada: entrada, produto: .codex))
+        #expect(c.titulo == "Pergunta")
+        #expect(c.corpoCompleto == "A ou B?\nA · B")
+        #expect(c.perguntas.isEmpty)
+        #expect(c.acoes == [.abrirNoClaude, .dispensar])
+    }
+
     @Test func cartaoDoClaudeSegueIgual() {
         let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", sessaoDoApp: "local_abc"))
         #expect(c.produto == .claude)

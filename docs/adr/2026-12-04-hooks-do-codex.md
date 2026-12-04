@@ -27,4 +27,5 @@ O operador quer no Inari, com o Codex (`codex-cli` 0.167), as mesmas funções q
 
 - Um passo manual, uma vez só: confiar nos hooks em `/hooks`. Atualizações do Inari não pedem nova confiança (caminho fixo). Build de teste aberto de outra pasta troca o conteúdo da cópia até o Inari da develop abrir de novo.
 - No Codex, o hook roda antes do pedido nativo aparecer no terminal: enquanto o cartão está na ilha (até 115 s), o terminal espera. "Abrir no Codex" ou o prazo soltam o hook, e o pedido nativo aparece.
-- Sem equivalente no Codex: pergunta com resposta pela ilha (o `request_user_input` não passa pelos hooks que respondem), turno que falhou e sessão sugerida.
+- Sem equivalente no Codex: responder pela ilha a pergunta (o `request_user_input_async` só chega no `PostToolUse`, já aceito; a ilha mostra a pergunta e leva ao app), turno que falhou e sessão sugerida.
+- Pedido de aprovação só existe com a sessão pedindo aprovação ("Default permissions" no app, `-a on-request` no terminal); em "Acesso total" nada chega à ilha.

@@ -70,6 +70,19 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
     }
 }
 
+extension EventoDeHook {
+    /// Pergunta do Codex ao operador (`request_user_input_async`, medido no 0.173): chega no `PostToolUse`,
+    /// já aceita, e só se responde no app; a resposta volta como mensagem nova (INA-F41).
+    var ehPerguntaDoCodex: Bool {
+        nome == "PostToolUse" && (ferramenta?.hasPrefix("request_user_input") ?? false)
+    }
+}
+
+extension Pendencia {
+    /// Pergunta que o hook não espera: o cartão só lembra e leva ao app.
+    var ehPerguntaNoApp: Bool { tipo == .pergunta && evento.ehPerguntaDoCodex }
+}
+
 /// Evento mais identificação, o que vai pelo socket entre `inari-hook` e o app.
 public struct Envelope: Codable, Sendable, Equatable {
     public var id: UUID

@@ -177,11 +177,13 @@ public actor Coordenador {
         case "UserPromptSubmit":
             removerAvisos(da: evento.sessao)
             removerSoltos(da: evento.sessao)
+            removerPerguntasNoApp(da: evento.sessao)
             lista.removeAll { $0.tipo == .sessaoSugerida && $0.sessao == evento.sessao }
         case "SessionEnd" where codex:
             // No Codex, `other` é o fim de verdade (fechou, arquivou, ociosa sem cliente).
             removerAvisos(da: evento.sessao)
             removerSoltos(da: evento.sessao)
+            removerPerguntasNoApp(da: evento.sessao)
             lista.removeAll { $0.tipo == .sessaoSugerida && $0.sessao == evento.sessao }
         case "SessionEnd":
             if evento.motivo != "other" {
@@ -192,6 +194,11 @@ public actor Coordenador {
         case "PostToolUse" where codex:
             // O Codex não tem `PostToolBatch`: a ferramenta rodar é o sinal de que o pedido foi decidido no app.
             removerSoltos(da: evento.sessao)
+            if evento.ehPerguntaDoCodex {
+                lista.append(criar(envelope, tipo: .pergunta, criadaEm: agora(), expiraEm: nil))
+            }
+        case "Interrupt" where codex:
+            removerPerguntasNoApp(da: evento.sessao)
         case "PreToolUse", "PostToolUse":
             tratarSessaoSugerida(envelope)
         default:
@@ -225,8 +232,11 @@ public actor Coordenador {
     private func dispararParada(_ envelope: Envelope) {
         let sessao = envelope.evento.sessao
         paradasAgendadas.removeValue(forKey: sessao)
-        marcarParada(envelope)
-        notificar()
+        // A pergunta aberta na ilha já diz que a sessão espera o operador.
+        if !lista.contains(where: { $0.ehPerguntaNoApp && $0.sessao == sessao }) {
+            marcarParada(envelope)
+            notificar()
+        }
         emissor.yield(.ficouParada(sessao: sessao))
     }
 
@@ -323,6 +333,10 @@ public actor Coordenador {
         lista.removeAll { $0.esperaResposta && $0.soltoNoApp && $0.sessao == sessao }
     }
 
+    private func removerPerguntasNoApp(da sessao: String) {
+        lista.removeAll { $0.ehPerguntaNoApp && $0.sessao == sessao }
+    }
+
     private func criar(_ envelope: Envelope, tipo: Pendencia.Tipo, criadaEm: Date, expiraEm: Date?) -> Pendencia {
         Pendencia(
             id: envelope.id, tipo: tipo, sessao: envelope.evento.sessao,
@@ -349,5 +363,5 @@ private extension Duration {
 
 private extension Pendencia {
     /// Pedido que segura um hook à espera da decisão.
-    var esperaResposta: Bool { tipo == .permissao || tipo == .pergunta }
+    var esperaResposta: Bool { (tipo == .permissao || tipo == .pergunta) && evento.esperaResposta }
 }

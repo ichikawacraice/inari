@@ -26,13 +26,13 @@ Medição em `~/Library/Application Support/Claude/side-session-notes/local_32a2
 
 | Função no Claude | Evento do Claude | Com o Codex | Como |
 |---|---|---|---|
-| Pedido de aprovação (Permitir/Negar) | `PermissionRequest` | **Sim** | mesmo evento e mesma saída |
+| Pedido de aprovação (Permitir/Negar) | `PermissionRequest` | **Sim** | mesmo evento e mesma saída. Provado no app do Codex em "Default permissions" (18:50 SP): Permitir e Negar valeram. Em "Acesso total" (`approval_policy never`) o Codex não pede aprovação e não há `PermissionRequest`; no terminal, `codex -a on-request -s workspace-write`. Antes do pedido vem um `PostToolUse` com a tentativa barrada pelo sandbox |
 | Pedido decidido no app fecha o cartão | `PostToolBatch` | **Sim, por outro caminho** | o pedido nativo só aparece depois que o Inari solta o hook (prazo ou "Abrir no Codex"); o cartão solto sai por `PostToolUse`, `Stop`, `Interrupt`, `UserPromptSubmit` ou `SessionEnd` da sessão |
 | "Esperando você" (sessão parada) | `Notification` `idle_prompt` (~60 s depois do fim do turno) | **Emulado** | `Stop` do Codex agenda o cartão para 60 s depois; `UserPromptSubmit`, `PermissionRequest`, `SessionStart`, `SessionEnd` ou `Interrupt` da sessão cancelam |
 | Fim de turno (sem cartão, raposinha "respondeu") | `Stop` | **Sim** | mesmo evento |
 | Turno falhou | `StopFailure` | **Não tem** | o Codex não avisa falha de turno por hook; o turno que falha termina em `Stop` e vira "Esperando você" |
 | Turno interrompido fecha pedidos | Esc derruba o hook | **Sim** | evento `Interrupt` fecha os pedidos da sessão |
-| Pergunta ao operador (Responder) | `PreToolUse` `AskUserQuestion` + `updatedInput` | **Não tem** | o Codex só pergunta com `request_user_input`, fora dos hooks documentados, e o hook não consegue preencher a resposta; a pergunta chega como "Esperando você" com a última mensagem. A prova real confere se aparece algum `PreToolUse` dela |
+| Pergunta ao operador (Responder) | `PreToolUse` `AskUserQuestion` + `updatedInput` | **Em parte** | medido no app 0.173: o Codex pergunta com `request_user_input_async`, que chega só no `PostToolUse` (já aceita, com `questions[].title` e `options`). Vira cartão "Pergunta" com o texto e as opções, mas só se responde no app (Abrir no Codex, Dispensar). A resposta volta como mensagem nova: o `UserPromptSubmit` da sessão tira o cartão, como `SessionEnd` e `Interrupt`. Com a pergunta aberta, a parada da sessão não vira "Esperando você" |
 | Sessão começou / terminou (raposinha) | `SessionStart` / `SessionEnd` | **Sim** | `SessionEnd` do Codex vem sempre com `reason: other` e quer dizer fim de verdade (fechou, arquivou, 30 min ociosa sem cliente) |
 | Sessão sugerida (`start_session`) | `PreToolUse`/`PostToolUse` de `mcp__ccd_session__*` | **Não tem** | ferramenta do app Claude; o Codex não propõe sessões |
 | Título da sessão no cabeçalho | arquivo do app Claude | **Sim** | `thread_name` do `session_index.jsonl` |
@@ -178,7 +178,7 @@ Regras, só para envelope `.codex` (Claude não muda):
 
 - [x] **Passo 1:** contratos + ADR (hooks.json em vez de `notify`; produto por argumento; confiança pelo operador; "esperando você" emulado).
 - [x] **Passo 2:** gate: `swift test` + `swift build` + `scripts/montar-app.sh`.
-- [ ] **Passo 3: prova real** — abrir o build, instalar os hooks do Codex; operador confia em `/hooks` e roda o roteiro de prova (repassado pela orquestradora): pedido de aprovação chega na ilha e Permitir/Negar valem; "Esperando você" aparece ~60 s depois do fim do turno; pergunta do `request_user_input` (medir se gera algum evento).
+- [x] **Passo 3: prova real** — abrir o build, instalar os hooks do Codex; operador confia em `/hooks` e roda o roteiro de prova (repassado pela orquestradora): pedido de aprovação chega na ilha e Permitir/Negar valem; "Esperando você" aparece ~60 s depois do fim do turno; pergunta do `request_user_input` (medir se gera algum evento).
 - [ ] **Passo 4:** `scripts/voltar-para-develop.sh`.
 
 ## Ondas
@@ -201,4 +201,7 @@ Regras, só para envelope `.codex` (Claude não muda):
 - Tarefa 6, passos 1–2: ADR e contrato (commit d4ee356); gate `swift test` → 648/648, `swift build` ok, `scripts/montar-app.sh` ok. Prova real com o operador em curso (roteiro repassado pela orquestradora às 18:14).
 - Decisão: hooks do Codex apontam para a cópia fixa `~/Library/Application Support/Inari/hook/inari-hook` (pedido da orquestradora) — a confiança vale pelo texto do comando, então atualizar o Inari não pede nova confiança — custo se errado: o Codex passar a guardar o hash do binário e pedir confiança a cada atualização.
 - Revisão (orquestracao:revisor): corrigidos o teste `claudeStopSegueSemCartao` que não media (Crítico), o id curto do Codex que repetia em toda sessão de ~4,6 h (UUIDv7: agora os 6 últimos), e faltavam testes de `SessionEnd` cancelando a parada e de `Stop` repetido. Cada um conferido por sabotagem (o teste falha sem a regra). Também, por serem parte do que a tarefa pedia: título do Codex na pílula, aviso de confiança neutro (o Inari não sabe se a confiança foi dada), limitação do `CODEX_HOME` no contrato.
+- Tarefa 6, passo 3: prova real no app do Codex (INA-Q57, 18:40–18:55 SP), medida no registro do hook: o app roda o `~/.codex/hooks.json`; "Esperando você" chegou à ilha; em "Default permissions", `PermissionRequest` com saída `allow` (18:50:51), `deny` "Negado pelo operador no Inari" (18:50:59) e um terceiro solto pela ilha e aprovado no app; a pergunta A/B chegou só no `PostToolUse` de `request_user_input_async`, com o conteúdo completo.
+- Decisão: cartão "Pergunta" do Codex, só de lembrete (tipo `pergunta` com o evento `PostToolUse`, que não espera resposta) — o hook não tem como responder e o operador queria ver a pergunta na ilha — custo se errado: um cartão a mais até a resposta no app ou Dispensar.
+- Teste `codexStopRepetidoDisparaUmaVez` falhava 1 em 6 (dois relógios de 20 ms sem ordem garantida): o `Stop` de `s2` agora sai depois do sinal de `s1`; 12/12 seguidas.
 - Menor (adiado): `Interrupt` não manda sinal à raposinha (o Claude tem o mesmo); "Abrir no Codex" sem app que atenda `codex://` não faz nada; prazo menor que 115 s só para o Codex depende do que a prova medir.

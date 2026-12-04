@@ -348,7 +348,7 @@ O Codex (`codex-cli` 0.167) tem hooks no formato do Claude Code. O Inari grava n
 
 **Confiança.** O Codex só roda hook que o operador confiou (`/hooks` no Codex; no app, Ajustes > Hooks), pelo hash da definição. Depois de instalar, a tela de ajustes pede esse passo. O comando aponta para a cópia fixa, não para o `.app`: atualizar ou trocar o build não muda o texto do comando, então a confiança dada uma vez continua valendo. Cada abertura do Inari troca o conteúdo da cópia (troca atômica) quando ela já existe.
 
-Hooks gravados, todos sem matcher, comando `"\"<.app>/Contents/Helpers/inari-hook\" codex"`:
+Hooks gravados, todos sem matcher, comando `"\"~/Library/Application Support/Inari/hook/inari-hook\" codex"` (caminho absoluto):
 
 | Evento | timeout |
 |---|---|
@@ -361,13 +361,14 @@ O que muda em relação ao Claude (só para envelope `codex`):
 | Evento do Codex | Efeito no app |
 |---|---|
 | `PermissionRequest` | igual ao Claude: cartão "permissão" com Permitir, Negar, Abrir no Codex. No Codex o hook roda **antes** do pedido nativo: o terminal só mostra o pedido depois que o Inari solta o hook (prazo de 115 s ou "Abrir no Codex") |
-| `Stop` | fecha pedidos abertos da sessão (como no Claude) e agenda "Esperando você" para **60 s** depois (o Codex não tem `Notification idle_prompt`) |
+| `Stop` | fecha pedidos abertos da sessão (como no Claude) e agenda "Esperando você" para **60 s** depois (o Codex não tem `Notification idle_prompt`); com uma pergunta do Codex aberta na sessão, o cartão não aparece (o sinal da raposinha sai igual) |
 | `UserPromptSubmit`, `PermissionRequest`, `SessionStart`, `SessionEnd`, `Interrupt` | cancelam o "Esperando você" agendado da sessão |
 | `Interrupt` | fecha, sem decisão, os pedidos abertos da sessão |
-| `PostToolUse` | tira o pedido solto da sessão (a ferramenta rodou; o Codex não tem `PostToolBatch`) |
+| `PostToolUse` | tira o pedido solto da sessão (a ferramenta rodou; o Codex não tem `PostToolBatch`). Com `tool_name` `request_user_input*` (pergunta do Codex, medida no 0.173), cria o cartão "Pergunta" com o `title` e as `options` de cada item de `questions`, só com Abrir no Codex e Dispensar: o hook não responde a pergunta |
+| `UserPromptSubmit`, `SessionEnd`, `Interrupt` | tiram a pergunta do Codex da sessão (a resposta volta ao Codex como mensagem nova) |
 | `SessionEnd` | sempre vem com `reason: other` e é fim de verdade: tira avisos e soltos da sessão |
 
-Sem equivalente no Codex: pergunta respondida pela ilha (`AskUserQuestion`), turno que falhou (`StopFailure`), sessão sugerida (`start_session`).
+Sem equivalente no Codex: responder a pergunta pela ilha (`AskUserQuestion`), turno que falhou (`StopFailure`), sessão sugerida (`start_session`).
 
 Cartão do Codex: selo "Codex", link `codex://threads/<session_id>` (abre no app ChatGPT/Codex), título da conversa lido de `~/.codex/session_index.jsonl` (`thread_name` da última linha com o `id` da sessão).
 
