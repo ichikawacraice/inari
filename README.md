@@ -77,5 +77,7 @@ Para acrescentar uma seção: crie `Sources/Inari/Configuracoes/Secao<Nome>.swif
 
 ## Desenvolver
 
+- Ícone: `scripts/icone/AppIcon.icns`, gerado de `scripts/icone/raposinha-1024.png` por `swift scripts/icone/gerar-icone.swift scripts/icone/raposinha-1024.png scripts/icone/AppIcon.icns`. Trocou a arte, gere de novo e faça commit do `.icns`.
+
 - `swift build`, `swift test` (suíte inteira).
 - Gate: `swift test` + `swift build` + `scripts/montar-app.sh`.
