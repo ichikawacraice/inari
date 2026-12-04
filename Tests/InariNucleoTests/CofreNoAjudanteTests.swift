@@ -44,6 +44,14 @@ private let hexDe0a15 = "000102030405060708090a0b0c0d0e0f"
         #expect(p.ler("recebido") == "guardar\n\(hexDe0a15)\n")
     }
 
+    @Test(.timeLimit(.minutes(1))) func guardarDevolveVerdadeiroSoComSaidaZero() async throws {
+        let p = Pasta(); defer { p.apagar() }
+        let chave = ChaveDoApp(bytes: Array(0..<16))
+        #expect(await CofreNoAjudante(executavel: try p.script("cat >/dev/null; exit 0")).guardar(chave) == true)
+        #expect(await CofreNoAjudante(executavel: try p.script("cat >/dev/null; exit 1")).guardar(chave) == false)
+        #expect(await CofreNoAjudante(executavel: p.url.appendingPathComponent("nao-existe")).guardar(chave) == false)
+    }
+
     @Test(.timeLimit(.minutes(1))) func apagarChamaOAjudante() async throws {
         let p = Pasta(); defer { p.apagar() }
         let cofre = CofreNoAjudante(executavel: try p.script("echo \"$1\" > '\(p.url.path)/recebido'"))
@@ -86,12 +94,30 @@ private let hexDe0a15 = "000102030405060708090a0b0c0d0e0f"
         #expect(instalado.map { try? String(contentsOf: $0, encoding: .utf8) } == "NOVO")
     }
 
-    @Test func apagaAsOutrasVersoes() throws {
+    @Test func instalarMantemAsOutrasVersoes() throws {
         let p = Pasta(); defer { p.apagar() }
         try p.escrever("inari-cofre-v2", "ANTIGO")
         _ = AjudanteDoCofre.instalar(origem: try origem(p), pasta: p.url, versao: 3) { _ in true }
-        #expect(p.ler("inari-cofre-v2") == nil)
+        #expect(p.ler("inari-cofre-v2") == "ANTIGO")
         #expect(p.ler("inari-cofre-v3") == "NOVO")
+    }
+
+    @Test func outrasListaDaMaiorParaAMenor() throws {
+        let p = Pasta(); defer { p.apagar() }
+        for nome in ["inari-cofre-v1", "inari-cofre-v4", "inari-cofre-v3", "inari-cofre-vX", "outro"] {
+            try p.escrever(nome, "x")
+        }
+        let nomes = AjudanteDoCofre.outras(em: p.url, menos: 3).map(\.lastPathComponent)
+        #expect(nomes == ["inari-cofre-v4", "inari-cofre-v1"])
+    }
+
+    @Test func apagarOutrasDeixaSoAAtual() throws {
+        let p = Pasta(); defer { p.apagar() }
+        for nome in ["inari-cofre-v1", "inari-cofre-v4", "inari-cofre-v3"] { try p.escrever(nome, "x") }
+        AjudanteDoCofre.apagarOutras(em: p.url, menos: 3)
+        #expect(p.ler("inari-cofre-v1") == nil)
+        #expect(p.ler("inari-cofre-v4") == nil)
+        #expect(p.ler("inari-cofre-v3") == "x")
     }
 
     @Test func origemQueNaoConfereNaoInstala() throws {
