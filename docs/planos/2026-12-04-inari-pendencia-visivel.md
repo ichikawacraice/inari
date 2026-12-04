@@ -125,3 +125,9 @@ Desenho: dispensado — o brief da orquestradora (`briefs/inari/2026-12-04-INA-F
 - Onda 1: Tarefa 1
 - Onda 2: Tarefa 2
 - Onda 3: Tarefa 3
+
+## Andamento
+
+- Tarefa 1: feita (onda 1, commit 83403bb, `swift test --filter "CoordenadorTests|ModeloDeCartaoTests|InteracaoTests"` → 53/53, `swift build` ok)
+- Decisão: o título da pílula descreve o mesmo cartão em que o Enter age (`cartaoDoTopo`, INA-F6, entrou na develop durante este item), em vez da ordem por prioridade das "Decisões assumidas" — pílula e teclado não podem apontar cartões diferentes — custo se errado: um lembrete pode aparecer na pílula antes de uma permissão; mudar a ordem vira mudar `cartaoDoTopo` e a ordem da tela juntos.
+- Tarefa 2: feita (onda 2, `swift test --filter "TituloDaPilulaTests|GeometriaDaIlhaTests"` → 15/15, `swift build` ok; título via `cartaoDoTopo`)
