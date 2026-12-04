@@ -2,13 +2,17 @@ import Foundation
 
 public enum Reacao: String, Sendable, CaseIterable {
     case repouso, piscada, comemoracao, ouvindo, triste, falando, carinho, resmungo, beberAgua, alongar
+    case inclinarCabeca, olharDeLado, olharPraCima
+
+    /// Gestos que a raposinha faz sozinha quando está parada (ver `AgendaDoRepouso`).
+    public static let gestosDeRepouso: [Reacao] = [.piscada, .inclinarCabeca, .olharDeLado, .olharPraCima]
 
     private var nomeBase: String {
         switch self {
-        case .repouso: "00-repouso"
+        case .repouso, .olharDeLado, .olharPraCima: "00-repouso"
         case .piscada: "01-piscada"
         case .comemoracao: "02-comemoracao"
-        case .ouvindo: "03-ouvindo"
+        case .ouvindo, .inclinarCabeca: "03-ouvindo"
         case .triste: "04-triste"
         case .falando: "05-falando"
         case .carinho: "06-carinho"
@@ -18,13 +22,70 @@ public enum Reacao: String, Sendable, CaseIterable {
         }
     }
 
-    /// Animação (WebP); o repouso é só o PNG.
+    /// Animação (WebP); o repouso e os movimentos por código são só o PNG.
     public var arquivo: String {
-        self == .repouso ? "\(nomeBase).png" : "\(nomeBase).webp"
+        nomeBase == "00-repouso" ? "\(nomeBase).png" : "\(nomeBase).webp"
+    }
+
+    /// Quadros a mostrar quando o gesto é só um pedaço da animação de 10 s.
+    /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46); `03-ouvindo.webp`
+    /// inclina a cabeça e volta nos quadros 1–47.
+    public var trecho: ClosedRange<Int>? {
+        switch self {
+        case .piscada: 1...14
+        case .inclinarCabeca: 1...47
+        default: nil
+        }
+    }
+
+    /// Gesto feito por código sobre o PNG de repouso, enquanto não há arte própria.
+    public var movimento: MovimentoDeRepouso? {
+        switch self {
+        case .olharDeLado: .lado
+        case .olharPraCima: .cima
+        default: nil
+        }
     }
 
     /// Imagem parada (PNG) para "Reduzir movimento".
     public var imagemParada: String { "\(nomeBase).png" }
+}
+
+public enum MovimentoDeRepouso: Sendable {
+    case lado, cima
+}
+
+/// Escolhe o próximo gesto do repouso e quanto esperar antes dele.
+///
+/// A espera conta do início do gesto anterior e é sempre maior que o gesto mais longo (~2,4 s).
+/// Nunca repete o último gesto, nem o penúltimo (salvo a piscada): piscadas nunca seguidas, e
+/// quatro gestos seguidos têm ao menos três tipos.
+public struct AgendaDoRepouso: Sendable {
+    public static let esperaMinima: TimeInterval = 6
+    public static let esperaMaxima: TimeInterval = 18
+    private static let pesos: [(gesto: Reacao, peso: Int)] = [
+        (.piscada, 3), (.inclinarCabeca, 2), (.olharDeLado, 2), (.olharPraCima, 2),
+    ]
+
+    private var ultimos: [Reacao] = []
+
+    public init() {}
+
+    public mutating func proximo<G: RandomNumberGenerator>(usando gerador: inout G) -> (espera: TimeInterval, gesto: Reacao) {
+        let espera = TimeInterval.random(in: Self.esperaMinima...Self.esperaMaxima, using: &gerador)
+        let proibidos = ultimos.suffix(2).enumerated().filter { i, g in
+            i == ultimos.suffix(2).count - 1 || g != .piscada
+        }.map(\.element)
+        let opcoes = Self.pesos.filter { !proibidos.contains($0.gesto) }
+        var sorteio = Int.random(in: 0..<opcoes.reduce(0) { $0 + $1.peso }, using: &gerador)
+        var gesto = opcoes[0].gesto
+        for opcao in opcoes {
+            if sorteio < opcao.peso { gesto = opcao.gesto; break }
+            sorteio -= opcao.peso
+        }
+        ultimos = (ultimos + [gesto]).suffix(2)
+        return (espera, gesto)
+    }
 }
 
 public struct HumorDaRaposinha: Sendable {
@@ -83,7 +144,8 @@ public struct HumorDaRaposinha: Sendable {
         atual = base
     }
 
-    public mutating func horaDePiscar() {
-        if atual == .repouso { atual = .piscada }
+    /// Gesto do repouso: só acontece com a raposinha parada (pendência e cota mandam).
+    public mutating func gesto(_ g: Reacao) {
+        if atual == .repouso { atual = g }
     }
 }
