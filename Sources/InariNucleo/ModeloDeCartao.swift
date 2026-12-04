@@ -53,7 +53,9 @@ public struct ModeloDeCartao: Sendable, Equatable {
 /// `apertaNoClaude`: o Inari pode apertar os botões do app (Acessibilidade); só vale para proposta `own_initiative`.
 public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaude: Bool = false) -> ModeloDeCartao {
     let link = linkDaSessao(de: p)
-    let idCurto = idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
+    // Codex: id UUIDv7, cujo começo é o relógio; o fim distingue as sessões.
+    let idCurto = p.produto == .codex
+        ? String(p.sessao.suffix(6)) : idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
     let reserva = idCurto.isEmpty ? p.projeto : "\(p.projeto) · \(idCurto)"
     let cabecalho = tituloDaSessao ?? reserva
     let dica = "\(p.pasta)\nSessão \(p.sessaoDoApp ?? p.sessao)"

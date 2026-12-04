@@ -344,6 +344,8 @@ Ao fim, a aba mostra `Agora na conta <nome>.` (mais ` N conversas retomadas.` qu
 
 O Codex (`codex-cli` 0.167) tem hooks no formato do Claude Code. O Inari grava no `~/.codex/hooks.json` uma cópia fixa do `inari-hook` (`~/Library/Application Support/Inari/hook/inari-hook`), com o argumento `codex`. O `~/.codex/config.toml` (e o `notify` dele) nunca é tocado. Decisão em `docs/adr/2026-12-04-hooks-do-codex.md`.
 
+**`CODEX_HOME`.** O Inari só vê a variável se ela estiver no ambiente do próprio app; aberto pelo Finder ou no login, ele não a herda do shell e usa `~/.codex`. Quem usa `CODEX_HOME` precisa defini-la também para apps (`launchctl setenv`).
+
 **Confiança.** O Codex só roda hook que o operador confiou (`/hooks` no Codex; no app, Ajustes > Hooks), pelo hash da definição. Depois de instalar, a tela de ajustes pede esse passo. O comando aponta para a cópia fixa, não para o `.app`: atualizar ou trocar o build não muda o texto do comando, então a confiança dada uma vez continua valendo. Cada abertura do Inari troca o conteúdo da cópia (troca atômica) quando ela já existe.
 
 Hooks gravados, todos sem matcher, comando `"\"<.app>/Contents/Helpers/inari-hook\" codex"`:

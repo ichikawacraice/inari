@@ -54,8 +54,8 @@ struct HooksView: View {
                     .font(.callout).foregroundStyle(.orange)
             }
             if instalado && produto == .codex {
-                Text("Falta um passo no Codex: abra o Codex, digite /hooks e confie nos hooks do Inari (no app: Ajustes > Hooks). Sem isso o Codex não os roda.")
-                    .font(.callout).foregroundStyle(.orange)
+                Text("Lembrete: o Codex só roda hook em que você confiou. Se ainda não fez, abra o Codex, digite /hooks e confie nos hooks do Inari (no app: Ajustes > Hooks). Basta uma vez.")
+                    .font(.callout).foregroundStyle(.secondary)
             }
             if !instalado {
                 Text("Serão gravados em \(nomeDoArquivo) (com backup antes):")

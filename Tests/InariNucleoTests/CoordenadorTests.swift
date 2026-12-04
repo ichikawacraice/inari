@@ -693,12 +693,38 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
         #expect(!lista.contains { $0.sessao == "s1" })
     }
 
+    /// Controle: o `Stop` do Codex em `s2`, agendado depois e com a mesma espera, só aparece depois do que `s1`
+    /// agendaria. Se o `Stop` do Claude agendasse parada, `s1` estaria na lista quando `s2` aparece.
     @Test func claudeStopSegueSemCartao() async {
         let c = Coordenador(esperaAteParada: .milliseconds(20))
         _ = await c.receber(envelope("Stop", sessao: "s1"))
-        _ = await c.receber(envelope("Notification", sessao: "s2", tipoDeAviso: "idle_prompt"))
+        _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
         let lista = await aguardar(c, codexParado(sessao: "s2"))
         #expect(lista.map(\.sessao) == ["s2"])
+    }
+
+    /// `codex exec`: `Stop` e logo `SessionEnd`. Sem cancelar, um "Esperando você" fantasma surgiria depois.
+    @Test func codexSessionEndCancelaParadaAgendada() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("SessionEnd", sessao: "s1", motivo: "other", produto: .codex))
+        _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
+        let lista = await aguardar(c, codexParado(sessao: "s2"))
+        #expect(!lista.contains { $0.sessao == "s1" })
+    }
+
+    /// Dois `Stop` seguidos: um só "ficou parada" (o segundo troca o agendamento, não soma).
+    @Test func codexStopRepetidoDisparaUmaVez() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
+        var paradas: [SinalDoClaude] = []
+        for await sinal in c.sinais {
+            if case .ficouParada = sinal { paradas.append(sinal) }
+            if sinal == .ficouParada(sessao: "s2") { break }
+        }
+        #expect(paradas == [.ficouParada(sessao: "s1"), .ficouParada(sessao: "s2")])
     }
 
     @Test func codexInterruptFechaPedido() async {

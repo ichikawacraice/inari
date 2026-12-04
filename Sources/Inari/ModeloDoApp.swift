@@ -134,7 +134,7 @@ final class ModeloDoApp {
         return InariNucleo.tituloDaPilula(
             temSugestao: contas.sugestao != nil, lembretes: lembretes, caixa: cartoesDaCaixa,
             respondidos: Set(respondidosDaCaixa.keys), itens: caixa.itens, github: github.avisos,
-            tituloDaSessao: { TitulosDeSessao.compartilhado.titulo(de: $0.sessaoDoApp) })
+            tituloDaSessao: { TitulosDeSessao.compartilhado.titulo(de: $0) })
     }
 
     /// O número do selo de perguntas da pílula fechada (INA-F42); `nil` esconde.

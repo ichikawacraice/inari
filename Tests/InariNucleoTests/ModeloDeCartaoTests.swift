@@ -17,10 +17,11 @@ private func pendencia(
 
 @Suite struct ModeloDeCartaoTests {
     @Test func cartaoDoCodexTemLinkEProduto() {
-        let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("ls")]), sessao: "019e1c44-aaaa", produto: .codex))
+        let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("ls")]), sessao: "019e1c44-0d65-7162-9a1b-3c4d5e6f7a8b", produto: .codex))
         #expect(c.produto == .codex)
-        #expect(c.link == URL(string: "codex://threads/019e1c44-aaaa"))
-        #expect(c.cabecalho == "proj · 019e1c")
+        #expect(c.link == URL(string: "codex://threads/019e1c44-0d65-7162-9a1b-3c4d5e6f7a8b"))
+        // UUIDv7: o começo é o relógio (igual em toda sessão de ~4,6 h); o fim é aleatório.
+        #expect(c.cabecalho == "proj · 6f7a8b")
     }
 
     @Test func cartaoSoltoDoCodexDizCodex() {
