@@ -61,41 +61,25 @@ struct RaposinhaView: View {
     private func tocar(_ reacao: Reacao) async {
         defer { voltarAoLugar() }
         if let movimento = reacao.movimento, !reduzirMovimento {
-            if let u = url(reacao.arquivo) { quadro = AnimacaoWebP(url: u)?.proximo()?.imagem }
+            if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url) { quadro = aberta.animacao.proximo()?.imagem }
             await mover(movimento)
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
         if reduzirMovimento {
-            if let u = url(reacao.imagemParada) { quadro = AnimacaoWebP(url: u)?.proximo()?.imagem }
+            quadro = TocadorDeReacao.parada(reacao.paradas, url: url)
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
-        guard let u = url(reacao.arquivo) ?? url(reacao.imagemParada),
-              let animacao = AnimacaoWebP(url: u)
-        else {
+        guard let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url) else {
+            // Sem animação que decodifique: a imagem parada, como antes.
+            if let parada = TocadorDeReacao.parada(reacao.paradas, url: url) { quadro = parada }
             humor.animacaoTerminou()
             return
         }
-        if animacao.quantidade <= 1 {
-            quadro = animacao.proximo()?.imagem
-        } else {
-            // Trecho: compõe sem mostrar os quadros de antes (cada um é retalho do anterior).
-            let trecho = reacao.trecho ?? 0...Int.max
-            for _ in 0..<trecho.lowerBound { _ = animacao.proximo() }
-            var indice = trecho.lowerBound
-            // Desconta da espera o tempo gasto compondo, para 10 s durarem 10 s.
-            var prazo = ContinuousClock.now
-            while indice <= trecho.upperBound, let q = animacao.proximo() {
-                indice += 1
-                quadro = q.imagem
-                prazo += .seconds(q.duracao)
-                try? await Task.sleep(until: prazo, clock: .continuous)
-                if Task.isCancelled { return }
-            }
-        }
-        if !Task.isCancelled { humor.animacaoTerminou() }
+        let terminou = await TocadorDeReacao.tocar(aberta) { quadro = $0 }
+        if terminou, !Task.isCancelled { humor.animacaoTerminou() }
     }
 
     private func mover(_ movimento: MovimentoDeRepouso) async {

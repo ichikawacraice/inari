@@ -22,19 +22,33 @@ public enum Reacao: String, Sendable, CaseIterable {
         }
     }
 
-    /// Animação (WebP); o repouso e os movimentos por código são só o PNG.
-    public var arquivo: String {
-        nomeBase == "00-repouso" ? "\(nomeBase).png" : "\(nomeBase).webp"
+    /// Duração da fala antiga (10 s); a fala nova repete ciclos de 600 ms até perto disso.
+    public static let duracaoDaFalaAntiga: TimeInterval = 10
+
+    /// Fontes da animação, em ordem de preferência: o kit v1.3 primeiro, a arte antiga de reserva.
+    /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46); `03-ouvindo.webp`
+    /// inclina a cabeça e volta nos quadros 1–47. O recorte só vale para esses WebP antigos.
+    public var fontes: [FonteDeReacao] {
+        switch self {
+        case .repouso, .olharDeLado, .olharPraCima:
+            [FonteDeReacao("v13-repouso.png"), FonteDeReacao("00-repouso.png")]
+        case .piscada:
+            [FonteDeReacao("v13-piscada.webp"), FonteDeReacao("01-piscada.webp", trecho: 1...14)]
+        case .falando:
+            [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaAntiga), FonteDeReacao("05-falando.webp")]
+        case .inclinarCabeca:
+            [FonteDeReacao("03-ouvindo.webp", trecho: 1...47)]
+        default:
+            [FonteDeReacao("\(nomeBase).webp")]
+        }
     }
 
-    /// Quadros a mostrar quando o gesto é só um pedaço da animação de 10 s.
-    /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46); `03-ouvindo.webp`
-    /// inclina a cabeça e volta nos quadros 1–47.
-    public var trecho: ClosedRange<Int>? {
+    /// Imagens paradas (PNG) para "Reduzir movimento", em ordem de preferência.
+    public var paradas: [String] {
         switch self {
-        case .piscada: 1...14
-        case .inclinarCabeca: 1...47
-        default: nil
+        case .repouso, .olharDeLado, .olharPraCima: ["v13-repouso.png", "00-repouso.png"]
+        case .piscada, .falando: ["v13-repouso.png", "\(nomeBase).png"]
+        default: ["\(nomeBase).png"]
         }
     }
 
@@ -46,9 +60,24 @@ public enum Reacao: String, Sendable, CaseIterable {
         default: nil
         }
     }
+}
 
-    /// Imagem parada (PNG) para "Reduzir movimento".
-    public var imagemParada: String { "\(nomeBase).png" }
+public struct FonteDeReacao: Equatable, Sendable {
+    public let arquivo: String
+    public let trecho: ClosedRange<Int>?
+    public let duracaoAlvo: TimeInterval?
+
+    public init(_ arquivo: String, trecho: ClosedRange<Int>? = nil, duracaoAlvo: TimeInterval? = nil) {
+        self.arquivo = arquivo
+        self.trecho = trecho
+        self.duracaoAlvo = duracaoAlvo
+    }
+
+    /// 1 sem alvo; senão max(1, round(alvo / duracaoDoCiclo)).
+    public func ciclos(duracaoDoCiclo: TimeInterval) -> Int {
+        guard let duracaoAlvo, duracaoDoCiclo > 0 else { return 1 }
+        return max(1, Int((duracaoAlvo / duracaoDoCiclo).rounded()))
+    }
 }
 
 public enum MovimentoDeRepouso: Sendable {
