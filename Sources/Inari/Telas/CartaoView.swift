@@ -12,7 +12,9 @@ struct CartaoView: View {
     @State private var expandido = false
     @State private var escolhas: [String: [String]] = [:]
 
-    private var modelo: ModeloDeCartao { cartao(de: pendencia) }
+    private var modelo: ModeloDeCartao {
+        cartao(de: pendencia, tituloDaSessao: TitulosDeSessao.compartilhado.titulo(de: pendencia.sessaoDoApp))
+    }
     private var medidas: MedidasDaIlha { MedidasDaIlha.de(modo) }
 
     var body: some View {
