@@ -19,15 +19,18 @@ Eventos que **não esperam** (o hook sai logo, sem escrever nada):
 
 | Evento | Efeito no app |
 |---|---|
-| `Stop` | nada (o cartão a cada fim de turno incomodava; pedido do operador em 03/12/2026) |
+| `Stop` | não cria cartão (o cartão a cada fim de turno incomodava; pedido do operador em 03/12/2026); fecha, sem decisão, permissão e pergunta abertas da sessão (o turno acabou) |
 | `Notification` com `notification_type = idle_prompt` | cria a "sessão parada" (cartão "Esperando você", com a última mensagem do Claude); substitui a anterior da mesma sessão |
 | `Notification` (outros tipos) | ignorado |
-| `StopFailure` | cartão "O turno falhou", com a mensagem do erro |
+| `StopFailure` | cartão "O turno falhou", com a mensagem do erro; fecha permissão e pergunta abertas da sessão, como o `Stop` |
+| `PostToolBatch` | fecha, sem decisão, a permissão e a pergunta abertas da mesma sessão e do mesmo agente (`agent_id`; ausente = agente principal): o lote de ferramentas terminou, nada dele espera mais |
 | `UserPromptSubmit` | remove "sessão parada" e "turno falhou" da sessão |
 | `SessionEnd` | remove "sessão parada" e "turno falhou" da sessão, **exceto** com `reason = "other"` (no app desktop é o app encerrando o processo ocioso; a sessão continua esperando) |
 | `SessionStart` | ignorado |
 
 Quando um evento que espera resposta chega, o aviso de "sessão parada" da mesma sessão sai (ela voltou a trabalhar).
+
+**Decidido no app do Claude (INA-F11).** O hook roda em paralelo com o pedido nativo do app e só recebe o aborto do *turno*. Medido no Claude Code 2.1.335: interromper (Esc) derruba o hook em ~0,3 s e o cartão sai pelo EOF; Permitir ou Negar no app **não** derrubam o hook, e o cartão sai pelo `PostToolBatch` do agente: +0,14 s depois de Negar; depois de Permitir, quando a ferramenta termina (+1,65 s numa instantânea; uma ferramenta demorada segura o cartão até acabar). O `Stop`/`StopFailure` fecha o que sobrar da sessão. Não existe evento "permissão concedida" nem `tool_use_id` no `PermissionRequest`. A resposta que o Inari devolve ao hook depois disso é ignorada pelo Claude Code.
 
 ## Cartão e clique
 
@@ -108,7 +111,7 @@ Cada evento recebe uma entrada `{"type":"command","command":"\"<.app>/Contents/H
 |---|---|---|
 | `PermissionRequest` | todos | 130 |
 | `PreToolUse` | `AskUserQuestion` | 130 |
-| `Notification`, `Stop`, `StopFailure`, `SessionStart`, `SessionEnd`, `UserPromptSubmit` | todos | 5 |
+| `Notification`, `Stop`, `StopFailure`, `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PostToolBatch` | todos | 5 |
 
 A tela de ajustes lista estes eventos (derivados de `InstaladorDeHooks.eventosGravados`) antes de instalar.
 

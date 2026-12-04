@@ -15,12 +15,14 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
     public var motivo: String?
     /// `last_assistant_message` do `Stop`.
     public var ultimaMensagem: String?
+    /// `agent_id`: presente quando quem chama a ferramenta é um subagente.
+    public var agente: String?
 
     public init(
         nome: String, sessao: String, pasta: String, transcricao: String? = nil,
         modoDePermissao: String? = nil, ferramenta: String? = nil, entrada: ValorJSON? = nil,
         tipoDeAviso: String? = nil, mensagem: String? = nil,
-        motivo: String? = nil, ultimaMensagem: String? = nil
+        motivo: String? = nil, ultimaMensagem: String? = nil, agente: String? = nil
     ) {
         self.nome = nome
         self.sessao = sessao
@@ -33,6 +35,7 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         self.mensagem = mensagem
         self.motivo = motivo
         self.ultimaMensagem = ultimaMensagem
+        self.agente = agente
     }
 
     enum CodingKeys: String, CodingKey {
@@ -47,6 +50,7 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         case mensagem = "message"
         case motivo = "reason"
         case ultimaMensagem = "last_assistant_message"
+        case agente = "agent_id"
     }
 
     /// Verdadeiro só quando o Claude Code fica esperando uma decisão do hook.

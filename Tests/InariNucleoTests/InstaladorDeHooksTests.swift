@@ -9,6 +9,7 @@ import Testing
     static let eventos = [
         "PermissionRequest", "PreToolUse", "Notification", "Stop",
         "StopFailure", "SessionStart", "SessionEnd", "UserPromptSubmit",
+        "PostToolBatch",
     ]
 
     func objeto(_ dados: Data) throws -> NSDictionary {
