@@ -79,6 +79,24 @@ import Testing
         #expect(catalogo["nao-existe"] == nil)
     }
 
+    @Test func catalogoRealV15() throws {
+        let catalogo = try #require(CatalogoDoKit(url: Self.pasta.appendingPathComponent("sequencias.json")))
+        let esperado = [
+            "trocando-de-acessorio": 6, "pulinho": 6, "abracando-coracao": 6,
+            "admirando": 5, "dancinha": 8, "espreguicando": 6,
+        ]
+        for (nome, quadros) in esperado {
+            let s = try #require(catalogo[nome], "\(nome)")
+            #expect(s.quadros.count == quadros, "\(nome)")
+            #expect(s.duracoesMs.count == quadros, "\(nome)")
+            #expect(s.laco == false, "\(nome)")
+            for q in s.quadros {
+                let arquivo = Self.pasta.appendingPathComponent(nome).appendingPathComponent(q)
+                #expect(FileManager.default.fileExists(atPath: arquivo.path), "\(nome)/\(q)")
+            }
+        }
+    }
+
     @Test func catalogoSemArquivoEhNil() {
         #expect(CatalogoDoKit(url: Self.pasta.appendingPathComponent("nao-existe.json")) == nil)
     }
