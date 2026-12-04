@@ -156,7 +156,9 @@ struct IlhaView: View {
                 .frame(width: larguraDaColuna, alignment: .topLeading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { estado.alturaDoConteudo = $0 }
         }
-        .frame(width: larguraDaColuna, height: max(0, alturaDoQuadro - MedidasDaIlha.margemDoConteudo - MedidasDaIlha.rodape))
+        // A rolagem segue o conteúdo medido, não a forma (que anima atrasada): sem barra de rolagem
+        // no meio da troca de aba, a tabela de Contas não desliza 7 pt (INA-F37).
+        .frame(width: larguraDaColuna, height: alturaDaRolagem(conteudo: estado.alturaDoConteudo, modo: modo))
         .offset(x: medidas.inicioDoConteudo, y: MedidasDaIlha.margemDoConteudo)
         .allowsHitTesting(aberta)
         .accessibilityHidden(!aberta)
