@@ -55,7 +55,9 @@ final class JanelaDaIlha: NSPanel {
         hidesOnDeactivate = false
         collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
 
-        let vista = IlhaView(modelo: modelo, estado: estado) { [weak self] in self?.alternar() }
+        let vista = IlhaView(
+            modelo: modelo, estado: estado, aoAlternar: { [weak self] in self?.alternar() },
+            aoAbrirContas: { [weak self] in self?.abrirEmContas() })
         let hospedeiro = NSHostingView(rootView: vista)
         hospedeiro.sizingOptions = []
         contentView = hospedeiro
@@ -86,6 +88,11 @@ final class JanelaDaIlha: NSPanel {
 
     func alternar() {
         if estado.aberta { fechar() } else { abrir(sozinha: false, aba: nil) }
+    }
+
+    /// Toque na cota da pílula fechada: abre com foco já na aba Contas.
+    func abrirEmContas() {
+        if !estado.aberta { abrir(sozinha: false, aba: .contas) }
     }
 
     /// Atalho global: fechada abre com foco; aberta sozinha (sem foco) pega o foco; com foco fecha.
@@ -269,7 +276,10 @@ final class JanelaDaIlha: NSPanel {
     private func reagir(a novo: Retrato) {
         let antigo = ultimo
         ultimo = novo
-        guard let antigo else { return }
+        guard let antigo else {
+            estado.alturaDaForma = novo.alturaDoConteudo
+            return
+        }
         if novo.tela != antigo.tela { atualizarTela(seguirMouse: true) }
         if novo.pedidos != antigo.pedidos { aoPedirParaAbrir(novo) }
         if novo.teclado != antigo.teclado { pegarTeclado() }
@@ -279,6 +289,8 @@ final class JanelaDaIlha: NSPanel {
         {
             redimensionar(para: tamanhoDaJanela(aberta: estado.aberta), atraso: estado.aberta ? 0.55 : 0.3)
         }
+        // Só agora, com a janela já do tamanho novo, a forma anima para a altura nova (INA-F33).
+        if estado.alturaDaForma != novo.alturaDoConteudo { estado.alturaDaForma = novo.alturaDoConteudo }
         avaliarFechoSozinho(novo)
     }
 
