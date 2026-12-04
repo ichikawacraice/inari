@@ -153,7 +153,6 @@ public actor Coordenador {
             resolvidos = []
         }
         for id in resolvidos { encerrar(id, com: .semDecisao) }
-        emitirSinal(evento)
         let antes = lista
         removerOfertas(evento)
         switch evento.nome {
@@ -178,17 +177,23 @@ public actor Coordenador {
             break
         }
         if lista != antes { notificar() }
+        // Depois da lista: o humor decide o `.respondeu` olhando as pendências que sobraram (a oferta sai no Stop).
+        emitirSinal(evento)
     }
+
+    private static let trocasNaMesmaJanela: Set<String> = ["clear", "compact"]
 
     private func emitirSinal(_ evento: EventoDeHook) {
         switch evento.nome {
         case "UserPromptSubmit": emissor.yield(.pedidoEnviado(sessao: evento.sessao))
         case "Stop": emissor.yield(.respondeu(sessao: evento.sessao))
         case "StopFailure": emissor.yield(.falhou(sessao: evento.sessao))
-        case "SessionStart": emissor.yield(.sessaoComecou(sessao: evento.sessao))
+        // clear e compact trocam de sessão na mesma janela: nada de oi.
+        case "SessionStart" where !Self.trocasNaMesmaJanela.contains(evento.origem ?? ""):
+            emissor.yield(.sessaoComecou(sessao: evento.sessao))
         case "Notification" where evento.tipoDeAviso == "idle_prompt": emissor.yield(.ficouParada(sessao: evento.sessao))
         // "other": o app desktop encerra processos ociosos; não é a sessão acabando.
-        case "SessionEnd" where evento.motivo != "other": emissor.yield(.sessaoTerminou(sessao: evento.sessao))
+        case "SessionEnd" where evento.motivo != "other" && evento.motivo != "clear": emissor.yield(.sessaoTerminou(sessao: evento.sessao))
         default: break
         }
     }

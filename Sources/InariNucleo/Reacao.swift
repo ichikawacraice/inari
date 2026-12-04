@@ -245,7 +245,8 @@ public enum AcaoDoOperador: Sendable { case aprovou, negou, dispensou }
 /// (uma vez) e a base vira `.dormindo`. Quem mostra chama `tempoPassou(em:)` de tempos em tempos.
 /// Qualquer evento acorda: toca `.acordar` e, ao terminar, o evento guardado (se for de uma vez) e a base.
 public struct HumorDaRaposinha: Sendable {
-    private static let janelaDeCliques: TimeInterval = 0.6
+    private static let janelaDeCliques: TimeInterval = 60
+    private static let cliquesParaBirra = 6
     public static let duracaoDaBirra: TimeInterval = 120
     public static let tempoParaDormir: TimeInterval = 600
 
@@ -358,9 +359,10 @@ public struct HumorDaRaposinha: Sendable {
             if semSono != .repouso { acordar(guardando: nil) }
             return
         }
-        let estavaNaBase = atual == base
+        // Gesto do repouso (música, digitar sozinha…) só vale parada: a base nova o corta.
+        let cede = atual == base || (semSono != base && Reacao.gestosDeRepouso.contains(atual))
         base = semSono
-        if estavaNaBase { atual = semSono }
+        if cede { atual = semSono }
     }
 
     public mutating func clique(em instante: Date) {
@@ -373,8 +375,8 @@ public struct HumorDaRaposinha: Sendable {
         tempoPassou(em: instante)
         if fimDaBirra != nil { return }
         cliques.append(instante)
-        if cliques.count > 3 { cliques.removeFirst(cliques.count - 3) }
-        if cliques.count == 3, instante.timeIntervalSince(cliques[0]) <= Self.janelaDeCliques {
+        if cliques.count > Self.cliquesParaBirra { cliques.removeFirst(cliques.count - Self.cliquesParaBirra) }
+        if cliques.count == Self.cliquesParaBirra, instante.timeIntervalSince(cliques[0]) <= Self.janelaDeCliques {
             cliques.removeAll()
             fimDaBirra = instante.addingTimeInterval(Self.duracaoDaBirra)
             tocar(.resmungo)
