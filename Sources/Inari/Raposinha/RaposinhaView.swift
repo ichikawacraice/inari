@@ -9,10 +9,18 @@ struct RaposinhaView: View {
     @State private var deslocamento: CGSize = .zero
     @State private var escala: CGFloat = 1
     @State private var olharParaDireita = false
+    @State private var suave = false
 
     private static let subpasta = "Recursos/raposinha"
+    private static let catalogo = Bundle.module.resourceURL.flatMap {
+        CatalogoDoKit(url: $0.appendingPathComponent("\(subpasta)/v13/sequencias.json"))
+    }
+    /// Dissolve entre os quadros de uma sequência PNG do kit.
+    private static let dissolve: TimeInterval = 0.12
     // Movimento por código dos gestos sem arte própria (olhar de lado, olhar para cima).
     private static let idaDoMovimento: TimeInterval = 0.4
+    private static let idaDaInclinacao: TimeInterval = 0.5
+    private static let inclinacaoDaCabeca: Double = 9
     private static let movimentoParado: TimeInterval = 1.2
     private static let inclinacaoDoLado: Double = 7
     private static let passoDoLado: CGFloat = 4
@@ -23,7 +31,10 @@ struct RaposinhaView: View {
         Group {
             if let quadro {
                 // Corpo vivo por baixo; os gestos (INA-F17) se somam por cima.
-                CorpoVivoView(quadro: quadro, reduzirMovimento: reduzirMovimento)
+                CorpoVivoView(
+                    quadro: quadro, reduzirMovimento: reduzirMovimento,
+                    transicao: suave && !reduzirMovimento ? Self.dissolve : 0
+                )
                     .scaleEffect(escala, anchor: .bottom)
                     .rotationEffect(inclinacao, anchor: .bottom)
                     .offset(deslocamento)
@@ -49,19 +60,20 @@ struct RaposinhaView: View {
         }
     }
 
+    /// Resolve arquivo ou pasta de `Recursos/raposinha/`, com subpasta (`v13/carinho/02.png`).
     private func url(_ nome: String) -> URL? {
-        let arquivo = nome as NSString
-        return Bundle.module.url(
-            forResource: arquivo.deletingPathExtension,
-            withExtension: arquivo.pathExtension,
-            subdirectory: Self.subpasta
-        )
+        guard let base = Bundle.module.resourceURL else { return nil }
+        let u = base.appendingPathComponent("\(Self.subpasta)/\(nome)")
+        return FileManager.default.fileExists(atPath: u.path) ? u : nil
     }
 
     private func tocar(_ reacao: Reacao) async {
         defer { voltarAoLugar() }
+        suave = false
         if let movimento = reacao.movimento, !reduzirMovimento {
-            if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url) { quadro = aberta.animacao.proximo()?.imagem }
+            if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) {
+                quadro = aberta.quadros.proximo()?.imagem
+            }
             await mover(movimento)
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
@@ -72,33 +84,37 @@ struct RaposinhaView: View {
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
-        guard let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url) else {
+        guard let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) else {
             // Sem animação que decodifique: a imagem parada, como antes.
             if let parada = TocadorDeReacao.parada(reacao.paradas, url: url) { quadro = parada }
             humor.animacaoTerminou()
             return
         }
+        suave = aberta.suave
         let terminou = await TocadorDeReacao.tocar(aberta) { quadro = $0 }
         if terminou, !Task.isCancelled { humor.animacaoTerminou() }
     }
 
     private func mover(_ movimento: MovimentoDeRepouso) async {
         let lado: CGFloat = olharParaDireita ? 1 : -1
-        if movimento == .lado { olharParaDireita.toggle() }
-        withAnimation(.easeInOut(duration: Self.idaDoMovimento)) {
+        if movimento == .lado || movimento == .inclinar { olharParaDireita.toggle() }
+        let ida = movimento == .inclinar ? Self.idaDaInclinacao : Self.idaDoMovimento
+        withAnimation(.easeInOut(duration: ida)) {
             switch movimento {
             case .lado:
                 inclinacao = .degrees(Self.inclinacaoDoLado * lado)
                 deslocamento = CGSize(width: Self.passoDoLado * lado, height: 0)
+            case .inclinar:
+                inclinacao = .degrees(Self.inclinacaoDaCabeca * lado)
             case .cima:
                 deslocamento = CGSize(width: 0, height: -Self.subidaParaCima)
                 escala = Self.escalaParaCima
             }
         }
-        try? await Task.sleep(for: .seconds(Self.idaDoMovimento + Self.movimentoParado))
+        try? await Task.sleep(for: .seconds(ida + Self.movimentoParado))
         if Task.isCancelled { return }
-        withAnimation(.easeInOut(duration: Self.idaDoMovimento)) { voltarAoLugar() }
-        try? await Task.sleep(for: .seconds(Self.idaDoMovimento))
+        withAnimation(.easeInOut(duration: ida)) { voltarAoLugar() }
+        try? await Task.sleep(for: .seconds(ida))
     }
 
     private func voltarAoLugar() {

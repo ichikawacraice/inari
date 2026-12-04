@@ -1,0 +1,93 @@
+{
+  "bebendo-agua": {
+    "duracoesMs": [
+      120,
+      120,
+      300
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png"
+    ]
+  },
+  "carinho": {
+    "duracoesMs": [
+      120,
+      120,
+      300
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png"
+    ]
+  },
+  "comemoracao": {
+    "duracoesMs": [
+      120,
+      120,
+      300
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png"
+    ]
+  },
+  "levantando-e-alongando": {
+    "duracoesMs": [
+      120,
+      120,
+      300
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png"
+    ]
+  },
+  "ouvindo": {
+    "duracoesMs": [
+      120,
+      120,
+      300
+    ],
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png"
+    ]
+  },
+  "resmungo": {
+    "duracoesMs": [
+      120,
+      120,
+      300
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png"
+    ]
+  },
+  "triste": {
+    "duracoesMs": [
+      120,
+      120,
+      300
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png"
+    ]
+  }
+}

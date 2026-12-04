@@ -12,11 +12,13 @@ import SwiftUI
 struct CorpoVivoView: NSViewRepresentable {
     let quadro: CGImage
     let reduzirMovimento: Bool
+    /// Duração do dissolve entre quadros; 0 troca seco.
+    let transicao: TimeInterval
 
     func makeNSView(context: Context) -> VistaDoCorpo { VistaDoCorpo() }
 
     func updateNSView(_ vista: VistaDoCorpo, context: Context) {
-        vista.mostrar(quadro)
+        vista.mostrar(quadro, transicao: transicao)
         vista.reduzirMovimento = reduzirMovimento
     }
 }
@@ -27,6 +29,7 @@ final class VistaDoCorpo: NSView {
     private static let mudancaMinima: Double = 0.03
     private static let quadrosDaRespiracao = 24
     private static let chave = "vivo"
+    private static let chaveDaTransicao = "dissolve"
 
     private let atencao = CALayer()
     private let balancos = CorpoVivo.balancos.map { _ in CALayer() }
@@ -64,9 +67,15 @@ final class VistaDoCorpo: NSView {
 
     override func hitTest(_ ponto: NSPoint) -> NSView? { nil }
 
-    func mostrar(_ quadro: CGImage) {
+    func mostrar(_ quadro: CGImage, transicao: TimeInterval) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        if transicao > 0, imagem.contents != nil {
+            let fade = CATransition()
+            fade.type = .fade
+            fade.duration = transicao
+            imagem.add(fade, forKey: Self.chaveDaTransicao)
+        }
         imagem.contents = quadro
         CATransaction.commit()
     }

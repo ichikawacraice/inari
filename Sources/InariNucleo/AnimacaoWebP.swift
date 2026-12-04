@@ -150,3 +150,5 @@ public final class AnimacaoWebP {
     private static func bytes24(_ n: Int) -> [UInt8] { [UInt8(n & 0xFF), UInt8(n >> 8 & 0xFF), UInt8(n >> 16 & 0xFF)] }
     private static func bytes32(_ n: Int) -> [UInt8] { bytes24(n) + [UInt8(n >> 24 & 0xFF)] }
 }
+
+extension AnimacaoWebP: FonteDeQuadros {}

@@ -86,11 +86,41 @@ import Testing
 
     @Test func piscadaEhUmTrechoSoDoArquivoAntigo() {
         #expect(Reacao.piscada.fontes[1] == FonteDeReacao("01-piscada.webp", trecho: 1...14))
-        #expect(Reacao.inclinarCabeca.fontes == [FonteDeReacao("03-ouvindo.webp", trecho: 1...47)])
         #expect(Reacao.olharDeLado.movimento == .lado)
         #expect(Reacao.olharPraCima.movimento == .cima)
         #expect(Reacao.olharPraCima.fontes.map(\.arquivo) == ["v13-repouso.png", "00-repouso.png"])
         #expect(Reacao.ouvindo.fontes.allSatisfy { $0.trecho == nil })
+    }
+
+    @Test func reacoesDoAppUsamOKit() {
+        let esperadas: [(Reacao, String, String)] = [
+            (.ouvindo, "ouvindo", "03-ouvindo.webp"), (.carinho, "carinho", "06-carinho.webp"),
+            (.resmungo, "resmungo", "07-resmungo.webp"), (.comemoracao, "comemoracao", "02-comemoracao.webp"),
+            (.triste, "triste", "04-triste.webp"), (.beberAgua, "bebendo-agua", "09-beber-agua.webp"),
+            (.alongar, "levantando-e-alongando", "10-levantar-e-alongar.webp"),
+        ]
+        for (reacao, nome, webp) in esperadas {
+            #expect(reacao.fontes.count == 2, "\(reacao)")
+            #expect(reacao.fontes[0].sequencia == nome, "\(reacao)")
+            #expect(reacao.fontes[1].arquivo == webp, "\(reacao)")
+            #expect(reacao.fontes[1].sequencia == nil, "\(reacao)")
+        }
+    }
+
+    @Test func paradasDoKitPrimeiro() {
+        #expect(Reacao.carinho.paradas.first == "v13/carinho/02.png")
+        #expect(Reacao.ouvindo.paradas == ["v13/ouvindo/01.png", "03-ouvindo.png"])
+        #expect(Reacao.beberAgua.paradas == ["v13/bebendo-agua/02.png", "09-beber-agua.png"])
+        #expect(Reacao.alongar.paradas == ["v13/levantando-e-alongando/02.png", "10-levantar-e-alongar.png"])
+        #expect(Reacao.inclinarCabeca.paradas == ["v13-repouso.png", "00-repouso.png"])
+    }
+
+    @Test func inclinarEhMovimento() {
+        #expect(Reacao.inclinarCabeca.movimento == .inclinar)
+        #expect(Reacao.inclinarCabeca.fontes.map(\.arquivo) == ["v13-repouso.png", "00-repouso.png"])
+        for r in Reacao.allCases {
+            #expect(!r.fontes.contains { $0.trecho == 1...47 }, "\(r)")
+        }
     }
 
     @Test func piscadaUsaASequenciaNovaInteira() {
@@ -140,13 +170,13 @@ import Testing
     }
 
     @Test func beberAguaUsaArquivoProprio() {
-        #expect(Reacao.beberAgua.fontes == [FonteDeReacao("09-beber-agua.webp")])
-        #expect(Reacao.beberAgua.paradas == ["09-beber-agua.png"])
+        #expect(Reacao.beberAgua.fontes[1] == FonteDeReacao("09-beber-agua.webp"))
+        #expect(Reacao.beberAgua.paradas[1] == "09-beber-agua.png")
     }
 
     @Test func alongarEhAnimacao() {
-        #expect(Reacao.alongar.fontes == [FonteDeReacao("10-levantar-e-alongar.webp")])
-        #expect(Reacao.alongar.paradas == ["10-levantar-e-alongar.png"])
+        #expect(Reacao.alongar.fontes[1] == FonteDeReacao("10-levantar-e-alongar.webp"))
+        #expect(Reacao.alongar.paradas[1] == "10-levantar-e-alongar.png")
     }
 
     @Test func lembreteDeAguaToca() {
@@ -177,8 +207,21 @@ import Testing
         let pasta = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/Inari/Recursos/raposinha")
+        let catalogo = CatalogoDoKit(url: pasta.appendingPathComponent("v13/sequencias.json"))
         for r in Reacao.allCases {
-            for nome in r.fontes.map(\.arquivo) + r.paradas {
+            for fonte in r.fontes {
+                if let nome = fonte.sequencia {
+                    let sequencia = catalogo?[nome]
+                    #expect(sequencia != nil, "\(nome)")
+                    for q in sequencia?.quadros ?? [] {
+                        let u = pasta.appendingPathComponent("v13/\(nome)/\(q)")
+                        #expect(FileManager.default.fileExists(atPath: u.path), "\(nome)/\(q)")
+                    }
+                } else {
+                    #expect(FileManager.default.fileExists(atPath: pasta.appendingPathComponent(fonte.arquivo).path), "\(fonte.arquivo)")
+                }
+            }
+            for nome in r.paradas {
                 #expect(FileManager.default.fileExists(atPath: pasta.appendingPathComponent(nome).path), "\(nome)")
             }
         }
