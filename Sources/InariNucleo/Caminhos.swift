@@ -28,6 +28,11 @@ public enum Caminhos {
         pastaDeDados.appending(path: "cotas.json", directoryHint: .notDirectory)
     }
 
+    /// `~/Library/Application Support/Inari/raposinha.json`
+    public static var raposinha: URL {
+        pastaDeDados.appending(path: "raposinha.json", directoryHint: .notDirectory)
+    }
+
     /// `~/Library/Application Support/Inari/caixa/`
     public static var caixa: URL {
         pastaDeDados.appending(path: "caixa", directoryHint: .isDirectory)
