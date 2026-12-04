@@ -1,3 +1,4 @@
+import Foundation
 import InariNucleo
 import SwiftUI
 
@@ -10,6 +11,12 @@ struct RaposinhaView: View {
     @State private var escala: CGFloat = 1
     @State private var olharParaDireita = false
     @State private var suave = false
+    /// Cabeça do quadro mostrado em relação ao olhar-centro; nil esconde o acessório.
+    @State private var ancora: AncoraDaCabeca?
+    /// Passo lateral das vistas; separado de `deslocamento`, que `tocar` zera ao fim.
+    @State private var passoDaVista: CGFloat = 0
+    @State private var largura: CGFloat = 0
+    @State private var imagens = CacheDeImagens()
 
     private static let subpasta = "Recursos/raposinha"
     private static let catalogo = Bundle.module.resourceURL.flatMap {
@@ -28,33 +35,84 @@ struct RaposinhaView: View {
     private static let passoDoLado: CGFloat = 4
     private static let subidaParaCima: CGFloat = 4
     private static let escalaParaCima: CGFloat = 1.03
+    private static let molaDaVista = Animation.spring(response: 0.45, dampingFraction: 0.75)
+    private static let variavelDoRelogio = "INARI_RELOGIO_DA_RAPOSINHA"
+    private static let quadroDeReferencia = "kit/modelo/olhar-centro.png"
+    private static let pastaDosAcessorios = "kit/acessorios"
+    private static let pastaDoModelo = "kit/modelo"
+
+    /// Fator do relógio acelerado para a prova (≥ 1; padrão 1).
+    static let fatorDoRelogio: Double = {
+        let valor = Double(ProcessInfo.processInfo.environment[variavelDoRelogio] ?? "") ?? 1
+        return max(valor, 1)
+    }()
+
+    /// Medida do olhar-centro: tudo é comparado com ela.
+    private static let referencia: MedidaDaCabeca? = {
+        guard let base = Bundle.module.resourceURL else { return nil }
+        let u = base.appendingPathComponent("\(subpasta)/\(quadroDeReferencia)")
+        return AnimacaoWebP(url: u)?.proximo().map { MedidorDaCabeca.medir($0.imagem) }
+    }()
 
     var body: some View {
         Group {
             if let quadro {
                 // Corpo vivo por baixo; os gestos (INA-F17) se somam por cima.
                 CorpoVivoView(
-                    quadro: quadro, reduzirMovimento: reduzirMovimento,
+                    quadro: quadro, ancora: ancora, acessorio: acessorioDaCena, efeito: efeitoDaCena,
+                    reduzirMovimento: reduzirMovimento,
                     transicao: suave && !reduzirMovimento ? Self.dissolve : 0
                 )
                     .scaleEffect(escala, anchor: .bottom)
                     .rotationEffect(inclinacao, anchor: .bottom)
-                    .offset(deslocamento)
+                    .offset(x: deslocamento.width + passoDaVista, y: deslocamento.height)
             } else {
                 Color.clear
             }
         }
         .contentShape(Rectangle())
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { largura = $0 }
         .onTapGesture { humor.clique(em: Date()) }
         .task(id: humor.toque) { await tocar(humor.reacao) }
-        .task { await agendarGestos() }
+        .task(id: reduzirMovimento) { await dirigir() }
         .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
     }
 
-    /// Só dorme por enquanto.
-    private func agendarGestos() async {
-        // T6: o diretor entra aqui
-        while !Task.isCancelled { try? await Task.sleep(for: .seconds(60)) }
+    private var acessorioDaCena: CGImage? {
+        humor.acessorioVisivel.flatMap { imagens.imagem("\(Self.pastaDosAcessorios)/\($0.arquivo)", url: url) }
+    }
+
+    private var efeitoDaCena: (imagem: CGImage, tipo: Efeito, numero: Int)? {
+        guard let toque = humor.efeito,
+            let imagem = imagens.imagem("\(Self.pastaDosAcessorios)/\(toque.efeito.arquivo)", url: url)
+        else { return nil }
+        return (imagem, toque.efeito, toque.numero)
+    }
+
+    /// O diretor escolhe um roteiro a cada espera, só com ela parada em repouso e sem "Reduzir movimento".
+    /// Reinicia quando "Reduzir movimento" muda (o ambiente não se atualiza dentro de uma task longa).
+    private func dirigir() async {
+        var diretor = DiretorDaRaposinha(fator: Self.fatorDoRelogio)
+        var gerador = SystemRandomNumberGenerator()
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(diretor.espera(usando: &gerador)))
+            guard !Task.isCancelled, !reduzirMovimento, humor.reacao == .repouso else { continue }
+            let agora = Date()
+            let contexto = ContextoDoDiretor(
+                agora: agora, hora: Calendar.current.component(.hour, from: agora),
+                acessorio: humor.acessorioVisivel, trocaPendente: humor.lookPendente != nil)
+            _ = humor.roteiro(diretor.escolher(contexto, usando: &gerador))
+        }
+    }
+
+    /// Mostra o quadro e mede a cabeça dele; vista sem acessório (perfil, costas) deixa a âncora nula.
+    private func mostrar(_ imagem: CGImage, comAcessorio: Bool = true) {
+        quadro = imagem
+        guard comAcessorio, let referencia = Self.referencia else {
+            ancora = nil
+            return
+        }
+        ancora = MedidorDaCabeca.ancora(MedidorDaCabeca.medir(imagem), referencia: referencia, anterior: ancora)
     }
 
     /// Acorda o humor quando a birra completa os 2 min (INA-F28).
@@ -74,34 +132,71 @@ struct RaposinhaView: View {
     private func tocar(_ reacao: Reacao) async {
         defer { voltarAoLugar() }
         suave = false
+        if reacao == .cena {
+            await tocarCena()
+            return
+        }
+        // Qualquer outra reação devolve o passo das vistas ao centro, com a mesma mola.
+        if passoDaVista != 0 { withAnimation(Self.molaDaVista) { passoDaVista = 0 } }
         if reacao == .brava {
             // Cara de brava parada: fica até o humor trocar a reação (fim da birra ou outro evento).
-            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { quadro = parada }
+            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { mostrar(parada) }
             return
         }
         if let movimento = reacao.movimento, !reduzirMovimento {
             if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) {
-                quadro = aberta.quadros.proximo()?.imagem
+                if let primeiro = aberta.quadros.proximo()?.imagem { mostrar(primeiro) }
             }
             await mover(movimento)
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
         if reduzirMovimento {
-            quadro = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo)
+            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { mostrar(parada) }
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
         guard let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) else {
             // Sem animação que decodifique: a imagem parada, como antes.
-            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { quadro = parada }
+            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { mostrar(parada) }
             humor.animacaoTerminou()
             return
         }
         suave = aberta.suave
-        let terminou = await TocadorDeReacao.tocar(aberta) { quadro = $0 }
+        let terminou = await TocadorDeReacao.tocar(aberta) { mostrar($0) }
         if terminou, !Task.isCancelled { humor.animacaoTerminou() }
+    }
+
+    /// Olhar, vista ou pausa de um roteiro. Com "Reduzir movimento": quadro parado, sem passo.
+    private func tocarCena() async {
+        guard let batida = humor.cena else {
+            humor.animacaoTerminou()
+            return
+        }
+        suave = !reduzirMovimento
+        let segundos: TimeInterval
+        switch batida {
+        case .olhar(let o, let s):
+            segundos = s
+            if let imagem = imagemDoModelo(o.arquivo) { mostrar(imagem) }
+        case .vista(let v, let s, let passo):
+            segundos = s
+            if let imagem = imagemDoModelo(v.arquivo) { mostrar(imagem, comAcessorio: v.mostraAcessorio) }
+            if !reduzirMovimento {
+                withAnimation(Self.molaDaVista) { passoDaVista = CGFloat(passo) * largura }
+            }
+        case .pausa(let s):
+            segundos = s
+        default:
+            segundos = 0
+        }
+        try? await Task.sleep(for: .seconds(segundos))
+        if !Task.isCancelled { humor.animacaoTerminou() }
+    }
+
+    private func imagemDoModelo(_ arquivo: String) -> CGImage? {
+        imagens.imagem("\(Self.pastaDoModelo)/\(arquivo)", url: url)
     }
 
     private func mover(_ movimento: MovimentoDeRepouso) async {
@@ -130,5 +225,18 @@ struct RaposinhaView: View {
         inclinacao = .zero
         deslocamento = .zero
         escala = 1
+    }
+}
+
+/// Imagens do kit já decodificadas, por nome. Classe de propósito: guardar não redesenha a tela.
+@MainActor
+final class CacheDeImagens {
+    private var porNome: [String: CGImage] = [:]
+
+    func imagem(_ nome: String, url: (String) -> URL?) -> CGImage? {
+        if let guardada = porNome[nome] { return guardada }
+        guard let nova = TocadorDeReacao.parada([nome], url: url) else { return nil }
+        porNome[nome] = nova
+        return nova
     }
 }

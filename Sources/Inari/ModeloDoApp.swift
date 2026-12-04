@@ -52,6 +52,8 @@ final class ModeloDoApp {
     /// O `AppDelegate` regrava o atalho global quando o operador escolhe outro.
     @ObservationIgnored var aoMudarAtalho: (AtalhoDaIlha) -> Void = { _ in }
     var humor = HumorDaRaposinha()
+    /// Último look gravado em `raposinha.json`; `@Observable` não aceita `didSet`, então compara-se à mão.
+    @ObservationIgnored private var lookGravado: LookDoDia?
     /// Preenchido quando o servidor do socket não sobe.
     var erroDeCanal: String?
     /// Cartões da caixa por arquivo na tela, mais os recém-respondidos que ficam `Caixa.permanencia` no lugar.
@@ -228,6 +230,7 @@ final class ModeloDoApp {
     func iniciar() {
         contas.aoAtualizar = { [weak self] in self?.atualizarTristeza() }
         contas.aoTrocarDeConta = { [weak self] in self?.humor.contaTrocou(em: Date()) }
+        vestirLookDoDiaNoInicio()
         repassarLimiteDaSugestao()
         contas.iniciar()
         observarAvisoDeCota()
@@ -264,7 +267,9 @@ final class ModeloDoApp {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Self.passoDoSono))
                 guard let self else { return }
-                self.humor.tempoPassou(em: Date())
+                let agora = Date()
+                self.humor.tempoPassou(em: agora)
+                self.renovarLookSeVenceu(em: agora)
             }
         }
         espelho = Task { [weak self] in
@@ -277,7 +282,48 @@ final class ModeloDoApp {
         }
     }
 
+    /// Lê o look gravado; ausente ou vencido, sorteia outro (nunca o mesmo acessório) e grava.
+    private func vestirLookDoDiaNoInicio() {
+        let agora = Date()
+        let guardado = GuardaRoupa.carregar(Caminhos.raposinha)
+        lookGravado = guardado
+        if let guardado, !guardado.vencido(em: agora) {
+            humor.vestirLook(guardado)
+        } else {
+            humor.vestirLook(sortearLook(em: agora, atual: guardado))
+        }
+        gravarLookSeMudou()
+    }
+
+    /// Look vencido e sem outro à espera: sorteia. Com "Reduzir movimento" veste direto; senão a troca
+    /// espera a batida `vestirDoDia` de um roteiro. Grava o look que o roteiro tenha aplicado.
+    private func renovarLookSeVenceu(em agora: Date) {
+        if let atual = humor.look, atual.vencido(em: agora), humor.lookPendente == nil {
+            let novo = sortearLook(em: agora, atual: atual)
+            if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                humor.vestirLook(novo)
+            } else {
+                humor.proporLook(novo)
+            }
+        }
+        gravarLookSeMudou()
+    }
+
+    private func sortearLook(em agora: Date, atual: LookDoDia?) -> LookDoDia {
+        var gerador = SystemRandomNumberGenerator()
+        return GuardaRoupa.sortear(
+            em: agora, atual: atual, calendario: .current, fator: RaposinhaView.fatorDoRelogio, usando: &gerador)
+    }
+
+    /// Erro de gravação é ignorado: o look do dia é só um enfeite.
+    private func gravarLookSeMudou() {
+        guard let look = humor.look, look != lookGravado else { return }
+        lookGravado = look
+        try? GuardaRoupa.gravar(look, em: Caminhos.raposinha)
+    }
+
     func parar() {
+        gravarLookSeMudou()
         github.parar()
         perguntas.parar()
         vigiaDaCaixa?.parar()
