@@ -9,6 +9,8 @@ public enum Reacao: String, Sendable, CaseIterable {
     case acenarTchau, cansada, resmungoFalando, escondendo, trocarChapeu, lendoNotinha
     case bocejo, cocarOrelha, farejar, espiar, pensar, ouvirMusica, acordar
     case digitarSozinha
+    // Arte v1.5 (INA-F38): poses novas dos roteiros.
+    case trocarAcessorio, pulinho, abracarCoracao, admirar, dancinha, espreguicar
     /// Batida de olhar, vista ou pausa de um roteiro (INA-F38): a tela mostra `HumorDaRaposinha.cena`.
     case cena
 
@@ -30,7 +32,8 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .avisando, .respondeu: "05-falando"
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
-             .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha:
+             .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha,
+             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar:
             "00-repouso"
         }
     }
@@ -66,6 +69,12 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .pensar: "pensando"
         case .ouvirMusica: "ouvindo"
         case .acordar: "cochilando-e-acordando"
+        case .trocarAcessorio: "trocando-de-acessorio"
+        case .pulinho: "pulinho"
+        case .abracarCoracao: "abracando-coracao"
+        case .admirar: "admirando"
+        case .dancinha: "dancinha"
+        case .espreguicar: "espreguicando"
         default: nil
         }
     }
@@ -106,7 +115,8 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .digitarSozinha:
             [FonteDeReacao(sequencia: "digitando", duracaoAlvo: Self.duracaoDeDigitarSozinha), Self.reservaParada]
         case .digitando, .ampulheta, .dormindo, .assustada, .surpresa, .acenarTchau, .cansada, .resmungoFalando,
-             .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .acordar:
+             .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .acordar,
+             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar:
             // Pose nova sem arte antiga: a reserva é a imagem parada do repouso.
             [sequenciaDoKit.map { FonteDeReacao(sequencia: $0) }, Self.reservaParada].compactMap { $0 }
         default:
@@ -123,7 +133,8 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .piscada, .falando, .avisando, .respondeu: ["v13-repouso.png", "\(nomeBase).png"]
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
-             .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha:
+             .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha,
+             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar:
             ["v13-repouso.png", "00-repouso.png"]
         default:
             // A pose do kit vem do catálogo (`TocadorDeReacao.parada(reacao:url:catalogo:)`); aqui, o PNG antigo de reserva.

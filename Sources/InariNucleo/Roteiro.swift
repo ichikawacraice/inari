@@ -14,14 +14,6 @@ public enum Vista: String, Sendable, CaseIterable {
     case tresQuartosDir = "tres-quartos-dir", perfilDir = "perfil-dir", costas
 
     public var arquivo: String { "vista-\(rawValue).png" }
-
-    /// Frente e três-quartos mostram o acessório; perfil e costas não.
-    public var mostraAcessorio: Bool {
-        switch self {
-        case .frente, .tresQuartosEsq, .tresQuartosDir: true
-        case .perfilEsq, .perfilDir, .costas: false
-        }
-    }
 }
 
 /// Efeito solto que aparece ao lado dela: PNG em `kit/acessorios/`.
@@ -29,6 +21,8 @@ public enum Efeito: String, Sendable, CaseIterable {
     case lampada, coracao, estrelinhas, confete
     case interrogacao = "ponto-de-interrogacao", exclamacao = "ponto-de-exclamacao"
     case nuvem = "nuvem-de-pensamento", sono = "tres-z-de-sono"
+    case notas = "notas-musicais", cafe = "xicara-de-cafe", neve = "flocos-de-neve", borboleta
+    case arcoIris = "arco-iris", brilho = "brilho-de-ideia"
 
     public var arquivo: String { "\(rawValue).png" }
 }
@@ -60,12 +54,18 @@ public enum Condicao: Sendable, Hashable {
     case comAcessorio
     /// Nenhum acessório visível.
     case semAcessorioNaCabeca
-    /// Acessório visível diferente de fone.
+    /// Acessório visível que não é fone (de ouvido ou de gatinho).
     case semFone
-    /// Acessório visível é o fone.
+    /// Acessório visível é fone (de ouvido ou de gatinho).
     case deFone
     /// Hora >= 22 ou < 6.
     case noite
+    /// Hora >= 6 e < 11.
+    case manha
+    /// Acessório visível de frio: gorro, gorro de Natal ou cachecol.
+    case deFrio
+    /// Sem acessório, ou com um que tem arte em todas as vistas.
+    case todasAsVistas
     case trocaPendente
 }
 
@@ -106,7 +106,7 @@ public enum CatalogoDeRoteiros {
         Roteiro("soneca", [.efeito(.sono), .pose(.bocejo)], peso: 3, cooldown: 300, requer: [.noite]),
         Roteiro(
             "troca-do-dia",
-            [.olhar(.baixo, segundos: 0.6), .vestirDoDia, .pausa(0.5), .efeito(.coracao), .pose(.piscada)],
+            [.vestirDoDia, .pose(.trocarAcessorio), .efeito(.coracao), .pose(.piscada)],
             peso: 1, requer: [.trocaPendente]),
         Roteiro(
             "ideia", [.olhar(.cimaDireita, segundos: 0.8), .efeito(.lampada), .pausa(1.6), .pose(.piscada)],
@@ -122,11 +122,11 @@ public enum CatalogoDeRoteiros {
             [.vista(.tresQuartosDir, segundos: 1.4, passo: 0.15), .vista(.tresQuartosEsq, segundos: 1.4, passo: -0.15)],
             peso: 2, .rara, cooldown: 600),
         Roteiro(
-            "musica", [.vestir(.fone), .efeito(.estrelinhas), .pose(.ouvirMusica), .tirar],
+            "musica", [.vestir(.fone), .efeito(.notas), .pose(.ouvirMusica), .tirar],
             peso: 2, .rara, cooldown: 1200, requer: [.semFone]),
-        Roteiro("musica-de-fone", [.pose(.ouvirMusica)], peso: 2, .rara, cooldown: 1200, requer: [.deFone]),
+        Roteiro("musica-de-fone", [.efeito(.notas), .pose(.dancinha)], peso: 2, .rara, cooldown: 1200, requer: [.deFone]),
         Roteiro(
-            "vaidosa", [.olhar(.baixo, segundos: 1.0), .efeito(.coracao), .pose(.piscada)],
+            "vaidosa", [.pose(.admirar), .efeito(.coracao), .pose(.piscada)],
             peso: 2, .rara, cooldown: 1200, requer: [.comAcessorio]),
         Roteiro(
             "voltinha",
@@ -135,10 +135,29 @@ public enum CatalogoDeRoteiros {
                 .vista(.costas, segundos: 0.9, passo: 0), .vista(.perfilDir, segundos: 0.6, passo: 0.1),
                 .vista(.tresQuartosDir, segundos: 0.5, passo: 0), .efeito(.estrelinhas),
             ],
-            peso: 1, .epica, cooldown: 3600, requer: [.semAcessorioNaCabeca]),
+            peso: 1, .epica, cooldown: 3600, requer: [.todasAsVistas]),
         Roteiro("festa", [.efeito(.confete), .pose(.comemoracao)], peso: 1, .epica, cooldown: 3600),
         Roteiro(
             "rainha", [.vestir(.coroa), .efeito(.estrelinhas), .pose(.piscada), .pausa(3), .tirar],
             peso: 1, .epica, cooldown: 3600, requer: [.semAcessorioNaCabeca]),
+        Roteiro("espreguicar", [.pose(.espreguicar)], peso: 1, cooldown: 600),
+        Roteiro(
+            "cafezinho", [.efeito(.cafe), .olhar(.baixoDireita, segundos: 1.2), .pose(.piscada)],
+            peso: 2, cooldown: 1800, requer: [.manha]),
+        Roteiro("alegria", [.pose(.pulinho)], peso: 1, .rara, cooldown: 900),
+        Roteiro("abraco", [.pose(.abracarCoracao)], peso: 1, .rara, cooldown: 1200),
+        Roteiro("dancinha", [.efeito(.notas), .pose(.dancinha)], peso: 1, .rara, cooldown: 1200, requer: [.semFone]),
+        Roteiro(
+            "borboleta", [.efeito(.borboleta), .olhar(.cimaEsquerda, segundos: 1.4), .pose(.surpresa)],
+            peso: 1, .rara, cooldown: 1200),
+        Roteiro(
+            "neve", [.olhar(.cima, segundos: 1.2), .efeito(.neve), .pose(.piscada)],
+            peso: 2, .rara, cooldown: 900, requer: [.deFrio]),
+        Roteiro(
+            "plim", [.olhar(.cima, segundos: 0.6), .efeito(.brilho), .pose(.pulinho)],
+            peso: 1, .rara, cooldown: 1200),
+        Roteiro(
+            "arco-iris", [.olhar(.cima, segundos: 1.0), .efeito(.arcoIris), .pausa(1.2), .pose(.pulinho)],
+            peso: 1, .epica, cooldown: 3600),
     ]
 }

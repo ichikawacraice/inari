@@ -196,7 +196,7 @@ struct RaposinhaView: View {
             if let imagem = imagemDoModelo(o.arquivo) { mostrar(imagem) }
         case .vista(let v, let s, let passo):
             segundos = s
-            if let imagem = imagemDoModelo(v.arquivo) { mostrar(imagem, comAcessorio: v.mostraAcessorio) }
+            if let imagem = imagemDoModelo(v.arquivo) { mostrar(imagem) }
             if !reduzirMovimento {
                 withAnimation(Self.molaDaVista) { passoDaVista = CGFloat(passo) * largura }
             }

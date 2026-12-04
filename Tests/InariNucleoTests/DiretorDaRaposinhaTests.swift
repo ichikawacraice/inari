@@ -52,7 +52,7 @@ import Testing
         for i in 0..<2000 {
             let r = d.escolher(contexto(i, acessorio: .oculos), usando: &g)
             for b in r.batidas {
-                if case .vista(let v, _, _) = b { #expect(v.mostraAcessorio, "\(r.id)") }
+                if case .vista(let v, _, _) = b { #expect(Acessorio.oculos.arquivo(em: v) != nil, "\(r.id)") }
             }
         }
     }
@@ -102,8 +102,47 @@ import Testing
         }
     }
 
-    @Test func catalogoTem24RoteirosComIdsUnicos() {
-        #expect(CatalogoDeRoteiros.todos.count == 24)
-        #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 24)
+    @Test func voltinhaSoComArteEmTodasAsVistas() {
+        var g = GeradorFixo(semente: 9)
+        var d = DiretorDaRaposinha(fator: 100)
+        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, acessorio: .bone), usando: &g).id != "voltinha") }
+        var g2 = GeradorFixo(semente: 9)
+        var d2 = DiretorDaRaposinha(fator: 100)
+        #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, acessorio: .coroa), usando: &g2).id == "voltinha" })
+    }
+
+    @Test func musicaNaoRodaComFoneDeGatinho() {
+        var g = GeradorFixo(semente: 10)
+        var d = DiretorDaRaposinha(fator: 100)
+        var viuMusicaDeFone = false
+        for i in 0..<2000 {
+            let id = d.escolher(contexto(i, passo: 1000, acessorio: .foneDeGatinho), usando: &g).id
+            #expect(id != "musica")
+            if id == "musica-de-fone" { viuMusicaDeFone = true }
+        }
+        #expect(viuMusicaDeFone)
+    }
+
+    @Test func cafezinhoSoDeManha() {
+        var g = GeradorFixo(semente: 11)
+        var d = DiretorDaRaposinha(fator: 100)
+        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, hora: 15), usando: &g).id != "cafezinho") }
+        var g2 = GeradorFixo(semente: 11)
+        var d2 = DiretorDaRaposinha(fator: 100)
+        #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, hora: 8), usando: &g2).id == "cafezinho" })
+    }
+
+    @Test func neveSoComAcessorioDeFrio() {
+        var g = GeradorFixo(semente: 12)
+        var d = DiretorDaRaposinha(fator: 100)
+        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, acessorio: .oculos), usando: &g).id != "neve") }
+        var g2 = GeradorFixo(semente: 12)
+        var d2 = DiretorDaRaposinha(fator: 100)
+        #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, acessorio: .cachecol), usando: &g2).id == "neve" })
+    }
+
+    @Test func catalogoTem33RoteirosComIdsUnicos() {
+        #expect(CatalogoDeRoteiros.todos.count == 33)
+        #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 33)
     }
 }

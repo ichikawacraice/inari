@@ -83,10 +83,9 @@ import Testing
         h.proporLook(LookDoDia(acessorio: .coroa, ate: base.addingTimeInterval(7200)))
         #expect(h.acessorioVisivel == .oculos)
         #expect(h.lookPendente != nil)
+        // A troca é a primeira batida: o look muda ao começar o roteiro, e as patinhas ajeitam (pose).
         #expect(iniciar(&h, "troca-do-dia"))
-        #expect(h.acessorioVisivel == .oculos)
-        h.animacaoTerminou()
-        #expect(h.cena == .pausa(0.5))
+        #expect(h.reacao == .trocarAcessorio)
         #expect(h.acessorioVisivel == .coroa)
         #expect(h.lookPendente == nil)
     }
