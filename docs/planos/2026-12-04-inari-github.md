@@ -1,6 +1,6 @@
 # Conector GitHub (INA-F4) — plano
 
-> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [ ]`).
+> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [x]`).
 
 Desenho: dispensado — o brief do INA-F4 e a resposta INA-Q23 ("Sim, só GitHub") decidem o que construir; os recortes em aberto estão em "Decisões assumidas".
 
@@ -58,7 +58,7 @@ public func linkNoGitHub(repositorio: String, tipo: String, urlDaApi: String?) -
 public enum EstadoDoGitHub: Sendable, Equatable { case desligado, lendo, ok, semGh, deslogado, falhou }
 ```
 
-- [ ] **Passo 1: testes que falham** em `GitHubTests`:
+- [x] **Passo 1: testes que falham** em `GitHubTests`:
   - `interpretaCabecalhosEStatus`: saída `"HTTP/2.0 200 OK\r\nX-Poll-Interval: 60\r\nETag: \"abc\"\r\n\r\n[]"` → status 200, `cabecalhos["x-poll-interval"] == "60"`, `cabecalhos["etag"] == "\"abc\""`, corpo `[]`.
   - `interpreta304SemCorpo`: `"HTTP/2.0 304 Not Modified\r\nETag: x\r\n\r\n"` → status 304, corpo vazio.
   - `saidaSemLinhaHTTPDaNil`: `"To get started with GitHub CLI…"` → `nil`.
@@ -67,10 +67,10 @@ public enum EstadoDoGitHub: Sendable, Equatable { case desligado, lendo, ok, sem
   - `recusaRepositorioMalformado`: `full_name` `"o/../x"`, `"o r/x"`, `"o/r/x"`, `".."` → `linkNoGitHub` nil e o aviso é descartado; número não numérico (`pulls/12abc`) → link do repositório.
   - `chaveDeVistoMudaComAtividade`: mesmo `id`, `updated_at` diferente → `chaveDeVisto` diferente.
   - `jsonQueNaoELista` → `avisos(deJSON:)` lança.
-- [ ] **Passo 2: ver falhar** — `swift test --filter GitHubTests` → FAIL, símbolos não definidos.
-- [ ] **Passo 3: implementar em `GitHub.swift`** — `Decodable` privado da thread (`id`, `reason`, `updated_at` ISO 8601, `subject.title/type/url`, `repository.full_name`); `full_name` válido = `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`, nenhum dos dois lados `.`/`..`; o número do PR/issue é o último componente de `subject.url`, só dígitos, e só vale se `subject.url` contém `/repos/<full_name>/`; o link é montado com `URLComponents` (`scheme https`, `host github.com`). Cabeçalhos: separar no primeiro `\r\n\r\n` (aceitar também `\n\n`). Thread com campo faltando é descartada, não derruba a lista.
-- [ ] **Passo 4: ver passar** — `swift test --filter GitHubTests` + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: núcleo dos avisos do GitHub`
+- [x] **Passo 2: ver falhar** — `swift test --filter GitHubTests` → FAIL, símbolos não definidos.
+- [x] **Passo 3: implementar em `GitHub.swift`** — `Decodable` privado da thread (`id`, `reason`, `updated_at` ISO 8601, `subject.title/type/url`, `repository.full_name`); `full_name` válido = `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`, nenhum dos dois lados `.`/`..`; o número do PR/issue é o último componente de `subject.url`, só dígitos, e só vale se `subject.url` contém `/repos/<full_name>/`; o link é montado com `URLComponents` (`scheme https`, `host github.com`). Cabeçalhos: separar no primeiro `\r\n\r\n` (aceitar também `\n\n`). Thread com campo faltando é descartada, não derruba a lista.
+- [x] **Passo 4: ver passar** — `swift test --filter GitHubTests` + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: núcleo dos avisos do GitHub`
 
 ## Tarefa 2: núcleo — leitor que roda o `gh` com prazo
 
@@ -95,7 +95,7 @@ public actor LeitorDoGitHub {
     public var intervalo: Duration { get }            // max(X-Poll-Interval, 60 s); começa em 60 s
 }
 ```
-- [ ] **Passo 1: testes que falham** com um `RodadorFalso` (devolve saídas fixas em fila e grava os argumentos):
+- [x] **Passo 1: testes que falham** com um `RodadorFalso` (devolve saídas fixas em fila e grava os argumentos):
   - `semRodadorESemGh`: `LeitorDoGitHub(rodador: nil).ler()` → `.semGh`.
   - `exit4EDeslogado`: saída `status 4`, stdout vazio → `.deslogado`.
   - `primeiraLeituraTrazAvisos`: 200 com 1 thread `mention` → `.novidades([1 aviso])`; argumentos = `["api", "-i", "notifications"]` (sem `-H`).
@@ -105,10 +105,10 @@ public actor LeitorDoGitHub {
   - `rodadorNilDaFalha`: rodador devolve `nil` → `.falhou`; status 0 com stdout lixo → `.falhou`; status 401 na linha HTTP → `.deslogado`.
   - `executavelInexistente`: `RodadorDeGhReal(executavel: URL(fileURLWithPath: "/nao/existe/gh")).rodar(["--version"])` → `nil` (não trava, não lança).
   - `localizaNoPath`: `localizarGh(caminhos: [], path: "/x:<pasta temporária com arquivo executável gh>")` → essa URL; `path: "/x"` → nil.
-- [ ] **Passo 2: ver falhar** — `swift test --filter LeitorDoGitHubTests` → FAIL.
-- [ ] **Passo 3: implementar** — `RodadorDeGhReal` no molde de `Cofre.lerSenha` (`Sources/InariNucleo/Cofre.swift:184-232`: Process + prazo com `TaskGroup` + `terminate` no prazo + leitura do pipe fora do pool); `standardError = FileHandle.nullDevice`, `standardInput = nullDevice`; ambiente herdado + `GH_PROMPT_DISABLED=1`, `GH_NO_UPDATE_NOTIFIER=1`, `NO_COLOR=1`. Nada é impresso. ETag/Last-Modified só atualizam numa resposta 200. Status 401 → `.deslogado` (403 é limite ou SSO → `.falhou`); exit 4 sem linha HTTP → `.deslogado`.
-- [ ] **Passo 4: ver passar** — `swift test --filter GitHub` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: leitor do GitHub pelo gh`
+- [x] **Passo 2: ver falhar** — `swift test --filter LeitorDoGitHubTests` → FAIL.
+- [x] **Passo 3: implementar** — `RodadorDeGhReal` no molde de `Cofre.lerSenha` (`Sources/InariNucleo/Cofre.swift:184-232`: Process + prazo com `TaskGroup` + `terminate` no prazo + leitura do pipe fora do pool); `standardError = FileHandle.nullDevice`, `standardInput = nullDevice`; ambiente herdado + `GH_PROMPT_DISABLED=1`, `GH_NO_UPDATE_NOTIFIER=1`, `NO_COLOR=1`. Nada é impresso. ETag/Last-Modified só atualizam numa resposta 200. Status 401 → `.deslogado` (403 é limite ou SSO → `.falhou`); exit 4 sem linha HTTP → `.deslogado`.
+- [x] **Passo 4: ver passar** — `swift test --filter GitHub` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: leitor do GitHub pelo gh`
 
 ## Tarefa 3: app — modelo, ajuste e ligação
 
@@ -124,11 +124,11 @@ public actor LeitorDoGitHub {
 `private(set) var avisos: [AvisoDoGitHub]` (não vistos, mais novo primeiro) · `private(set) var estado: EstadoDoGitHub` · `private(set) var mudouEm: Date` · `var ligado: Bool` (desligar cancela o laço, limpa `avisos`, estado `.desligado`; ligar inicia) · `var aoChegar: () -> Void` (chamado quando entra id novo) · `func iniciar(ligado: Bool)` · `func parar()` · `func lerAgora()` · `func abrir(_ a: AvisoDoGitHub)` (NSWorkspace, só se `host == "github.com"` e `scheme == "https"`, depois dispensa) · `func dispensar(_ a: AvisoDoGitHub)`.
 Vistos: `Set<String>` de `chaveDeVisto` em `UserDefaults` chave `inari.github.vistos`, podado às chaves das threads da última leitura 200 (não cresce sem fim). Laço: `Task` que chama `ler()`, aplica, dorme `leitor.intervalo`; `.semMudanca` mantém a lista; `.semGh`/`.deslogado`/`.falhou` mantêm a lista anterior e mudam só o estado. `localizarGh()` roda em cada `iniciar`/`lerAgora`, para quem instala o gh com o Inari aberto.
 
-- [ ] **Passo 1: teste que falha** — `ajustesAntigosLigamGitHub`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter GitHub` → FAIL.
-- [ ] **Passo 3: implementar** ajuste, `ModeloDoGitHub` e a ligação em `ModeloDoApp`.
-- [ ] **Passo 4: ver passar** — `swift test --filter GitHub` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: modelo dos avisos do GitHub`
+- [x] **Passo 1: teste que falha** — `ajustesAntigosLigamGitHub`.
+- [x] **Passo 2: ver falhar** — `swift test --filter GitHub` → FAIL.
+- [x] **Passo 3: implementar** ajuste, `ModeloDoGitHub` e a ligação em `ModeloDoApp`.
+- [x] **Passo 4: ver passar** — `swift test --filter GitHub` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: modelo dos avisos do GitHub`
 
 ## Tarefa 4: tela — cartão na ilha e seção nas Configurações
 
@@ -150,9 +150,9 @@ Vistos: `Set<String>` de `chaveDeVisto` em `UserDefaults` chave `inari.github.vi
 - `.falhou` → "Não consegui ler as notificações agora; tento de novo no próximo minuto."
 Botão "Ler agora" (`lerAgora()`), desligado com o ajuste desligado. Texto de apoio: "Menções, pedidos de revisão e atividade no que você abriu. Dispensar só esconde no Inari."
 
-- [ ] **Passo 1: implementar** as duas telas e a doc.
-- [ ] **Passo 2: verificar** — `swift build` + `swift test --filter GitHub` → 0 erros, PASS; `scripts/montar-app.sh` monta.
-- [ ] **Passo 3: commit** — `feat: cartão do GitHub na ilha e ajuste`
+- [x] **Passo 1: implementar** as duas telas e a doc.
+- [x] **Passo 2: verificar** — `swift build` + `swift test --filter GitHub` → 0 erros, PASS; `scripts/montar-app.sh` monta.
+- [x] **Passo 3: commit** — `feat: cartão do GitHub na ilha e ajuste`
 
 ## Ondas
 - Onda 1: Tarefa 1
@@ -165,3 +165,8 @@ Botão "Ler agora" (`lerAgora()`), desligado com o ajuste desligado. Texto de ap
 - Decisão: HTTP 403 vira `.falhou`, não `.deslogado` — 403 no GitHub é limite de uso ou SSO; mandar "gh auth login" enganaria — custo se errado: token revogado com 403 mostra "tento de novo".
 - Tarefa 1: feita (onda 1, commit 23878b0, `swift test --filter GitHub` → 23 passando)
 - Tarefa 2: feita (onda 1, commit dc7ee05, `swift test --filter GitHub` + `swift build` → 23 passando, build ok; revisão no fim da branch)
+- Decisão: cartões do GitHub por último na lista (depois dos de hook e da caixa do INA-F5) — pedidos do Claude são mais urgentes — custo: rolar para ver.
+- Decisão: humor da raposinha não conta aviso do GitHub — ela escuta pedidos do Claude — custo nenhum.
+- Decisão: leitor recriado a cada volta sem `gh` — pega o `gh` instalado com o app aberto — custo nenhum.
+- Tarefa 3: feita (onda 2, commit 1185bdc, `swift test --filter GitHub` → 24 passando)
+- Tarefa 4: feita (onda 2, commit d593585, `swift build` 0 avisos, `scripts/montar-app.sh` montou)
