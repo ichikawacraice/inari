@@ -5,22 +5,59 @@ struct CartaoView: View {
     let pendencia: Pendencia
     /// Já decidido: mostra o desfecho no lugar dos botões.
     var desfecho: Desfecho? = nil
-    /// Balão: quantas pendências mais esperam no painel.
-    var outras: Int = 0
+    /// Compacto sem perguntas vira linha de 38 pt; o resto é cartão.
+    var modo: ModoDaIlha = .normal
     let aoAgir: (Acao, [String: [String]]) -> Void
 
     @State private var expandido = false
     @State private var escolhas: [String: [String]] = [:]
 
     private var modelo: ModeloDeCartao { cartao(de: pendencia) }
+    private var medidas: MedidasDaIlha { MedidasDaIlha.de(modo) }
 
     var body: some View {
         let m = modelo
+        if modo == .compacto && m.perguntas.isEmpty {
+            linha(m)
+        } else {
+            cartaoNormal(m)
+        }
+    }
+
+    // MARK: - Linha compacta
+
+    private func linha(_ m: ModeloDeCartao) -> some View {
+        HStack(spacing: 8) {
+            Circle().fill(Paleta.laranja).frame(width: 6, height: 6)
+            Text(m.cabecalho).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+                .lineLimit(1).layoutPriority(1)
+            Text(m.corpo).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+                .lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 8)
+            if let desfecho {
+                Text(desfecho.rotulo).font(.system(size: 12, weight: .semibold)).foregroundStyle(Paleta.secundario)
+            } else {
+                botoes(m, incluirAbrirSessao: false)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: medidas.linhaDeAviso)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 10))
+        .help(m.dica)
+    }
+
+    // MARK: - Cartão normal
+
+    private func cartaoNormal(_ m: ModeloDeCartao) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text(m.cabecalho).font(.caption).foregroundStyle(.secondary)
-                Text("·").font(.caption).foregroundStyle(.secondary)
-                Text(m.titulo).font(.callout.weight(.semibold))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(m.cabecalho).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+                    .lineLimit(1)
+                Text(m.titulo).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+                    .lineLimit(1).truncationMode(.tail)
+                Spacer(minLength: 8)
+                Text(quando(pendencia.criadaEm)).font(.system(size: 11)).foregroundStyle(Paleta.secundario)
             }
             .help(m.dica)
             if !m.corpo.isEmpty { corpo(m) }
@@ -29,62 +66,102 @@ struct CartaoView: View {
             }
             HStack(spacing: 8) {
                 if let desfecho {
-                    Text(desfecho.rotulo).font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(desfecho.rotulo).font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.secundario)
                 } else {
-                    ForEach(m.acoes, id: \.self) { acao in
-                        botao(acao, m)
-                    }
+                    botoes(m, incluirAbrirSessao: true)
                 }
             }
             // Mesma altura com e sem botões: o cartão decidido não encolhe sob o cursor.
-            .frame(minHeight: 24, alignment: .leading)
-            if outras > 0 {
-                Text("+\(outras) no painel").font(.caption).foregroundStyle(.secondary)
+            .frame(minHeight: medidas.botao, alignment: .leading)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// Primeira ação (que não é abrir no Claude) = cheio; segunda = contorno; abrir = texto à direita.
+    /// Sem ação a decidir (só Dispensar), abrir a sessão vira o botão cheio, também no compacto.
+    @ViewBuilder private func botoes(_ m: ModeloDeCartao, incluirAbrirSessao: Bool) -> some View {
+        let normais = m.acoes.filter { $0 != .abrirNoClaude }
+        let abrirEhPrincipal = m.acoes.contains(.abrirNoClaude) && normais.allSatisfy { $0 == .dispensar }
+        if abrirEhPrincipal {
+            Button("Abrir sessão") { aoAgir(.abrirNoClaude, escolhas) }
+                .buttonStyle(BotaoCheio(altura: medidas.botao))
+        }
+        ForEach(Array(normais.enumerated()), id: \.element) { i, acao in
+            if i == 0 && !abrirEhPrincipal {
+                Button(rotulo(acao)) { aoAgir(acao, escolhas) }
+                    .buttonStyle(BotaoCheio(altura: medidas.botao))
+                    .disabled(acao == .responder && !respondivel(m))
+            } else {
+                Button(rotulo(acao)) { aoAgir(acao, escolhas) }
+                    .buttonStyle(BotaoContorno(altura: medidas.botao))
+                    .disabled(acao == .responder && !respondivel(m))
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        if incluirAbrirSessao && !abrirEhPrincipal && m.acoes.contains(.abrirNoClaude) {
+            Spacer(minLength: 8)
+            Button("Abrir sessão") { aoAgir(.abrirNoClaude, escolhas) }
+                .buttonStyle(.plain)
+                .font(.system(size: 12))
+                .foregroundStyle(Paleta.secundario)
+        }
+    }
+
+    private func quando(_ data: Date) -> String {
+        let minutos = Int(Date().timeIntervalSince(data) / 60)
+        if minutos < 1 { return "agora" }
+        if minutos < 60 { return "\(minutos) min" }
+        return "\(minutos / 60) h"
     }
 
     @ViewBuilder private func corpo(_ m: ModeloDeCartao) -> some View {
         let truncado = m.corpo != m.corpoCompleto
+        let permissao = pendencia.tipo == .permissao
         if expandido && truncado {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(m.corpoCompleto)
-                        .font(.system(.caption, design: .monospaced))
+                        .font(permissao ? .system(size: 12, design: .monospaced) : .system(size: 13))
+                        .foregroundStyle(Paleta.texto)
                         .textSelection(.enabled)
-                    Text(m.dica).font(.caption2).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(m.dica).font(.caption2).foregroundStyle(Paleta.secundario).textSelection(.enabled)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(permissao ? 8 : 0)
             }
             .frame(maxHeight: 140)
+            .background(permissao ? Paleta.preto : .clear, in: RoundedRectangle(cornerRadius: 7))
         } else {
             // Sem `lineLimit`: o corte (240 caracteres, 6 linhas) é do núcleo, que então oferece "Ver tudo".
             // Linha longa que embrulha ocupa mais linhas na tela, mas nunca some sem aviso.
             Text(m.corpo)
-                .font(.system(.caption, design: .monospaced))
+                .font(permissao ? .system(size: 12, design: .monospaced) : .system(size: 13))
+                .foregroundStyle(Paleta.texto)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(permissao ? 8 : 0)
+                .background(permissao ? Paleta.preto : .clear, in: RoundedRectangle(cornerRadius: 7))
         }
         if truncado {
             Button(expandido ? "Ver menos" : "Ver tudo") { expandido.toggle() }
-                .buttonStyle(.link)
-                .font(.caption)
+                .buttonStyle(.plain)
+                .font(.system(size: 12))
+                .foregroundStyle(Paleta.laranja)
         }
     }
 
     private func perguntaView(_ pergunta: Pergunta) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(pergunta.texto).font(.callout)
+            Text(pergunta.texto).font(.system(size: 13)).foregroundStyle(Paleta.texto)
             ForEach(pergunta.opcoes, id: \.self) { opcao in
                 let marcada = escolhas[pergunta.texto, default: []].contains(opcao)
                 Button {
                     alternar(opcao, em: pergunta)
                 } label: {
                     Label(opcao, systemImage: icone(marcada: marcada, multipla: pergunta.multipla))
-                        .font(.caption)
+                        .font(.system(size: 12))
+                        .foregroundStyle(marcada ? Paleta.laranja : Paleta.texto)
                 }
                 .buttonStyle(.plain)
                 .disabled(desfecho != nil)
@@ -105,11 +182,6 @@ struct CartaoView: View {
             atuais = [opcao]
         }
         escolhas[pergunta.texto] = atuais
-    }
-
-    private func botao(_ acao: Acao, _ m: ModeloDeCartao) -> some View {
-        Button(rotulo(acao)) { aoAgir(acao, escolhas) }
-            .disabled(acao == .responder && !respondivel(m))
     }
 
     private func respondivel(_ m: ModeloDeCartao) -> Bool {

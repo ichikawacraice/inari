@@ -73,6 +73,42 @@ import Testing
         #expect(h.reacao == .triste)
     }
 
+    @Test func beberAguaUsaArquivoProprio() {
+        #expect(Reacao.beberAgua.arquivo == "09-beber-agua.webp")
+        #expect(Reacao.beberAgua.imagemParada == "09-beber-agua.png")
+    }
+
+    @Test func alongarEhSoPose() {
+        #expect(Reacao.alongar.arquivo == "10-levantar-e-alongar.png")
+        #expect(Reacao.alongar.imagemParada == "10-levantar-e-alongar.png")
+        #expect(Reacao.alongar.soPose)
+        #expect(Reacao.allCases.filter(\.soPose) == [.alongar])
+    }
+
+    @Test func lembreteDeAguaToca() {
+        var h = HumorDaRaposinha()
+        h.pendenciasMudaram(para: 1)
+        h.lembreteChegou(.agua)
+        #expect(h.reacao == .beberAgua)
+        h.animacaoTerminou()
+        #expect(h.reacao == .ouvindo)
+    }
+
+    @Test func lembreteDeAlongarMostraPose() {
+        var h = HumorDaRaposinha()
+        h.lembreteChegou(.alongar)
+        #expect(h.reacao == .alongar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func confirmarComemora() {
+        var h = HumorDaRaposinha()
+        h.lembreteChegou(.agua)
+        h.lembreteConfirmado()
+        #expect(h.reacao == .comemoracao)
+    }
+
     @Test func todoArquivoExiste() {
         let pasta = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

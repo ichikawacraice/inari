@@ -43,18 +43,22 @@ struct RaposinhaView: View {
 
     private func tocar(_ reacao: Reacao) async {
         if reduzirMovimento {
-            if let u = url(reacao.imagemParada), let q = QuadrosWebP.carregar(u).first {
-                quadro = q.imagem
-            }
+            if let u = url(reacao.imagemParada) { quadro = AnimacaoWebP(url: u)?.quadro(0)?.imagem }
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
-        let quadros = url(reacao.arquivo).map(QuadrosWebP.carregar) ?? []
-        if quadros.isEmpty {
-            if let u = url(reacao.imagemParada) { quadro = QuadrosWebP.carregar(u).first?.imagem }
-        } else {
-            for q in quadros {
+        let animacao = url(reacao.arquivo).flatMap { AnimacaoWebP(url: $0) }
+        if reacao.soPose || (animacao?.quantidade ?? 0) <= 1 {
+            let u = animacao != nil ? url(reacao.arquivo) : url(reacao.imagemParada)
+            if let u { quadro = AnimacaoWebP(url: u)?.quadro(0)?.imagem }
+            if reacao.soPose {
+                try? await Task.sleep(for: .seconds(Reacao.duracaoDaPose))
+                if Task.isCancelled { return }
+            }
+        } else if let animacao {
+            for i in 0..<animacao.quantidade {
+                guard let q = animacao.quadro(i) else { continue }
                 quadro = q.imagem
                 try? await Task.sleep(for: .seconds(q.duracao))
                 if Task.isCancelled { return }

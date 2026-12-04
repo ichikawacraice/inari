@@ -1,0 +1,265 @@
+import InariNucleo
+import SwiftUI
+
+/// A forma da ilha: pílula fechada que cresce até o quadro. A janela só fornece o espaço (ADR).
+struct IlhaView: View {
+    @Bindable var modelo: ModeloDoApp
+    let estado: EstadoDaIlha
+    let aoAlternar: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
+
+    private var aberta: Bool { estado.aberta }
+    private var modo: ModoDaIlha { modelo.ajustes.modo }
+    private var medidas: MedidasDaIlha { .de(modo) }
+    private var alturaDoQuadro: CGFloat { alturaAberta(conteudo: estado.alturaDoConteudo, modo: modo) }
+    private var larguraAlvo: CGFloat { aberta ? medidas.largura : modelo.larguraDaPilula }
+    private var alturaAlvo: CGFloat { aberta ? alturaDoQuadro : estado.alturaFechada }
+    private var larguraDaColuna: CGFloat { medidas.largura - medidas.inicioDoConteudo - 22 }
+
+    private var molaDaLargura: Animation? {
+        reduzirMovimento ? nil : .spring(response: 0.38, dampingFraction: 0.78)
+    }
+    private var animacaoDaAltura: Animation? {
+        if reduzirMovimento { return nil }
+        return aberta ? .spring(response: 0.44, dampingFraction: 0.85).delay(0.06) : .easeInOut(duration: 0.3)
+    }
+
+    var body: some View {
+        let raio: CGFloat = aberta ? 28 : 14
+        let forma = UnevenRoundedRectangle(bottomLeadingRadius: raio, bottomTrailingRadius: raio)
+        forma
+            .fill(Paleta.preto)
+            .shadow(color: .black.opacity(0.5), radius: 30, x: 0, y: 20)
+            .overlay(alignment: .topLeading) {
+                conteudoDaForma.clipShape(forma)
+            }
+            .frame(width: larguraAlvo)
+            .animation(molaDaLargura, value: larguraAlvo)
+            .frame(height: alturaAlvo)
+            .animation(animacaoDaAltura, value: alturaAlvo)
+            .contentShape(Rectangle())
+            .onTapGesture { if !aberta { aoAlternar() } }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .preferredColorScheme(.dark)
+    }
+
+    private var conteudoDaForma: some View {
+        ZStack(alignment: .topLeading) {
+            direitaDaPilula
+            raposinha
+            topo
+            nomeEEstado
+            colunaDoConteudo
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    // MARK: - Fechada
+
+    @ViewBuilder private var direitaDaPilula: some View {
+        let avisos = modelo.avisosNaTela
+        let cota = modelo.cotaNaBarra
+        if avisos > 0 || cota != nil {
+            HStack(spacing: 10) {
+                if avisos > 0 {
+                    HStack(spacing: 5) {
+                        Circle().fill(Paleta.laranja).frame(width: 8, height: 8)
+                        Text("\(avisos)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(avisos) esperando")
+                }
+                if let cota { AnelDeCota(cota: cota) }
+            }
+            .padding(.trailing, 14)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(height: estado.alturaFechada)
+            .opacity(aberta ? 0 : 1)
+            .animation(.easeOut(duration: aberta ? 0.12 : 0.2), value: aberta)
+            .allowsHitTesting(!aberta)
+        }
+    }
+
+    // MARK: - Raposinha
+
+    private var raposinha: some View {
+        let lado: CGFloat = aberta ? medidas.raposinha : 28
+        return RaposinhaView(humor: $modelo.humor)
+            .allowsHitTesting(false)
+            .frame(width: lado, height: lado)
+            .contentShape(Rectangle())
+            .onTapGesture { if aberta { modelo.humor.clique(em: Date()) } else { aoAlternar() } }
+            .offset(x: aberta ? 22 : 10, y: aberta ? 46 : 2)
+            .animation(reduzirMovimento ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: aberta)
+            .accessibilityLabel(aberta ? "Raposinha" : "Abrir a ilha")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    // MARK: - Aberta
+
+    private var topo: some View {
+        HStack(spacing: 4) {
+            iconeDaAba("bell", .precisaDeVoce, "Precisa de você", ponto: modelo.avisosNaTela > 0)
+            iconeDaAba("person", .contas, "Contas")
+            Spacer(minLength: 0)
+            iconeDaAba("gearshape", .ajustes, "Ajustes")
+            Button(action: aoAlternar) { icone("chevron.up", ativo: false) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Recolher")
+        }
+        .padding(.leading, medidas.inicioDoConteudo - 8)
+        .padding(.trailing, 14)
+        .frame(width: medidas.largura, height: MedidasDaIlha.topo, alignment: .leading)
+        .entrada(0, aberta: aberta, reduzir: reduzirMovimento)
+    }
+
+    private func icone(_ nome: String, ativo: Bool) -> some View {
+        Image(systemName: nome)
+            .font(.system(size: 15))
+            .foregroundStyle(ativo ? Paleta.texto : Paleta.secundario)
+            .frame(width: 44, height: 30)
+            .background(ativo ? Paleta.capsulaDaAba : .clear, in: Capsule())
+            .contentShape(Capsule())
+    }
+
+    private func iconeDaAba(_ nome: String, _ aba: Aba, _ rotulo: String, ponto: Bool = false) -> some View {
+        Button { estado.aba = aba } label: {
+            icone(nome, ativo: estado.aba == aba)
+                .overlay(alignment: .topTrailing) {
+                    if ponto { Circle().fill(Paleta.laranja).frame(width: 7, height: 7).offset(x: -8, y: 5) }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(rotulo)
+    }
+
+    private var nomeEEstado: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("Inari").font(.system(size: 14, weight: .bold)).foregroundStyle(Paleta.texto)
+            Text(textoDoEstado).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+        }
+        .offset(x: 22, y: 46 + medidas.raposinha + 6)
+        .entrada(1, aberta: aberta, reduzir: reduzirMovimento)
+    }
+
+    private var textoDoEstado: String {
+        switch estado.aba {
+        case .precisaDeVoce:
+            modelo.avisosNaTela > 0 ? "\(modelo.avisosNaTela) esperando" : "tudo seguindo"
+        case .contas: "\(modelo.contas.linhas.count) contas"
+        case .ajustes: "ajustes"
+        }
+    }
+
+    private var colunaDoConteudo: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: medidas.espacoEntreAvisos) { blocos }
+                .frame(width: larguraDaColuna, alignment: .topLeading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { estado.alturaDoConteudo = $0 }
+        }
+        .frame(width: larguraDaColuna, height: max(0, alturaDoQuadro - MedidasDaIlha.margemDoConteudo - MedidasDaIlha.rodape))
+        .offset(x: medidas.inicioDoConteudo, y: MedidasDaIlha.margemDoConteudo)
+        .allowsHitTesting(aberta)
+        .accessibilityHidden(!aberta)
+    }
+
+    @ViewBuilder private var blocos: some View {
+        switch estado.aba {
+        case .precisaDeVoce: avisos
+        case .contas:
+            ContasView(modelo: modelo.contas, modo: modo)
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        case .ajustes:
+            AjustesView(modelo: modelo, modo: modo)
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        }
+    }
+
+    /// Lembretes primeiro, depois a caixa. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
+    @ViewBuilder private var avisos: some View {
+        let lembretes = modelo.lembretes
+        let itens = modelo.caixa.itens
+        if let erro = modelo.erroDeCanal {
+            Text(erro).font(.system(size: 13)).foregroundStyle(Paleta.laranja)
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        }
+        if lembretes.isEmpty && itens.isEmpty {
+            Text("Tudo seguindo").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        }
+        ForEach(Array(lembretes.enumerated()), id: \.element) { i, tipo in
+            CartaoDeLembreteView(
+                tipo: tipo, minutos: modelo.ajustes.lembretes.minutos(tipo), modo: modo,
+                mudouEm: modelo.ultimaMudancaNaLista, aoConfirmar: { modelo.confirmarLembrete(tipo) }, aoAdiar: { modelo.adiarLembrete(tipo) }
+            )
+            .entrada(2 + i, aberta: aberta, reduzir: reduzirMovimento)
+        }
+        ForEach(Array(itens.enumerated()), id: \.element.id) { i, item in
+            CartaoView(pendencia: item.pendencia, desfecho: item.desfecho, modo: modoDoCartao(item.pendencia)) {
+                acao, escolhas in
+                modelo.agir(acao, em: item.pendencia, escolhas: escolhas, mudouEm: modelo.ultimaMudancaNaLista)
+            }
+            .entrada(2 + lembretes.count + i, aberta: aberta, reduzir: reduzirMovimento)
+        }
+    }
+
+    /// Pergunta com opções não cabe numa linha de 38 pt: vira cartão normal.
+    private func modoDoCartao(_ p: Pendencia) -> ModoDaIlha {
+        modo == .compacto && !cartao(de: p).perguntas.isEmpty ? .normal : modo
+    }
+}
+
+/// Anel de 14 pt com o % da janela de 5 h da conta em uso; sem leitura, só o trilho cinza.
+private struct AnelDeCota: View {
+    let cota: CotaDaBarra
+
+    private var cor: Color { cota.noLimite ? Paleta.vermelho : Paleta.laranja }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ZStack {
+                Circle().stroke(Paleta.contorno, lineWidth: 2.5)
+                if let uso = cota.uso {
+                    Circle()
+                        .trim(from: 0, to: min(max(uso, 0), 100) / 100)
+                        .stroke(cor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+            }
+            .frame(width: 14, height: 14)
+            if let texto = cota.texto {
+                Text(texto).font(.system(size: 12, weight: .semibold)).foregroundStyle(cor)
+            }
+        }
+        .help(cota.dica)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cota da conta em uso: \(cota.texto ?? "sem leitura")")
+    }
+}
+
+/// Entrada de um bloco: opacidade e 6 pt de cima, 260 ms depois de abrir, 60 ms entre um e outro.
+/// "Reduzir movimento": só opacidade em 0,18 s.
+private struct Entrada: ViewModifier {
+    let indice: Int
+    let aberta: Bool
+    let reduzir: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(aberta ? 1 : 0)
+            .offset(y: aberta || reduzir ? 0 : -6)
+            .animation(animacao, value: aberta)
+    }
+
+    private var animacao: Animation {
+        if reduzir { return .easeOut(duration: 0.18) }
+        return aberta ? .easeOut(duration: 0.26).delay(0.26 + 0.06 * Double(indice)) : .easeOut(duration: 0.15)
+    }
+}
+
+extension View {
+    fileprivate func entrada(_ indice: Int, aberta: Bool, reduzir: Bool) -> some View {
+        modifier(Entrada(indice: indice, aberta: aberta, reduzir: reduzir))
+    }
+}
