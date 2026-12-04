@@ -31,13 +31,26 @@ public struct HumorDaRaposinha: Sendable {
     private var base: Reacao = .repouso
     private var atual: Reacao = .repouso
     private var cliques: [Date] = []
+    private var haPendencia = false
+    private var cotaPerto = false
 
     public init() {}
 
     public var reacao: Reacao { atual }
 
     public mutating func pendenciasMudaram(para n: Int) {
-        let nova: Reacao = n > 0 ? .ouvindo : .repouso
+        haPendencia = n > 0
+        recalcularBase()
+    }
+
+    /// A cota da conta ativa chegou perto do fim (ou deixou de estar).
+    public mutating func cotaMudou(perto: Bool) {
+        cotaPerto = perto
+        recalcularBase()
+    }
+
+    private mutating func recalcularBase() {
+        let nova: Reacao = haPendencia ? .ouvindo : (cotaPerto ? .triste : .repouso)
         let estavaNaBase = atual == base
         base = nova
         if estavaNaBase { atual = nova }
