@@ -6,13 +6,19 @@ public actor Coordenador {
     /// do app assume): o cartão fica na ilha como "esperando você no app" até ser decidido lá.
     public static let esperaMaximaPadrao: Duration = .seconds(115)
 
+    /// O Codex não tem `idle_prompt`: o `Stop` dele agenda o "Esperando você" para esta espera depois.
+    public static let esperaAteParadaPadrao: Duration = .seconds(60)
+
     private let esperaMaxima: Duration
+    private let esperaAteParada: Duration
     private let agora: @Sendable () -> Date
     private var lista: [Pendencia] = []
     private var continuacoes: [UUID: CheckedContinuation<Decisao, Never>] = [:]
     private var expiracoes: [UUID: Task<Void, Never>] = [:]
     /// Ids abandonados cujo `receber` ainda não chegou; entradas mais velhas que `esperaMaxima` saem.
     private var abandonados: [UUID: Date] = [:]
+    /// "Esperando você" agendado pelo `Stop` do Codex, por sessão (INA-F41).
+    private var paradasAgendadas: [String: Task<Void, Never>] = [:]
     private var observadores: [UUID: AsyncStream<[Pendencia]>.Continuation] = [:]
     /// Sinais de sessão para a raposinha (INA-F24): um por evento, na ordem em que chegam.
     public nonisolated let sinais: AsyncStream<SinalDoClaude>
@@ -20,9 +26,11 @@ public actor Coordenador {
 
     public init(
         esperaMaxima: Duration = Coordenador.esperaMaximaPadrao,
+        esperaAteParada: Duration = Coordenador.esperaAteParadaPadrao,
         agora: @Sendable @escaping () -> Date = Date.init
     ) {
         self.esperaMaxima = esperaMaxima
+        self.esperaAteParada = esperaAteParada
         self.agora = agora
         (sinais, emissor) = AsyncStream.makeStream(of: SinalDoClaude.self, bufferingPolicy: .unbounded)
     }
@@ -54,6 +62,7 @@ public actor Coordenador {
         }
         if evento.esperaResposta {
             // A sessão voltou a trabalhar: o aviso de "parada" dela deixa de valer.
+            if envelope.produtoEfetivo == .codex { cancelarParada(de: evento.sessao) }
             lista.removeAll { $0.tipo == .sessaoParada && $0.sessao == evento.sessao }
             let tipo: Pendencia.Tipo = evento.nome == "PermissionRequest" ? .permissao : .pergunta
             let criada = agora()
@@ -139,6 +148,8 @@ public actor Coordenador {
 
     private func aplicarSemEspera(_ envelope: Envelope) {
         let evento = envelope.evento
+        let codex = envelope.produtoEfetivo == .codex
+        if codex, Self.cancelamParadaDoCodex.contains(evento.nome) { cancelarParada(de: evento.sessao) }
         // Decidir no app do Claude não derruba o hook (medido no 2.1.335, INA-F11). O pedido se fecha
         // pelo que vem depois: o lote de ferramentas do agente terminou (Permitir ou Negar) ou o turno acabou.
         let resolvidos: [UUID]
@@ -149,12 +160,14 @@ public actor Coordenador {
             }.map(\.id)
         case "Stop", "StopFailure":
             resolvidos = lista.filter { $0.esperaResposta && $0.sessao == evento.sessao }.map(\.id)
+        case "Interrupt" where codex:
+            resolvidos = lista.filter { $0.esperaResposta && $0.sessao == evento.sessao }.map(\.id)
         default:
             resolvidos = []
         }
         for id in resolvidos { encerrar(id, com: .semDecisao) }
         let antes = lista
-        removerOfertas(evento)
+        removerOfertas(evento, codex: codex)
         switch evento.nome {
         // `Stop` (fim de turno) não gera aviso: o cartão a cada turno incomodava (pedido do operador).
         case "Notification" where evento.tipoDeAviso == "idle_prompt":
@@ -165,11 +178,19 @@ public actor Coordenador {
             removerAvisos(da: evento.sessao)
             removerSoltos(da: evento.sessao)
             lista.removeAll { $0.tipo == .sessaoSugerida && $0.sessao == evento.sessao }
+        case "SessionEnd" where codex:
+            // No Codex, `other` é o fim de verdade (fechou, arquivou, ociosa sem cliente).
+            removerAvisos(da: evento.sessao)
+            removerSoltos(da: evento.sessao)
+            lista.removeAll { $0.tipo == .sessaoSugerida && $0.sessao == evento.sessao }
         case "SessionEnd":
             if evento.motivo != "other" {
                 removerAvisos(da: evento.sessao)
                 lista.removeAll { $0.tipo == .sessaoSugerida && $0.sessao == evento.sessao }
             }
+            removerSoltos(da: evento.sessao)
+        case "PostToolUse" where codex:
+            // O Codex não tem `PostToolBatch`: a ferramenta rodar é o sinal de que o pedido foi decidido no app.
             removerSoltos(da: evento.sessao)
         case "PreToolUse", "PostToolUse":
             tratarSessaoSugerida(envelope)
@@ -178,12 +199,40 @@ public actor Coordenador {
         }
         if lista != antes { notificar() }
         // Depois da lista: o humor decide o `.respondeu` olhando as pendências que sobraram (a oferta sai no Stop).
-        emitirSinal(evento)
+        emitirSinal(evento, codex: codex)
+        if codex, evento.nome == "Stop" { agendarParada(envelope) }
+    }
+
+    private static let cancelamParadaDoCodex: Set<String> = [
+        "UserPromptSubmit", "PermissionRequest", "SessionStart", "SessionEnd", "Interrupt",
+    ]
+
+    private func cancelarParada(de sessao: String) {
+        paradasAgendadas.removeValue(forKey: sessao)?.cancel()
+    }
+
+    /// Imita o `idle_prompt` do Claude: o cartão só sai se a sessão seguir parada depois da espera.
+    private func agendarParada(_ envelope: Envelope) {
+        let sessao = envelope.evento.sessao
+        cancelarParada(de: sessao)
+        paradasAgendadas[sessao] = Task { [esperaAteParada] in
+            try? await Task.sleep(for: esperaAteParada)
+            if Task.isCancelled { return }
+            self.dispararParada(envelope)
+        }
+    }
+
+    private func dispararParada(_ envelope: Envelope) {
+        let sessao = envelope.evento.sessao
+        paradasAgendadas.removeValue(forKey: sessao)
+        marcarParada(envelope)
+        notificar()
+        emissor.yield(.ficouParada(sessao: sessao))
     }
 
     private static let trocasNaMesmaJanela: Set<String> = ["clear", "compact"]
 
-    private func emitirSinal(_ evento: EventoDeHook) {
+    private func emitirSinal(_ evento: EventoDeHook, codex: Bool) {
         switch evento.nome {
         case "UserPromptSubmit": emissor.yield(.pedidoEnviado(sessao: evento.sessao))
         case "Stop": emissor.yield(.respondeu(sessao: evento.sessao))
@@ -193,6 +242,7 @@ public actor Coordenador {
             emissor.yield(.sessaoComecou(sessao: evento.sessao))
         case "Notification" where evento.tipoDeAviso == "idle_prompt": emissor.yield(.ficouParada(sessao: evento.sessao))
         // "other": o app desktop encerra processos ociosos; não é a sessão acabando.
+        case "SessionEnd" where codex: emissor.yield(.sessaoTerminou(sessao: evento.sessao))
         case "SessionEnd" where evento.motivo != "other" && evento.motivo != "clear": emissor.yield(.sessaoTerminou(sessao: evento.sessao))
         default: break
         }
@@ -200,11 +250,11 @@ public actor Coordenador {
 
     /// A oferta (`PreToolUse`) some quando o lote do agente acaba ou o turno termina; a de iniciativa
     /// própria (`PostToolUse`) fica até ser descartada, iniciada ou o operador voltar à sessão.
-    private func removerOfertas(_ evento: EventoDeHook) {
+    private func removerOfertas(_ evento: EventoDeHook, codex: Bool) {
         switch evento.nome {
         case "PostToolBatch":
             lista.removeAll { ehOferta($0) && $0.sessao == evento.sessao && $0.evento.agente == evento.agente }
-        case "Stop", "StopFailure":
+        case "Stop", "StopFailure", "Interrupt" where codex:
             lista.removeAll { (ehOferta($0) || esperaTarefa($0)) && $0.sessao == evento.sessao }
         default:
             break
