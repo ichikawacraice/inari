@@ -495,4 +495,107 @@ private final class Marca: @unchecked Sendable {
             proposta("PreToolUse", initiation: "offer", titulo: "Outra"))
         #expect(offer.count == 2)
     }
+
+    // MARK: - INA-F20: sessão sugerida num clique só
+
+    /// Abre o pedido de permissão `own_initiative` e espera o cartão aparecer.
+    private func pedirPropria(_ c: Coordenador, titulo: String = "Migrar o cofre") async -> (Envelope, Task<Decisao, Never>) {
+        let env = proposta("PermissionRequest", initiation: "own_initiative", titulo: titulo)
+        let tarefa = Task { await c.receber(env) }
+        _ = await aguardar(c) { $0.contains { $0.id == env.id } }
+        return (env, tarefa)
+    }
+
+    @Test func encomendaAprovaETrocaNoLugar() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        #expect(await c.encomendar(env.id, .criarSessao))
+        #expect(await tarefa.value == .permitir)
+        let lista = await c.pendencias
+        #expect(lista.map(\.id) == [env.id])
+        #expect(lista.first?.tipo == .sessaoSugerida)
+        #expect(lista.first?.encomenda == .criarSessao)
+        #expect(lista.first?.expiraEm == nil)
+    }
+
+    @Test func encomendaDepoisDeSoltoNaoAprova() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        await c.soltar(env.id)
+        #expect(await tarefa.value == .semDecisao)
+        #expect(await !c.encomendar(env.id, .fazerAqui))
+        let lista = await c.pendencias
+        #expect(lista.first?.tipo == .permissao)
+        #expect(lista.first?.encomenda == nil)
+        #expect(await !c.encomendar(UUID(), .fazerAqui))
+    }
+
+    @Test func postToolUseDaEncomendaTrazATarefaENaoDuplica() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .fazerAqui)
+        _ = await tarefa.value
+        let lista = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", resposta: respostaDaProposta("task_ab12")))
+        #expect(lista.map(\.id) == [env.id])
+        #expect(lista.first?.encomenda == .fazerAqui)
+        #expect(propostaDeSessao(lista[0].evento)?.tarefa == "task_ab12")
+    }
+
+    @Test func postToolUseDeOutroTituloNaoCasaComAEncomenda() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .criarSessao)
+        _ = await tarefa.value
+        let lista = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", titulo: "Outra", resposta: respostaDaProposta("task_cd34")))
+        #expect(lista.count == 2)
+        #expect(lista.first { $0.id == env.id }?.evento.nome == "PermissionRequest")
+        #expect(lista.last?.encomenda == nil)
+    }
+
+    @Test func encomendaRecusadaSai() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .criarSessao)
+        _ = await tarefa.value
+        let lista = await entregar(c, proposta("PostToolUse", initiation: "own_initiative", resposta: .texto("Blocked")))
+        #expect(lista.isEmpty)
+    }
+
+    @Test func encomendaSemPostToolUseSaiNoStop() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .criarSessao)
+        _ = await tarefa.value
+        #expect(await entregar(c, envelope("Stop")).isEmpty)
+    }
+
+    @Test func conexaoQueCaiNaoDerrubaAEncomenda() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .criarSessao)
+        _ = await tarefa.value
+        await c.abandonar(env.id)
+        #expect(await c.pendencias.map(\.id) == [env.id])
+    }
+
+    @Test func encomendaSaiNoNovoPrompt() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .criarSessao)
+        _ = await tarefa.value
+        #expect(await entregar(c, envelope("UserPromptSubmit")).isEmpty)
+    }
+
+    @Test func encomendaComTarefaNaoSaiNoStop() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .criarSessao)
+        _ = await tarefa.value
+        let lista = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", resposta: respostaDaProposta("task_ab12")),
+            envelope("Stop"))
+        #expect(lista.map(\.id) == [env.id])
+    }
 }

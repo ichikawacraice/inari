@@ -10,6 +10,9 @@ public func aceitaClique(agora: Date, ultimaMudanca: Date?) -> Bool {
     return agora.timeIntervalSince(ultimaMudanca) >= travaDeClique
 }
 
+/// O que o agente lê quando o operador descarta a proposta de sessão no pedido de permissão.
+public let mensagemDeDescarte = "O operador descartou esta sugestão de sessão no Inari; não a proponha de novo."
+
 /// Decisão que o botão entrega ao coordenador; `nil` quando o botão não decide nada.
 public func decisao(para acao: Acao, em p: Pendencia, escolhas: [String: [String]] = [:]) -> Decisao? {
     switch acao {
@@ -20,6 +23,8 @@ public func decisao(para acao: Acao, em p: Pendencia, escolhas: [String: [String
     // Sessão sugerida sai da caixa: o cartão está na conversa do app, e sair é o retorno visível
     // mesmo com a sessão já na frente, quando o deep link não muda nada (INA-F22).
     case .abrirNoClaude: p.expiraEm != nil || p.tipo == .sessaoSugerida ? .semDecisao : nil
+    // No pedido de permissão (INA-F20), descartar nega: nenhum cartão nasce no app.
+    case .descartarSugestao where p.tipo == .permissao: .negar(mensagem: mensagemDeDescarte)
     case .dispensar, .criarSessao, .fazerAqui, .descartarSugestao: .semDecisao
     }
 }

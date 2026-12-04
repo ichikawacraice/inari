@@ -70,6 +70,13 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
     let soltas: [Acao] = [.abrirNoClaude, .dispensar]
     switch p.tipo {
     case .permissao:
+        if apertaNoClaude, !p.soltoNoApp, let proposta = pedidoDeSessaoPropria(p.evento) {
+            // Um clique só (INA-F20): aprova o pedido e aperta o botão no app quando a tarefa nascer.
+            // O "Ver tudo" mostra modelo e entrada inteira: o clique já cria a sessão (revisão INA-F20).
+            let (_, _, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
+            return montar(
+                "Sessão sugerida", completo, resumo: proposta, [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude])
+        }
         let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
         return montar(titulo, completo, resumo: resumo, p.soltoNoApp ? soltas : [.permitir, .negar, .abrirNoClaude])
     case .pergunta:
@@ -81,10 +88,25 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
     case .turnoFalhou:
         return montar("O turno falhou", p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
     case .sessaoSugerida:
+        if let encomenda = p.encomenda {
+            // Esperando a tarefa (o evento ainda é o pedido): Dispensar é a saída se ela nunca chegar.
+            let esperando = p.evento.nome == "PermissionRequest"
+            var m = montar("Sessão sugerida", tituloDaProposta(p) ?? "", esperando ? [.dispensar] : [])
+            m.nota = "Aprovado; apertando \"\(rotuloNoApp(encomenda))\" no app…"
+            return m
+        }
         let proposta = propostaDeSessao(p.evento)
         let acoes: [Acao] = apertaNoClaude && proposta?.tarefa != nil
             ? [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude] : [.abrirNoClaude, .dispensar]
         return montar("Sessão sugerida", proposta?.titulo ?? "", acoes)
+    }
+}
+
+private func rotuloNoApp(_ botao: BotaoDoApp) -> String {
+    switch botao {
+    case .criarSessao: "Criar sessão"
+    case .fazerAqui: "Fazer aqui"
+    case .descartar: "Descartar"
     }
 }
 

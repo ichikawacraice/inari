@@ -95,4 +95,16 @@ private func titulo(
             criadaEm: Date(), expiraEm: nil)
         #expect(titulo([p], sessao: { _ in "Outra coisa" }) == "Sessão sugerida · Migrar o cofre")
     }
+
+    @Test func encomendaEsperandoATarefaMostraOTitulo() {
+        let entrada: ValorJSON = .objeto(["title": .texto("Migrar o cofre"), "initiation": .texto("own_initiative")])
+        var p = Pendencia(
+            id: UUID(), tipo: .sessaoSugerida, sessao: "s1", sessaoDoApp: nil, pasta: "/x/inari",
+            evento: EventoDeHook(
+                nome: "PermissionRequest", sessao: "s1", pasta: "/x/inari",
+                ferramenta: "mcp__ccd_session__start_session", entrada: entrada),
+            criadaEm: Date(), expiraEm: nil)
+        p.encomenda = .criarSessao
+        #expect(titulo([p]) == "Sessão sugerida · Migrar o cofre")
+    }
 }

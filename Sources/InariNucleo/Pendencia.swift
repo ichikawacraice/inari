@@ -22,6 +22,9 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
     /// O hook já foi solto (prazo vencido ou "Abrir no Claude"): o pedido segue aberto no app do Claude
     /// e o cartão fica só como lembrete, sem Permitir/Negar.
     public var soltoNoApp: Bool
+    /// Botão do app que o operador já escolheu no pedido de permissão (INA-F20): o hook foi aprovado e,
+    /// quando o `PostToolUse` trouxer o `task_…`, o Inari aperta este botão no app.
+    public var encomenda: BotaoDoApp? = nil
 
     public init(
         id: UUID, tipo: Tipo, sessao: String, sessaoDoApp: String?, pasta: String,
@@ -67,6 +70,19 @@ public func propostaDeSessao(_ e: EventoDeHook) -> PropostaDeSessao? {
     default:
         return nil
     }
+}
+
+/// Título do pedido de permissão de `start_session` com `initiation` `own_initiative`; `nil` nos outros.
+public func pedidoDeSessaoPropria(_ e: EventoDeHook) -> String? {
+    guard e.nome == "PermissionRequest", e.ferramenta == ferramentaIniciarSessao,
+        campoTexto(e.entrada, "initiation") == "own_initiative"
+    else { return nil }
+    return campoTexto(e.entrada, "title")
+}
+
+/// Título da proposta, venha do pedido de permissão ou do `PostToolUse`.
+public func tituloDaProposta(_ p: Pendencia) -> String? {
+    propostaDeSessao(p.evento)?.titulo ?? pedidoDeSessaoPropria(p.evento)
 }
 
 func campoTexto(_ valor: ValorJSON?, _ chave: String) -> String? {
