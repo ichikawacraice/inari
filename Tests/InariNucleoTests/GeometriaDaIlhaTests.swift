@@ -67,6 +67,13 @@ import Testing
         #expect(larguraFechada(comAviso: false, comCota: false) == 300)
     }
 
+    @Test func larguraCabeSelo() {
+        #expect(larguraFechada(comAviso: true, comCota: true, comSelo: true) == 380)
+        #expect(larguraFechada(comAviso: false, comCota: true, comSelo: true) == 340)
+        #expect(larguraFechada(comAviso: false, comCota: false, comSelo: true) == 300)
+        #expect(larguraFechada(comAviso: true, comCota: false, comSelo: true, caracteresDoTitulo: 40, notch: 0) == 388)
+    }
+
     @Test func larguraFechadaComTitulo() {
         for notch: CGFloat in [0, 200] {
             #expect(larguraFechada(comAviso: true, comCota: false, caracteresDoTitulo: 0, notch: notch) == 300)

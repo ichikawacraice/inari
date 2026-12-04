@@ -255,6 +255,13 @@ import Testing
         #expect(textoDoAvisoDePerguntas(4) == "4 perguntas pendentes")
     }
 
+    @Test func seloSoComAbertasForaDoAviso() {
+        #expect(seloDePerguntas(abertas: 2, disponivel: true, avisoNaTela: false) == 2)
+        #expect(seloDePerguntas(abertas: 0, disponivel: true, avisoNaTela: false) == nil)
+        #expect(seloDePerguntas(abertas: 2, disponivel: false, avisoNaTela: false) == nil)
+        #expect(seloDePerguntas(abertas: 2, disponivel: true, avisoNaTela: true) == nil)
+    }
+
     @Test func existeSoComAPasta() throws {
         let raiz = FileManager.default.temporaryDirectory
             .appending(path: "inari-perguntas-\(UUID().uuidString)", directoryHint: .isDirectory)

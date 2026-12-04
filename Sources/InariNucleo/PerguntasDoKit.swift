@@ -316,3 +316,12 @@ public struct RegraDoAvisoDePerguntas: Sendable {
 public func textoDoAvisoDePerguntas(_ n: Int) -> String {
     n == 1 ? "1 pergunta pendente" : "\(n) perguntas pendentes"
 }
+
+// MARK: - Selo na pílula fechada (INA-F42)
+
+/// O número do selo da pílula fechada: as abertas, enquanto houver e o kit estiver instalado. Some durante o aviso
+/// "N perguntas pendentes", que já diz o número no título.
+public func seloDePerguntas(abertas: Int, disponivel: Bool, avisoNaTela: Bool) -> Int? {
+    guard disponivel, abertas > 0, !avisoNaTela else { return nil }
+    return abertas
+}

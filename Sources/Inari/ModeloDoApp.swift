@@ -136,9 +136,15 @@ final class ModeloDoApp {
             tituloDaSessao: { TitulosDeSessao.compartilhado.titulo(de: $0.sessaoDoApp) })
     }
 
+    /// O número do selo de perguntas da pílula fechada (INA-F42); `nil` esconde.
+    var seloDePerguntas: Int? {
+        InariNucleo.seloDePerguntas(
+            abertas: perguntas.abertas, disponivel: perguntas.disponivel, avisoNaTela: perguntas.aviso != nil)
+    }
+
     var larguraDaPilula: CGFloat {
         larguraFechada(
-            comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil,
+            comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil, comSelo: seloDePerguntas != nil,
             caracteresDoTitulo: tituloDaPilula?.count ?? 0, notch: larguraDoNotch)
     }
 

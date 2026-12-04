@@ -8,6 +8,8 @@ struct IlhaView: View {
     let aoAlternar: () -> Void
     /// Toque no anel ou no % da cota da pílula fechada: abre direto em Contas (INA-F33).
     let aoAbrirContas: () -> Void
+    /// Toque no selo de perguntas da pílula fechada: abre direto em Perguntas (INA-F42).
+    let aoAbrirPerguntas: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
 
@@ -71,12 +73,14 @@ struct IlhaView: View {
         let avisos = modelo.avisosNaTela
         let cota = modelo.cotaNaBarra
         let avisoDePerguntas = modelo.perguntas.textoDoAviso
-        if avisos > 0 || cota != nil || avisoDePerguntas != nil {
+        let selo = modelo.seloDePerguntas
+        if avisos > 0 || cota != nil || avisoDePerguntas != nil || selo != nil {
             DireitaDaPilula(
-                titulo: avisos > 0 || avisoDePerguntas != nil ? modelo.tituloDaPilula : nil, avisos: avisos, cota: cota,
+                titulo: avisos > 0 || avisoDePerguntas != nil ? modelo.tituloDaPilula : nil, avisos: avisos,
+                perguntas: selo, cota: cota,
                 largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
                 gatilho: modelo.pedidosDeAbrir, reduzirMovimento: reduzirMovimento,
-                aoTocarNaCota: aoAbrirContas)
+                aoTocarNaCota: aoAbrirContas, aoTocarNasPerguntas: aoAbrirPerguntas)
             .frame(height: estado.alturaFechada)
             .opacity(aberta ? 0 : 1)
             .animation(.easeOut(duration: aberta ? 0.12 : 0.2), value: aberta)
@@ -270,10 +274,12 @@ struct IlhaView: View {
     }
 }
 
-/// A faixa da direita da pílula fechada: título, ponto com o número e o anel de cota.
+/// A faixa da direita da pílula fechada: título, ponto com o número, selo de perguntas e o anel de cota.
 struct DireitaDaPilula: View {
     let titulo: String?
     let avisos: Int
+    /// Perguntas abertas do kit (`seloDePerguntas`); `nil` esconde o selo.
+    var perguntas: Int? = nil
     let cota: CotaDaBarra?
     /// Largura da pílula: a faixa se alinha à direita dela.
     let largura: CGFloat
@@ -281,6 +287,7 @@ struct DireitaDaPilula: View {
     let gatilho: Int
     let reduzirMovimento: Bool
     var aoTocarNaCota: () -> Void = {}
+    var aoTocarNasPerguntas: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 10) {
@@ -300,6 +307,15 @@ struct DireitaDaPilula: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(titulo.map { "\(avisos) esperando: \($0)" } ?? "\(avisos) esperando")
             }
+            if let perguntas {
+                // Fica enquanto houver pergunta aberta; o toque vence o da pílula e abre em Perguntas.
+                SeloDePerguntas(quantidade: perguntas)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: aoTocarNasPerguntas)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Abre a aba Perguntas")
+            }
             if let cota {
                 // O toque aqui vence o da pílula (que abre na última aba): a cota abre em Contas.
                 AnelDeCota(cota: cota)
@@ -315,6 +331,23 @@ struct DireitaDaPilula: View {
         // A largura da pílula, não `.infinity`: o `ZStack` da forma segue largo como a ilha aberta e
         // jogava o anel para fora da parte visível (INA-F26).
         .frame(width: largura, alignment: .trailing)
+    }
+}
+
+/// Balão laranja com o número de perguntas abertas do kit (INA-F42).
+private struct SeloDePerguntas: View {
+    let quantidade: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "questionmark.bubble.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Paleta.laranja)
+            Text("\(quantidade)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+        }
+        .help(textoDoAvisoDePerguntas(quantidade))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(quantidade == 1 ? "1 pergunta aberta" : "\(quantidade) perguntas abertas")
     }
 }
 
