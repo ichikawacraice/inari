@@ -6,13 +6,15 @@ struct IlhaView: View {
     @Bindable var modelo: ModeloDoApp
     let estado: EstadoDaIlha
     let aoAlternar: () -> Void
+    /// Toque no anel ou no % da cota da pílula fechada: abre direto em Contas (INA-F33).
+    let aoAbrirContas: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
 
     private var aberta: Bool { estado.aberta }
     private var modo: ModoDaIlha { modelo.ajustes.modo }
     private var medidas: MedidasDaIlha { .de(modo) }
-    private var alturaDoQuadro: CGFloat { alturaAberta(conteudo: estado.alturaDoConteudo, modo: modo) }
+    private var alturaDoQuadro: CGFloat { alturaAberta(conteudo: estado.alturaDaForma, modo: modo) }
     private var larguraAlvo: CGFloat { aberta ? medidas.largura : modelo.larguraDaPilula }
     private var alturaAlvo: CGFloat { aberta ? alturaDoQuadro : estado.alturaFechada }
     private var larguraDaColuna: CGFloat { medidas.largura - medidas.inicioDoConteudo - 22 }
@@ -68,7 +70,8 @@ struct IlhaView: View {
             DireitaDaPilula(
                 titulo: avisos > 0 ? modelo.tituloDaPilula : nil, avisos: avisos, cota: cota,
                 largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
-                gatilho: modelo.pedidosDeAbrir, reduzirMovimento: reduzirMovimento)
+                gatilho: modelo.pedidosDeAbrir, reduzirMovimento: reduzirMovimento,
+                aoTocarNaCota: aoAbrirContas)
             .frame(height: estado.alturaFechada)
             .opacity(aberta ? 0 : 1)
             .animation(.easeOut(duration: aberta ? 0.12 : 0.2), value: aberta)
@@ -252,6 +255,7 @@ struct DireitaDaPilula: View {
     let notch: CGFloat
     let gatilho: Int
     let reduzirMovimento: Bool
+    var aoTocarNaCota: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 10) {
@@ -271,7 +275,15 @@ struct DireitaDaPilula: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(titulo.map { "\(avisos) esperando: \($0)" } ?? "\(avisos) esperando")
             }
-            if let cota { AnelDeCota(cota: cota) }
+            if let cota {
+                // O toque aqui vence o da pílula (que abre na última aba): a cota abre em Contas.
+                AnelDeCota(cota: cota)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: aoTocarNaCota)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Abre a aba Contas")
+            }
         }
         .padding(.leading, titulo == nil ? 0 : inicioDoTituloFechado(largura: largura, notch: notch))
         .padding(.trailing, 14)
