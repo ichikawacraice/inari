@@ -142,6 +142,13 @@ public struct CotaDaBarra: Sendable, Equatable {
     /// `62%`; `nil` sem leitura.
     public var texto: String?
     public var dica: String
+
+    public init(uso: Double?, noLimite: Bool, texto: String?, dica: String) {
+        self.uso = uso
+        self.noLimite = noLimite
+        self.texto = texto
+        self.dica = dica
+    }
 }
 
 /// `nil` sem conta nenhuma; conta ativa sem leitura → `uso` nil; nenhuma ativa → `uso` nil.

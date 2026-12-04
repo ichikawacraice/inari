@@ -13,5 +13,6 @@ let package = Package(
             resources: [.copy("Recursos")]
         ),
         .testTarget(name: "InariNucleoTests", dependencies: ["InariNucleo"]),
+        .testTarget(name: "InariTests", dependencies: ["Inari", "InariNucleo"]),
     ]
 )
