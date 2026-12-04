@@ -9,22 +9,15 @@ public enum Reacao: String, Sendable, CaseIterable {
     case acenarTchau, cansada, resmungoFalando, escondendo, trocarChapeu, lendoNotinha
     case bocejo, cocarOrelha, farejar, espiar, pensar, ouvirMusica, acordar
     case digitarSozinha
-
-    /// Gestos que a raposinha faz sozinha quando está parada (ver `AgendaDoRepouso`).
-    public static let gestosDeRepouso: [Reacao] = [
-        .piscada, .inclinarCabeca, .olharDeLado, .olharPraCima,
-        .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .ouvirMusica, .digitarSozinha, .lendoNotinha,
-    ]
-
-    /// Coisas dela em standby (INA-Q50): duram mais que um gesto e não cabem na espera mínima da agenda.
-    public static let atividadesDoDiaADia: [Reacao] = [.ouvirMusica, .digitarSozinha]
+    /// Batida de olhar, vista ou pausa de um roteiro (INA-F38): a tela mostra `HumorDaRaposinha.cena`.
+    case cena
 
     /// Gestos que um clique sorteia (ver `HumorDaRaposinha.clique`).
     public static let gestosDeCarinho: [Reacao] = [.carinho, .comemoracao, .acenarOi, .comemorarComTrofeu]
 
     private var nomeBase: String {
         switch self {
-        case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca: "00-repouso"
+        case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca, .cena: "00-repouso"
         case .piscada: "01-piscada"
         case .comemoracao, .comemorarComTrofeu: "02-comemoracao"
         case .ouvindo: "03-ouvindo"
@@ -96,6 +89,8 @@ public enum Reacao: String, Sendable, CaseIterable {
         switch self {
         case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca:
             [FonteDeReacao("v13-repouso.png"), FonteDeReacao("00-repouso.png")]
+        case .cena:
+            [Self.reservaParada]
         case .piscada:
             [FonteDeReacao("v13-piscada.webp"), FonteDeReacao("01-piscada.webp", trecho: 1...14)]
         case .falando:
@@ -124,7 +119,7 @@ public enum Reacao: String, Sendable, CaseIterable {
     /// Imagens paradas (PNG) para "Reduzir movimento", em ordem de preferência.
     public var paradas: [String] {
         switch self {
-        case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca: ["v13-repouso.png", "00-repouso.png"]
+        case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca, .cena: ["v13-repouso.png", "00-repouso.png"]
         case .piscada, .falando, .avisando, .respondeu: ["v13-repouso.png", "\(nomeBase).png"]
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
@@ -179,42 +174,6 @@ public enum MovimentoDeRepouso: Sendable {
     case lado, cima, inclinar
 }
 
-/// Escolhe o próximo gesto do repouso e quanto esperar antes dele.
-///
-/// A espera conta do início do gesto anterior e é sempre maior que o gesto mais longo (< 6 s; teste
-/// `gestosCabemNaEsperaMinimaSalvoAMusica`). As atividades do dia a dia (música ~20 s, digitar ~8 s) são a exceção: o humor ignora gestos enquanto
-/// ela não está em repouso (`gesto(_:)`). Nunca repete o último gesto, nem o penúltimo (salvo a piscada): piscadas nunca seguidas, e
-/// quatro gestos seguidos têm ao menos três tipos.
-public struct AgendaDoRepouso: Sendable {
-    public static let esperaMinima: TimeInterval = 6
-    public static let esperaMaxima: TimeInterval = 18
-    private static let pesos: [(gesto: Reacao, peso: Int)] = [
-        (.piscada, 3), (.inclinarCabeca, 2), (.olharDeLado, 2), (.olharPraCima, 2),
-        (.bocejo, 1), (.cocarOrelha, 1), (.farejar, 1), (.espiar, 1), (.pensar, 1), (.ouvirMusica, 1),
-        (.digitarSozinha, 1), (.lendoNotinha, 1),
-    ]
-
-    private var ultimos: [Reacao] = []
-
-    public init() {}
-
-    public mutating func proximo<G: RandomNumberGenerator>(usando gerador: inout G) -> (espera: TimeInterval, gesto: Reacao) {
-        let espera = TimeInterval.random(in: Self.esperaMinima...Self.esperaMaxima, using: &gerador)
-        let proibidos = ultimos.suffix(2).enumerated().filter { i, g in
-            i == ultimos.suffix(2).count - 1 || g != .piscada
-        }.map(\.element)
-        let opcoes = Self.pesos.filter { !proibidos.contains($0.gesto) }
-        var sorteio = Int.random(in: 0..<opcoes.reduce(0) { $0 + $1.peso }, using: &gerador)
-        var gesto = opcoes[0].gesto
-        for opcao in opcoes {
-            if sorteio < opcao.peso { gesto = opcao.gesto; break }
-            sorteio -= opcao.peso
-        }
-        ultimos = (ultimos + [gesto]).suffix(2)
-        return (espera, gesto)
-    }
-}
-
 /// Sinais do Claude Code que o humor entende, por sessão.
 public enum SinalDoClaude: Sendable, Equatable {
     case pedidoEnviado(sessao: String), respondeu(sessao: String), falhou(sessao: String)
@@ -264,6 +223,9 @@ public struct HumorDaRaposinha: Sendable {
     private var lembretes: [TipoDeLembrete] = []
     private var ultimoLembrete: TipoDeLembrete?
     private var repeticao = 0
+    private var fila: [Batida] = []
+    private var roteiroAtivo = false
+    private var acessorioDaCena: Acessorio?
     public private(set) var fimDaBirra: Date?
 
     /// Muda a cada reação nova, inclusive quando o mesmo lembrete ou aviso toca de novo: é o que a tela observa.
@@ -272,7 +234,29 @@ public struct HumorDaRaposinha: Sendable {
         public let repeticao: Int
     }
 
+    /// Efeito solto que um roteiro disparou; `numero` sobe a cada um, para a tela tocar de novo.
+    public struct ToqueDeEfeito: Hashable, Sendable {
+        public let efeito: Efeito
+        public let numero: Int
+    }
+
+    /// Batida de olhar, vista ou pausa em curso (`reacao == .cena`), senão nil.
+    public private(set) var cena: Batida?
+    public private(set) var efeito: ToqueDeEfeito?
+    public private(set) var look: LookDoDia?
+    public private(set) var lookPendente: LookDoDia?
+
     public init() {}
+
+    public var emRoteiro: Bool { roteiroAtivo }
+
+    /// Dormindo, o gorro; senão o acessório da cena; senão o do look do dia.
+    public var acessorioVisivel: Acessorio? {
+        if base == .dormindo { return .gorro }
+        // A arte de trocar de chapéu já traz o chapéu desenhado.
+        if atual == .trocarChapeu { return nil }
+        return acessorioDaCena ?? look?.acessorio
+    }
 
     public var reacao: Reacao { atual }
     public var toque: Toque { Toque(reacao: atual, repeticao: repeticao) }
@@ -297,6 +281,7 @@ public struct HumorDaRaposinha: Sendable {
     }
 
     private mutating func tocarLembrete(_ tipo: TipoDeLembrete) {
+        largarRoteiro(interrompido: true)
         ultimoLembrete = tipo
         repeticao += 1
         atual = Self.animacao(tipo)
@@ -317,6 +302,7 @@ public struct HumorDaRaposinha: Sendable {
         } else if atual == .acordar {
             guardado = r
         } else {
+            largarRoteiro(interrompido: true)
             guardado = nil
             atual = r
             repeticao += 1
@@ -359,10 +345,13 @@ public struct HumorDaRaposinha: Sendable {
             if semSono != .repouso { acordar(guardando: nil) }
             return
         }
-        // Gesto do repouso (música, digitar sozinha…) só vale parada: a base nova o corta.
-        let cede = atual == base || (semSono != base && Reacao.gestosDeRepouso.contains(atual))
+        // Roteiro (música, digitar sozinha…) só vale parada: a base nova o corta.
+        let cede = atual == base || (semSono != base && roteiroAtivo)
         base = semSono
-        if cede { atual = semSono }
+        if cede {
+            largarRoteiro(interrompido: true)
+            atual = semSono
+        }
     }
 
     public mutating func clique(em instante: Date) {
@@ -434,12 +423,77 @@ public struct HumorDaRaposinha: Sendable {
     }
 
     public mutating func animacaoTerminou() {
+        if roteiroAtivo { avancar() } else { voltarAoRepouso() }
+    }
+
+    // MARK: roteiros e look do dia (INA-F38)
+
+    /// Começa o roteiro do diretor; só parada em repouso, sem birra e fora de outro roteiro. False se ignorou.
+    public mutating func roteiro(_ r: Roteiro) -> Bool {
+        guard atual == .repouso, fimDaBirra == nil, !roteiroAtivo else { return false }
+        roteiroAtivo = true
+        fila = r.batidas
+        avancar()
+        return true
+    }
+
+    /// Aplica o look já (início do app, "Reduzir movimento").
+    public mutating func vestirLook(_ l: LookDoDia) {
+        look = l
+    }
+
+    /// Guarda o look novo; só a batida `vestirDoDia` o aplica.
+    /// Aplica já o look que estava à espera da batida (sem cena: "Reduzir movimento"). Sem pendente, nada.
+    public mutating func vestirPendente() {
+        guard let pendente = lookPendente else { return }
+        look = pendente
+        lookPendente = nil
+    }
+
+    public mutating func proporLook(_ l: LookDoDia) {
+        lookPendente = l
+    }
+
+    /// Corre as batidas que não bloqueiam até uma que bloqueia; fila vazia encerra o roteiro.
+    private mutating func avancar() {
+        while !fila.isEmpty {
+            let batida = fila.removeFirst()
+            switch batida {
+            case .efeito(let e):
+                efeito = ToqueDeEfeito(efeito: e, numero: (efeito?.numero ?? 0) + 1)
+            case .vestir(let a):
+                acessorioDaCena = a
+            case .tirar:
+                acessorioDaCena = nil
+            case .vestirDoDia:
+                if let pendente = lookPendente {
+                    look = pendente
+                    lookPendente = nil
+                }
+            case .pose(let r):
+                cena = nil
+                atual = r
+                repeticao += 1
+                return
+            case .olhar, .vista, .pausa:
+                cena = batida
+                atual = .cena
+                repeticao += 1
+                return
+            }
+        }
+        largarRoteiro()
         voltarAoRepouso()
     }
 
-    /// Gesto do repouso: só acontece com a raposinha parada (pendência e cota mandam).
-    public mutating func gesto(_ g: Reacao) {
-        if atual == .repouso { atual = g }
+    /// Fim ou interrupção: some a fila, a cena e o acessório da cena. Só a interrupção (evento, clique, base)
+    /// zera o efeito; no fim natural a tela deixa o efeito em curso terminar.
+    private mutating func largarRoteiro(interrompido: Bool = false) {
+        if interrompido, roteiroAtivo { efeito = nil }
+        roteiroAtivo = false
+        fila = []
+        cena = nil
+        acessorioDaCena = nil
     }
 
     // MARK: sinais do Claude e do operador (INA-F24)
@@ -499,7 +553,7 @@ public struct HumorDaRaposinha: Sendable {
     /// Não corta uma reação de uma vez: a ilha que abre sozinha chega logo depois do aviso que a abriu.
     public mutating func ilhaAbriu(comAvisos: Bool, em instante: Date) {
         atividade(em: instante)
-        guard comAvisos, dormindo || atual == base || Reacao.gestosDeRepouso.contains(atual) else { return }
+        guard comAvisos, dormindo || atual == base || roteiroAtivo else { return }
         tocar(.lendoNotinha)
     }
 }
