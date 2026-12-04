@@ -78,11 +78,9 @@ import Testing
         #expect(Reacao.beberAgua.imagemParada == "09-beber-agua.png")
     }
 
-    @Test func alongarEhSoPose() {
-        #expect(Reacao.alongar.arquivo == "10-levantar-e-alongar.png")
+    @Test func alongarEhAnimacao() {
+        #expect(Reacao.alongar.arquivo == "10-levantar-e-alongar.webp")
         #expect(Reacao.alongar.imagemParada == "10-levantar-e-alongar.png")
-        #expect(Reacao.alongar.soPose)
-        #expect(Reacao.allCases.filter(\.soPose) == [.alongar])
     }
 
     @Test func lembreteDeAguaToca() {
@@ -94,7 +92,7 @@ import Testing
         #expect(h.reacao == .ouvindo)
     }
 
-    @Test func lembreteDeAlongarMostraPose() {
+    @Test func lembreteDeAlongarTocaEVolta() {
         var h = HumorDaRaposinha()
         h.lembreteChegou(.alongar)
         #expect(h.reacao == .alongar)
