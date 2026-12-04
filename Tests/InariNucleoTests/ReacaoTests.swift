@@ -54,6 +54,25 @@ import Testing
         #expect(h.reacao == .piscada)
     }
 
+    @Test func cotaPertoPoeTristeNaBaseSemPendencia() {
+        var h = HumorDaRaposinha()
+        h.cotaMudou(perto: true)
+        #expect(h.reacao == .triste)
+        h.cotaMudou(perto: false)
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func pendenciaVenceATristeza() {
+        var h = HumorDaRaposinha()
+        h.cotaMudou(perto: true)
+        h.pendenciasMudaram(para: 1)
+        #expect(h.reacao == .ouvindo)
+        h.cotaMudou(perto: true)
+        #expect(h.reacao == .ouvindo)
+        h.pendenciasMudaram(para: 0)
+        #expect(h.reacao == .triste)
+    }
+
     @Test func todoArquivoExiste() {
         let pasta = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

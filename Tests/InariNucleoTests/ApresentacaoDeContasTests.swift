@@ -1,0 +1,223 @@
+import Foundation
+import Testing
+@testable import InariNucleo
+
+@Suite struct ApresentacaoDeContasTests {
+    private let sp = TimeZone(identifier: "America/Sao_Paulo")!
+
+    private func data(_ iso: String) -> Date {
+        ISO8601DateFormatter().date(from: iso)!
+    }
+
+    /// 03/12/2026 (quinta) 17:22 em São Paulo.
+    private var agora: Date { data("2026-12-03T20:22:00Z") }
+
+    private func conta(_ id: String, _ nome: String? = nil, ativa: Bool = false, salva: Bool = true) -> ContaGuardada {
+        ContaGuardada(id: id, nome: nome ?? String(id.prefix(8)), salva: salva, ativa: ativa)
+    }
+
+    private func cota(semanaRenova: Date?, uso: Double = 10, erro: ErroDeCota? = nil) -> Cota {
+        Cota(
+            cincoHoras: Janela(uso: uso, renovaEm: agora.addingTimeInterval(3600)),
+            semana: Janela(uso: uso, renovaEm: semanaRenova), lidaEm: agora, erro: erro)
+    }
+
+    @Test func ordemComQuatroContasEEmpatePorNome() {
+        let contas = [
+            conta("d", "Delta"), conta("c", "Charlie"), conta("b", "Bravo"),
+            conta("a", "Alfa", ativa: true), conta("e", "Eco"),
+        ]
+        let cotas = [
+            "a": cota(semanaRenova: agora.addingTimeInterval(9 * 86400)),
+            "b": cota(semanaRenova: agora.addingTimeInterval(3 * 86400)),
+            "c": cota(semanaRenova: agora.addingTimeInterval(86400)),
+            "d": cota(semanaRenova: nil),
+            "e": cota(semanaRenova: agora.addingTimeInterval(-60)),
+        ]
+        let nomes = linhasDeConta(contas, cotas: cotas, agora: agora, fuso: sp).map(\.nome)
+        #expect(nomes == ["Alfa", "Charlie", "Bravo", "Delta", "Eco"])
+    }
+
+    @Test func semCotaVaiAoFimEEmpataPeloNome() {
+        let contas = [conta("z", "Zeta"), conta("b", "Bravo"), conta("a", "Alfa")]
+        let cotas = ["a": cota(semanaRenova: agora.addingTimeInterval(86400))]
+        let nomes = linhasDeConta(contas, cotas: cotas, agora: agora, fuso: sp).map(\.nome)
+        #expect(nomes == ["Alfa", "Bravo", "Zeta"])
+    }
+
+    @Test func zeroPorCentoSaiZero() {
+        let c = Cota(cincoHoras: Janela(uso: 0, renovaEm: data("2026-12-03T21:00:00Z")), semana: Janela(uso: 0), lidaEm: agora)
+        let l = linhasDeConta([conta("a", "A")], cotas: ["a": c], agora: agora, fuso: sp)[0]
+        #expect(l.cincoHoras == "5 h 0% · renova 18:00")
+        #expect(l.semana == "Semana 0%")
+    }
+
+    @Test func semJanelaDeCincoHoras() {
+        let c = Cota(cincoHoras: nil, semana: Janela(uso: 5), lidaEm: agora)
+        let l = linhasDeConta([conta("a", "A")], cotas: ["a": c], agora: agora, fuso: sp)[0]
+        #expect(l.cincoHoras == "5 h —")
+    }
+
+    @Test func semCotaNenhuma() {
+        let l = linhasDeConta([conta("a", "A")], cotas: [:], agora: agora, fuso: sp)[0]
+        #expect(l.cincoHoras == "5 h ?")
+        #expect(l.semana == "Semana ?")
+        #expect(l.semLeitura)
+        #expect(l.leitura == "Sem leitura · nunca lida")
+    }
+
+    @Test func renovaHojeVsOutroDia() {
+        let c = Cota(
+            cincoHoras: Janela(uso: 11.4, renovaEm: data("2026-12-03T18:30:00Z")),
+            semana: Janela(uso: 59.6, renovaEm: data("2026-12-05T04:00:00Z")), lidaEm: agora)
+        let l = linhasDeConta([conta("a", "A")], cotas: ["a": c], agora: agora, fuso: sp)[0]
+        #expect(l.cincoHoras == "5 h 11% · renova 15:30")
+        #expect(l.semana == "Semana 60% · renova sáb 01:00")
+    }
+
+    @Test func nomeCaiParaEmailQuandoENomeDoUuid() {
+        let id = "12345678-aaaa-bbbb-cccc-1234567890ab"
+        let c = Cota(email: "x@y.com")
+        #expect(linhasDeConta([conta(id)], cotas: [id: c], agora: agora, fuso: sp)[0].nome == "x@y.com")
+        #expect(linhasDeConta([conta(id)], cotas: [:], agora: agora, fuso: sp)[0].nome == "12345678")
+        #expect(linhasDeConta([conta(id, "Casa")], cotas: [id: c], agora: agora, fuso: sp)[0].nome == "Casa")
+    }
+
+    @Test func podeTrocarSoSalvaENaoAtiva() {
+        let contas = [conta("a", "A", ativa: true), conta("b", "B"), conta("c", "C", salva: false)]
+        let l = linhasDeConta(contas, cotas: [:], agora: agora, fuso: sp)
+        #expect(l.map(\.podeTrocar) == [false, true, false])
+    }
+
+    @Test func leituraDeHojeEDeOutroDia() {
+        let hoje = Cota(lidaEm: agora)
+        let antes = Cota(lidaEm: data("2026-12-02T20:22:00Z"))
+        let ls = linhasDeConta([conta("a", "A"), conta("b", "B")], cotas: ["a": hoje, "b": antes], agora: agora, fuso: sp)
+        #expect(ls.first { $0.id == "a" }?.leitura == "lida às 17:22")
+        #expect(ls.first { $0.id == "b" }?.leitura == "lida em 02/12 17:22")
+        #expect(ls.allSatisfy { !$0.semLeitura })
+    }
+
+    @Test func erroDeRedeComLeituraDeDuasHorasAtras() {
+        let c = Cota(lidaEm: agora.addingTimeInterval(-2 * 3600 - 59), erro: .rede)
+        let l = linhasDeConta([conta("a", "A")], cotas: ["a": c], agora: agora, fuso: sp)[0]
+        #expect(l.semLeitura)
+        #expect(l.leitura == "Sem leitura · última há 2 h (sem rede)")
+    }
+
+    @Test func idadeEmMinutosDiasEAgora() {
+        func texto(_ s: TimeInterval) -> String {
+            let c = Cota(lidaEm: agora.addingTimeInterval(-s), erro: .formato)
+            return linhasDeConta([conta("a", "A")], cotas: ["a": c], agora: agora, fuso: sp)[0].leitura
+        }
+        #expect(texto(30) == "Sem leitura · última agora (resposta desconhecida)")
+        #expect(texto(5 * 60 + 10) == "Sem leitura · última há 5 min (resposta desconhecida)")
+        #expect(texto(3 * 86400 + 5) == "Sem leitura · última há 3 d (resposta desconhecida)")
+    }
+
+    @Test func motivosVenceuELimite() {
+        let venceu = Cota(lidaEm: agora.addingTimeInterval(-3600), erro: .venceu)
+        let limite = Cota(lidaEm: agora.addingTimeInterval(-3600), erro: .limite, tentarDepois: data("2026-12-03T20:30:00Z"))
+        let limiteSem = Cota(lidaEm: agora.addingTimeInterval(-3600), erro: .limite)
+        let ls = linhasDeConta(
+            [conta("a", "A"), conta("b", "B"), conta("c", "C")],
+            cotas: ["a": venceu, "b": limite, "c": limiteSem], agora: agora, fuso: sp)
+        #expect(ls[0].leitura == "Sem leitura · última há 1 h (login vencido)")
+        #expect(ls[1].leitura == "Sem leitura · última há 1 h (limite da API, tenta às 17:30)")
+        #expect(ls[2].leitura == "Sem leitura · última há 1 h (limite da API)")
+    }
+
+    @Test func nuncaLidaComErro() {
+        let c = Cota(erro: .rede)
+        let l = linhasDeConta([conta("a", "A")], cotas: ["a": c], agora: agora, fuso: sp)[0]
+        #expect(l.leitura == "Sem leitura · nunca lida (sem rede)")
+    }
+
+    // MARK: vigia
+
+    @Test func vigiaAvisaA90ENaoRepete() {
+        var v = VigiaDeCotas()
+        let renova = agora.addingTimeInterval(3600)
+        let c = Cota(cincoHoras: Janela(uso: 92, renovaEm: renova), lidaEm: agora)
+        #expect(v.avaliar(conta: "a", cota: Cota(cincoHoras: Janela(uso: 89.9, renovaEm: renova))) == nil)
+        let aviso = v.avaliar(conta: "a", cota: c)
+        #expect(aviso == AvisoDeCota(conta: "a", janela: "5 h", uso: 92, renovaEm: renova))
+        #expect(v.avaliar(conta: "a", cota: c) == nil)
+        #expect(v.avaliar(conta: "a", cota: nil) == nil)
+    }
+
+    @Test func vigiaAvisaDeNovoDepoisDeRenovar() {
+        var v = VigiaDeCotas()
+        let r1 = agora.addingTimeInterval(3600)
+        let r2 = agora.addingTimeInterval(5 * 3600 + 3600)
+        #expect(v.avaliar(conta: "a", cota: Cota(cincoHoras: Janela(uso: 95, renovaEm: r1))) != nil)
+        #expect(v.avaliar(conta: "a", cota: Cota(cincoHoras: Janela(uso: 91, renovaEm: r2))) != nil)
+    }
+
+    @Test func vigiaNaoAvisaContaComErro() {
+        var v = VigiaDeCotas()
+        let c = Cota(cincoHoras: Janela(uso: 99, renovaEm: agora), lidaEm: agora, erro: .rede)
+        #expect(v.avaliar(conta: "a", cota: c) == nil)
+    }
+
+    @Test func vigiaDaPrioridadeACincoHoras() {
+        var v = VigiaDeCotas()
+        let c = Cota(
+            cincoHoras: Janela(uso: 91, renovaEm: agora.addingTimeInterval(60)),
+            semana: Janela(uso: 95, renovaEm: agora.addingTimeInterval(86400)))
+        #expect(v.avaliar(conta: "a", cota: c)?.janela == "5 h")
+        #expect(v.avaliar(conta: "a", cota: c) == nil)
+    }
+
+    @Test func vigiaAvisaASemanaQuandoSoEla() {
+        var v = VigiaDeCotas()
+        let c = Cota(cincoHoras: Janela(uso: 10), semana: Janela(uso: 93, renovaEm: agora.addingTimeInterval(86400)))
+        #expect(v.avaliar(conta: "a", cota: c)?.janela == "semana")
+    }
+
+    @Test func textoDoAviso() {
+        let a = AvisoDeCota(conta: "a", janela: "5 h", uso: 92, renovaEm: data("2026-12-03T18:30:00Z"))
+        #expect(InariNucleo.textoDoAviso(a, nome: "Casa", agora: agora, fuso: sp) == "Cota de 5 h da conta Casa em 92% · renova 15:30")
+    }
+
+    // MARK: confirmação
+
+    @Test func aceitaConfirmarSoDepoisDeMeioSegundo() {
+        let c = ConfirmacaoDeTroca(destino: "B", conversasEmTurno: [], abertaEm: agora)
+        #expect(!c.aceitaConfirmar(agora: agora.addingTimeInterval(0.4)))
+        #expect(c.aceitaConfirmar(agora: agora.addingTimeInterval(0.5)))
+    }
+
+    @Test func textoDaConfirmacao() {
+        let duas = ConfirmacaoDeTroca(destino: "B", conversasEmTurno: ["Uma", "Duas"], abertaEm: agora)
+        #expect(duas.texto == "O app do Claude vai fechar e abrir de novo na conta B. 2 conversas no meio de um turno serão retomadas: Uma, Duas.")
+        let nenhuma = ConfirmacaoDeTroca(destino: "B", conversasEmTurno: [], abertaEm: agora)
+        #expect(nenhuma.texto == "O app do Claude vai fechar e abrir de novo na conta B. Nenhuma conversa está no meio de um turno.")
+        let uma = ConfirmacaoDeTroca(destino: "B", conversasEmTurno: ["Uma"], abertaEm: agora)
+        #expect(uma.texto == "O app do Claude vai fechar e abrir de novo na conta B. 1 conversa no meio de um turno será retomada: Uma.")
+    }
+}
+
+@Suite struct TextoDoFimDaTrocaTests {
+    private func resultado(jaAtiva: Bool = false, cortadas: Int = 0) -> ResultadoDaTroca {
+        let c = ConversaCortada(caminho: URL(fileURLWithPath: "/x"), titulo: "t", pasta: "p")
+        return ResultadoDaTroca(conta: "a", jaAtiva: jaAtiva, copiadas: 0, removidas: 0,
+                                cortadas: Array(repeating: c, count: cortadas))
+    }
+
+    @Test func semCortadas() {
+        #expect(textoDoFimDaTroca(resultado(), nome: "Pessoal") == "Agora na conta Pessoal.")
+    }
+
+    @Test func umaCortadaFicaNoSingular() {
+        #expect(textoDoFimDaTroca(resultado(cortadas: 1), nome: "Pessoal") == "Agora na conta Pessoal. 1 conversa retomada.")
+    }
+
+    @Test func varias() {
+        #expect(textoDoFimDaTroca(resultado(cortadas: 3), nome: "Pessoal") == "Agora na conta Pessoal. 3 conversas retomadas.")
+    }
+
+    @Test func jaAtiva() {
+        #expect(textoDoFimDaTroca(resultado(jaAtiva: true), nome: "Pessoal") == "Essa conta já está ativa.")
+    }
+}

@@ -109,6 +109,59 @@ Cada evento recebe uma entrada `{"type":"command","command":"\"<.app>/Contents/H
 
 A tela de ajustes lista estes eventos (derivados de `InstaladorDeHooks.eventosGravados`) antes de instalar.
 
+## Contas
+
+A aba Contas lê e grava os logins do app do Claude. Durante o período em paralelo com o plugin, a pasta de logins é a do Claude Account Switcher (`~/.claude-account-switcher/`), para a página de contas do plugin e o Inari enxergarem as mesmas contas.
+
+### Pasta de logins (`~/.claude-account-switcher/`)
+
+| Arquivo | O que o Inari faz |
+|---|---|
+| `estado.json` (2 espaços) | lê a lista de contas (a conta ativa vem do `config.json` do app; o `estado.json` só a grava) e grava a ativa e as contas salvas. Preserva campos desconhecidos; se estiver torto, recusa em vez de sobrescrever |
+| `contas/<uuid>/config.json` | o login guardado da conta (só as 3 chaves do login) |
+| `contas/<uuid>/Cookies`, `Cookies-journal` | os cookies guardados da conta |
+| `backups/<AAAAMMDD-HHMMSS-mmm>/` | cópia do `config.json` e dos cookies do app antes de cada troca; ficam os 10 mais novos |
+| `troca.lock` | trava de uma troca por vez (0600, contém o pid). Pid vivo recusa a troca; pid morto ou ilegível é retomado |
+| `lista.json` (2 espaços) e `lista-reserva/` | `lista.json`: resíduo por conta (conversas que faltam pelo nome), sem segredo. `lista-reserva/`: as entradas tiradas da lista de uma conta por terem sido apagadas noutra conta |
+
+Tudo é gravado por arquivo temporário e `rename`, com permissão 0600 (pastas 0700).
+
+### Pasta do app (`~/Library/Application Support/Claude/`)
+
+- `config.json`: indentado com tabulação, sem `\n` final. Cada leitura é conferida de ida e volta, byte a byte (relê, reescreve em memória e compara); formato desconhecido recusa antes de fechar o app.
+- As 3 chaves do login trocadas: `oauth:tokenCache`, `oauth:tokenCacheV2`, `lastKnownAccountUuid`. Nenhuma outra chave muda.
+- Cookies (`Cookies`, `Cookies-journal`) na raiz da pasta, ou em `Network/` quando essa pasta existe.
+- `claude-code-sessions/`: a lista de conversas de cada conta/organização. A troca copia para a conta nova as conversas que faltam e marca para retomar as que o fechamento cortou no meio do turno (`interruptedByQuitAt`, `interruptedUnseenResume`, `interruptedAwaitingPerson`).
+
+### Troca
+
+1. Confere a conta, o login guardado e o formato do `config.json`; pega o `troca.lock`.
+2. Fecha o app (espera até 20 s; passados os 20 s vem `pkill -9` e mais 10 s; sem cancelamento; se não fechar, nada é gravado e o app não é aberto), faz o backup, guarda o login de quem sai, põe o de quem entra e copia a lista de conversas.
+3. Falha ao gravar volta o backup. Marca a retomada das cortadas e abre o app, aconteça o que acontecer.
+
+A troca varre o acervo de conversas 2 ou 3 vezes (~29 s cada no acervo real): pode levar 1 a 2 min. A confirmação confere antes as conversas no meio de um turno (~3 s) e só aceita o clique 0,5 s depois de pronta.
+
+### Cotas
+
+- Cache `~/Library/Application Support/Inari/cotas.json` (0600): por conta, uso e renovação da janela de 5 h e da semana, hora da leitura, e-mail da conta, erro e "tentar depois". Nunca guarda token nem senha.
+- API lida: `GET https://api.anthropic.com/api/oauth/usage` (e `/api/oauth/profile`), só leitura, com `Authorization: Bearer` e o cabeçalho `anthropic-beta: oauth-2025-04-20`. Não envia prompt nem gasta cota.
+- A senha do Keychain ("Claude Safe Storage") só é pedida por gesto do operador (botão Ler cotas), vem pelo comando `security` e fica só em memória.
+
+### Mensagens de erro da troca
+
+| Erro | Mensagem |
+|---|---|
+| `contaDesconhecida` | Essa conta não existe na lista. |
+| `semLogin` | Essa conta não tem login guardado. Adicione-a pela página de contas. |
+| `formato` | O config.json do Claude está num formato que o Inari não conhece; nada foi gravado. |
+| `ocupado` | Outra troca está em andamento (processo N); espere ela terminar. |
+| `naoFechou` | O Claude não fechou; nada foi gravado. |
+| `naoAbriu` | Não consegui abrir o Claude. Abra-o à mão. |
+| `abriuNao` | A troca foi feita, mas não consegui abrir o Claude. Abra-o à mão, sem voltar o backup. |
+| `falhou` | Texto próprio, sem config nem token: config.json ausente, backup que falhou, login que não gravou, conta que mudou durante a troca, volta do backup que também falhou (com o caminho do backup) |
+
+Ao fim, a aba mostra `Agora na conta <nome>.` (mais ` N conversas retomadas.` quando houver) ou `Essa conta já está ativa.`
+
 ## O que desinstalar garante
 
 - Remove só os itens cujo comando, sem aspas, termina em `inari-hook` (`inari-hook-log.sh` não conta). Hook de terceiros no mesmo bloco ou no mesmo evento fica; bloco que ficou vazio some; `hooks` vazio some.

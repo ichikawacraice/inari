@@ -16,12 +16,15 @@ final class ModeloDoApp {
     var humor = HumorDaRaposinha()
     /// Preenchido quando o servidor do socket não sobe.
     var erroDeCanal: String?
+    let contas = ModeloDeContas()
 
     @ObservationIgnored private let coordenador = Coordenador()
     @ObservationIgnored private var servidor: ServidorDeSocket?
     @ObservationIgnored private var espelho: Task<Void, Never>?
 
     func iniciar() {
+        contas.aoAtualizar = { [weak self] in self?.atualizarTristeza() }
+        contas.iniciar()
         let coordenador = coordenador
         let servidor = ServidorDeSocket(
             caminho: Caminhos.socket,
@@ -43,8 +46,14 @@ final class ModeloDoApp {
     }
 
     func parar() {
+        contas.parar()
         espelho?.cancel()
         servidor?.parar()
+    }
+
+    /// A raposinha fica triste com a cota da conta ativa perto do fim ou sem leitura.
+    private func atualizarTristeza() {
+        humor.cotaMudou(perto: contas.cotaPerto)
     }
 
     /// Clique num botão do cartão. `mudouEm`: última mudança do que estava sob o cursor (painel ou balão);

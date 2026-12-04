@@ -77,9 +77,9 @@ struct PainelView: View {
                 }
             }
         case .contas:
-            Text("Em breve").foregroundStyle(.secondary)
+            ContasView(modelo: modelo.contas)
         case .ajustes:
-            AjustesView()
+            AjustesView(contas: modelo.contas)
         }
     }
 }
