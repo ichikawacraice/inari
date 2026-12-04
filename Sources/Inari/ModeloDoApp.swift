@@ -264,7 +264,11 @@ final class ModeloDoApp {
             // Um clique só (INA-F20): aprova o pedido; o aperto sai quando o `PostToolUse` trouxer a tarefa.
             // Hook já solto: o coordenador recusa e o cartão segue como está.
             let coordenador = coordenador
-            Task { _ = await coordenador.encomendar(p.id, botao) }
+            let link = linkDaSessao(p.sessaoDoApp)
+            Task { @MainActor [weak self] in
+                // Hook vencido entre o clique e a vez do coordenador: o pedido está no app, abre a sessão.
+                if await !coordenador.encomendar(p.id, botao) { self?.abrirNoClaude(link) }
+            }
             return true
         }
         if p.tipo != .permissao, let botao = BotaoDoApp(acao) {

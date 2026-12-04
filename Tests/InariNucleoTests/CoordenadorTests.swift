@@ -571,6 +571,23 @@ private final class Marca: @unchecked Sendable {
         #expect(await entregar(c, envelope("Stop")).isEmpty)
     }
 
+    @Test func conexaoQueCaiNaoDerrubaAEncomenda() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .criarSessao)
+        _ = await tarefa.value
+        await c.abandonar(env.id)
+        #expect(await c.pendencias.map(\.id) == [env.id])
+    }
+
+    @Test func encomendaSaiNoNovoPrompt() async {
+        let c = Coordenador()
+        let (env, tarefa) = await pedirPropria(c)
+        _ = await c.encomendar(env.id, .criarSessao)
+        _ = await tarefa.value
+        #expect(await entregar(c, envelope("UserPromptSubmit")).isEmpty)
+    }
+
     @Test func encomendaComTarefaNaoSaiNoStop() async {
         let c = Coordenador()
         let (env, tarefa) = await pedirPropria(c)

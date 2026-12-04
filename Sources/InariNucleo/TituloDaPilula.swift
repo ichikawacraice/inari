@@ -24,7 +24,7 @@ public func tituloDaPilula(
     case .pendencia(let id, _):
         guard let p = itens.first(where: { $0.id == id })?.pendencia else { return nil }
         if p.tipo == .sessaoSugerida {
-            return "Sessão sugerida · \(propostaDeSessao(p.evento)?.titulo ?? p.projeto)"
+            return "Sessão sugerida · \(tituloDaProposta(p) ?? p.projeto)"
         }
         return "\(oQueDaPendencia(p)) · \(tituloDaSessao(p) ?? p.projeto)"
     }

@@ -256,6 +256,9 @@ private func pendencia(
         let c = cartao(de: pedidoProprio(), apertaNoClaude: true)
         #expect(c.titulo == "Sessão sugerida")
         #expect(c.corpo == "Migrar o cofre")
+        // O "Ver tudo" mostra o que a sessão vai rodar antes do clique que já a cria (revisão INA-F20).
+        #expect(c.corpoCompleto.contains("Modelo:"))
+        #expect(c.corpoCompleto.contains("own_initiative"))
         #expect(c.acoes == [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude])
     }
 
@@ -270,10 +273,16 @@ private func pendencia(
         #expect(c.acoes == [.permitir, .negar, .abrirNoClaude])
     }
 
-    @Test func encomendadoNaoTemBotoes() {
+    @Test func encomendaEsperandoATarefaSoDispensa() {
         var p = pedidoProprio()
         p.tipo = .sessaoSugerida
         p.expiraEm = nil
+        p.encomenda = .criarSessao
+        #expect(cartao(de: p, apertaNoClaude: true).acoes == [.dispensar])
+    }
+
+    @Test func encomendadoNaoTemBotoes() {
+        var p = sugerida(initiation: "own_initiative", nome: "PostToolUse", resposta: respostaComTarefa)
         p.encomenda = .fazerAqui
         let c = cartao(de: p, apertaNoClaude: true)
         #expect(c.acoes.isEmpty)
