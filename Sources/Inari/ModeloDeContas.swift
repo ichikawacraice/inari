@@ -77,14 +77,20 @@ final class ModeloDeContas {
 
     /// Instala o `inari-cofre` do pacote fora do app (só se mudou) e devolve o cofre. `nil` sem a identidade local
     /// (build ad hoc ou `swift run`): aí a chave não é guardada e tudo volta ao gesto "Ler cotas", sem aviso.
-    private static func prepararCofre() -> CofreNoAjudante? {
+    private static func prepararCofre() -> (any CofreDaChave)? {
         guard let folha = Assinatura.folhaPropria() else { return nil }
         let origem = Bundle.main.bundleURL.appending(path: "Contents/Helpers/inari-cofre", directoryHint: .notDirectory)
         let requisito = Assinatura.requisito(identificador: Assinatura.identificadorDoCofre, folha: folha)
         guard let instalado = AjudanteDoCofre.instalar(
             origem: origem, pasta: Caminhos.pastaDoCofre, confere: { Assinatura.arquivo($0, satisfaz: requisito) })
         else { return nil }
-        return CofreNoAjudante(executavel: instalado)
+        let pasta = Caminhos.pastaDoCofre
+        let outros = AjudanteDoCofre.outras(em: pasta)
+            .filter { Assinatura.arquivo($0, satisfaz: requisito) } // binário que não confere nunca é executado
+            .map { CofreNoAjudante(executavel: $0) }
+        return CofreComMigracao(
+            atual: CofreNoAjudante(executavel: instalado), outros: outros,
+            limparOutros: { AjudanteDoCofre.apagarOutras(em: pasta) })
     }
 
     /// Troca, leitura ou adicionar em andamento: os outros gestos esperam.
