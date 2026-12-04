@@ -30,6 +30,8 @@ final class ModeloDoApp {
     /// O app tem a permissão de Acessibilidade: o cartão de sessão sugerida ganha os botões do app (INA-F19).
     /// Relido ao abrir a ilha e a cada lista nova de pendências.
     private(set) var apertaNoClaude = ApertadorDoClaude.temPermissao
+    /// Encomendas (INA-F20) com aperto já lançado.
+    @ObservationIgnored private var apertando: Set<UUID> = []
     /// Lembretes na tela, na ordem do vencimento.
     var lembretes: [TipoDeLembrete] = [] {
         didSet { if lembretes != oldValue { lembretesMudaramEm = Date() } }
@@ -232,6 +234,7 @@ final class ModeloDoApp {
                 guard let self else { return }
                 self.pendencias = lista
                 self.caixa.receber(lista, agora: Date())
+                self.apertarEncomendas(lista)
             }
         }
     }
@@ -257,7 +260,14 @@ final class ModeloDoApp {
     func agir(_ acao: Acao, em p: Pendencia, escolhas: [String: [String]] = [:], mudouEm: Date?) -> Bool {
         let agora = Date()
         guard aceitaClique(agora: agora, ultimaMudanca: mudouEm) else { return false }
-        if let botao = BotaoDoApp(acao) {
+        if p.tipo == .permissao, acao != .descartarSugestao, let botao = BotaoDoApp(acao) {
+            // Um clique só (INA-F20): aprova o pedido; o aperto sai quando o `PostToolUse` trouxer a tarefa.
+            // Hook já solto: o coordenador recusa e o cartão segue como está.
+            let coordenador = coordenador
+            Task { _ = await coordenador.encomendar(p.id, botao) }
+            return true
+        }
+        if p.tipo != .permissao, let botao = BotaoDoApp(acao) {
             apertarNoApp(botao, acao: acao, em: p)
             return true
         }
@@ -274,6 +284,21 @@ final class ModeloDoApp {
         let coordenador = coordenador
         Task { await coordenador.decidir(p.id, decisao) }
         return true
+    }
+
+    /// Encomendas (INA-F20) cuja tarefa já chegou: aperta cada uma uma vez só.
+    private func apertarEncomendas(_ lista: [Pendencia]) {
+        apertando.formIntersection(lista.map(\.id))
+        for p in lista where !apertando.contains(p.id) {
+            guard let botao = p.encomenda, propostaDeSessao(p.evento)?.tarefa != nil else { continue }
+            apertando.insert(p.id)
+            let acao: Acao = switch botao {
+            case .criarSessao: .criarSessao
+            case .fazerAqui: .fazerAqui
+            case .descartar: .descartarSugestao
+            }
+            apertarNoApp(botao, acao: acao, em: p)
+        }
     }
 
     /// Abre a sessão pelo deep link e aperta o botão do cartão nativo; sem permissão ou sem achar, o desfecho é o recuo.

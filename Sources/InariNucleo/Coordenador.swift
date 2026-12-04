@@ -81,9 +81,25 @@ public actor Coordenador {
         soltarHook(id)
     }
 
+    /// O operador escolheu um botão do app no pedido de permissão `own_initiative` (INA-F20): aprova o hook
+    /// e troca o cartão, no mesmo lugar e com o mesmo id, por uma sessão sugerida que espera o `task_…`.
+    /// Sem hook vivo (expirou, solto, decidido) ou pedido de outro tipo: não faz nada e devolve `false`.
+    public func encomendar(_ id: UUID, _ botao: BotaoDoApp) -> Bool {
+        guard let i = lista.firstIndex(where: { $0.id == id }), pedidoDeSessaoPropria(lista[i].evento) != nil,
+            let continuacao = continuacoes.removeValue(forKey: id)
+        else { return false }
+        expiracoes.removeValue(forKey: id)?.cancel()
+        lista[i].tipo = .sessaoSugerida
+        lista[i].expiraEm = nil
+        lista[i].encomenda = botao
+        notificar()
+        continuacao.resume(returning: .permitir)
+        return true
+    }
+
     /// A conexão do hook caiu. Pedido já solto não some por isso: o cartão sai pelos sinais do app ou por Dispensar.
     public func abandonar(_ id: UUID) {
-        if lista.contains(where: { $0.id == id && $0.soltoNoApp }) { return }
+        if lista.contains(where: { $0.id == id && ($0.soltoNoApp || $0.encomenda != nil) }) { return }
         let conhecido = continuacoes[id] != nil || lista.contains { $0.id == id }
         encerrar(id, com: .semDecisao)
         if !conhecido {
@@ -166,11 +182,14 @@ public actor Coordenador {
         case "PostToolBatch":
             lista.removeAll { ehOferta($0) && $0.sessao == evento.sessao && $0.evento.agente == evento.agente }
         case "Stop", "StopFailure":
-            lista.removeAll { ehOferta($0) && $0.sessao == evento.sessao }
+            lista.removeAll { (ehOferta($0) || esperaTarefa($0)) && $0.sessao == evento.sessao }
         default:
             break
         }
     }
+
+    /// Encomenda aprovada cujo `PostToolUse` ainda não chegou.
+    private func esperaTarefa(_ p: Pendencia) -> Bool { p.encomenda != nil && p.evento.nome == "PermissionRequest" }
 
     private func ehOferta(_ p: Pendencia) -> Bool { p.tipo == .sessaoSugerida && p.evento.nome == "PreToolUse" }
 
@@ -191,6 +210,21 @@ public actor Coordenador {
                         && propostaDeSessao($0.evento)?.tarefa == fechada
                 }
             }
+        }
+        if evento.nome == "PostToolUse", evento.ferramenta == ferramentaIniciarSessao,
+            campoTexto(evento.entrada, "initiation") == "own_initiative",
+            let i = lista.firstIndex(where: {
+                esperaTarefa($0) && $0.sessao == evento.sessao
+                    && pedidoDeSessaoPropria($0.evento) == campoTexto(evento.entrada, "title")
+            })
+        {
+            // Resposta da encomenda: com `task_…` o mesmo cartão passa a levar a tarefa; recusada, sai.
+            if propostaDeSessao(evento) != nil {
+                lista[i].evento = evento
+            } else {
+                lista.remove(at: i)
+            }
+            return
         }
         guard let proposta = propostaDeSessao(evento) else { return }
         let repetida = lista.contains {

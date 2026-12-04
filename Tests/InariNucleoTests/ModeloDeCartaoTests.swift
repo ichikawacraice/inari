@@ -239,4 +239,50 @@ private func pendencia(
         #expect(Desfecho(.descartarSugestao).rotulo == "Descartada")
         #expect(Desfecho.naoAchouNoApp.rotulo == "Não achei o botão; abri a sessão")
     }
+
+    // MARK: - INA-F20
+
+    private func pedidoProprio(initiation: String = "own_initiative", solto: Bool = false) -> Pendencia {
+        Pendencia(
+            id: UUID(), tipo: .permissao, sessao: "s1", sessaoDoApp: "local_abc123", pasta: "/Users/x/proj",
+            evento: EventoDeHook(
+                nome: "PermissionRequest", sessao: "s1", pasta: "/Users/x/proj",
+                ferramenta: "mcp__ccd_session__start_session",
+                entrada: .objeto(["title": .texto("Migrar o cofre"), "initiation": .texto(initiation)])),
+            criadaEm: Date(), expiraEm: solto ? nil : Date().addingTimeInterval(100), soltoNoApp: solto)
+    }
+
+    @Test func permissaoPropriaComAcessibilidadeViraSessaoSugerida() {
+        let c = cartao(de: pedidoProprio(), apertaNoClaude: true)
+        #expect(c.titulo == "Sessão sugerida")
+        #expect(c.corpo == "Migrar o cofre")
+        #expect(c.acoes == [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude])
+    }
+
+    @Test func permissaoPropriaSemAcessibilidadeOuSoltaFicaComoHoje() {
+        #expect(cartao(de: pedidoProprio()).acoes == [.permitir, .negar, .abrirNoClaude])
+        #expect(cartao(de: pedidoProprio(solto: true), apertaNoClaude: true).acoes == [.abrirNoClaude, .dispensar])
+    }
+
+    @Test func permissaoDeOfferFicaComoHoje() {
+        let c = cartao(de: pedidoProprio(initiation: "offer"), apertaNoClaude: true)
+        #expect(c.titulo == "Iniciar sessão")
+        #expect(c.acoes == [.permitir, .negar, .abrirNoClaude])
+    }
+
+    @Test func encomendadoNaoTemBotoes() {
+        var p = pedidoProprio()
+        p.tipo = .sessaoSugerida
+        p.expiraEm = nil
+        p.encomenda = .fazerAqui
+        let c = cartao(de: p, apertaNoClaude: true)
+        #expect(c.acoes.isEmpty)
+        #expect(c.corpo == "Migrar o cofre")
+        #expect(c.nota == "Aprovado; apertando \"Fazer aqui\" no app…")
+    }
+
+    @Test func descartarNaPermissaoNega() {
+        #expect(decisao(para: .descartarSugestao, em: pedidoProprio()) == .negar(mensagem: mensagemDeDescarte))
+        #expect(mensagemDeDescarte.contains("descartou"))
+    }
 }

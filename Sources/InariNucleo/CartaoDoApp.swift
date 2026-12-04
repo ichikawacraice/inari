@@ -12,7 +12,7 @@ public struct NoDoApp: Sendable, Equatable {
 }
 
 /// Botão do cartão nativo "tarefa sugerida" que o Inari sabe apertar.
-public enum BotaoDoApp: Sendable {
+public enum BotaoDoApp: Sendable, Equatable {
     case criarSessao, fazerAqui, descartar
 
     public init?(_ acao: Acao) {

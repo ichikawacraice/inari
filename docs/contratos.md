@@ -288,6 +288,14 @@ Ao fim, a aba mostra `Agora na conta <nome>.` (mais ` N conversas retomadas.` qu
 - Nunca `AXRaise`, foco, posição ou tamanho de janela.
 - Não achou, conversa virtualizada ou sem permissão: o cartão mostra "Não achei o botão; abri a sessão". Só os textos PT-BR do app.
 
+### Num clique só (INA-F20)
+
+- `PermissionRequest` de `start_session` com `initiation = "own_initiative"`, com a permissão de Acessibilidade e o hook ainda vivo: o cartão já é "Sessão sugerida" (corpo = `tool_input.title`) com Criar sessão, Fazer aqui, Descartar e Abrir sessão.
+- Criar sessão / Fazer aqui: o hook responde `allow` e o cartão, com o mesmo id, vira "Aprovado; apertando … no app…" sem botões. O `PostToolUse` da mesma sessão e do mesmo título traz o `task_…` para esse cartão (não nasce outro) e o Inari aperta o botão como acima. `PostToolUse` sem `task_…` ou `Stop`/`StopFailure` antes dele: o cartão sai, sem aperto.
+- Descartar: o hook responde `deny` com "O operador descartou esta sugestão de sessão no Inari; não a proponha de novo." Nenhum cartão nasce no app.
+- Abrir sessão: solta o hook como nas outras permissões. Hook vencido (115 s): o cartão vira o lembrete de sempre, e um clique atrasado não aprova nem aperta nada.
+- `offer`, `user_asked` e sem Acessibilidade: o cartão "Iniciar sessão" de sempre (Permitir / Negar).
+
 ## O que desinstalar garante
 
 - Remove só os itens cujo comando, sem aspas, termina em `inari-hook` (`inari-hook-log.sh` não conta). Hook de terceiros no mesmo bloco ou no mesmo evento fica; bloco que ficou vazio some; `hooks` vazio some.
