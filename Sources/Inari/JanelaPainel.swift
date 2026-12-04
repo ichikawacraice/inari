@@ -5,8 +5,10 @@ import SwiftUI
 final class JanelaPainel: NSPanel {
     private static let tamanho = NSSize(width: 520, height: 360)
     private var monitorDeCliques: Any?
+    private let modelo: ModeloDoApp
 
     init(modelo: ModeloDoApp) {
+        self.modelo = modelo
         super.init(
             contentRect: NSRect(origin: .zero, size: Self.tamanho),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -58,6 +60,7 @@ final class JanelaPainel: NSPanel {
     private func fechar() {
         if let monitorDeCliques { NSEvent.removeMonitor(monitorDeCliques) }
         monitorDeCliques = nil
+        modelo.contas.cancelarTroca() // a caixa de confirmação não sobrevive ao painel fechado
         orderOut(nil)
     }
 

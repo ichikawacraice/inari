@@ -186,3 +186,12 @@ public struct ConfirmacaoDeTroca: Sendable, Equatable {
         return base + " \(n) conversas no meio de um turno serão retomadas: \(titulos)."
     }
 }
+
+/// O que a aba Contas diz quando a troca termina bem.
+public func textoDoFimDaTroca(_ resultado: ResultadoDaTroca, nome: String) -> String {
+    if resultado.jaAtiva { return "Essa conta já está ativa." }
+    var texto = "Agora na conta \(nome)."
+    let n = resultado.cortadas.count
+    if n == 1 { texto += " 1 conversa retomada." } else if n > 1 { texto += " \(n) conversas retomadas." }
+    return texto
+}

@@ -197,3 +197,27 @@ import Testing
         #expect(uma.texto == "O app do Claude vai fechar e abrir de novo na conta B. 1 conversa no meio de um turno será retomada: Uma.")
     }
 }
+
+@Suite struct TextoDoFimDaTrocaTests {
+    private func resultado(jaAtiva: Bool = false, cortadas: Int = 0) -> ResultadoDaTroca {
+        let c = ConversaCortada(caminho: URL(fileURLWithPath: "/x"), titulo: "t", pasta: "p")
+        return ResultadoDaTroca(conta: "a", jaAtiva: jaAtiva, copiadas: 0, removidas: 0,
+                                cortadas: Array(repeating: c, count: cortadas))
+    }
+
+    @Test func semCortadas() {
+        #expect(textoDoFimDaTroca(resultado(), nome: "Pessoal") == "Agora na conta Pessoal.")
+    }
+
+    @Test func umaCortadaFicaNoSingular() {
+        #expect(textoDoFimDaTroca(resultado(cortadas: 1), nome: "Pessoal") == "Agora na conta Pessoal. 1 conversa retomada.")
+    }
+
+    @Test func varias() {
+        #expect(textoDoFimDaTroca(resultado(cortadas: 3), nome: "Pessoal") == "Agora na conta Pessoal. 3 conversas retomadas.")
+    }
+
+    @Test func jaAtiva() {
+        #expect(textoDoFimDaTroca(resultado(jaAtiva: true), nome: "Pessoal") == "Essa conta já está ativa.")
+    }
+}

@@ -11,7 +11,10 @@ struct AjustesView: View {
 
     private let instalador: InstaladorDeHooks?
 
-    init() {
+    let contas: ModeloDeContas
+
+    init(contas: ModeloDeContas) {
+        self.contas = contas
         instalador = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL)
             .map { InstaladorDeHooks(caminhoDoHook: $0) }
     }
@@ -24,6 +27,7 @@ struct AjustesView: View {
                 Toggle("Abrir no login", isOn: Binding(get: { abreNoLogin }, set: { mudarLogin($0) }))
                 Divider()
                 Button("Sair do Inari") { NSApplication.shared.terminate(nil) }
+                    .disabled(contas.trocando)
                 if let aviso { Text(aviso).font(.callout).foregroundStyle(.green) }
                 if let erro { Text(erro).font(.callout).foregroundStyle(.orange) }
             }

@@ -10,12 +10,23 @@ final class ModeloDeContas {
     private(set) var lendo = false
     private(set) var mensagem: String?
     private(set) var aviso: String?
+    /// A caixa de confirmação aberta numa linha (uma por vez). `confirmacao` é `nil` enquanto as conversas são conferidas.
+    private(set) var pedido: PedidoDeTroca?
+    private(set) var trocando = false
+
+    struct PedidoDeTroca: Equatable {
+        let id: String
+        let confirmacao: ConfirmacaoDeTroca?
+        let destino: String
+    }
 
     /// Chamado depois de cada recálculo das linhas (a raposinha reage a ele).
     @ObservationIgnored var aoAtualizar: (() -> Void)?
 
     @ObservationIgnored private let loja: LojaDeContas
     @ObservationIgnored private let leitor: LeitorDeCotas
+    @ObservationIgnored private let troca: TrocaDeConta
+    @ObservationIgnored private var conferencia: Task<Void, Never>?
     @ObservationIgnored private var vigia = VigiaDeCotas()
     @ObservationIgnored private var laco: Task<Void, Never>?
     @ObservationIgnored private var montagem: Task<Void, Never>?
@@ -25,6 +36,14 @@ final class ModeloDeContas {
         self.loja = loja
         self.leitor = LeitorDeCotas(
             loja: loja, cache: Caminhos.cacheDeCotas, senha: SenhaPorSecurity(), http: ClienteURLSession())
+        let app = PastaDoApp(raiz: PastaDoApp.padrao)
+        let casa = FileManager.default.homeDirectoryForCurrentUser
+        self.troca = TrocaDeConta(
+            app: app, loja: loja,
+            lista: ListaDeConversas(
+                raiz: app.sessoes, projetos: casa.appending(path: ".claude/projects", directoryHint: .isDirectory),
+                dados: LojaDeContas.padrao),
+            controle: ControleRealDoApp())
     }
 
     /// A conta ativa está com cota perto do fim, ou sem leitura.
@@ -50,11 +69,12 @@ final class ModeloDeContas {
         laco?.cancel()
         laco = nil
         montagem?.cancel()
+        conferencia?.cancel() // a troca em andamento nunca é cancelada: cancelar pula a espera e mata o Claude
     }
 
     /// Gesto do operador: pede a senha do Keychain (uma vez por execução) e lê as cotas.
     func lerCotas() {
-        guard !lendo else { return }
+        guard !lendo, !trocando else { return }
         lendo = true
         mensagem = nil
         if estadoDaChave != .pronta { estadoDaChave = .lendo }
@@ -63,6 +83,59 @@ final class ModeloDeContas {
             let desfecho = await leitor.lerComGesto()
             await concluir(desfecho)
         }
+    }
+
+    /// Abre a confirmação da linha `id` (fecha a anterior) e confere, fora do `MainActor`, as conversas no meio de um turno.
+    func pedirTroca(_ id: String) {
+        guard !trocando, !lendo, let linha = linhas.first(where: { $0.id == id }), linha.podeTrocar else { return }
+        conferencia?.cancel()
+        mensagem = nil
+        pedido = PedidoDeTroca(id: id, confirmacao: nil, destino: linha.nome)
+        let troca = troca
+        conferencia = Task { [weak self] in
+            let titulos = await Task.detached { troca.conversasEmTurno() }.value
+            guard !Task.isCancelled, let self, self.pedido?.id == id, self.pedido?.confirmacao == nil else { return }
+            let confirmacao = ConfirmacaoDeTroca(destino: linha.nome, conversasEmTurno: titulos, abertaEm: Date())
+            self.pedido = PedidoDeTroca(id: id, confirmacao: confirmacao, destino: linha.nome)
+        }
+    }
+
+    func cancelarTroca() {
+        guard !trocando else { return }
+        conferencia?.cancel()
+        pedido = nil
+    }
+
+    /// Ignora o clique dentro da trava de 0,5 s da caixa. A troca roda fora do `MainActor` e não tem cancelamento.
+    func confirmarTroca(agora: Date) {
+        guard !trocando, !lendo, let pedido, let confirmacao = pedido.confirmacao,
+              confirmacao.aceitaConfirmar(agora: agora) else { return }
+        let id = pedido.id
+        let nome = pedido.destino
+        self.pedido = nil
+        trocando = true
+        mensagem = nil
+        let troca = troca
+        Task { [weak self] in
+            let desfecho = await Task.detached { () -> Result<ResultadoDaTroca, ErroDeTroca> in
+                do throws(ErroDeTroca) { return .success(try await troca.trocar(para: id)) } catch { return .failure(error) }
+            }.value
+            await self?.terminouTroca(desfecho, nome: nome)
+        }
+    }
+
+    private func terminouTroca(_ desfecho: Result<ResultadoDaTroca, ErroDeTroca>, nome: String) async {
+        switch desfecho {
+        case .success(let resultado):
+            mensagem = textoDoFimDaTroca(resultado, nome: nome)
+            if !resultado.jaAtiva { aviso = nil } // era da conta que saiu
+        case .failure(let erro):
+            mensagem = erro.mensagem
+            if erro == .abriuNao { aviso = nil } // a conta mudou, só o app não abriu
+        }
+        trocando = false
+        atualizarLista()
+        await reler() // só lê com a chave pronta
     }
 
     /// Monta as linhas de novo, sem ler a rede.
@@ -74,7 +147,7 @@ final class ModeloDeContas {
     }
 
     private func reler() async {
-        guard !lendo, await leitor.estadoDaChave == .pronta, !lendo else { return } // o gesto pode ter começado no await
+        guard !lendo, !trocando, pedido == nil, await leitor.estadoDaChave == .pronta, !lendo, !trocando, pedido == nil else { return } // o gesto pode ter começado no await
         lendo = true
         let desfecho = await leitor.reler()
         await concluir(desfecho)

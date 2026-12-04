@@ -79,7 +79,7 @@ struct PainelView: View {
         case .contas:
             ContasView(modelo: modelo.contas)
         case .ajustes:
-            AjustesView()
+            AjustesView(contas: modelo.contas)
         }
     }
 }

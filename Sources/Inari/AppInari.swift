@@ -21,6 +21,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item = ItemDaBarra(modelo: modelo)
     }
 
+    /// Sair no meio de uma troca a interromperia (o Claude ficaria fechado ou com o login pela metade): espera ela acabar.
+    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+        guard modelo.contas.trocando else { return .terminateNow }
+        Task { @MainActor [modelo] in
+            while modelo.contas.trocando { try? await Task.sleep(for: .milliseconds(500)) }
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_ notificacao: Notification) {
         modelo.parar()
     }
