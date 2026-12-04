@@ -7,6 +7,7 @@ let package = Package(
     targets: [
         .target(name: "InariNucleo"),
         .executableTarget(name: "inari-hook", dependencies: ["InariNucleo"]),
+        .executableTarget(name: "inari-cofre", dependencies: ["InariNucleo"]),
         .executableTarget(
             name: "Inari",
             dependencies: ["InariNucleo"],

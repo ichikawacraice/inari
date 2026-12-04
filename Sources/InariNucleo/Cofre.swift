@@ -182,64 +182,11 @@ public struct SenhaPorSecurity: FonteDaSenha {
         self.prazo = prazo
     }
 
-    private final class Caixa: @unchecked Sendable {
-        let processo = Process()
-    }
-
-    private enum Fim { case terminou(Int32), prazo, cancelado }
-
-    /// Lê o pipe até o fim, fora do pool cooperativo.
-    private static func lerTudo(_ leitor: FileHandle) async -> Data {
-        await withCheckedContinuation { continuacao in
-            DispatchQueue.global().async {
-                continuacao.resume(returning: leitor.readDataToEndOfFile())
-            }
-        }
-    }
-
     public func lerSenha() async throws(ErroDoCofre) -> String {
-        let caixa = Caixa()
-        let processo = caixa.processo
-        let saida = Pipe()
-        processo.executableURL = executavel
-        processo.arguments = argumentos
-        processo.standardOutput = saida
-        processo.standardError = FileHandle.nullDevice
-        processo.standardInput = FileHandle.nullDevice
-
-        let terminou = AsyncStream<Int32>.makeStream()
-        processo.terminationHandler = { p in
-            terminou.continuation.yield(p.terminationStatus)
-            terminou.continuation.finish()
-        }
-        do { try processo.run() } catch { throw .semSecurity }
-        aoIniciar?(processo.processIdentifier)
-
-        // Lê em paralelo à espera: saída grande não pode travar o processo.
-        let leitor = saida.fileHandleForReading
-        let leitura = Task { await Self.lerTudo(leitor) }
-
-        let prazo = self.prazo
-        let fim = await withTaskGroup(of: Fim.self) { grupo in
-            grupo.addTask {
-                for await status in terminou.stream { return .terminou(status) }
-                return .cancelado
-            }
-            grupo.addTask {
-                do { try await Task.sleep(for: prazo) } catch { return .cancelado }
-                return .prazo
-            }
-            let primeiro = await grupo.next() ?? .cancelado
-            grupo.cancelAll()
-            return primeiro
-        }
-
-        switch fim {
-        case .prazo, .cancelado:
-            if caixa.processo.isRunning { caixa.processo.terminate() }
-            throw .semResposta
-        case .terminou(let status):
-            var dados = await leitura.value
+        switch await executarComPrazo(executavel, argumentos, prazo: prazo, aoIniciar: aoIniciar) {
+        case .naoIniciou: throw .semSecurity
+        case .semResposta: throw .semResposta
+        case .terminou(let status, var dados):
             defer { dados.resetBytes(in: 0..<dados.count) }
             guard status == 0 else { throw .negou }
             guard var texto = String(data: dados, encoding: .utf8) else { throw .negou }

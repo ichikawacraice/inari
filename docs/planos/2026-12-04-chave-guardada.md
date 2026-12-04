@@ -52,13 +52,19 @@ Desenho: dispensado — aprovado pelo operador na INA-Q47 (chave derivada guarda
 **Arquivos:** Mudar: `Sources/Inari/ModeloDeContas.swift`
 - [ ] `iniciar()` chama `leitor.retomar()` e, se `true`, relê todas antes do laço; `swift build`.
 
-### Tarefa 3: cofre real (conforme INA-Q52)
+### Tarefa 3: ajudante fixo `inari-cofre` (INA-Q52: "Sim, ajudante fixo")
 
 **Risco:** sim — segredo
-**Depende de:** Tarefa 1 e a resposta da INA-Q52
-- [ ] Implementação, só com o Inari assinado pela identidade; ad hoc → `cofre: nil`.
-- [ ] ADR `docs/adr/2026-12-04-chave-das-cotas-guardada.md`; `docs/contratos.md` seção Cotas.
-- [ ] Prova: fechar e reabrir o Inari (e rebuild) → cotas lidas sem clique e sem aviso.
+**Depende de:** Tarefa 1
+**Arquivos:**
+- Criar: `Sources/inari-cofre/main.swift` (ler/guardar/apagar no Keychain; só atende pai assinado como o Inari com o mesmo certificado; interação do Keychain desligada)
+- Criar: `Sources/InariNucleo/Assinatura.swift` (folha e cdhash próprios, requisito, conferir processo e arquivo)
+- Criar: `Sources/InariNucleo/CofreNoAjudante.swift` (`FormatoDaChave`, `CofreNoAjudante`, `AjudanteDoCofre.instalar`)
+- Criar: `Sources/InariNucleo/Processo.swift` (`executarComPrazo`, extraído do `SenhaPorSecurity`)
+- Mudar: `Package.swift`, `scripts/montar-app.sh`, `Sources/InariNucleo/Caminhos.swift`, `Sources/Inari/ModeloDeContas.swift`
+- Teste: `Tests/InariNucleoTests/CofreNoAjudanteTests.swift` (scripts de shell no lugar do ajudante)
+- [ ] ADR `docs/adr/2026-12-04-chave-das-cotas-no-ajudante-fixo.md`; `docs/contratos.md` seção Cotas.
+- [ ] Prova: fechar e reabrir o Inari, e rebuild → cotas lidas sem clique e sem aviso (SecurityAgent calado no log).
 
 ## Ondas
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2 · Onda 3: Tarefa 3

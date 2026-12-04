@@ -13,6 +13,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources"
 
 cp "$produtos/Inari" "$app/Contents/MacOS/Inari"
 cp "$produtos/inari-hook" "$app/Contents/Helpers/inari-hook"
+cp "$produtos/inari-cofre" "$app/Contents/Helpers/inari-cofre"
 cp -R "$produtos/Inari_Inari.bundle" "$app/Contents/Resources/"
 cp "$raiz/scripts/Info.plist" "$app/Contents/Info.plist"
 cp "$raiz/scripts/icone/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
@@ -31,7 +32,9 @@ else
 fi
 
 assinar() {
-    codesign --force -s "$1" "$app/Contents/Helpers/inari-hook" && codesign --force -s "$1" "$app"
+    codesign --force -s "$1" "$app/Contents/Helpers/inari-hook" \
+        && codesign --force -s "$1" -i dev.ichikawa.inari.cofre "$app/Contents/Helpers/inari-cofre" \
+        && codesign --force -s "$1" "$app"
 }
 if ! assinar "$assinatura"; then
     [[ "$assinatura" == "-" ]] && exit 1
