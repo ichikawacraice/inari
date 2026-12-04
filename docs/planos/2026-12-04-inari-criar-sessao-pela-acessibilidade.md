@@ -106,6 +106,7 @@ Onda 3: Tarefa 3
 
 - Tarefa 1 (núcleo): feita, commit 942d106, 35 testes do núcleo verdes.
 - Tarefa 2 (app): feita, commit 1933d5e, 43 testes verdes. Ajuste na conferência: o alerta de permissão saiu de dentro do `didSet` de `pendencias` e roda num `Task { @MainActor in … }`.
+- Autorrevisão: limpa (233 linhas de código, sem auth/dinheiro/migração; sem revisor).
 - Tarefa 3 (prova real), 04/12 SP, com o build da branch:
   - Bloqueio achado: a máquina tinha os 9 hooks antigos, sem os de `start_session` da INA-F13, então nenhum cartão "Sessão sugerida" chegava ao Inari. O operador reinstalou os hooks pelas Configurações (INA-Q36) e concedeu a Acessibilidade.
   - **Criar sessão** (prova 4): o operador clicou no Inari; a sessão nasceu e respondeu.
