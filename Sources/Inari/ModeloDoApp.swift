@@ -114,7 +114,7 @@ final class ModeloDoApp {
     var semCartoes: Bool { caixa.itens.isEmpty && cartoesDaCaixa.isEmpty }
 
     /// A cota da conta em uso, na pílula; `nil` com o ajuste desligado ou sem conta nenhuma.
-    var cotaNaBarra: CotaDaBarra? { ajustes.mostrarCota ? cotaDaBarra(contas.linhas) : nil }
+    var cotaNaBarra: CotaDaBarra? { ajustes.mostrarCota ? cotaDaBarra(contas.linhas, agora: contas.montadasEm) : nil }
 
     /// Largura do notch da tela da ilha (0 sem notch); a janela atualiza ao trocar de tela.
     var larguraDoNotch: CGFloat = 0

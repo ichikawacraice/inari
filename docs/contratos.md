@@ -249,6 +249,7 @@ Clique no nome da conta (ou menu de contexto → **Dar nome**). Grava `nome` na 
 - API lida: `GET https://api.anthropic.com/api/oauth/usage` (e `/api/oauth/profile`), só leitura, com `Authorization: Bearer` e o cabeçalho `anthropic-beta: oauth-2025-04-20`. Não envia prompt nem gasta cota.
 - A senha do Keychain ("Claude Safe Storage") só é pedida por gesto do operador (botão Ler cotas), vem pelo comando `security` e fica só em memória.
 - Com a senha em memória, a conta em uso é relida a cada 1 min e as outras a cada 5 min (contando da última ida à rede de cada uma); a conta em "tentar depois" (429) espera o prazo. Sem a senha (Inari reaberto), nada é relido até o gesto.
+- Leitura da conta em uso com mais de 10 min (sem a senha, o laço só remonta as linhas a cada minuto para a idade andar): a pílula mostra o % em cinza e a dica "Leitura parada desde HH:MM · abra Contas e clique em Ler cotas".
 
 ### Mensagens de erro da troca e do adicionar
 
