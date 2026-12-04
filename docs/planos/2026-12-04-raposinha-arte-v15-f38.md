@@ -160,3 +160,8 @@ novo; `scripts/voltar-para-develop.sh` ao fim.
 - Decisão: `sazonais` também afirma a presença da bruxa em outubro e do cachecol em julho (executora) — pega peso errado nos dois.
 - Tarefa 3: feita (onda 2, commit cc92ca2, `swift test` → 777/777; vermelho visto: `no member 'espreguicar'`)
 - Decisão: `.deFrio` é lista literal no `vale` do diretor (gorro, gorroDeNatal, cachecol); `HumorComRoteiroTests.trocaPendenteSoMudaNaBatida` ajustado porque a nova troca começa por `vestirDoDia` (o look muda ao iniciar, a primeira cena é `.trocarAcessorio`) — custo se errado: nenhum além do teste.
+- Tarefa 4: feita (onda 3, commit 98cbe00, `swift build` ok, `swift test` → 777/777; view, sem teste de unidade)
+- Decisão: a vista da arte é um `@State vistaAtual` gravado a cada quadro mostrado (não derivado de `humor.cena`), porque na `pausa` o quadro ainda é a vista anterior — custo se errado: arte de frente por um quadro.
+- Decisão: vista sem arte do acessório entrega a arte da frente com âncora nula (some com fade), para a troca de vista não disparar o *puf* — custo se errado: nenhum visível.
+- Tarefa 5: feita (onda 3, commit 6e743c7, docs; P5 novo com perfil e costas dos 10 acessórios novos)
+- Autorrevisão: limpa (sem risco; ~250 linhas de código fora dos PNG).
