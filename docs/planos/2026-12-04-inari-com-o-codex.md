@@ -77,11 +77,11 @@ Medição em `~/Library/Application Support/Claude/side-session-notes/local_32a2
 - Produz: `Pendencia.produto: Produto` (init com `produto: Produto = .claude`); `Coordenador.criar` passa `envelope.produtoEfetivo`.
 - Produz: `public func envelopeDoHook(evento: EventoDeHook, argumentos: [String], ambiente: [String: String], id: UUID) -> Envelope` — `argumentos.dropFirst().first == "codex"` → `produto .codex`, `sessaoDoApp nil`; senão `produto nil`, `sessaoDoApp = ambiente["CLAUDE_CODE_HOST_SESSION_ID"]`. O `main.swift` passa a usá-la.
 
-- [ ] **Passo 1: testes que falham** — `envelopeSemProdutoEhClaude`: decodifica o JSON de envelope do `docs/contratos.md` → `produto == nil`, `produtoEfetivo == .claude`. `hookDoCodexIgnoraSessaoDoClaude`: `envelopeDoHook(argumentos: ["inari-hook","codex"], ambiente: ["CLAUDE_CODE_HOST_SESSION_ID":"local_x"])` → `produto == .codex`, `sessaoDoApp == nil`. `hookSemArgumentoEhClaude`: mesmo ambiente sem argumento → `sessaoDoApp == "local_x"`, `produto == nil`. `payloadDoCodexDecodifica`: o JSON do `Stop` medido (com `turn_id`, `model`, `stop_hook_active`) decodifica com `ultimaMensagem` preenchida.
-- [ ] **Passo 2: ver falhar** — `swift test --filter EventoDeHookTests` → FAIL, `envelopeDoHook` não existe.
-- [ ] **Passo 3: implementar** conforme Interfaces.
-- [ ] **Passo 4: ver passar** — `swift test --filter EventoDeHookTests` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: envelope e pendência sabem o produto, Claude ou Codex (INA-F41)`
+- [x] **Passo 1: testes que falham** — `envelopeSemProdutoEhClaude`: decodifica o JSON de envelope do `docs/contratos.md` → `produto == nil`, `produtoEfetivo == .claude`. `hookDoCodexIgnoraSessaoDoClaude`: `envelopeDoHook(argumentos: ["inari-hook","codex"], ambiente: ["CLAUDE_CODE_HOST_SESSION_ID":"local_x"])` → `produto == .codex`, `sessaoDoApp == nil`. `hookSemArgumentoEhClaude`: mesmo ambiente sem argumento → `sessaoDoApp == "local_x"`, `produto == nil`. `payloadDoCodexDecodifica`: o JSON do `Stop` medido (com `turn_id`, `model`, `stop_hook_active`) decodifica com `ultimaMensagem` preenchida.
+- [x] **Passo 2: ver falhar** — `swift test --filter EventoDeHookTests` → FAIL, `envelopeDoHook` não existe.
+- [x] **Passo 3: implementar** conforme Interfaces.
+- [x] **Passo 4: ver passar** — `swift test --filter EventoDeHookTests` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: envelope e pendência sabem o produto, Claude ou Codex (INA-F41)`
 
 ### Tarefa 2: regras do Codex no coordenador
 
@@ -102,17 +102,17 @@ Regras, só para envelope `.codex` (Claude não muda):
 4. `PostToolUse`: remove os pedidos soltos (`soltoNoApp`) da sessão.
 5. `SessionEnd`: remove avisos, soltos e emite `.sessaoTerminou`, mesmo com `reason: other`.
 
-- [ ] **Passo 1: testes que falham** (`esperaAteParada` curta; esperar pela lista via `observar()`, nunca por sleep fixo):
+- [x] **Passo 1: testes que falham** (`esperaAteParada` curta; esperar pela lista via `observar()`, nunca por sleep fixo):
   - `codexStopViraParadaDepoisDaEspera`: `Stop` codex com `last_assistant_message` → aparece 1 `sessaoParada` com `produto == .codex`.
   - `codexPromptAntesDaEsperaCancelaParada`: `Stop` e logo `UserPromptSubmit` da mesma sessão; depois um `Stop` codex de outra sessão (controle) → quando a parada de controle aparece, a primeira sessão não tem `sessaoParada`.
   - `claudeStopSegueSemCartao`: `Stop` sem produto; depois um `Notification idle_prompt` de controle de outra sessão → só a de controle tem cartão.
   - `codexInterruptFechaPedido`: `PermissionRequest` codex pendente (tarefa solta) + `Interrupt` → `receber` do pedido devolve `.semDecisao` e a lista fica vazia.
   - `codexPostToolUseTiraPedidoSolto`: `PermissionRequest` codex, `soltar(id)`, `PostToolUse` codex da sessão → lista vazia.
   - `codexSessionEndOtherLimpa`: parada codex criada, `SessionEnd` codex `reason: other` → lista vazia.
-- [ ] **Passo 2: ver falhar** — `swift test --filter CoordenadorTests` → FAIL nos novos.
-- [ ] **Passo 3: implementar** as cinco regras; `[String: Task<Void, Never>]` de paradas agendadas por sessão.
-- [ ] **Passo 4: ver passar** — `swift test --filter CoordenadorTests` + `swift build` → PASS, antigos incluídos.
-- [ ] **Passo 5: commit** — `feat: coordenador trata Stop, Interrupt e fim de sessão do Codex (INA-F41)`
+- [x] **Passo 2: ver falhar** — `swift test --filter CoordenadorTests` → FAIL nos novos.
+- [x] **Passo 3: implementar** as cinco regras; `[String: Task<Void, Never>]` de paradas agendadas por sessão.
+- [x] **Passo 4: ver passar** — `swift test --filter CoordenadorTests` + `swift build` → PASS, antigos incluídos.
+- [x] **Passo 5: commit** — `feat: coordenador trata Stop, Interrupt e fim de sessão do Codex (INA-F41)`
 
 ### Tarefa 3: cartão com produto, link e título do Codex
 
@@ -127,11 +127,11 @@ Regras, só para envelope `.codex` (Claude não muda):
 - Produz em `IntegracaoComCodex.swift`: `public enum PastaDoCodex { public static func raiz(ambiente: [String: String] = ProcessInfo.processInfo.environment) -> URL }` (`CODEX_HOME` ou `~/.codex`), `public static var hooks: URL` (`raiz()/hooks.json`), `public static var indiceDeSessoes: URL` (`raiz()/session_index.jsonl`); `public func tituloDaSessaoDoCodex(_ id: String, indice: URL) -> String?` (última linha com `id` igual e `thread_name` não vazio; arquivo ausente ou linha inválida = ignorada).
 - Produz em `ModeloDeCartao.swift`: `ModeloDeCartao.produto: Produto` (padrão `.claude`); `public func linkDaSessao(de p: Pendencia) -> URL?` (codex → `codex://threads/<p.sessao>`; claude → `linkDaSessao(p.sessaoDoApp)`); `cartao(de:)` preenche `produto`, usa `linkDaSessao(de:)` e a nota solta vira `"Esperando você no app do \(p.produto.nome)"`.
 
-- [ ] **Passo 1: testes que falham** — `cartaoDoCodexTemLinkEProduto`: pendência codex de permissão, sessão `"019e1c44-aaaa"` → `produto == .codex`, `link == URL("codex://threads/019e1c44-aaaa")`, cabeçalho `"projeto · 019e1c"`. `cartaoSoltoDoCodexDizCodex`: `soltoNoApp` → `nota == "Esperando você no app do Codex"`. `cartaoDoClaudeSegueIgual`: pendência sem produto → `produto == .claude`, link `claude://…`. `tituloDoCodexPegaAUltimaLinha`: índice temporário com duas linhas do mesmo id ("A", depois "B") e uma linha quebrada → `"B"`; id ausente → `nil`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter ModeloDeCartaoTests` e `--filter TituloDaSessaoTests` → FAIL.
-- [ ] **Passo 3: implementar** conforme Interfaces.
-- [ ] **Passo 4: ver passar** — os dois filtros + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: cartão do Codex com selo, link codex:// e título da conversa (INA-F41)`
+- [x] **Passo 1: testes que falham** — `cartaoDoCodexTemLinkEProduto`: pendência codex de permissão, sessão `"019e1c44-aaaa"` → `produto == .codex`, `link == URL("codex://threads/019e1c44-aaaa")`, cabeçalho `"projeto · 019e1c"`. `cartaoSoltoDoCodexDizCodex`: `soltoNoApp` → `nota == "Esperando você no app do Codex"`. `cartaoDoClaudeSegueIgual`: pendência sem produto → `produto == .claude`, link `claude://…`. `tituloDoCodexPegaAUltimaLinha`: índice temporário com duas linhas do mesmo id ("A", depois "B") e uma linha quebrada → `"B"`; id ausente → `nil`.
+- [x] **Passo 2: ver falhar** — `swift test --filter ModeloDeCartaoTests` e `--filter TituloDaSessaoTests` → FAIL.
+- [x] **Passo 3: implementar** conforme Interfaces.
+- [x] **Passo 4: ver passar** — os dois filtros + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: cartão do Codex com selo, link codex:// e título da conversa (INA-F41)`
 
 ### Tarefa 4: instalador de hooks do Codex
 
@@ -146,11 +146,11 @@ Regras, só para envelope `.codex` (Claude não muda):
 - Eventos do Codex, nesta ordem: `PermissionRequest` 130 · `Stop` 5 · `Interrupt` 3 · `UserPromptSubmit` 5 · `SessionStart` 5 · `SessionEnd` 3 · `PostToolUse` 5 (todos sem matcher).
 - Comando do Codex: `"\"<caminho>\" codex"`; o do Claude continua `"\"<caminho>\""`. `itemEhDoInari` já reconhece os dois (primeiro termo termina em `inari-hook`).
 
-- [ ] **Passo 1: testes que falham** — `codexInstalaSeteEventosComArgumento`: `comHooks(nil)` → as 7 chaves, cada uma com `command == "\"/x/inari-hook\" codex"` e o timeout da lista. `codexPreservaHooksDeTerceiros`: `hooks.json` com um `Stop` de outro programa → instalar mantém os dois; `semHooks` deixa só o de terceiros. `codexEstaInstaladoSoComArgumento`: arquivo com o hook do Claude (sem argumento) nos mesmos eventos → `estaInstalado == false` para o instalador do Codex.
-- [ ] **Passo 2: ver falhar** — `swift test --filter InstaladorDeHooksTests` → FAIL.
-- [ ] **Passo 3: implementar**.
-- [ ] **Passo 4: ver passar** — mesmo filtro + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: instala e remove os hooks do Inari no hooks.json do Codex (INA-F41)`
+- [x] **Passo 1: testes que falham** — `codexInstalaSeteEventosComArgumento`: `comHooks(nil)` → as 7 chaves, cada uma com `command == "\"/x/inari-hook\" codex"` e o timeout da lista. `codexPreservaHooksDeTerceiros`: `hooks.json` com um `Stop` de outro programa → instalar mantém os dois; `semHooks` deixa só o de terceiros. `codexEstaInstaladoSoComArgumento`: arquivo com o hook do Claude (sem argumento) nos mesmos eventos → `estaInstalado == false` para o instalador do Codex.
+- [x] **Passo 2: ver falhar** — `swift test --filter InstaladorDeHooksTests` → FAIL.
+- [x] **Passo 3: implementar**.
+- [x] **Passo 4: ver passar** — mesmo filtro + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: instala e remove os hooks do Inari no hooks.json do Codex (INA-F41)`
 
 ### Tarefa 5: telas
 
@@ -187,3 +187,13 @@ Regras, só para envelope `.codex` (Claude não muda):
 - Onda 2: Tarefas 2, 3, 4
 - Onda 3: Tarefa 5
 - Onda 4: Tarefa 6
+
+## Andamento
+
+- Tarefa 1: feita (onda 1, commit 6abc8a7, `swift test --filter EventoDeHookTests` → 14/14)
+- Decisão: `Produto.swift` copiado byte a byte do da INA-F40 (commit 12e82b9) — conflito trivial no merge — custo se errado: um conflito de uma linha.
+- Tarefa 2: feita (onda 2, commit f5dde8b, `swift test --filter CoordenadorTests` → 62/62)
+- Decisão: `Interrupt` e as regras novas de `PostToolUse`/`SessionEnd` só valem para o Codex — o Claude não muda — custo se errado: nenhum no Claude.
+- Tarefa 3: feita (onda 2, commit b97d6e2, `ModeloDeCartaoTests|TituloDaSessaoTests` → verde)
+- Tarefa 4: feita (onda 2, commit fe9277d, `InstaladorDeHooksTests` → 26/26)
+- Onda 2 conferida: filtros das quatro suítes → 127/127, `swift build` → ok.
