@@ -25,6 +25,9 @@ struct ContasView: View {
             } else if modelo.trocando {
                 Text("Trocando… o Claude fecha e abre de novo (pode levar 1 a 2 min). Não abra o Claude até terminar.")
                     .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+            } else if modelo.precisaPermitir {
+                Text("As cotas pararam de ser lidas. Clique em Permitir leitura e escolha Permitir no aviso do macOS.")
+                    .font(.system(size: 12)).foregroundStyle(Paleta.laranja)
             } else if let mensagem = modelo.mensagem {
                 Text(mensagem).font(.system(size: 12)).foregroundStyle(Paleta.laranja)
             }
@@ -86,7 +89,7 @@ struct ContasView: View {
         } else if modelo.estadoDaChave == .pronta {
             botaoPequeno("Ler agora", desligado: false) { modelo.lerCotas() }
         } else {
-            botaoPequeno("Ler cotas", desligado: false) { modelo.lerCotas() }
+            botaoPequeno(modelo.precisaPermitir ? "Permitir leitura" : "Ler cotas", desligado: false) { modelo.lerCotas() }
         }
     }
 
