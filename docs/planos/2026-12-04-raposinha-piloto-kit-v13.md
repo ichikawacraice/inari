@@ -124,6 +124,16 @@ Kit v1.3, `inari/piloto-app/` (zip `~/Downloads/inari-kit-de-arte.zip`, 04/12 12
 - Mede no relógio, chamando o `TocadorDeReacao` de verdade: piscada ≈ 350 ms, fala 17 ciclos ≈ 10,2 s, troca de reação no meio da fala (cancelamento em ~1 s) e retorno ao repouso (o humor volta à base com `animacaoTerminou`).
 - Gate: `swift test`, `swift build`, `scripts/montar-app.sh` (monta no worktree, **não abre** o app).
 
+## Próximos lotes (recado de quem faz a arte, 04/12 12:31)
+
+Ordem pedida: (1) validar o piloto na ilha real a 28/56/80 pt, com Reduzir Movimento e retorno ao repouso; (2) ligar as demais poses aos eventos reais, um disparador e um teste por pose (as 30 sequências estão em `quadros/` do kit, durações em `manifesto.json`); (3) acabar o rig (pivôs, pupilas independentes, gestos sutis a 28 pt); (4) decidir se o Rive entra na versão distribuída, depois do teste na ilha.
+
+Rive, já entregue (`~/Documents/Codex/2026-12-04/…/outputs/`):
+- `inari.riv` (9 MB), exportado e validado no runtime oficial. **Tem vinheta na abertura** (plano atual do Rive).
+- `inari-projeto-rive.zip` → `inari-rive/contrato.json`: artboard `Inari`, máquina `Expressoes do Inari`, entradas `olharX`/`olharY` (−1…1), `humor` (repouso, feliz, triste, surpresa, bravo, sono, pensando), `falando` (booleano, ciclo enquanto ativo) e 30 gatilhos `pose…` (um por sequência).
+- Instrução: só depois do piloto raster; testar numa build isolada com o raster de reserva. Runtime candidato: pacote SwiftPM `rive-ios` (binário), a conferir no macOS sem Xcode.
+- Conflito a decidir: o salto de escala do piloto (INA-Q44) some se as demais poses raster entrarem no lote 2; o Rive substituiria tudo.
+
 ## Ondas
 
 Onda 1: Tarefas 1+2 (um executor, um commit) · Onda 2: Tarefas 3 e 4.
