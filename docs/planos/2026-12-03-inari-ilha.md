@@ -57,6 +57,7 @@ Brief: `~/.claude/ichikawa/briefs/inari/2026-12-03-INA-F3.md`. Protótipo: artef
 5. Ajustes gravados de uma versão antiga (sem chave nova) → abre com os padrões, não zera tudo. Teste em `AjustesDoInariTests`.
 6. Horário de lembrete inválido (fim antes do início, nenhum dia marcado, intervalo 0) → nunca trava o relógio nem dispara sem parar: normaliza (fim = início + 1 h; sem dia = nunca dispara; intervalo preso em 15–180). Teste em `AjustesDoInariTests` e `AgendaDeLembretesTests`.
 7. Cota na barra sem conta ativa, com a conta ativa sem leitura ou com erro de leitura → anel cinza vazio, sem número e sem "0%" enganoso; sem conta nenhuma → só o anel cinza. Teste em `CotaDaBarraTests`.
+8. Raposinha nova: nenhum arquivo faltando (teste que percorre `Reacao.allCases` em `ReacaoTests`) e memória de um quadro por vez, não da animação inteira — conferir no Monitor de Atividade, tocando o resmungo (07), que o Inari não sobe dezenas de MB.
 
 ## Decisões assumidas (*assumidas, a confirmar*)
 
@@ -76,6 +77,7 @@ Brief: `~/.claude/ichikawa/briefs/inari/2026-12-03-INA-F3.md`. Protótipo: artef
 - **"Sair do Inari" só na janela** (Geral) e por ⌘Q com a janela na frente: a ilha fica com o mais usado.
 - **Som e Abrir ao ligar o Mac só na janela**: mudam uma vez e ficam.
 - **Dica da cota** com `.help` (tooltip do sistema). Se o painel não-ativante não mostrar a dica, a Tarefa 6 troca por um rótulo próprio que aparece com `onHover` sob a pílula (a janela fechada ganha 36 pt de altura transparente só enquanto o mouse está em cima).
+- **Lembrete e raposinha:** quando o lembrete chega, a raposinha da ilha toca `beberAgua` (animação 09) ou mostra a pose `alongar` (PNG 10) por 3 s e volta à base; "Bebi"/"Alonguei" faz comemorar (02). O cartão do lembrete não tem raposinha própria.
 - **Seções extensíveis por catálogo:** `SecaoDeConfiguracao` com `ordem` (Geral 10, Ilha 20, Lembretes 30, Contas 40; Conectores do INA-F4 entra com 50 ou o que o desenho dele pedir). O INA-F4 cria o próprio arquivo e acrescenta uma linha em `Configuracoes/Catalogo.swift`; nada nas quatro seções muda.
 
 ## Mapa de arquivos
@@ -88,6 +90,9 @@ Brief: `~/.claude/ichikawa/briefs/inari/2026-12-03-INA-F3.md`. Protótipo: artef
 | `Sources/InariNucleo/Lembretes.swift` (novo) | `TipoDeLembrete`, `ConfigDeLembretes`, `AgendaDeLembretes` |
 | `Sources/InariNucleo/Interacao.swift` | + `ChegadaDeAvisos`; − `EstadoDoBalao` (Tarefa 5) |
 | `Sources/InariNucleo/ApresentacaoDeContas.swift` | + campos numéricos na `LinhaDeConta` |
+| `Sources/InariNucleo/Reacao.swift` | + `beberAgua`, `alongar`, `soPose`; `HumorDaRaposinha` + `lembreteChegou`, `lembreteConfirmado` (Tarefa 12) |
+| `Sources/Inari/Raposinha/QuadrosWebP.swift`, `RaposinhaView.swift` | decodifica um quadro por vez; segura a pose parada (Tarefa 12) |
+| `Sources/Inari/Recursos/raposinha/` | conjunto novo 00–10, sem `10-*.webp` (Tarefa 12) |
 | `Sources/Inari/Ilha/Paleta.swift` (novo) | cores e estilos de botão |
 | `Sources/Inari/Ilha/JanelaDaIlha.swift` (novo) | `NSPanel`, tela, tamanho, clique fora, abrir sozinha |
 | `Sources/Inari/Ilha/IlhaView.swift` (novo) | forma, animação, topo, coluna esquerda, conteúdo que mede a altura |
@@ -306,7 +311,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
 ### Tarefa 6: a ilha (janela, forma, animação, modelo)
 
 **Risco:** sim — diff grande (~600 linhas) e decisão nova de janela
-**Depende de:** Tarefas 1–5
+**Depende de:** Tarefas 1–5 e 12
 **Arquivos:**
 - Criar: `Sources/Inari/Ilha/Paleta.swift`, `Sources/Inari/Ilha/EstadoDaIlha.swift`, `Sources/Inari/Ilha/JanelaDaIlha.swift`, `Sources/Inari/Ilha/IlhaView.swift`, `Sources/Inari/Lembretes/RelogioDeLembretes.swift`, `Sources/Inari/Telas/CartaoDeLembreteView.swift`
 - Mudar: `Sources/Inari/ModeloDoApp.swift`, `Sources/Inari/AppInari.swift`, `Sources/Inari/Telas/CartaoView.swift`, `Sources/Inari/Telas/ContasView.swift`, `Sources/Inari/Telas/AjustesView.swift` (só as assinaturas do Passo 7), `Sources/InariNucleo/Interacao.swift` (apagar `EstadoDoBalao`), `Tests/InariNucleoTests/InteracaoTests.swift` (apagar `EstadoDoBalaoTests`)
@@ -342,7 +347,7 @@ var abaPedida: Aba?               // .contas quando o pedido é de cota
 Passos (tela não tem teste automático; a prova é o app montado — ver Tarefa 11):
 - [ ] **Passo 1: `Paleta.swift`** com as cores do Desenho e os dois estilos de botão.
 - [ ] **Passo 2: `ModeloDoApp`** — ajustes persistidos; `ChegadaDeAvisos` nas pendências (`chegou` → `pedidosDeAbrir += 1` e, com `ajustes.som`, `NSSound(named: "Tink")?.play()`); aviso de cota novo (observar `contas.aviso`) → `abaPedida = .contas; pedidosDeAbrir += 1`; `RelogioDeLembretes` ligado.
-- [ ] **Passo 3: `RelogioDeLembretes`** — `Task` que dorme até `agenda.proximoDespertar()` (ou 60 s se nil), chama `vencidos(agora:)`, acrescenta em `modelo.lembretes` e pede abrir. Chama `agenda.mudar(ajustes.lembretes)` e reinicia quando `ajustes.lembretes` muda; reinicia em `NSWorkspace.didWakeNotification`. Para a prova: se a variável de ambiente `INARI_LEMBRETE_SEGUNDOS` existir, ela vai à agenda como `segundos:` (lida só aqui). `confirmar`/`adiar` repassam à agenda e tiram o tipo da lista.
+- [ ] **Passo 3: `RelogioDeLembretes`** — `Task` que dorme até `agenda.proximoDespertar()` (ou 60 s se nil), chama `vencidos(agora:)`, acrescenta em `modelo.lembretes`, chama `humor.lembreteChegou(tipo)` (Tarefa 12) e pede abrir. Chama `agenda.mudar(ajustes.lembretes)` e reinicia quando `ajustes.lembretes` muda; reinicia em `NSWorkspace.didWakeNotification`. Para a prova: se a variável de ambiente `INARI_LEMBRETE_SEGUNDOS` existir, ela vai à agenda como `segundos:` (lida só aqui). `confirmar`/`adiar` repassam à agenda e tiram o tipo da lista; `confirmar` também chama `humor.lembreteConfirmado()`.
 - [ ] **Passo 4: `JanelaDaIlha`** (`NSPanel`, `.borderless + .nonactivatingPanel`, nível `.statusBar`, `canJoinAllSpaces + stationary + fullScreenAuxiliary + ignoresCycle`, sem sombra da janela — a sombra é da forma, com margem de 30 pt em volta). Responsável por:
   - tela: `DescricaoDeTela` de cada `NSScreen` (`id` = `NSScreenNumber`, `temNotch` = `safeAreaInsets.top > 0`, `temMouse` = contém `NSEvent.mouseLocation`), `escolherTela`; reposiciona em `NSApplication.didChangeScreenParametersNotification`, quando `ajustes.tela` muda e (preferência mouse) a cada abertura;
   - frame: topo da janela = `screen.frame.maxY`, centro x = `screen.frame.midX`; tamanho = forma alvo + margem da sombra. Abrir: cresce a janela para o tamanho aberto **antes**, depois `estado.aberta = true`. Fechar: `estado.aberta = false`, encolhe a janela para a pílula **depois** de 300 ms (ou 180 ms com "Reduzir movimento"). Altura do conteúdo que muda com a ilha aberta: cresce a janela antes de animar; encolhe depois;
@@ -444,10 +449,55 @@ extension SecaoDeConfiguracao { static let geral, ilha, lembretes, contas: Secao
 - [ ] **Passo 2: prova (sessão que coordena)** — `swift test` verde; `scripts/montar-app.sh`; abrir `build/Inari.app` e conferir com captura de tela (`screencapture`): pílula no notch; abrir/fechar animado; três abas; compacto e normal; tela externa e "mouse"; cota na pílula (anel, número, vermelho a partir de 85 %, dica no mouse, chave desligando); botão "Todas as configurações" abrindo a janela, as quatro seções, mudança de intervalo e de horário refletida na ilha; lembrete forçado (agenda com intervalo curto via variável de ambiente `INARI_LEMBRETE_SEGUNDOS`, só lida em `RelogioDeLembretes`, documentada no README como ferramenta de teste); aviso real do Claude Code abrindo a ilha.
 - [ ] **Passo 3: commit** — `docs: ilha no README e prova`
 
+### Tarefa 12: raposinha nova e reações dos lembretes
+
+**Risco:** não
+**Depende de:** Tarefa 3 (`TipoDeLembrete`)
+**Arquivos:**
+- Mudar: `Sources/InariNucleo/Reacao.swift`, `Sources/Inari/Raposinha/QuadrosWebP.swift`, `Sources/Inari/Raposinha/RaposinhaView.swift`
+- Trocar: `Sources/Inari/Recursos/raposinha/` pelo conjunto de `~/Downloads/enso-lembretes` (03/12 23:13)
+- Teste: `Tests/InariNucleoTests/ReacaoTests.swift`
+
+**Recursos (cópia, sem converter):** de `Rostinhos PNG/` os PNG 00 a 10 (inclusive `08-resmungo-falando.png`, `09-beber-agua.png` e `10-levantar-e-alongar.png`); de `WebP/` os 01 a 07 e o `09-beber-agua.webp`. **Não** copiar `10-levantar-e-alongar.webp` (o operador vai refazer), nem `GIF/` e `Interacao/`. Conferir com `ls Sources/Inari/Recursos/raposinha | wc -l` → 19 arquivos.
+
+**Interfaces — Produz:**
+```swift
+public enum Reacao: String, Sendable, CaseIterable {
+    case repouso, piscada, comemoracao, ouvindo, triste, falando, carinho, resmungo, beberAgua, alongar
+    /// "00-repouso.png", "01-piscada.webp" … "07-resmungo.webp", "09-beber-agua.webp", "10-levantar-e-alongar.png"
+    public var arquivo: String
+    /// PNG de "Reduzir movimento": "09-beber-agua.png", "10-levantar-e-alongar.png" …
+    public var imagemParada: String
+    /// Só imagem parada, segurada por `duracaoDaPose` (hoje: `.alongar`, até chegar a animação refeita).
+    public var soPose: Bool
+    public static let duracaoDaPose: TimeInterval = 3
+}
+// HumorDaRaposinha ganha:
+public mutating func lembreteChegou(_ tipo: TipoDeLembrete)  // .agua → .beberAgua; .alongar → .alongar; depois volta à base
+public mutating func lembreteConfirmado()                     // "Bebi"/"Alonguei" → .comemoracao
+
+/// Toca quadro a quadro, decodificando só o quadro da vez (memória de 1 quadro, não da animação inteira).
+struct AnimacaoWebP {
+    init?(url: URL)                       // `CGImageSourceCreateWithURL` com `kCGImageSourceShouldCache: false`
+    var quantidade: Int { get }
+    func quadro(_ i: Int) -> QuadroWebP?  // decodifica o quadro i agora (`kCGImageSourceShouldCacheImmediately: false`)
+}
+```
+O nome do arquivo deixa de ser `\(numero)-\(rawValue)`: vira um `nomeBase` explícito por caso (`"09-beber-agua"`, `"10-levantar-e-alongar"`), porque `beberAgua` não bate com o arquivo.
+
+- [ ] **Passo 1: testes que falham** em `ReacaoTests`: `Reacao.beberAgua.arquivo == "09-beber-agua.webp"`, `.imagemParada == "09-beber-agua.png"`; `Reacao.alongar.arquivo == "10-levantar-e-alongar.png"`, `.soPose == true`, nenhum outro caso com `soPose`; `lembreteChegou(.agua)` → `.beberAgua` e, depois de `animacaoTerminou()`, volta à base (`.ouvindo` com pendência); `lembreteChegou(.alongar)` → `.alongar`; `lembreteConfirmado()` → `.comemoracao`. Um teste que percorre `Reacao.allCases` e confere que `arquivo` e `imagemParada` existem em `Sources/Inari/Recursos/raposinha` (caminho a partir de `#filePath`) — pega arquivo faltando ou nome errado sem abrir o app.
+- [ ] **Passo 2: ver falhar** — `swift test --filter ReacaoTests` → erro de compilação.
+- [ ] **Passo 3: implementar** `Reacao` e `HumorDaRaposinha`; copiar os recursos (lista acima).
+- [ ] **Passo 4: `AnimacaoWebP`** no lugar de `QuadrosWebP.carregar` (que decodificava todos os quadros antes do primeiro: 166 quadros × 0,5 MB = 82 MB no resmungo novo). `RaposinhaView.tocar`: abre a `AnimacaoWebP`, mostra o quadro `i`, dorme a duração dele, segue para `i + 1`; se `reacao.soPose` (ou o arquivo tiver um quadro só), mostra a imagem e segura `Reacao.duracaoDaPose` antes de `animacaoTerminou()`; "Reduzir movimento" fica como está (PNG, 1,5 s).
+- [ ] **Passo 5: ver passar** — `swift test --filter ReacaoTests` + `swift build`.
+- [ ] **Passo 6: commit** — `feat: raposinha nova e reações de beber água e alongar`
+
+A Tarefa 6 liga: lembrete novo → `humor.lembreteChegou(tipo)`; "Bebi"/"Alonguei" → `humor.lembreteConfirmado()`. O `CartaoDeLembreteView` não desenha raposinha própria: a reação é a da raposinha da ilha.
+
 ## Ondas
 
 - Onda 1: Tarefas 1, 2, 3, 4
-- Onda 2: Tarefa 5
+- Onda 2: Tarefas 5 e 12
 - Onda 3: Tarefa 6
 - Onda 4: Tarefas 7, 8, 9
 - Onda 5: Tarefa 10
@@ -458,3 +508,4 @@ extension SecaoDeConfiguracao { static let geral, ilha, lembretes, contas: Secao
 - 03/12 22:50 — plano escrito; código espera o merge do PR #1.
 - 03/12 23:30 — escopo cresceu (pedido do operador via orquestradora): janela de configurações com barra lateral; ajustes gravados viram a Tarefa 5 e levam a configuração dos lembretes; Tarefas 9 e 10 refeitas.
 - 03/12 23:50 — cota da conta em uso na pílula fechada (pedido do operador via orquestradora): `CotaDaBarra` na Tarefa 4, largura 300/340 na Tarefa 1, `mostrarCota` na 5, desenho na 6, chaves na 9 e na 10.
+- 03/12 23:35 — raposinha nova (pedido do operador via orquestradora): Tarefa 12 na onda 2 — troca 00–07, acrescenta 09-beber-agua e a pose parada 10 (sem o WebP do alongar), `Reacao.beberAgua`/`.alongar` e decodificação de um quadro por vez.
