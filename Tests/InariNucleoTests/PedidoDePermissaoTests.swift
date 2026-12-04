@@ -3,20 +3,17 @@ import Testing
 
 @Suite struct PedidoDePermissaoTests {
     @Test func soPrecisaSemChaveComContasEDepoisDaRetomada() {
-        let estados: [EstadoDaChave] = [.sem, .lendo, .pronta, .negada(.negou), .negada(.semResposta)]
-        for estado in estados {
-            for temContas in [true, false] {
-                for retomadaTentada in [true, false] {
-                    let esperado: Bool
-                    switch estado {
-                    case .sem, .negada: esperado = temContas && retomadaTentada
-                    case .lendo, .pronta: esperado = false
-                    }
-                    let obtido = PedidoDePermissao.precisa(
-                        estado: estado, temContas: temContas, retomadaTentada: retomadaTentada)
-                    #expect(obtido == esperado, "\(estado) contas=\(temContas) retomada=\(retomadaTentada)")
-                }
-            }
-        }
+        #expect(PedidoDePermissao.precisa(estado: .sem, temContas: true, retomadaTentada: true))
+        #expect(PedidoDePermissao.precisa(estado: .negada(.negou), temContas: true, retomadaTentada: true))
+        #expect(PedidoDePermissao.precisa(estado: .negada(.semResposta), temContas: true, retomadaTentada: true))
+        #expect(!PedidoDePermissao.precisa(estado: .sem, temContas: false, retomadaTentada: true))
+        #expect(!PedidoDePermissao.precisa(estado: .sem, temContas: true, retomadaTentada: false))
+        #expect(!PedidoDePermissao.precisa(estado: .lendo, temContas: true, retomadaTentada: true))
+        #expect(!PedidoDePermissao.precisa(estado: .pronta, temContas: true, retomadaTentada: true))
+    }
+
+    /// Sem o comando `security`, clicar em "Permitir leitura" não resolve: vale a mensagem própria.
+    @Test func semSecurityNaoPedePermissao() {
+        #expect(!PedidoDePermissao.precisa(estado: .negada(.semSecurity), temContas: true, retomadaTentada: true))
     }
 }

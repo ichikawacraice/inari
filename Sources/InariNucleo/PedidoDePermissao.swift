@@ -4,6 +4,7 @@ public enum PedidoDePermissao {
     public static func precisa(estado: EstadoDaChave, temContas: Bool, retomadaTentada: Bool) -> Bool {
         guard retomadaTentada, temContas else { return false }
         switch estado {
+        case .negada(.semSecurity): return false // clicar não resolve: vale a mensagem própria
         case .sem, .negada: return true
         case .lendo, .pronta: return false
         }

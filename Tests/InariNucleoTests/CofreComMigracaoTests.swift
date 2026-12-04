@@ -8,6 +8,7 @@ private actor CofreRegistrado: CofreDaChave {
     private(set) var bytes: [UInt8]?
     private(set) var lidos = 0
     private(set) var apagados = 0
+    private(set) var guardados = 0
     private let guardarFalha: Bool
     /// Simula o v1: ao apagar, apaga também o item do cofre atual.
     private var tambemApaga: CofreRegistrado?
@@ -20,6 +21,7 @@ private actor CofreRegistrado: CofreDaChave {
     func aoApagarApagaTambem(_ outro: CofreRegistrado) { tambemApaga = outro }
     func ler() async -> ChaveDoApp? { lidos += 1; return bytes.map { ChaveDoApp(bytes: $0) } }
     func guardar(_ chave: ChaveDoApp) async -> Bool {
+        guardados += 1
         if guardarFalha { return false }
         bytes = chave.comBytes { Array($0) }
         return true
@@ -55,6 +57,23 @@ private let k3 = Array<UInt8>(32..<48)
         #expect(await outro.apagados == 1)
         #expect(l.valor == 1)
         #expect(await atual.bytes == k1)
+    }
+
+    /// O ajudante real apaga o próprio item antes de gravar: com a chave já no atual, regravar só arrisca perdê-la.
+    @Test func lerDoAtualNaoRegravaOAtual() async {
+        let atual = CofreRegistrado(k1), outro = CofreRegistrado(k2), l = Contador()
+        _ = await cofre(atual, [outro], l).ler()
+        #expect(await atual.guardados == 0)
+    }
+
+    @Test func lerDoAtualRegravaSeOOutroApagouOAtual() async {
+        let atual = CofreRegistrado(k1), outro = CofreRegistrado(k2), l = Contador()
+        await outro.aoApagarApagaTambem(atual)
+        let chave = await cofre(atual, [outro], l).ler()
+        #expect(chave?.bytesParaTeste() == k1)
+        #expect(await atual.guardados == 1)
+        #expect(await atual.bytes == k1)
+        #expect(l.valor == 1)
     }
 
     @Test func lerSemChaveNoAtualMigraDoOutro() async {

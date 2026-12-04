@@ -2,7 +2,8 @@ import Foundation
 
 /// O cofre da versão atual do ajudante mais os ajudantes de outras versões ainda instalados (INA-F39).
 /// Sem chave no atual, a chave de um outro é lida, gravada no atual e só então o item e o binário velhos somem:
-/// subir ou descer a versão do `inari-cofre` não pede permissão de novo. Se gravar no atual falha, nada velho é tocado.
+/// subir ou descer a versão do `inari-cofre` não pede permissão de novo. Se gravar no atual falha, este embrulho não
+/// apaga os velhos; mas o ajudante atual apaga os itens das outras contas em todo `guardar`, mesmo quando falha.
 public struct CofreComMigracao: CofreDaChave {
     let atual: any CofreDaChave
     let outros: [any CofreDaChave]
@@ -16,7 +17,7 @@ public struct CofreComMigracao: CofreDaChave {
 
     public func ler() async -> ChaveDoApp? {
         if let chave = await atual.ler() {
-            if !outros.isEmpty { await migrar(chave) }
+            if !outros.isEmpty { await apagarOsOutros(mantendo: chave) }
             return chave
         }
         for outro in outros {
@@ -41,6 +42,12 @@ public struct CofreComMigracao: CofreDaChave {
     /// Grava no atual, apaga os itens velhos, confere que o atual sobreviveu e limpa os binários velhos.
     @discardableResult private func migrar(_ chave: ChaveDoApp) async -> Bool {
         guard await atual.guardar(chave) else { return false }
+        return await apagarOsOutros(mantendo: chave)
+    }
+
+    /// Apaga os itens velhos, confere que o atual sobreviveu (regravando se sumiu) e limpa os binários velhos. Não
+    /// regrava à toa: o ajudante apaga o próprio item antes de gravar.
+    @discardableResult private func apagarOsOutros(mantendo chave: ChaveDoApp) async -> Bool {
         for outro in outros { await outro.apagar() }
         // O ajudante velho (v1) apaga "as outras" contas, inclusive o item do atual: relê e regrava se sumiu.
         if let conferida = await atual.ler() {

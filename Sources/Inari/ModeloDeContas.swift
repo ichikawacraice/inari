@@ -58,6 +58,8 @@ final class ModeloDeContas {
     @ObservationIgnored private var laco: Task<Void, Never>?
     /// Verdadeiro depois que o laço tentou `retomar()` (antes disso "sem chave" ainda não quer dizer nada).
     @ObservationIgnored private var retomadaTentada = false
+    /// Sem cofre (build ad hoc ou `swift run`) não há chave a retomar: o Inari não avisa, fica no gesto "Ler cotas".
+    @ObservationIgnored private let temCofre: Bool
     @ObservationIgnored private var montagem: Task<Void, Never>?
     @ObservationIgnored private var conferenciaDoAdicionar: Task<Void, Never>?
     /// Lido pela espera do adicionar, fora do `MainActor`.
@@ -66,9 +68,11 @@ final class ModeloDeContas {
     init() {
         let loja = LojaDeContas(raiz: LojaDeContas.padrao, app: PastaDoApp(raiz: PastaDoApp.padrao))
         self.loja = loja
+        let cofre = Self.prepararCofre()
+        self.temCofre = cofre != nil
         self.leitor = LeitorDeCotas(
             loja: loja, cache: Caminhos.cacheDeCotas, senha: SenhaPorSecurity(), http: ClienteURLSession(),
-            cofre: Self.prepararCofre())
+            cofre: cofre)
         let app = PastaDoApp(raiz: PastaDoApp.padrao)
         let casa = FileManager.default.homeDirectoryForCurrentUser
         self.troca = TrocaDeConta(
@@ -80,7 +84,8 @@ final class ModeloDeContas {
     }
 
     /// Instala o `inari-cofre` do pacote fora do app (só se mudou) e devolve o cofre. `nil` sem a identidade local
-    /// (build ad hoc ou `swift run`): aí a chave não é guardada e tudo volta ao gesto "Ler cotas", sem aviso.
+    /// (build ad hoc ou `swift run`): aí a chave não é guardada e tudo volta ao gesto "Ler cotas", sem aviso
+    /// (`temCofre` falso não deixa `precisaPermitir` ligar).
     private static func prepararCofre() -> (any CofreDaChave)? {
         guard let folha = Assinatura.folhaPropria() else { return nil }
         let origem = Bundle.main.bundleURL.appending(path: "Contents/Helpers/inari-cofre", directoryHint: .notDirectory)
@@ -118,7 +123,7 @@ final class ModeloDeContas {
                     self.retomadaTentada = true
                     self.recalcularPermissao()
                     await self.reler() // a primeira leitura sai já, de todas as contas
-                } else {
+                } else if self.temCofre {
                     self.retomadaTentada = true
                     self.recalcularPermissao()
                 }

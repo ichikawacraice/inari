@@ -52,11 +52,11 @@ Detalhe em `side-session-notes/…/INA-F39-medicao.md`. Desde 14:47 o item do co
 - Produz: `public static func outras(em pasta: URL, menos versao: Int = versao) -> [URL]` — arquivos `inari-cofre-v<N>` com N inteiro ≠ `versao`, ordenados do N maior para o menor; nome que não termina em inteiro fica fora.
 - Produz: `public static func apagarOutras(em pasta: URL, menos versao: Int = versao)` (hoje privado, passa a público e a receber a versão).
 
-- [ ] **Passo 1: testes que falham** — `guardarDevolveVerdadeiroSoComSaidaZero` (script `cat >/dev/null; exit 0` → `true`; `exit 1` → `false`; executável inexistente → `false`); `instalarMantemAsOutrasVersoes` (substitui `apagaAsOutrasVersoes`: `v2` continua "ANTIGO" depois de instalar a `v3`); `outrasListaDaMaiorParaAMenor` (pasta com `v1`, `v4`, `v3` instalada, `inari-cofre-vX`, `outro` → `outras(em:, menos: 3)` = `[v4, v1]`); `apagarOutrasDeixaSoAAtual`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "CofreNoAjudanteTests|InstalacaoDoAjudanteTests"` → FAIL (não compila: `outras` não existe).
-- [ ] **Passo 3: implementar** nos arquivos acima; `CofreFalso.guardar` devolve `true`.
-- [ ] **Passo 4: ver passar** — `swift test --filter "CofreNoAjudanteTests|InstalacaoDoAjudanteTests|LeitorDeCotasTests"` + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `refactor: guardar do cofre diz se gravou e a instalação mantém as outras versões (INA-F39)`
+- [x] **Passo 1: testes que falham** — `guardarDevolveVerdadeiroSoComSaidaZero` (script `cat >/dev/null; exit 0` → `true`; `exit 1` → `false`; executável inexistente → `false`); `instalarMantemAsOutrasVersoes` (substitui `apagaAsOutrasVersoes`: `v2` continua "ANTIGO" depois de instalar a `v3`); `outrasListaDaMaiorParaAMenor` (pasta com `v1`, `v4`, `v3` instalada, `inari-cofre-vX`, `outro` → `outras(em:, menos: 3)` = `[v4, v1]`); `apagarOutrasDeixaSoAAtual`.
+- [x] **Passo 2: ver falhar** — `swift test --filter "CofreNoAjudanteTests|InstalacaoDoAjudanteTests"` → FAIL (não compila: `outras` não existe).
+- [x] **Passo 3: implementar** nos arquivos acima; `CofreFalso.guardar` devolve `true`.
+- [x] **Passo 4: ver passar** — `swift test --filter "CofreNoAjudanteTests|InstalacaoDoAjudanteTests|LeitorDeCotasTests"` + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `refactor: guardar do cofre diz se gravou e a instalação mantém as outras versões (INA-F39)`
 
 ### Tarefa 2: CofreComMigracao e ligação no app
 
@@ -82,7 +82,7 @@ Detalhe em `side-session-notes/…/INA-F39-medicao.md`. Desde 14:47 o item do co
   - Sem `outros`, se comporta exatamente como o `atual` (não chama `limparOutros`).
 - Produz (app): `prepararCofre()` monta `CofreComMigracao(atual: CofreNoAjudante(executavel: instalado), outros: AjudanteDoCofre.outras(em: pasta).filter(confere).map { CofreNoAjudante(executavel: $0) }, limparOutros: { AjudanteDoCofre.apagarOutras(em: pasta) })`; o retorno vira `(any CofreDaChave)?`. Binário de outra versão que não confere não entra em `outros` (é apagado pelo `limparOutros` quando a chave estiver segura no atual).
 
-- [ ] **Passo 1: testes que falham** (com um `CofreRegistrado` de teste: actor com chave opcional, `guardarFalha: Bool`, registro de chamadas, e opção "ao apagar, apaga também o atual" para simular o v1):
+- [x] **Passo 1: testes que falham** (com um `CofreRegistrado` de teste: actor com chave opcional, `guardarFalha: Bool`, registro de chamadas, e opção "ao apagar, apaga também o atual" para simular o v1):
   - `lerDoAtualNaoLeOOutroMasLimpa` — atual tem chave; o outro não recebe `ler`, recebe `apagar`; `limparOutros` 1×.
   - `lerSemChaveNoAtualMigraDoOutro` — atual vazio, outro com chave K → devolve K; atual passa a ter K; outro recebeu `apagar`; `limparOutros` 1×.
   - `migraDoPrimeiroOutroComChave` — outros [vazio, K2, K3] → devolve K2, o terceiro não é lido.
@@ -91,10 +91,10 @@ Detalhe em `side-session-notes/…/INA-F39-medicao.md`. Desde 14:47 o item do co
   - `semChaveEmLugarNenhumEhNil` — `limparOutros` 0×.
   - `apagarApagaTodosELimpa`.
   - `guardarDaLeituraComGestoTambemLimpaOsOutros` — `guardar(K)` com outro existente → outro recebeu `apagar`, `limparOutros` 1×, devolve `true`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter CofreComMigracaoTests` → FAIL (`CofreComMigracao` não existe).
-- [ ] **Passo 3: implementar** `CofreComMigracao.swift` e trocar `prepararCofre()`.
-- [ ] **Passo 4: ver passar** — `swift test --filter "CofreComMigracaoTests|LeitorDeCotasTests"` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: cofre migra a chave do ajudante de outra versão sem pedir permissão (INA-F39)`
+- [x] **Passo 2: ver falhar** — `swift test --filter CofreComMigracaoTests` → FAIL (`CofreComMigracao` não existe).
+- [x] **Passo 3: implementar** `CofreComMigracao.swift` e trocar `prepararCofre()`.
+- [x] **Passo 4: ver passar** — `swift test --filter "CofreComMigracaoTests|LeitorDeCotasTests"` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: cofre migra a chave do ajudante de outra versão sem pedir permissão (INA-F39)`
 
 ### Tarefa 3: aviso proativo quando a permissão é inevitável
 
@@ -113,11 +113,11 @@ Detalhe em `side-session-notes/…/INA-F39-medicao.md`. Desde 14:47 o item do co
 - `ModeloDoApp.observarAvisoDeCota` passa a observar também `contas.precisaPermitir`; na transição `false → true` chama `pedirParaAbrir(aba: .contas)` (uma vez; não reabre enquanto continuar `true`).
 - `cotaPerto` inclui `precisaPermitir` (a raposinha fica triste).
 
-- [ ] **Passo 1: teste que falha** — `PedidoDePermissaoTests`: tabela com os 4 estados × `temContas` × `retomadaTentada`; só `(.sem | .negada(.negou), true, true)` dão `true`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter PedidoDePermissaoTests` → FAIL (não existe).
-- [ ] **Passo 3: implementar** a regra e a ligação nos arquivos acima.
-- [ ] **Passo 4: ver passar** — `swift test --filter PedidoDePermissaoTests` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: Inari avisa e abre Contas quando precisa de permissão para ler as cotas (INA-F39)`
+- [x] **Passo 1: teste que falha** — `PedidoDePermissaoTests`: tabela com os 4 estados × `temContas` × `retomadaTentada`; só `(.sem | .negada(.negou), true, true)` dão `true`.
+- [x] **Passo 2: ver falhar** — `swift test --filter PedidoDePermissaoTests` → FAIL (não existe).
+- [x] **Passo 3: implementar** a regra e a ligação nos arquivos acima.
+- [x] **Passo 4: ver passar** — `swift test --filter PedidoDePermissaoTests` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: Inari avisa e abre Contas quando precisa de permissão para ler as cotas (INA-F39)`
 
 ### Tarefa 4: ADR e prova no app (sessão que coordena)
 
@@ -127,9 +127,9 @@ Detalhe em `side-session-notes/…/INA-F39-medicao.md`. Desde 14:47 o item do co
 - Mudar: `docs/adr/2026-12-04-chave-das-cotas-no-ajudante-fixo.md` (Decisão: migração entre versões; Consequências: subir a versão não pede mais permissão; builds de branch anterior à F39 ainda apagam o ajudante de outra versão; o aviso proativo)
 - Mudar: comentário de `AjudanteDoCofre.versao`
 
-- [ ] Prova A: build com `versao = 2` (só local, não commitado) → abrir → conferir nos logs `inari-cofre`: v2 `ler` vazio, v1 `ler`, v2 `guardar`, v1 `apagar`; pasta só com `v2`; Inari foi à rede sem gesto; item `chave-<cdhash v2>` presente.
-- [ ] Prova B: build do commit final (`versao = 1`) → migra de volta v2→v1 sem gesto (mesma conferência).
-- [ ] Gate: `swift test` + `swift build` + `scripts/montar-app.sh`.
+- [x] Prova A: build com `versao = 2` (só local, não commitado) → abrir → conferir nos logs `inari-cofre`: v2 `ler` vazio, v1 `ler`, v2 `guardar`, v1 `apagar`; pasta só com `v2`; Inari foi à rede sem gesto; item `chave-<cdhash v2>` presente.
+- [x] Prova B: build do commit final (`versao = 1`) → migra de volta v2→v1 sem gesto (mesma conferência).
+- [x] Gate: `swift test` + `swift build` + `scripts/montar-app.sh`.
 - [ ] Depois do merge: `scripts/voltar-para-develop.sh` (o v1 instalado pela Prova B confere e fica).
 
 ## Ondas
@@ -138,3 +138,14 @@ Onda 1: Tarefa 1
 Onda 2: Tarefa 2
 Onda 3: Tarefa 3
 Onda 4: Tarefa 4
+
+## Andamento
+
+- Tarefas 1–3: commits 9c39d6f, 09ee97b, baa493d; ADR em fe5bbf1.
+- Prova A (18:02–18:03 SP): logs `inari-cofre` com v2 `ler` vazio → v1 `ler` → v2 `guardar` → v1 `apagar` → v2 `ler`; Inari foi à rede no mesmo segundo. Um build de worktree anterior à F39 abriu no meio e apagou o v2; reposto e a migração v2→v1 (Prova B) passou às 18:03:40 sem gesto.
+- Aviso proativo (build ad hoc, 18:04): a ilha não abriu porque havia 1 aviso pendente (regra antiga: não abre em Contas com aviso). Sem aviso, abriu sozinha em Contas com o texto e "Permitir leitura" (18:07).
+- Gate: 615 testes, `swift build`, `montar-app.sh` assinado (Inari Dev Local); build assinado leu as cotas sem gesto às 18:08:37.
+- Revisão (`orquestracao:revisor`): corrigir antes. Corrigidos: Importante 1 (com a chave já no atual, não regrava; ADR diz que o ajudante apaga os outros itens mesmo quando a gravação falha), Importante 2 (a `mensagem` da aba tem a vez sobre o aviso; `.semSecurity` não pede permissão), Menor 2 (`chaveNoCofre` = resultado do `guardar`), Menor 3 (sem cofre não avisa; texto "não estão sendo lidas"), Menor 4 (teste com valores fixos).
+- Decisão: `apagarOutras()` do ajudante roda mesmo quando `SecItemAdd` falha — fica, porque mudar o ajudante muda o cdhash e exige subir para v2 com prova nova — custo se errado: falha rara de gravação perde a chave e pede um clique.
+- Decisão: lista `outros` fica a da abertura (Menor 1) — o binário velho só recebe `apagar`, nunca a chave — custo se errado: processos inúteis depois da limpeza.
+- Decisão: binário de outra versão que não confere fica na pasta quando não há outro válido (Menor 5) — nunca é executado — custo: alguns KB.

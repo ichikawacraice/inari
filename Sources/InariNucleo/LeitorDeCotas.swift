@@ -220,8 +220,7 @@ public actor LeitorDeCotas {
             return .chaveNaoServe
         }
         if decifrouAlgum, !chaveNoCofre, let cofre {
-            await cofre.guardar(chave)
-            chaveNoCofre = true
+            chaveNoCofre = await cofre.guardar(chave) // falhou: tenta de novo na próxima leitura
         }
         ultimas = depois
         guardouNoDisco = gravarCache(depois)
