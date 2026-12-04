@@ -1,7 +1,7 @@
 # Pedidos de arte da raposinha
 
 Arte que falta para a raposinha viva (INA-F38). Cada pedido traz o nome do arquivo e o prompt pronto para colar no
-gerador de imagem. Ordem = prioridade. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
+gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 (04/12/2026) e já estão no app; falta o P5. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
 
 ## Como devolver
 
@@ -28,10 +28,14 @@ existe), pedindo para manter o personagem idêntico.
 Para **acessório sozinho** acrescente: *"Desenhe SOMENTE o acessório, sem a raposa, na posição exata em que ele
 ficaria sobre a cabeça da referência; o resto do quadro transparente."*
 
-## P1 · Acessórios do dia nas outras vistas (12 imagens)
+## P1 · Acessórios do dia nas outras vistas (12 imagens) · entregue na v1.5 (04/12/2026)
 
-Hoje o acessório some quando ela vira de perfil ou de costas, e o diretor evita esses roteiros (`voltinha`, parte do
-`passeio`) quando ela está de acessório. Com estas imagens, ela dá a voltinha de fone, de coroa etc.
+Antes desta entrega o acessório sumia quando ela virava de perfil ou de costas. Agora os quatro acessórios originais
+aparecem nessas vistas e ela dá a voltinha de fone, de coroa etc.
+
+Ressalvas do Codex (usáveis, ligadas assim mesmo): `fone-de-ouvido-perfil-esq` tem o arco terminando sobre a testa e a
+concha distante oculta; `fone-de-ouvido-perfil-dir` tem arco e concha mais espessos que no perfil esquerdo;
+`coroa-perfil-esq` está mais inclinada que a do perfil direito. As outras nove estão ok.
 
 Anexe também a vista correspondente (`modelo/vista-perfil-esq.png`, `vista-perfil-dir.png`, `vista-costas.png`).
 
@@ -50,9 +54,10 @@ Anexe também a vista correspondente (`modelo/vista-perfil-esq.png`, `vista-perf
 | `gorro-de-dormir-perfil-dir.png` | O mesmo, de perfil para a direita. |
 | `gorro-de-dormir-costas.png` | O gorro visto por trás, a ponta caindo de lado com o pompom. |
 
-## P2 · Acessórios do dia novos (frontais)
+## P2 · Acessórios do dia novos (frontais) · entregue na v1.5 (04/12/2026)
 
-Um por imagem, só o acessório, alinhado à cabeça da referência (frente). Cada um vira um caso novo em `Acessorio`.
+Um por imagem, só o acessório, alinhado à cabeça da referência (frente). Cada um virou um caso novo em `Acessorio`. Os
+dez chegaram sem ressalvas.
 
 | Arquivo | Prompt |
 |---|---|
@@ -67,9 +72,9 @@ Um por imagem, só o acessório, alinhado à cabeça da referência (frente). Ca
 | `chapeu-de-aniversario.png` | Chapéu de festa cônico listrado com pompom, entre as orelhas, levemente torto. |
 | `fone-de-gatinho.png` | Fone de ouvido branco com orelhinhas de gato iluminadas em rosa, sobre a cabeça. |
 
-## P3 · Efeitos novos
+## P3 · Efeitos novos · entregue na v1.5 (04/12/2026)
 
-Aparecem perto da cabeça por 2,2 s. Só o efeito, sem a raposa, posicionado acima e ao lado da cabeça como
+Os seis chegaram sem ressalvas. Aparecem perto da cabeça por 2,2 s. Só o efeito, sem a raposa, posicionado acima e ao lado da cabeça como
 `acessorios/coracao.png` do kit (anexe-o como referência de lugar e tamanho).
 
 | Arquivo | Prompt |
@@ -81,10 +86,19 @@ Aparecem perto da cabeça por 2,2 s. Só o efeito, sem a raposa, posicionado aci
 | `arco-iris.png` | Arco-íris pequeno e macio em cima da cabeça. |
 | `brilho-de-ideia.png` | Raios curtos amarelos em volta da cabeça, como um "plim" de ideia. |
 
-## P4 · Sequências novas
+## P4 · Sequências novas · entregue na v1.5 (04/12/2026)
 
 Sequências de quadros (4 a 8), cada quadro um PNG 1024 × 1024 com o personagem inteiro, como `quadros/<nome>/` do
 kit. Anexe a referência e uma sequência do kit parecida.
+
+Ressalvas do Codex (usáveis, ligadas assim mesmo; só vale refazer se incomodar na ilha):
+- `abracando-coracao/04`: o coração fica na parte inferior da bochecha direita, com leve variação de altura em relação
+  ao quadro anterior.
+- `admirando/03`: o rubor aparece no quadro certo, mas o olhar para cima ficou mais sutil que o pedido.
+- `dancinha/05`: no extremo direito do balanço, a cabeça fica um pouco mais estreita que nas poses centrais.
+- `espreguicando/03`: o topo da testa fica entre as patinhas, acima das sobrancelhas; a extensão vertical é mais curta
+  que a pedida.
+- As outras 27 imagens estão ok.
 
 | Pasta | Quadros | Prompt |
 |---|---|---|
@@ -95,10 +109,31 @@ kit. Anexe a referência e uma sequência do kit parecida.
 | `dancinha/` | 8 | Balança a cabeça de um lado para o outro no ritmo, olhos fechados, sorriso; patinhas batendo alternadas. |
 | `espreguicando/` | 6 | Estica as duas patinhas para cima, boca de bocejo, volta ao repouso. |
 
+## P5 · Acessórios novos nas outras vistas (30 imagens)
+
+Os dez acessórios do P2 só têm frente e ¾; de perfil e de costas eles somem com um fade, e o diretor não sorteia a
+`voltinha` com eles. Com estas imagens, os dez passam a aparecer em todas as vistas. Mesmo formato e mesmos prompts do
+P1: para cada acessório, três arquivos `<nome>-perfil-esq.png`, `<nome>-perfil-dir.png` e `<nome>-costas.png`
+(`<nome>` = o arquivo do P2 sem `.png`). Anexe a vista correspondente (`modelo/vista-perfil-esq.png`,
+`vista-perfil-dir.png`, `vista-costas.png`) e o PNG frontal do acessório.
+
+| Acessório (P2) | Lembrete para o prompt de perfil e costas |
+|---|---|
+| `gorro-de-natal` | ponta caindo para trás com o pompom, vista por trás com a ponta de lado |
+| `oculos-escuros` | uma lente na frente do olho e a haste até a orelha; de costas, só as hastes junto às orelhas |
+| `laco-na-orelha` | preso na base da orelha esquerda de quem olha; some de costas se a orelha esconder o laço |
+| `cachecol` | em volta do pescoço, ponta caindo; de costas, o nó ou a volta por trás |
+| `flor-na-orelha` | atrás da orelha direita de quem olha; de costas, a flor aparece ao lado da orelha |
+| `bone` | aba para a frente no perfil; de costas, a regulagem do boné |
+| `tiara-de-estrelas` | fina, entre as orelhas, estrelinhas de lado no perfil |
+| `chapeu-de-bruxa` | ponta dobrada para trás; de costas, a fita e a dobra |
+| `chapeu-de-aniversario` | cone levemente torto, pompom na ponta |
+| `fone-de-gatinho` | concha na orelha do lado de quem olha, orelhinha de gato por cima; de costas, as duas conchas |
+
 ## Depois de importar
 
-- P1: ligar as vistas de perfil e costas ao acessório (hoje a vista sem âncora esconde o acessório) e tirar a
-  condição `semAcessorioNaCabeca` da `voltinha`.
-- P2: caso novo em `Acessorio` + peso no `GuardaRoupa.sortear` (+ teste de pesos).
+- P5: importar com `scripts/importar-modelo-do-kit.sh`, passar `temTodasAsVistas` para os casos novos em `Acessorio`
+  (`GuardaRoupa.swift`) e ajustar o teste `arquivoPorVista`.
+- P2 (já feito na v1.5, vale para acessório novo): caso novo em `Acessorio` + peso no `GuardaRoupa.sortear` (+ teste de pesos).
 - P3: caso novo em `Efeito` + roteiro que o use.
 - P4: `Reacao` com a sequência + roteiro no `CatalogoDeRoteiros`.
