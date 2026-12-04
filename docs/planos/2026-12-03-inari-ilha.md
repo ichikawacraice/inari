@@ -528,9 +528,9 @@ A Tarefa 6 liga: lembrete novo → `humor.lembreteChegou(tipo)`; "Bebi"/"Alongue
 - Decisão (executora): sem `ScrollView` interno em Contas/Ajustes; "Fechar sozinha" só na aba Precisa de você; aviso de cota só abre sozinha sem aviso pendente; mouse em cima medido por `NSEvent.mouseLocation`; `constrainFrameRect` sem ajuste — custo se errado: pequeno, ajuste local.
 - Pendente da Tarefa 6 para a prova (Tarefa 11): dica `.help` da cota no painel não-ativante (se não aparecer, rótulo próprio com `onHover`); teclado devolvido ao fechar; sombra cortada na margem de 30 pt.
 - Menor (adiado): reabrir durante os 0,3 s do fechamento corta a forma; `atualizarTela` aplica tamanho na hora; `parar()` não desliga `observarConfig`; desligar um lembrete não tira o cartão da tela; observador de `didWake` não guardado; decodificação falha dos ajustes regrava padrões sem log; "1 contas"; `AjustesView.atualizar` só no `onAppear`; barra de rolagem sobre a borda direita.
-- Tarefa 7: feita (onda 4, commit , `swift build` → Build complete)
-- Tarefa 8: feita (onda 4, commit , `swift build` → Build complete)
-- Tarefa 9: feita (onda 4, commit , `swift build` → Build complete)
+- Tarefa 7: feita (onda 4, commit e688332, `swift build` → Build complete)
+- Tarefa 8: feita (onda 4, commit 80b85b7, `swift build` → Build complete)
+- Tarefa 9: feita (onda 4, commit 7d9357f, `swift build` → Build complete)
 - Onda 4 conferida: `swift test` → 323 passando; `swift build` limpo.
 - Decisão (executora): a trava de clique dos cartões continua em `modelo.agir(mudouEm:)`, não dentro do `CartaoView`; "quando" do cartão não se atualiza sozinho (sem `TimelineView`) — custo se errado: "agora" fica velho até a lista redesenhar.
 - Decisão (executora): "Fechar o Claude e trocar" fica vermelho (ação que fecha o Claude); desabilitado com opacidade 0,5; caixa de confirmação sobre preto — custo se errado: cor.
