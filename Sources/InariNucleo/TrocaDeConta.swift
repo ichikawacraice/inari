@@ -2,6 +2,13 @@ import Foundation
 
 public enum ErroDeTroca: Error, Equatable {
     case contaDesconhecida, semLogin, formato, ocupado(pid: Int32), naoFechou, naoAbriu
+    /// Adicionar conta sem nenhuma conta aberta no Claude: não há para onde voltar.
+    case semAtiva
+    /// A outra conta não entrou a tempo; o app voltou para a conta de antes.
+    case prazo(minutos: Int)
+    case cancelado
+    /// O login da conta que entrou não foi guardado; o app voltou para a conta de antes.
+    case naoGuardou
     /// Gravou e não reabriu.
     case abriuNao
     /// Mensagem para a pessoa, sem segredo.
@@ -10,11 +17,16 @@ public enum ErroDeTroca: Error, Equatable {
     public var mensagem: String {
         switch self {
         case .contaDesconhecida: "Essa conta não existe na lista."
-        case .semLogin: "Essa conta não tem login guardado. Adicione-a pela página de contas."
+        case .semLogin: "Essa conta não tem login guardado. Use Adicionar conta, aqui na aba Contas, e entre com ela no Claude."
         case .formato: "O config.json do Claude está num formato que o Inari não conhece; nada foi gravado."
         case let .ocupado(pid): "Outra troca está em andamento (processo \(pid)); espere ela terminar."
         case .naoFechou: "O Claude não fechou; nada foi gravado."
         case .naoAbriu: "Não consegui abrir o Claude. Abra-o à mão."
+        case .semAtiva:
+            "O Claude não está com nenhuma conta aberta, então não há para onde voltar. Entre no Claude com a sua conta e tente de novo."
+        case let .prazo(minutos): "A outra conta não entrou em \(minutos) min; o Claude voltou para a conta de antes."
+        case .cancelado: "Cancelado; o Claude voltou para a conta de antes."
+        case .naoGuardou: "Não consegui guardar o login da conta que entrou; o Claude voltou para a conta de antes."
         case .abriuNao: "A troca foi feita, mas não consegui abrir o Claude. Abra-o à mão, sem voltar o backup."
         case let .falhou(m): m
         }
@@ -90,7 +102,7 @@ public struct TrocaDeConta: Sendable {
     }
 
     /// `config.json` ausente não é formato desconhecido.
-    private static func erroDaLeitura(_ erro: ErroDaPasta) -> ErroDeTroca {
+    static func erroDaLeitura(_ erro: ErroDaPasta) -> ErroDeTroca {
         erro == .semConfig ? .falhou("Não achei o config.json do Claude; nada foi gravado.") : .formato
     }
 
@@ -164,7 +176,7 @@ public struct TrocaDeConta: Sendable {
 
     // MARK: Perfis (perfis.mjs)
 
-    private func salvarPerfil(_ conta: String) throws {
+    func salvarPerfil(_ conta: String) throws {
         let cfg = try app.lerConfig()
         let salvo = PastaDoApp.chavesDoLogin.compactMap { chave in
             cfg.first(where: { $0.0 == chave }).map { (chave, $0.1) }
@@ -176,7 +188,7 @@ public struct TrocaDeConta: Sendable {
     }
 
     /// O `config.json` é gravado por último. O perfil de destino passa pela mesma conferência de ida e volta.
-    private func restaurarPerfil(_ conta: String) throws {
+    func restaurarPerfil(_ conta: String) throws {
         let salvo = JSONOrdenado.objeto(try loja.configDoPerfil(conta))
         var cfg = JSONOrdenado.objeto(try app.lerConfig())
         for chave in PastaDoApp.chavesDoLogin {
@@ -192,7 +204,7 @@ public struct TrocaDeConta: Sendable {
 
     private var pastaDosBackups: URL { loja.raiz.appendingPathComponent("backups") }
 
-    private func fazerBackup(_ quando: Date) throws -> URL {
+    func fazerBackup(_ quando: Date) throws -> URL {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = .current
@@ -235,7 +247,7 @@ public struct TrocaDeConta: Sendable {
     // MARK: Trava
 
     /// `<loja>/troca.lock` (`O_CREAT|O_EXCL`, `0600`, conteúdo = pid). Pid vivo recusa; morto ou ilegível é retomada uma vez.
-    private func travar() throws(ErroDeTroca) -> URL {
+    func travar() throws(ErroDeTroca) -> URL {
         criarPastaPrivada(loja.raiz)
         let caminho = loja.raiz.appendingPathComponent("troca.lock")
         for _ in 0..<2 {
