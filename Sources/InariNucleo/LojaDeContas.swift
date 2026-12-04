@@ -15,7 +15,7 @@ public struct ContaGuardada: Sendable, Equatable, Identifiable {
 }
 
 public enum ErroDeNome: Error, Equatable {
-    case vazio, longo, repetido, contaDesconhecida, estadoTorto, naoGravou
+    case vazio, longo, repetido, contaDesconhecida, estadoTorto, naoGravou, ocupado
 
     public var mensagem: String {
         switch self {
@@ -25,6 +25,7 @@ public enum ErroDeNome: Error, Equatable {
         case .contaDesconhecida: "Essa conta não está mais na lista."
         case .estadoTorto: "O estado.json da pasta de contas está num formato que o Inari não conhece; nada foi gravado."
         case .naoGravou: "Não consegui gravar o nome."
+        case .ocupado: "Outra troca de conta está em andamento; dê o nome quando ela terminar."
         }
     }
 }
@@ -149,7 +150,9 @@ public struct LojaDeContas: Sendable {
     /// Dá (ou troca) o nome da conta `id` no `estado.json` e devolve o nome limpo. Repetido é comparado sem diferenciar
     /// maiúscula contra o nome exibido das outras contas (o começo do uuid, se não têm nome). `salvoEm` e campos
     /// desconhecidos ficam; conta que ainda não está no estado entra com `salvoEm: null`, como na página.
-    public func nomear(_ id: String, nome: String) throws(ErroDeNome) -> String {
+    /// Com o `troca.lock` de pid vivo recusa, como a página: a troca regrava o `estado.json` lido antes e apagaria o nome.
+    public func nomear(_ id: String, nome: String,
+                       vivo: (Int32) -> Bool = processoVivo) throws(ErroDeNome) -> String {
         let limpo = nome.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !limpo.isEmpty else { throw .vazio }
         guard limpo.count <= Self.tamanhoMaximoDoNome else { throw .longo }
@@ -160,6 +163,10 @@ public struct LojaDeContas: Sendable {
         let alvo = limpo.lowercased(with: pt)
         if lista.contains(where: { $0.id != id && $0.nome.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(with: pt) == alvo }) {
             throw .repetido
+        }
+        if let texto = try? String(contentsOf: raiz.appendingPathComponent("troca.lock"), encoding: .utf8),
+           let pid = Int32(texto.trimmingCharacters(in: .whitespacesAndNewlines)), vivo(pid) {
+            throw .ocupado
         }
         var estado: JSONOrdenado
         do { estado = try estadoParaGravar() } catch { throw .estadoTorto }

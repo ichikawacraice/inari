@@ -217,3 +217,11 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
 - Decisão: `limparLogin` apaga os cookies antes de gravar o config e só ignora cookie ausente (a executora ignorava qualquer erro) — sem isso o app poderia ficar sem token mas com os cookies da conta de antes.
 - Decisão: Tarefas 3 e 4 feitas pela sessão, não pela executora — texto e tela pequenos, com o contexto todo aqui.
 - Decisão: revisão por agente uma vez, na branch inteira, em vez de por tarefa — só a Tarefa 2 tem risco.
+- Revisão por agente (orquestracao:revisor, branch até eceb299 + leitura do modelo): sem Crítico; 1 Importante corrigido (dar nome agora recusa com `troca.lock` de pid vivo, como a página). Promovidos a Importante e corrigidos, por tocarem a recuperação do login: mensagem quando a conta de antes não volta diz que o login está guardado; desfecho sem conta nova com o Claude que não reabriu pede para abri-lo à mão. Cada um com teste visto falhar.
+- Menor (adiado): conta já guardada que entra na espera é tratada como nova ("Conta adicionada…", abre a caixa de nome).
+- Menor (adiado): o laço da espera não olha `Task.isCancelled` (latente: a tela cancela por bandeira, não cancela a tarefa).
+- Menor (adiado): sem teste para 2º `fechar` que falha e 2º backup que falha.
+- Menor (adiado): `configEhADeAntes` compara chaves ordenadas, não a ordem exata esperada.
+- Menor (adiado): nome aceita caractere de controle no meio (a página recusa).
+- Menor (adiado): sem `config.json` do Claude, dar nome diz "Essa conta não está mais na lista".
+- Menor (adiado): no caso "mesma conta", o texto do fim omite as conversas retomadas; `ControleFalso.aberturas` sem uso.

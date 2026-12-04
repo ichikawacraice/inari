@@ -102,7 +102,7 @@ extension TrocaDeConta {
             } catch { naoGuardou = true }
         }
         do { try restaurarPerfil(antes) } catch {
-            var erro = ErroDeTroca.falhou("Não consegui pôr de volta o login da conta de antes.")
+            var erro = ErroDeTroca.falhou("Não consegui pôr de volta o login da conta de antes. \(guardado)")
             do { try restaurarBackup(backup2) } catch { erro = .falhou("\(erro.mensagem) \(error.mensagem)") }
             try? await controle.abrir()
             throw erro
@@ -122,9 +122,12 @@ extension TrocaDeConta {
             if !abriu { throw .abriuNao }
             return ResultadoDoAdicionar(conta: novaConta, igualAAnterior: novaConta == antes, voltouPara: antes, cortadas: cortadas)
         }
-        if naoGuardou || motivo == .entrou { throw .naoGuardou }
-        if motivo == .cancelado { throw .cancelado }
-        throw .prazo(minutos: Int(prazo.components.seconds / 60))
+        let erro: ErroDeTroca = if naoGuardou || motivo == .entrou { .naoGuardou }
+            else if motivo == .cancelado { .cancelado }
+            else { .prazo(minutos: Int(prazo.components.seconds / 60)) }
+        // O login de antes voltou, mas o Claude ficou fechado: a mensagem não pode só dizer que ele "voltou".
+        if !abriu { throw .falhou("\(erro.mensagem) Não consegui abrir o Claude: abra-o à mão.") }
+        throw erro
     }
 
     /// Guarda o login de quem sai e deixa o app sem login. Mensagens como as de `mudar`.

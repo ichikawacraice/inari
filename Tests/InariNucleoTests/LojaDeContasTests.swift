@@ -192,6 +192,18 @@ private func configAtiva(_ uuid: String) -> String {
         #expect(try String(contentsOf: loja.raiz.appendingPathComponent("estado.json"), encoding: .utf8) == "{")
     }
 
+    @Test func nomearComTravaDePidVivoRecusaEDeMortoPassa() throws {
+        let (loja, base) = try loja(ativa: "aaaaaaaa-1111", estado: Self.estadoDoNome)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let trava = loja.raiz.appendingPathComponent("troca.lock")
+        let arquivo = loja.raiz.appendingPathComponent("estado.json")
+        let antes = try Data(contentsOf: arquivo)
+        try "4242".write(to: trava, atomically: true, encoding: .utf8)
+        #expect(throws: ErroDeNome.ocupado) { try loja.nomear("aaaaaaaa-1111", nome: "Novo", vivo: { $0 == 4242 }) }
+        #expect(try Data(contentsOf: arquivo) == antes)
+        #expect(try loja.nomear("aaaaaaaa-1111", nome: "Novo", vivo: { _ in false }) == "Novo")
+    }
+
     @Test func desmarcarAtivaGravaVazio() throws {
         let (loja, base) = try loja(ativa: "aaaaaaaa-1111", estado: Self.estadoDoNome)
         defer { try? FileManager.default.removeItem(at: base) }

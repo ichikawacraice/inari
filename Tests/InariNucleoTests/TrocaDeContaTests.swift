@@ -789,6 +789,35 @@ private let contaC = "cccccccc-3333-4333-8333-cccccccccccc"
         #expect(amb.texto(amb.trava) == "9999")
     }
 
+    @Test func voltaQueNaoReabreSemContaNovaPedeParaAbrirAMao() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        amb.controle.falharAbrirNaVez = 2
+        let r: Result<ResultadoDoAdicionar, ErroDeTroca>
+        do throws(ErroDeTroca) { r = .success(try await adicionar(amb, cancelado: { true })) } catch { r = .failure(error) }
+        guard case let .failure(erro) = r else { Issue.record("devia falhar"); return }
+        #expect(erro.mensagem.hasPrefix(ErroDeTroca.cancelado.mensagem))
+        #expect(erro.mensagem.contains("abra-o à mão"))
+        #expect(configEhADeAntes(amb))
+    }
+
+    @Test func contaDeAntesQueNaoVoltaDizQueOLoginEstaGuardado() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        // Na 1ª abertura o perfil de A (já guardado) fica ilegível: a volta não consegue pô-lo de novo.
+        simularEntradaDeC(amb) {
+            try? "{\n  \"x\": 1\n}".write(to: amb.loja.perfil(contaA).appendingPathComponent("config.json"),
+                                            atomically: true, encoding: .utf8)
+        }
+        await #expect {
+            try await adicionar(amb)
+        } throws: { erro in
+            (erro as? ErroDeTroca)?.mensagem.contains("O login dela está guardado") == true
+        }
+        #expect(try amb.app.contaAtiva() == contaC) // o backup do 2º fechamento voltou
+        #expect(!amb.existe(amb.trava))
+    }
+
     @Test func fecharFalhaNoPrimeiroNaoGravaNada() async throws {
         let amb = try Ambiente()
         defer { amb.apagar() }

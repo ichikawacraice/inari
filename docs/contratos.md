@@ -217,6 +217,8 @@ Botão **Adicionar conta** na aba Contas. É o "adicionar e voltar" da página d
 5. Põe de volta o login da conta de antes, marca `ativa` com ela, marca a retomada das conversas que o 1º fechamento cortou e abre o Claude.
 6. Prazo ou Cancelar sem ninguém entrar: os passos 4 e 5 rodam sem guardar conta nova, e o Claude volta para a conta de antes.
 
+Se o Claude não reabre na volta, a mensagem do desfecho pede para abri-lo à mão; se o login de antes não volta, a mensagem diz que ele continua guardado e que dá para trocar para ele na aba.
+
 Ao fim, a aba diz `Conta adicionada. Agora dê um nome a ela.` e abre a caixa de nome na linha nova; se a pessoa entrou com a mesma conta, o login dela é atualizado e a aba diz isso.
 
 O Inari não grava o `adicionar.json` da página: enquanto o Inari adiciona, a página vê só a trava presa ("outra troca em andamento"), e o Cancelar dela não age sobre o Inari.
@@ -228,6 +230,7 @@ Clique no nome da conta (ou menu de contexto → **Dar nome**). Grava `nome` na 
 - Até 40 letras depois de tirar os espaços das pontas; vazio recusa.
 - Nome igual ao de outra conta (sem diferenciar maiúscula, incluindo o começo do uuid das contas sem nome) recusa.
 - `estado.json` torto recusa sem gravar.
+- Com o `troca.lock` de pid vivo (troca ou adicionar em andamento, do Inari ou da página) recusa, como a página: a troca regrava o `estado.json` que leu antes e apagaria o nome.
 
 ### Cotas
 
