@@ -50,7 +50,7 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 - Criar `Sources/InariNucleo/LojaDoCodex.swift` — a pasta de logins do Codex: lista, nome, guardar, importar, trocar.
 - Criar `Sources/InariNucleo/LeitorDoCodex.swift` — cotas das contas do Codex pela rede, com cache.
 - Criar `Sources/InariNucleo/EntradaNoCodex.swift` — achar o `codex`, rodar `codex login` numa pasta temporária, contar processos `codex`.
-- Mudar `LojaDeContas.swift` (`ContaGuardada.produto`), `ApresentacaoDeContas.swift`, `TrocaSugerida.swift`, `Caminhos.swift`, `LeitorDeCotas.swift` (só tornar `SemRedirecionamento` interno).
+- Mudar `LojaDeContas.swift` (`ContaGuardada.produto`), `ApresentacaoDeContas.swift`, `TrocaSugerida.swift`. (Sem tocar em `Caminhos.swift` nem `LeitorDeCotas.swift`: são da INA-F38 e da INA-F39.)
 - Mudar `Sources/Inari/ModeloDeContas.swift`, `Sources/Inari/Telas/ContasView.swift`.
 - Docs: ADR acima.
 
@@ -110,7 +110,7 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 **Depende de:** Tarefa 1, Tarefa 2
 **Arquivos:**
 - Criar: `Sources/InariNucleo/LojaDoCodex.swift`
-- Mudar: `Sources/InariNucleo/Caminhos.swift` (`public static var pastaDoCodex: URL` = `pastaDeDados/codex/`; `public static var cacheDeCotasDoCodex: URL` = `pastaDeDados/cotas-codex.json`)
+- (Sem mudar `Caminhos.swift`, área da INA-F38: os caminhos ficam em `LojaDoCodex.raizPadrao` = `Caminhos.pastaDeDados/codex/` e `LojaDoCodex.cachePadrao` = `Caminhos.pastaDeDados/cotas-codex.json`.)
 - Teste: `Tests/InariNucleoTests/LojaDoCodexTests.swift`
 
 **Interfaces:**
@@ -158,7 +158,7 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 **Depende de:** Tarefa 2, Tarefa 3
 **Arquivos:**
 - Criar: `Sources/InariNucleo/LeitorDoCodex.swift`
-- Mudar: `Sources/InariNucleo/LeitorDeCotas.swift` (só `private final class SemRedirecionamento` → `final class SemRedirecionamento`)
+- (Sem mudar `LeitorDeCotas.swift`, área da INA-F39: o delegado que recusa redirecionamento é um `private final class` próprio em `LeitorDoCodex.swift`.)
 - Teste: `Tests/InariNucleoTests/LeitorDoCodexTests.swift`
 
 **Interfaces:**
@@ -219,12 +219,12 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 **Interfaces:**
 - Consome: tudo acima.
 - No `ModeloDeContas`:
-  - `lojaDoCodex = LojaDoCodex(raiz: Caminhos.pastaDoCodex, casaDoCodex: LojaDoCodex.casaPadrao)`, `leitorDoCodex = LeitorDoCodex(loja:, cache: Caminhos.cacheDeCotasDoCodex, http: ClienteURLSessionDoCodex())`.
+  - `lojaDoCodex = LojaDoCodex(raiz: LojaDoCodex.raizPadrao, casaDoCodex: LojaDoCodex.casaPadrao)`, `leitorDoCodex = LeitorDoCodex(loja:, cache: LojaDoCodex.cachePadrao, http: ClienteURLSessionDoCodex())`.
   - O laço lê o Codex a cada volta (`ler(outrasACada: 300)`; a primeira leitura com `nil`), **independente** da chave do Claude; o gesto "Ler agora/Ler cotas" também relê o Codex (`ler()`).
   - `montarLinhas`: `linhas = linhasDeConta(contasClaude + lojaDoCodex.contas(), cotas: cotasClaude.merging(cotasCodex) { a, _ in a })`. Sem as contas do Claude (`loja.contas()` falha), segue só com as do Codex. Tudo que hoje usa `linhas.first(where: \.ativa)`/`contas.first(where: \.ativa)` (aviso, `cotaPerto`, `pedirAdicionar`) passa a filtrar `produto == .claude`; a sugestão some quando a conta em uso **do produto da sugestão** muda; dois `VigiaDeTroca` (um por produto, `avaliar(…, produto:)`), o cartão novo substitui o antigo.
   - `PedidoDeTroca` ganha `produto: Produto`. `pedirTroca(id)` de linha `.codex`: confere `processosDoCodexAbertos()` fora do `MainActor` e monta a confirmação com o texto "O Codex passa a usar a conta \(nome). " + (`n == 0` ? "Nenhum processo do Codex está aberto." : "\(n) processo(s) do Codex aberto(s) podem seguir na conta antiga até serem reabertos."). Para isso `ConfirmacaoDeTroca` não serve (texto do Claude): use `confirmacaoDoCodex: String?` no `PedidoDeTroca` e a mesma trava de 0,5 s (`abertaEm`).
   - `confirmarTroca` com `.codex` → `lojaDoCodex.trocar(para:agora:)` fora do `MainActor`; mensagem "Codex agora na conta \(nome)." (já em uso: "Essa conta do Codex já está em uso.") ou `ErroDoCodex.mensagem`; depois `atualizarLista()` e `leitorDoCodex.ler()`.
-  - Adicionar do Codex: `pedirAdicionarCodex()` abre a confirmação "O Inari abre o navegador para entrar na OpenAI. Entre com a outra conta (saia da atual no navegador, se preciso) em até 10 min. A conta em uso no Codex não muda."; `confirmarAdicionarCodex(agora:)` acha o `codex` (`acharCodex(casa:, path: ProcessInfo.processInfo.environment["PATH"])`; `nil` → `ErroDoCodex.semCodex.mensagem`) e roda `EntradaNoCodex(loja:, codex:, pastaTemporaria: Caminhos.pastaDoCodex.appending(path: "tmp"))` fora do `MainActor`; `faseDoCodex: FaseDaEntradaNoCodex?`; `cancelarAdicionarCodex()` liga uma `Bandeira`. Fim: "Conta do Codex adicionada. Agora dê um nome a ela." (abre "Dar nome" nela) ou, com `jaExistia`, "Essa conta do Codex já estava na lista; o login dela foi atualizado."; erro → `ErroDoCodex.mensagem`. `ocupado` inclui `faseDoCodex != nil`.
+  - Adicionar do Codex: `pedirAdicionarCodex()` abre a confirmação "O Inari abre o navegador para entrar na OpenAI. Entre com a outra conta (saia da atual no navegador, se preciso) em até 10 min. A conta em uso no Codex não muda."; `confirmarAdicionarCodex(agora:)` acha o `codex` (`acharCodex(casa:, path: ProcessInfo.processInfo.environment["PATH"])`; `nil` → `ErroDoCodex.semCodex.mensagem`) e roda `EntradaNoCodex(loja:, codex:, pastaTemporaria: LojaDoCodex.raizPadrao.appending(path: "tmp"))` fora do `MainActor`; `faseDoCodex: FaseDaEntradaNoCodex?`; `cancelarAdicionarCodex()` liga uma `Bandeira`. Fim: "Conta do Codex adicionada. Agora dê um nome a ela." (abre "Dar nome" nela) ou, com `jaExistia`, "Essa conta do Codex já estava na lista; o login dela foi atualizado."; erro → `ErroDoCodex.mensagem`. `ocupado` inclui `faseDoCodex != nil`.
   - `editarNome`/`salvarNome` roteiam pelo `produto` da linha (`lojaDoCodex.nomear` para `.codex`).
 - Na `ContasView`: um bloco por produto com título pequeno ("Claude", "Codex", fonte 11, `Paleta.secundario`) acima do cartão de linhas; bloco do Codex vazio: "Nenhuma conta do Codex. Entre no Codex ou adicione uma."; botão "Adicionar conta do Codex" abaixo do bloco do Codex, com a caixa de confirmação dele (botão "Abrir o navegador"); durante `.esperando`: "Entre com a outra conta no navegador até HH:mm." + "Abrir de novo" (`NSWorkspace.shared.open(endereco)`, só com endereço) + "Cancelar". A caixa de troca de uma linha Codex mostra `confirmacaoDoCodex` e o botão "Trocar a conta do Codex" (`BotaoCheio` com fundo `Paleta.laranja`: nada fecha). "Trocando…" do Claude só aparece em troca do Claude.
 
@@ -239,3 +239,9 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 - Onda 3: Tarefas 4, 5
 - Onda 4: Tarefa 6
 - Depois: ADR (dona), revisão pelo `orquestracao:revisor` (Tarefas 2–5), gate.
+
+## Andamento
+
+- Tarefa 1: feita (onda 1, commit 4082594, `swift test --filter "ApresentacaoDeContasTests|TrocaSugeridaTests|ProdutoNasLinhasTests"` → 77 passando com a T2)
+- Tarefa 2: feita (onda 1, commit ec95238, `swift test --filter AutenticacaoDoCodexTests` → 12 passando; `swift build` ok)
+- Decisão: não tocar em `Caminhos.swift` (INA-F38) nem em `LeitorDeCotas.swift` (INA-F39), que entraram na área de outros itens — caminhos em `LojaDoCodex` e delegado sem redirecionamento próprio no `LeitorDoCodex` — custo: ~10 linhas repetidas.
