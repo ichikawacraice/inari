@@ -1,6 +1,6 @@
 # Contratos do Inari
 
-Descreve o que o código faz hoje. Fontes: `EventoDeHook.swift`, `Decisao.swift`, `Socket.swift`, `Coordenador.swift`, `InstaladorDeHooks.swift`, `ModeloDeCartao.swift`, `Interacao.swift`.
+Descreve o que o código faz hoje. Fontes: `EventoDeHook.swift`, `Decisao.swift`, `Socket.swift`, `Coordenador.swift`, `InstaladorDeHooks.swift`, `ModeloDeCartao.swift`, `Interacao.swift`, `CaixaDeCartoes.swift`, `VigiaDePasta.swift`.
 
 ## Eventos de hook e o que cada um vira
 
@@ -93,9 +93,11 @@ O hook sempre sai com código 0 e nunca escreve em stderr. Qualquer falha (app f
 | `~/Library/Application Support/Inari/inari.sock` (0600) | o socket; removido ao sair |
 | `~/.claude/settings.json` | só a chave `hooks`, quando o operador clica em Instalar/Remover hooks |
 | `~/.claude/settings.json.bak-inari-AAAAMMDD-HHMMSS` | cópia do arquivo antes de cada mudança |
+| `~/Library/Application Support/Inari/caixa/entrada/` e `saida/` (0700) | criadas se faltarem; ver "Caixa de cartões" |
+| `~/Library/Application Support/Inari/caixa/saida/<id>.json` (0600) | a resposta do operador a um cartão da caixa |
 | Itens de login do macOS | só se o operador liga "Abrir no login" (`SMAppService`) |
 
-Os cartões ficam só na memória: reiniciar o app os perde.
+Os cartões de hook ficam só na memória: reiniciar o app os perde. Os da caixa por arquivo voltam, porque moram na `entrada/`.
 
 ### Hooks gravados
 
@@ -108,6 +110,69 @@ Cada evento recebe uma entrada `{"type":"command","command":"\"<.app>/Contents/H
 | `Notification`, `Stop`, `StopFailure`, `SessionStart`, `SessionEnd`, `UserPromptSubmit` | todos | 5 |
 
 A tela de ajustes lista estes eventos (derivados de `InstaladorDeHooks.eventosGravados`) antes de instalar.
+
+## Caixa de cartões
+
+Contrato aberto para qualquer ferramenta deixar uma pergunta na ilha, sem o Inari conhecer quem pergunta. Só arquivo: o Inari **nunca executa comando** vindo de um cartão.
+
+Pasta: `~/Library/Application Support/Inari/caixa/`.
+
+| Quem | Faz |
+|---|---|
+| Produtor (a ferramenta) | grava `entrada/<id>.json`; lê `saida/<id>.json`; apaga a entrada (e a saída) quando consumir a resposta ou quando a pergunta for respondida por outro caminho |
+| Inari | lê `entrada/`, mostra o cartão, grava `saida/<id>.json` quando o operador responde. **Nunca apaga** nada em `entrada/` nem em `saida/` |
+
+### Entrada: `entrada/<id>.json`
+
+```json
+{
+  "versao": 1,
+  "id": "INA-Q12",
+  "origem": "kit-orquestracao",
+  "titulo": "Publicar o release hoje?",
+  "corpo": "O caso, em português de quem está de fora.",
+  "seNaoDecidir": "O que acontece se ninguém responder.",
+  "recomendacao": "A recomendação, com o motivo.",
+  "projeto": "inari",
+  "resposta": { "tipo": "texto", "padrao": "Sim, siga a recomendação." },
+  "criadoEm": "2026-12-04T09:15:00-03:00",
+  "expiraEm": null
+}
+```
+
+| Campo | Obrigatório | Regra |
+|---|---|---|
+| `versao` | sim | `1`; outro valor recusa o cartão |
+| `id` | sim | `[A-Za-z0-9._-]`, 1 a 128 caracteres, sem começar por `.`; **igual ao nome do arquivo** sem `.json` |
+| `titulo` | sim | não vazio |
+| `resposta.tipo` | sim | `texto`, `opcoes` ou `aviso` |
+| `resposta.padrao` | não | em `texto`: a resposta do botão "Seguir a recomendação" (sem ele, "Sim, siga a recomendação."); em `opcoes`: a opção destacada, só se for uma das `opcoes` |
+| `resposta.opcoes` | em `opcoes` | lista não vazia de textos não vazios; cada opção vira um botão |
+| `origem`, `corpo` | não | ausentes viram `""` |
+| `seNaoDecidir`, `recomendacao`, `projeto` | não | aparecem no cartão quando presentes |
+| `criadoEm`, `expiraEm` | não | ISO 8601 com fuso (com ou sem fração de segundo); data inválida conta como ausente. `expiraEm` no passado: sem cartão |
+
+Campos desconhecidos são ignorados. Arquivo inválido, maior que 64 KiB, oculto (`.` no começo) ou sem `.json` é ignorado sem aviso. Grave por arquivo temporário (nome começando por `.` ou sem `.json`) e `rename`: um arquivo meio escrito só aparece quando ficar inteiro.
+
+### Saída: `saida/<id>.json`
+
+```json
+{"id":"INA-Q12","respondidoEm":"2026-12-04T09:20:31-03:00","resposta":"Sim, siga a recomendação.","versao":1}
+```
+
+- Chaves em ordem alfabética, uma linha, arquivo 0600 gravado por temporário + `rename`.
+- `respondidoEm` no fuso de São Paulo.
+- `resposta`: o texto escrito, a opção clicada, o `padrao` (ou "Sim, siga a recomendação.") no botão da recomendação, ou "Ciente" em `aviso`.
+
+### Na ilha
+
+- Cartão na aba "Precisa de você", depois dos lembretes e antes dos cartões de hook, na ordem de `criadoEm` (sem data por último). Conta nos avisos da pílula, abre a ilha e toca o som como um aviso novo.
+- Mostra `projeto · id`, `titulo`, `corpo`, "Se não decidir" e "Recomendação".
+- `texto`: botão "Seguir a recomendação" e um campo com "Enviar" (Enter também envia). `opcoes`: um botão por opção. `aviso`: "Ciente".
+- Respondido: o cartão fica 1 s com "Respondido" (ou "Ciente") e sai. Uma entrada com `saida/<id>.json` já gravada não volta como cartão, nem depois de reiniciar o app.
+- Apagar a entrada tira o cartão. A pasta é vigiada por evento; sem evento, relida a cada 60 s (para o `expiraEm` vencer).
+- A trava de clique de 500 ms vale também aqui.
+- Para o atalho de teclado: `ModeloDoApp.aceitarRecomendacao(_:mudouEm:)` responde com a resposta da recomendação; em `opcoes` sem `padrao` válido não faz nada.
 
 ## Contas
 
