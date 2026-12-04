@@ -51,16 +51,10 @@ struct RaposinhaView: View {
         .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
     }
 
-    /// Parada, a raposinha faz um gesto de vez em quando; o humor ignora se ela não está em repouso.
+    /// Só dorme por enquanto.
     private func agendarGestos() async {
-        var agenda = AgendaDoRepouso()
-        var gerador = SystemRandomNumberGenerator()
-        while !Task.isCancelled {
-            let (espera, gesto) = agenda.proximo(usando: &gerador)
-            try? await Task.sleep(for: .seconds(espera))
-            if Task.isCancelled { break }
-            if !reduzirMovimento { humor.gesto(gesto) }
-        }
+        // T6: o diretor entra aqui
+        while !Task.isCancelled { try? await Task.sleep(for: .seconds(60)) }
     }
 
     /// Acorda o humor quando a birra completa os 2 min (INA-F28).

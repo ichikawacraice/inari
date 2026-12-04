@@ -63,14 +63,6 @@ import Testing
         #expect(Reacao.gestosDeCarinho.contains(h.reacao))
     }
 
-    /// Ouvindo música (gesto do repouso), um pedido enviado põe ela para digitar na hora.
-    @Test func gestoDoRepousoCedeABaseNova() {
-        var h = HumorDaRaposinha()
-        h.gesto(.ouvirMusica)
-        h.sinal(.pedidoEnviado(sessao: "a"), em: base)
-        #expect(h.reacao == .digitando)
-    }
-
     @Test func terminaEVoltaABase() {
         var h = HumorDaRaposinha()
         h.pendenciasMudaram(para: 2)
@@ -169,56 +161,8 @@ import Testing
         #expect(h.reacao == .repouso)
     }
 
-    @Test func gestoDoRepousoNaoAconteceNaBirra() {
-        var h = HumorDaRaposinha()
-        let fim = cliquesDemais(&h, inicio: base)
-        h.animacaoTerminou()
-        h.gesto(.olharDeLado)
-        #expect(h.reacao == .brava)
-    }
-
     @Test func bravaUsaAPoseDoResmungo() {
         #expect(Reacao.brava.fontes.first == FonteDeReacao(sequencia: "resmungo"))
-    }
-
-    @Test func gestoSoEmRepouso() {
-        var h = HumorDaRaposinha()
-        h.pendenciasMudaram(para: 1)
-        h.gesto(.olharDeLado)
-        #expect(h.reacao == .ouvindo)
-        h.pendenciasMudaram(para: 0)
-        h.gesto(.olharDeLado)
-        #expect(h.reacao == .olharDeLado)
-        h.animacaoTerminou()
-        #expect(h.reacao == .repouso)
-    }
-
-    /// Dois minutos parada, com o relógio da agenda somado à mão (nada de esperar de verdade).
-    @Test(arguments: 0..<200 as Range<UInt64>)
-    func doisMinutosTemGestosVariadosEPoucasPiscadas(semente: UInt64) {
-        var gerador = GeradorFixo(semente: semente)
-        var agenda = AgendaDoRepouso()
-        var relogio: TimeInterval = 0
-        var gestos: [Reacao] = []
-        while true {
-            let (espera, gesto) = agenda.proximo(usando: &gerador)
-            relogio += espera
-            if relogio > 120 { break }
-            gestos.append(gesto)
-        }
-        #expect(Set(gestos).count >= 3, "\(gestos)")
-        #expect(gestos.filter { $0 == .piscada }.count <= 12, "\(gestos)")
-        #expect(zip(gestos, gestos.dropFirst()).allSatisfy { $0 != $1 }, "\(gestos)")
-        #expect(gestos.allSatisfy(Reacao.gestosDeRepouso.contains))
-    }
-
-    @Test func esperaFicaEntreSeisEDezoitoSegundos() {
-        var gerador = GeradorFixo(semente: 7)
-        var agenda = AgendaDoRepouso()
-        for _ in 0..<500 {
-            let espera = agenda.proximo(usando: &gerador).espera
-            #expect((6...18).contains(espera))
-        }
     }
 
     @Test func piscadaEhUmTrechoSoDoArquivoAntigo() {
@@ -472,8 +416,6 @@ import Testing
         #expect(h.reacao == .bocejo)
         h.animacaoTerminou()
         #expect(h.reacao == .dormindo)
-        h.gesto(.olharDeLado)
-        #expect(h.reacao == .dormindo)
         h.tempoPassou(em: t(5_000))
         #expect(h.reacao == .dormindo)
         // Evento de uma vez: acorda e, ao fim, toca o evento guardado e volta à base.
@@ -654,20 +596,6 @@ import Testing
         #expect(h.toque != primeiro)
     }
 
-    @Test(arguments: 0..<200 as Range<UInt64>)
-    func agendaSorteiaOsGestosNovosEMusicaNuncaDuasSeguidas(semente: UInt64) {
-        var gerador = GeradorFixo(semente: semente)
-        var agenda = AgendaDoRepouso()
-        var gestos: [Reacao] = []
-        for _ in 0..<400 { gestos.append(agenda.proximo(usando: &gerador).gesto) }
-        #expect(zip(gestos, gestos.dropFirst()).allSatisfy { !($0 == .ouvirMusica && $1 == .ouvirMusica) })
-        if semente == 0 {
-            for g in [Reacao.bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .ouvirMusica, .digitarSozinha, .lendoNotinha] {
-                #expect(gestos.contains(g), "\(g)")
-            }
-        }
-    }
-
     /// A ilha abre sozinha logo depois do aviso: a fala do aviso não é cortada pela notinha (revisão, achado 1).
     @Test func ilhaAbrindoSozinhaNaoCortaOAviso() {
         var h = HumorDaRaposinha()
@@ -687,28 +615,6 @@ import Testing
         #expect(h.reacao == .digitando)
         h.sinal(.ficouParada(sessao: "a"), em: t(1))
         #expect(h.reacao == .repouso)
-    }
-
-    /// INA-Q50: em standby ela faz as coisas dela (digita, ouve música) por mais tempo que um gesto.
-    @Test func atividadesDoDiaADiaNoRepouso() {
-        #expect(Reacao.digitarSozinha.fontes[0] == FonteDeReacao(sequencia: "digitando", duracaoAlvo: 8))
-        #expect(Set(Reacao.atividadesDoDiaADia) == [.ouvirMusica, .digitarSozinha])
-        for g in Reacao.atividadesDoDiaADia + [.lendoNotinha] { #expect(Reacao.gestosDeRepouso.contains(g), "\(g)") }
-        var h = HumorDaRaposinha()
-        h.gesto(.digitarSozinha)
-        #expect(h.reacao == .digitarSozinha)
-    }
-
-    @Test func gestosCabemNaEsperaMinimaSalvoAMusica() throws {
-        let pasta = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/Inari/Recursos/raposinha")
-        let catalogo = try #require(CatalogoDoKit(url: pasta.appendingPathComponent("kit/sequencias.json")))
-        for g in Reacao.gestosDeRepouso where !Reacao.atividadesDoDiaADia.contains(g) {
-            guard let nome = g.fontes.first?.sequencia, let sequencia = catalogo[nome] else { continue }
-            let total = RitmoDoApp.roteiro(sequencia).reduce(0) { $0 + $1.duracao }
-            #expect(total < AgendaDoRepouso.esperaMinima, "\(g): \(total) s")
-        }
     }
 
     @Test func todoArquivoExiste() {

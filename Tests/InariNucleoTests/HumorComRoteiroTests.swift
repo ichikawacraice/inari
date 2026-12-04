@@ -1,0 +1,116 @@
+import Foundation
+import Testing
+
+@testable import InariNucleo
+
+@Suite struct HumorComRoteiroTests {
+    private let base = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// Começa o roteiro `id` do catálogo; false se o humor ignorou.
+    private func iniciar(_ h: inout HumorDaRaposinha, _ id: String) -> Bool {
+        h.roteiro(CatalogoDeRoteiros.todos.first { $0.id == id }!)
+    }
+
+    @Test func roteiroTocaAsBatidasEmOrdem() {
+        var h = HumorDaRaposinha()
+        #expect(iniciar(&h, "ideia"))
+        #expect(h.emRoteiro)
+        #expect(h.reacao == .cena)
+        #expect(h.cena == .olhar(.cimaDireita, segundos: 0.8))
+        h.animacaoTerminou()
+        #expect(h.efeito?.efeito == .lampada)
+        #expect(h.cena == .pausa(1.6))
+        h.animacaoTerminou()
+        #expect(h.reacao == .piscada)
+        #expect(h.cena == nil)
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+        #expect(!h.emRoteiro)
+    }
+
+    @Test func roteiroSoComecaEmRepouso() {
+        var h = HumorDaRaposinha()
+        h.pendenciasMudaram(para: 1)
+        #expect(!iniciar(&h, "ideia"))
+        #expect(h.reacao == .ouvindo)
+        #expect(!h.emRoteiro)
+        #expect(h.efeito == nil)
+    }
+
+    @Test func roteiroNaoComecaEmOutroRoteiro() {
+        var h = HumorDaRaposinha()
+        #expect(iniciar(&h, "ideia"))
+        #expect(!iniciar(&h, "passeio"))
+        #expect(h.cena == .olhar(.cimaDireita, segundos: 0.8))
+    }
+
+    @Test func eventoInterrompeRoteiroETiraAcessorioDaCena() {
+        var h = HumorDaRaposinha()
+        #expect(iniciar(&h, "musica"))
+        #expect(h.reacao == .ouvirMusica)
+        #expect(h.acessorioVisivel == .fone)
+        h.sinal(.pedidoEnviado(sessao: "a"), em: base)
+        #expect(h.reacao == .digitando)
+        #expect(h.acessorioVisivel == h.look?.acessorio)
+        #expect(!h.emRoteiro)
+        h.animacaoTerminou()
+        #expect(h.reacao == .digitando)
+    }
+
+    @Test func cliqueInterrompeRoteiro() {
+        var h = HumorDaRaposinha()
+        #expect(iniciar(&h, "passeio"))
+        #expect(h.cena != nil)
+        h.clique(em: base)
+        #expect(Reacao.gestosDeCarinho.contains(h.reacao))
+        #expect(h.cena == nil)
+        #expect(!h.emRoteiro)
+    }
+
+    @Test func cenasSeguidasMudamOToque() {
+        var h = HumorDaRaposinha()
+        #expect(iniciar(&h, "passeio"))
+        let primeiro = h.toque
+        h.animacaoTerminou()
+        #expect(h.reacao == .cena)
+        #expect(h.toque != primeiro)
+    }
+
+    @Test func trocaPendenteSoMudaNaBatida() {
+        var h = HumorDaRaposinha()
+        h.vestirLook(LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600)))
+        h.proporLook(LookDoDia(acessorio: .coroa, ate: base.addingTimeInterval(7200)))
+        #expect(h.acessorioVisivel == .oculos)
+        #expect(h.lookPendente != nil)
+        #expect(iniciar(&h, "troca-do-dia"))
+        #expect(h.acessorioVisivel == .oculos)
+        h.animacaoTerminou()
+        #expect(h.cena == .pausa(0.5))
+        #expect(h.acessorioVisivel == .coroa)
+        #expect(h.lookPendente == nil)
+    }
+
+    @Test func dormindoUsaGorro() {
+        var h = HumorDaRaposinha()
+        h.vestirLook(LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600)))
+        h.tempoPassou(em: base)
+        h.tempoPassou(em: base.addingTimeInterval(600))
+        #expect(h.acessorioVisivel == .gorro)
+        h.sinal(.pedidoEnviado(sessao: "a"), em: base.addingTimeInterval(601))
+        #expect(h.acessorioVisivel == .oculos)
+    }
+
+    @Test func efeitoSobeONumero() {
+        var h = HumorDaRaposinha()
+        #expect(h.efeito == nil)
+        #expect(iniciar(&h, "ideia"))
+        h.animacaoTerminou()
+        #expect(h.efeito?.numero == 1)
+        h.animacaoTerminou()
+        h.animacaoTerminou()
+        #expect(iniciar(&h, "vaidosa"))
+        h.animacaoTerminou()
+        #expect(h.efeito?.numero == 2)
+        #expect(h.efeito?.efeito == .coracao)
+    }
+}
