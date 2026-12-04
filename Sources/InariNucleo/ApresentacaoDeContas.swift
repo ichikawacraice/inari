@@ -19,6 +19,8 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
     public var renovaSemana: String? = nil
     /// `usoCincoHoras >= limiarVermelho`.
     public var cincoHorasNoLimite: Bool = false
+    /// Hora da última leitura sem erro; `nil` sem leitura.
+    public var lidaEm: Date? = nil
 
     public static let limiarVermelho = 85.0
 }
@@ -130,7 +132,8 @@ public func linhasDeConta(
             usoCincoHoras: cinco?.uso, usoSemana: sem?.uso,
             renovaCincoHoras: cinco?.renovaEm.map { renovacao($0, agora: agora, fuso: fuso) },
             renovaSemana: sem?.renovaEm.map { diaDaRenovacao($0, agora: agora, fuso: fuso) },
-            cincoHorasNoLimite: (cinco?.uso ?? 0) >= LinhaDeConta.limiarVermelho)
+            cincoHorasNoLimite: (cinco?.uso ?? 0) >= LinhaDeConta.limiarVermelho,
+            lidaEm: lida?.lidaEm)
     }
 }
 
@@ -146,16 +149,24 @@ public struct CotaDaBarra: Sendable, Equatable {
     public var texto: String?
     public var dica: String
 
-    public init(uso: Double?, noLimite: Bool, texto: String?, dica: String) {
+    /// A leitura da conta em uso passou de `idadeDeParada`: o número é velho (anel em cinza).
+    public var parada: Bool
+
+    /// Mais que isso sem ler a conta em uso (o laço lê a cada 1 min) = leitura parada.
+    public static let idadeDeParada: TimeInterval = 10 * 60
+
+    public init(uso: Double?, noLimite: Bool, texto: String?, dica: String, parada: Bool = false) {
         self.uso = uso
         self.noLimite = noLimite
         self.texto = texto
         self.dica = dica
+        self.parada = parada
     }
 }
 
 /// `nil` sem conta nenhuma; conta ativa sem leitura → `uso` nil; nenhuma ativa → `uso` nil.
-public func cotaDaBarra(_ linhas: [LinhaDeConta]) -> CotaDaBarra? {
+/// Leitura da conta em uso com mais de `idadeDeParada` → `parada`, com a hora e o gesto que volta a ler na dica.
+public func cotaDaBarra(_ linhas: [LinhaDeConta], agora: Date, fuso: TimeZone = .current) -> CotaDaBarra? {
     guard !linhas.isEmpty else { return nil }
     guard let ativa = linhas.first(where: \.ativa) else {
         return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "Nenhuma conta em uso")
@@ -166,9 +177,24 @@ public func cotaDaBarra(_ linhas: [LinhaDeConta]) -> CotaDaBarra? {
     guard let maior = janelas.max(by: { $0.uso < $1.uso }) else {
         return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "\(ativa.nome)\nSem leitura ainda")
     }
+    var parada = false
+    var aviso = ""
+    if let lida = ativa.lidaEm, agora.timeIntervalSince(lida) > CotaDaBarra.idadeDeParada {
+        parada = true
+        aviso = "Leitura parada desde \(horaDaLeitura(lida, agora: agora, fuso: fuso)) · abra Contas e clique em Ler cotas\n"
+    }
     return CotaDaBarra(
         uso: maior.uso, noLimite: maior.uso >= CotaDaBarra.limiar, texto: "\(Int(maior.uso.rounded()))%",
-        dica: "\(ativa.nome)\nMostrando: \(maior.rotulo)\n\(ativa.cincoHoras)\n\(ativa.semana)")
+        dica: "\(ativa.nome)\n\(aviso)Mostrando: \(maior.rotulo)\n\(ativa.cincoHoras)\n\(ativa.semana)",
+        parada: parada)
+}
+
+/// `08:54` no mesmo dia; `03/12 08:54` em outro.
+private func horaDaLeitura(_ lida: Date, agora: Date, fuso: TimeZone) -> String {
+    let cal = calendario(fuso)
+    if cal.isDate(lida, inSameDayAs: agora) { return horaMinuto(lida, cal) }
+    let c = cal.dateComponents([.day, .month], from: lida)
+    return "\(doisDigitos(c.day ?? 0))/\(doisDigitos(c.month ?? 0)) \(horaMinuto(lida, cal))"
 }
 
 public struct AvisoDeCota: Sendable, Equatable {

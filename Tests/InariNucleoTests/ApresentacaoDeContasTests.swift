@@ -294,7 +294,7 @@ import Testing
     }
 
     @Test func ativaComLeitura() {
-        let b = cotaDaBarra(linhas(cota(cinco: 61.6)))
+        let b = cotaDaBarra(linhas(cota(cinco: 61.6)), agora: agora, fuso: sp)
         #expect(b?.uso == 61.6)
         #expect(b?.texto == "62%")
         #expect(b?.noLimite == false)
@@ -302,7 +302,7 @@ import Testing
     }
 
     @Test func mostraASemanaQuandoElaEhAMaior() {
-        let b = cotaDaBarra(linhas(cota(cinco: 5, semana: 98)))
+        let b = cotaDaBarra(linhas(cota(cinco: 5, semana: 98)), agora: agora, fuso: sp)
         #expect(b?.uso == 98)
         #expect(b?.texto == "98%")
         #expect(b?.noLimite == true)
@@ -310,24 +310,24 @@ import Testing
     }
 
     @Test func vermelhoAPartirDeNoventa() {
-        #expect(cotaDaBarra(linhas(cota(cinco: 90)))?.noLimite == true)
-        #expect(cotaDaBarra(linhas(cota(cinco: 10, semana: 90)))?.noLimite == true)
-        #expect(cotaDaBarra(linhas(cota(cinco: 89.9, semana: 89.9)))?.noLimite == false)
+        #expect(cotaDaBarra(linhas(cota(cinco: 90)), agora: agora, fuso: sp)?.noLimite == true)
+        #expect(cotaDaBarra(linhas(cota(cinco: 10, semana: 90)), agora: agora, fuso: sp)?.noLimite == true)
+        #expect(cotaDaBarra(linhas(cota(cinco: 89.9, semana: 89.9)), agora: agora, fuso: sp)?.noLimite == false)
     }
 
     @Test func empateMostraCincoHoras() {
-        #expect(cotaDaBarra(linhas(cota(cinco: 40, semana: 40)))?.dica.contains("Mostrando: 5 h") == true)
+        #expect(cotaDaBarra(linhas(cota(cinco: 40, semana: 40)), agora: agora, fuso: sp)?.dica.contains("Mostrando: 5 h") == true)
     }
 
     @Test func semJanelaDeCincoHorasMostraASemana() {
-        let b = cotaDaBarra(linhas(Cota(semana: Janela(uso: 20), lidaEm: agora)))
+        let b = cotaDaBarra(linhas(Cota(semana: Janela(uso: 20), lidaEm: agora)), agora: agora, fuso: sp)
         #expect(b?.uso == 20)
         #expect(b?.texto == "20%")
         #expect(b?.dica.contains("Mostrando: semana") == true)
     }
 
     @Test func ativaSemLeitura() {
-        let b = cotaDaBarra(linhas(nil))
+        let b = cotaDaBarra(linhas(nil), agora: agora, fuso: sp)
         #expect(b?.uso == nil)
         #expect(b?.texto == nil)
         #expect(b?.noLimite == false)
@@ -335,20 +335,32 @@ import Testing
     }
 
     @Test func ativaComErroDeLeitura() {
-        let b = cotaDaBarra(linhas(Cota(cincoHoras: Janela(uso: 90), lidaEm: agora, erro: .venceu)))
+        let b = cotaDaBarra(linhas(Cota(cincoHoras: Janela(uso: 90), lidaEm: agora, erro: .venceu)), agora: agora, fuso: sp)
         #expect(b?.uso == nil)
         #expect(b?.texto == nil)
         #expect(b?.noLimite == false)
     }
 
     @Test func nenhumaAtiva() {
-        let b = cotaDaBarra(linhas(cota(cinco: 50), ativa: false))
+        let b = cotaDaBarra(linhas(cota(cinco: 50), ativa: false), agora: agora, fuso: sp)
         #expect(b?.uso == nil)
         #expect(b?.dica == "Nenhuma conta em uso")
     }
 
+    @Test func leituraDeCincoMinutosNaoEstaParada() {
+        let b = cotaDaBarra(linhas(cota(cinco: 40)), agora: agora.addingTimeInterval(5 * 60), fuso: sp)
+        #expect(b?.parada == false)
+    }
+
+    @Test func leituraDeOnzeMinutosEstaParadaEDizComoVoltar() {
+        let b = cotaDaBarra(linhas(cota(cinco: 40)), agora: agora.addingTimeInterval(11 * 60), fuso: sp)
+        #expect(b?.parada == true)
+        #expect(b?.texto == "40%")
+        #expect(b?.dica.hasPrefix("Conta A\nLeitura parada desde 17:22 · abra Contas e clique em Ler cotas\n") == true)
+    }
+
     @Test func semContasNaoTemBarra() {
-        #expect(cotaDaBarra([]) == nil)
+        #expect(cotaDaBarra([], agora: agora, fuso: sp) == nil)
     }
 }
 

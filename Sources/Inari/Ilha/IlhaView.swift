@@ -303,7 +303,10 @@ private struct PontoQuePulsa: View {
 private struct AnelDeCota: View {
     let cota: CotaDaBarra
 
-    private var cor: Color { cota.noLimite ? Paleta.vermelho : Paleta.laranja }
+    private var cor: Color {
+        if cota.parada { return Paleta.secundario }
+        return cota.noLimite ? Paleta.vermelho : Paleta.laranja
+    }
 
     var body: some View {
         HStack(spacing: 5) {
@@ -323,7 +326,7 @@ private struct AnelDeCota: View {
         }
         .help(cota.dica)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Cota da conta em uso: \(cota.texto ?? "sem leitura")")
+        .accessibilityLabel("Cota da conta em uso: \(cota.texto ?? "sem leitura")\(cota.parada ? ", leitura parada" : "")")
     }
 }
 

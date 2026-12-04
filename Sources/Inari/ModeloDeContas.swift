@@ -7,6 +7,8 @@ import Synchronization
 @MainActor @Observable
 final class ModeloDeContas {
     private(set) var linhas: [LinhaDeConta] = []
+    /// Quando as linhas foram montadas; a pílula mede a idade da leitura por ela.
+    private(set) var montadasEm = Date()
     private(set) var estadoDaChave: EstadoDaChave = .sem
     private(set) var lendo = false
     private(set) var mensagem: String?
@@ -79,7 +81,8 @@ final class ModeloDeContas {
     }
 
     /// Monta as linhas do cache (sem pedir senha) e liga a releitura (em uso a cada 1 min, outras a cada 5 min)
-    /// enquanto a chave estiver pronta. Sem a chave (app reaberto), nada é lido até o gesto "Ler cotas".
+    /// enquanto a chave estiver pronta. Sem a chave (app reaberto), nada é lido até o gesto "Ler cotas";
+    /// as linhas são remontadas a cada volta para a idade da leitura andar (a pílula fica cinza depois de 10 min).
     func iniciar() {
         guard laco == nil else { return }
         atualizarLista()
@@ -88,9 +91,17 @@ final class ModeloDeContas {
                 try? await Task.sleep(for: .seconds(Self.releituraDaAtiva))
                 if Task.isCancelled { return }
                 guard let self else { return }
-                await self.reler(outrasACada: Self.releituraDasOutras)
+                await self.voltaDoLaco()
             }
         }
+    }
+
+    private func voltaDoLaco() async {
+        guard await leitor.estadoDaChave == .pronta else {
+            if !ocupado { await montarLinhas(avaliar: false) }
+            return
+        }
+        await reler(outrasACada: Self.releituraDasOutras)
     }
 
     func parar() {
@@ -331,6 +342,7 @@ final class ModeloDeContas {
         }
         let agora = Date()
         linhas = linhasDeConta(contas, cotas: cotas, agora: agora)
+        montadasEm = agora
         if let s = sugestao, linhas.first(where: \.ativa)?.id != s.contaEmUso { sugestao = nil }
         if avaliar, let limite = limiteDaSugestao, let nova = vigiaDeTroca.avaliar(linhas, limite: limite) {
             sugestao = nova
