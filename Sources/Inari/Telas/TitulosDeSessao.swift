@@ -16,6 +16,22 @@ final class TitulosDeSessao {
         self.raiz = raiz
     }
 
+    func titulo(de p: Pendencia) -> String? {
+        switch p.produto {
+        case .claude: return titulo(de: p.sessaoDoApp)
+        case .codex: return tituloDoCodex(p.sessao)
+        }
+    }
+
+    /// Codex: `thread_name` no `session_index.jsonl` (INA-F41), com a mesma validade.
+    private func tituloDoCodex(_ id: String) -> String? {
+        let chave = "codex:" + id
+        if let lido = lidos[chave], Date().timeIntervalSince(lido.em) < Self.validade { return lido.titulo }
+        let titulo = tituloDaSessaoDoCodex(id, indice: PastaDoCodex.indiceDeSessoes)
+        lidos[chave] = (titulo, Date())
+        return titulo
+    }
+
     func titulo(de sessaoDoApp: String?) -> String? {
         guard let sessaoDoApp else { return nil }
         if let lido = lidos[sessaoDoApp], Date().timeIntervalSince(lido.em) < Self.validade { return lido.titulo }

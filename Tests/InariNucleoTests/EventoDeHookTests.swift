@@ -88,3 +88,37 @@ let jsonPermissao = """
 let jsonPergunta = """
 {"session_id":"6c012e98-52eb-4c74-96f4-b0a3ca43fa18","transcript_path":"/x.jsonl","cwd":"/Users/x/Developer/Projects/inari","permission_mode":"default","hook_event_name":"PreToolUse","tool_name":"AskUserQuestion","tool_input":{"questions":[{"question":"A ou B?","header":"Escolha","options":[{"label":"A","description":"Opção A"},{"label":"B","description":"Opção B"}],"multiSelect":false}]},"tool_use_id":"toolu_01NfTVX7Pb8F9XAy7eLa1LGk"}
 """
+
+@Suite struct ProdutoDoEnvelopeTests {
+    @Test func envelopeSemProdutoEhClaude() throws {
+        let json = #"{"id":"6C0B6F5E-1F7B-4C1E-9E58-3B7B7E0D3A11","evento":{"hook_event_name":"PermissionRequest","session_id":"s","cwd":"/pasta/do/projeto","tool_name":"Bash","tool_input":{"command":"ls"}},"sessaoDoApp":"local_x"}"#
+        let e = try JSONDecoder().decode(Envelope.self, from: Data(json.utf8))
+        #expect(e.produto == nil)
+        #expect(e.produtoEfetivo == .claude)
+    }
+
+    @Test func hookDoCodexIgnoraSessaoDoClaude() {
+        let evento = EventoDeHook(nome: "Stop", sessao: "s", pasta: "/x")
+        let e = envelopeDoHook(
+            evento: evento, argumentos: ["inari-hook", "codex"],
+            ambiente: ["CLAUDE_CODE_HOST_SESSION_ID": "local_x"], id: UUID())
+        #expect(e.produto == .codex)
+        #expect(e.sessaoDoApp == nil)
+    }
+
+    @Test func hookSemArgumentoEhClaude() {
+        let evento = EventoDeHook(nome: "Stop", sessao: "s", pasta: "/x")
+        let e = envelopeDoHook(
+            evento: evento, argumentos: ["inari-hook"],
+            ambiente: ["CLAUDE_CODE_HOST_SESSION_ID": "local_x"], id: UUID())
+        #expect(e.produto == nil)
+        #expect(e.sessaoDoApp == "local_x")
+    }
+
+    @Test func payloadDoCodexDecodifica() throws {
+        let json = #"{"session_id":"01a242d3-0d65-7162-b1cc-b2421ff02c40","turn_id":"01a242d3-11f4","transcript_path":"/Users/x/.codex/sessions/2026/12/04/rollout-x.jsonl","cwd":"/tmp/proj","hook_event_name":"Stop","model":"gpt-6.2-sol","permission_mode":"bypassPermissions","stop_hook_active":false,"last_assistant_message":"Pronto."}"#
+        let e = try JSONDecoder().decode(EventoDeHook.self, from: Data(json.utf8))
+        #expect(e.nome == "Stop")
+        #expect(e.ultimaMensagem == "Pronto.")
+    }
+}

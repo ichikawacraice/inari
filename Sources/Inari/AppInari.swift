@@ -36,6 +36,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 NSApp.terminate(nil)
                 return
             }
+            // Hooks do Codex já instalados: a cópia fixa passa a ser a deste build, sem pedir nova confiança.
+            if let origem = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL) {
+                HookFixo.atualizar(origem: URL(fileURLWithPath: origem), soSeExistir: true)
+            }
             iniciar()
         }
     }

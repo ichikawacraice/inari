@@ -17,7 +17,15 @@ public struct InstaladorDeHooks {
     }
 
     /// Eventos que `instalar` grava, na ordem; a tela de ajustes mostra esta lista antes de instalar.
-    public static var eventosGravados: [Evento] { eventos }
+    public static var eventosGravados: [Evento] { eventosGravados(para: .claude) }
+
+    /// Eventos que `instalar` grava para o `produto`, na ordem.
+    public static func eventosGravados(para produto: Produto) -> [Evento] {
+        switch produto {
+        case .claude: eventosDoClaude
+        case .codex: eventosDoCodex
+        }
+    }
 
     /// Caminho do `inari-hook` dentro do `.app` em execução; `nil` fora de um `.app` (ex.: `swift run`).
     public static func caminhoDoHook(noApp bundle: URL) -> String? {
@@ -25,7 +33,7 @@ public struct InstaladorDeHooks {
         return bundle.appending(path: "Contents/Helpers/inari-hook", directoryHint: .notDirectory).path
     }
 
-    private static let eventos: [Evento] = [
+    private static let eventosDoClaude: [Evento] = [
         Evento(nome: "PermissionRequest", matcher: nil, timeout: 130),
         Evento(nome: "PreToolUse", matcher: "AskUserQuestion", timeout: 130),
         Evento(nome: "Notification", matcher: nil, timeout: 5),
@@ -41,10 +49,30 @@ public struct InstaladorDeHooks {
         Evento(nome: "PostToolUse", matcher: "mcp__ccd_session__start_session|mcp__ccd_session__dismiss_task", timeout: 5),
     ]
 
-    private let caminhoDoHook: String
+    private static let eventosDoCodex: [Evento] = [
+        Evento(nome: "PermissionRequest", matcher: nil, timeout: 130),
+        Evento(nome: "Stop", matcher: nil, timeout: 5),
+        Evento(nome: "Interrupt", matcher: nil, timeout: 3),
+        Evento(nome: "UserPromptSubmit", matcher: nil, timeout: 5),
+        Evento(nome: "SessionStart", matcher: nil, timeout: 5),
+        Evento(nome: "SessionEnd", matcher: nil, timeout: 3),
+        Evento(nome: "PostToolUse", matcher: nil, timeout: 5),
+    ]
 
-    public init(caminhoDoHook: String) {
+    private let caminhoDoHook: String
+    private let produto: Produto
+
+    public init(caminhoDoHook: String, produto: Produto = .claude) {
         self.caminhoDoHook = caminhoDoHook
+        self.produto = produto
+    }
+
+    /// Claude: o caminho entre aspas; Codex: o mesmo com o argumento `codex`.
+    private var comando: String {
+        switch produto {
+        case .claude: "\"\(caminhoDoHook)\""
+        case .codex: "\"\(caminhoDoHook)\" codex"
+        }
     }
 
     // MARK: Puras
@@ -53,10 +81,11 @@ public struct InstaladorDeHooks {
         var raiz = try Self.raiz(atual)
         var hooks = try Self.hooksDe(raiz)
         // Dois eventos podem ter o mesmo nome (matchers diferentes): limpa uma vez por nome, depois acrescenta todos.
-        for nome in Set(Self.eventos.map(\.nome)) {
+        let eventos = Self.eventosGravados(para: produto)
+        for nome in Set(eventos.map(\.nome)) {
             hooks[nome] = Self.semInari(try Self.listaDe(hooks, nome))
         }
-        for evento in Self.eventos {
+        for evento in eventos {
             hooks[evento.nome] = try Self.listaDe(hooks, evento.nome) + [entrada(para: evento)]
         }
         raiz["hooks"] = hooks
@@ -78,8 +107,8 @@ public struct InstaladorDeHooks {
     public func estaInstalado(_ atual: Data?) -> Bool {
         guard let raiz = try? Self.raiz(atual),
               let hooks = try? Self.hooksDe(raiz) else { return false }
-        let comando = "\"\(caminhoDoHook)\""
-        return Self.eventos.allSatisfy { evento in
+        let comando = self.comando
+        return Self.eventosGravados(para: produto).allSatisfy { evento in
             guard let lista = hooks[evento.nome] as? [Any] else { return false }
             return lista.contains { bloco in
                 guard let bloco = bloco as? [String: Any] else { return false }
@@ -145,7 +174,7 @@ public struct InstaladorDeHooks {
         var entrada: [String: Any] = [
             "hooks": [[
                 "type": "command",
-                "command": "\"\(caminhoDoHook)\"",
+                "command": comando,
                 "timeout": evento.timeout,
             ] as [String: Any]],
         ]

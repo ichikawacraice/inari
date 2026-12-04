@@ -10,10 +10,12 @@ guard let entrada = try? FileHandle.standardInput.readToEnd(),
       let evento = try? JSONDecoder().decode(EventoDeHook.self, from: entrada)
 else { exit(0) }
 
-let envelope = Envelope(
-    id: UUID(),
+// Hook do Claude Code e do Codex: o Codex o chama como `inari-hook codex` (INA-F41).
+let envelope = envelopeDoHook(
     evento: evento,
-    sessaoDoApp: ProcessInfo.processInfo.environment["CLAUDE_CODE_HOST_SESSION_ID"]
+    argumentos: CommandLine.arguments,
+    ambiente: ProcessInfo.processInfo.environment,
+    id: UUID()
 )
 let decisao = ClienteDeSocket.enviar(
     envelope,

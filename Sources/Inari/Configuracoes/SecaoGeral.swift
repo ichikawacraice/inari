@@ -34,7 +34,8 @@ private struct SecaoGeralView: View {
                 Text("Deixa o cartão de sessão sugerida criar a sessão, fazer aqui ou descartar sem abrir o app.")
             }
             .onAppear { modelo.relerPermissaoDeAcessibilidade() }
-            HooksView()
+            HooksView(produto: .claude)
+            HooksView(produto: .codex)
             Section {
                 Button("Sair do Inari") { NSApplication.shared.terminate(nil) }
                     .disabled(modelo.contas.trocando)

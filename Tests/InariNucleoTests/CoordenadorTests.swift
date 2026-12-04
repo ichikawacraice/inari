@@ -5,13 +5,16 @@ import Testing
 private func envelope(
     _ nome: String, sessao: String = "s1", pasta: String = "/tmp/projeto",
     ferramenta: String? = nil, entrada: ValorJSON? = nil, agente: String? = nil,
-    tipoDeAviso: String? = nil, motivo: String? = nil, origem: String? = nil, resposta: ValorJSON? = nil
+    tipoDeAviso: String? = nil, motivo: String? = nil, origem: String? = nil, resposta: ValorJSON? = nil,
+    ultimaMensagem: String? = nil, produto: Produto? = nil
 ) -> Envelope {
     Envelope(
         id: UUID(),
         evento: EventoDeHook(
             nome: nome, sessao: sessao, pasta: pasta, ferramenta: ferramenta, entrada: entrada,
-            tipoDeAviso: tipoDeAviso, motivo: motivo, origem: origem, agente: agente, resposta: resposta))
+            tipoDeAviso: tipoDeAviso, motivo: motivo, origem: origem, ultimaMensagem: ultimaMensagem,
+            agente: agente, resposta: resposta),
+        produto: produto)
 }
 
 private func comando(_ texto: String) -> ValorJSON { .objeto(["command": .texto(texto)]) }
@@ -649,5 +652,168 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
             c, proposta("PostToolUse", initiation: "own_initiative", resposta: respostaDaProposta("task_ab12")),
             envelope("Stop"))
         #expect(lista.map(\.id) == [env.id])
+    }
+
+    // MARK: - Codex (INA-F41)
+
+    private func codexParado(sessao: String) -> @Sendable ([Pendencia]) -> Bool {
+        { $0.contains { $0.tipo == .sessaoParada && $0.sessao == sessao } }
+    }
+
+    @Test func codexStopViraParadaDepoisDaEspera() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", ultimaMensagem: "pronto", produto: .codex))
+        let lista = await aguardar(c, codexParado(sessao: "s1"))
+        #expect(lista.count == 1)
+        #expect(lista.first?.produto == .codex)
+    }
+
+    @Test func codexStopEmiteFicouParadaAoDisparar() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", produto: .codex))
+        let sinais = await proximosSinais(c, 2)
+        #expect(sinais == [.respondeu(sessao: "s1"), .ficouParada(sessao: "s1")])
+    }
+
+    @Test func codexPromptAntesDaEsperaCancelaParada() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("UserPromptSubmit", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
+        let lista = await aguardar(c, codexParado(sessao: "s2"))
+        #expect(!lista.contains { $0.sessao == "s1" })
+    }
+
+    @Test func codexInterruptCancelaParadaAgendada() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("Interrupt", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
+        let lista = await aguardar(c, codexParado(sessao: "s2"))
+        #expect(!lista.contains { $0.sessao == "s1" })
+    }
+
+    /// Controle: o `Stop` do Codex em `s2`, agendado depois e com a mesma espera, só aparece depois do que `s1`
+    /// agendaria. Se o `Stop` do Claude agendasse parada, `s1` estaria na lista quando `s2` aparece.
+    @Test func claudeStopSegueSemCartao() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", sessao: "s1"))
+        _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
+        let lista = await aguardar(c, codexParado(sessao: "s2"))
+        #expect(lista.map(\.sessao) == ["s2"])
+    }
+
+    /// `codex exec`: `Stop` e logo `SessionEnd`. Sem cancelar, um "Esperando você" fantasma surgiria depois.
+    @Test func codexSessionEndCancelaParadaAgendada() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("SessionEnd", sessao: "s1", motivo: "other", produto: .codex))
+        _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
+        let lista = await aguardar(c, codexParado(sessao: "s2"))
+        #expect(!lista.contains { $0.sessao == "s1" })
+    }
+
+    /// Dois `Stop` seguidos: um só "ficou parada" (o segundo troca o agendamento, não soma).
+    /// O `Stop` de `s2` só sai depois do primeiro sinal de `s1`: dois relógios iguais não garantem a ordem.
+    @Test func codexStopRepetidoDisparaUmaVez() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        var paradas: [SinalDoClaude] = []
+        for await sinal in c.sinais {
+            if case .ficouParada = sinal { paradas.append(sinal) }
+            if sinal == .ficouParada(sessao: "s1"), paradas.count == 1 {
+                _ = await c.receber(envelope("Stop", sessao: "s2", produto: .codex))
+            }
+            if sinal == .ficouParada(sessao: "s2") { break }
+        }
+        #expect(paradas == [.ficouParada(sessao: "s1"), .ficouParada(sessao: "s2")])
+    }
+
+    // MARK: - Pergunta do Codex (INA-F41)
+
+    private func perguntaDoCodex(sessao: String = "s1", produto: Produto? = .codex) -> Envelope {
+        envelope(
+            "PostToolUse", sessao: sessao, ferramenta: "request_user_input_async",
+            entrada: .objeto(["questions": .lista([.objeto(["title": .texto("A ou B?"), "options": .lista([.texto("A"), .texto("B")])])])]),
+            resposta: .texto("{\"accepted\":true}"), produto: produto)
+    }
+
+    @Test func codexPerguntaViraCartaoSemEsperar() async {
+        let c = Coordenador()
+        #expect(await c.receber(perguntaDoCodex()) == .semDecisao)
+        let lista = await c.pendencias
+        #expect(lista.map(\.tipo) == [.pergunta])
+        #expect(lista.first?.produto == .codex)
+    }
+
+    @Test func claudeComMesmaFerramentaNaoViraCartao() async {
+        #expect(await entregar(Coordenador(), perguntaDoCodex(produto: nil)).isEmpty)
+    }
+
+    /// A resposta do operador volta ao Codex como mensagem nova (`UserPromptSubmit`).
+    @Test func codexPerguntaSaiNoPrompt() async {
+        #expect(await entregar(Coordenador(), perguntaDoCodex(), envelope("UserPromptSubmit", produto: .codex)).isEmpty)
+    }
+
+    /// O Codex segue trabalhando e encerra o turno enquanto a pergunta espera no app.
+    @Test func codexPerguntaNaoSaiNoStopNemNaFerramentaSeguinte() async {
+        let lista = await entregar(
+            Coordenador(), perguntaDoCodex(), envelope("PostToolUse", ferramenta: "Bash", produto: .codex),
+            envelope("Stop", produto: .codex))
+        #expect(lista.map(\.tipo) == [.pergunta])
+    }
+
+    @Test func codexPerguntaSaiNoFimENaInterrupcao() async {
+        let lista = await entregar(
+            Coordenador(), perguntaDoCodex(sessao: "s1"), perguntaDoCodex(sessao: "s2"),
+            envelope("SessionEnd", sessao: "s1", motivo: "other", produto: .codex),
+            envelope("Interrupt", sessao: "s2", produto: .codex))
+        #expect(lista.isEmpty)
+    }
+
+    /// Com a pergunta na ilha, o "Esperando você" da mesma sessão repetiria o aviso.
+    @Test func codexPerguntaAbertaNaoGeraParada() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(perguntaDoCodex(sessao: "s1"))
+        _ = await c.receber(envelope("Stop", sessao: "s1", produto: .codex))
+        for await sinal in c.sinais where sinal == .ficouParada(sessao: "s1") { break }
+        #expect(await c.pendencias.map(\.tipo) == [.pergunta])
+    }
+
+    @Test func codexInterruptFechaPedido() async {
+        let c = Coordenador()
+        let pedido = envelope("PermissionRequest", ferramenta: "Bash", produto: .codex)
+        let tarefa = Task { await c.receber(pedido) }
+        _ = await aguardar(c) { $0.contains { $0.id == pedido.id } }
+        _ = await c.receber(envelope("Interrupt", produto: .codex))
+        #expect(await tarefa.value == .semDecisao)
+        #expect(await c.pendencias.isEmpty)
+    }
+
+    @Test func codexPostToolUseTiraPedidoSolto() async {
+        let c = Coordenador()
+        let pedido = envelope("PermissionRequest", ferramenta: "Bash", produto: .codex)
+        let tarefa = Task { await c.receber(pedido) }
+        _ = await aguardar(c) { $0.contains { $0.id == pedido.id } }
+        await c.soltar(pedido.id)
+        _ = await tarefa.value
+        #expect(await c.pendencias.count == 1)
+        _ = await c.receber(envelope("PostToolUse", ferramenta: "Bash", produto: .codex))
+        #expect(await c.pendencias.isEmpty)
+    }
+
+    @Test func codexSessionEndOtherLimpa() async {
+        let c = Coordenador(esperaAteParada: .milliseconds(20))
+        _ = await c.receber(envelope("Stop", produto: .codex))
+        _ = await aguardar(c, codexParado(sessao: "s1"))
+        _ = await c.receber(envelope("SessionEnd", motivo: "other", produto: .codex))
+        #expect(await c.pendencias.isEmpty)
+    }
+
+    @Test func codexSessionEndOtherEmiteSinal() async {
+        let c = Coordenador()
+        _ = await c.receber(envelope("SessionEnd", motivo: "other", produto: .codex))
+        #expect(await proximosSinais(c, 1) == [.sessaoTerminou(sessao: "s1")])
     }
 }

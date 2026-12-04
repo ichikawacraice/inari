@@ -33,6 +33,7 @@ public struct ModeloDeCartao: Sendable, Equatable {
     public var dica: String = ""
     /// Linha de estado do cartão (ex.: pedido que já está no app do Claude); `nil` quando não há.
     public var nota: String? = nil
+    public var produto: Produto = .claude
 
     public init(
         cabecalho: String, titulo: String, corpo: String, corpoCompleto: String,
@@ -51,8 +52,10 @@ public struct ModeloDeCartao: Sendable, Equatable {
 /// `tituloDaSessao`: o título da barra lateral do app; sem ele, o cabeçalho é `projeto · id curto`.
 /// `apertaNoClaude`: o Inari pode apertar os botões do app (Acessibilidade); só vale para proposta `own_initiative`.
 public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaude: Bool = false) -> ModeloDeCartao {
-    let link = linkDaSessao(p.sessaoDoApp)
-    let idCurto = idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
+    let link = linkDaSessao(de: p)
+    // Codex: id UUIDv7, cujo começo é o relógio; o fim distingue as sessões.
+    let idCurto = p.produto == .codex
+        ? String(p.sessao.suffix(6)) : idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
     let reserva = idCurto.isEmpty ? p.projeto : "\(p.projeto) · \(idCurto)"
     let cabecalho = tituloDaSessao ?? reserva
     let dica = "\(p.pasta)\nSessão \(p.sessaoDoApp ?? p.sessao)"
@@ -64,7 +67,8 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
             cabecalho: cabecalho, titulo: titulo, corpo: encurtar(resumo ?? completo), corpoCompleto: completo,
             perguntas: perguntas, acoes: acoes, link: link)
         m.dica = dica
-        if p.soltoNoApp { m.nota = "Esperando você no app do Claude" }
+        m.produto = p.produto
+        if p.soltoNoApp { m.nota = "Esperando você no app do \(p.produto.nome)" }
         return m
     }
     let soltas: [Acao] = [.abrirNoClaude, .dispensar]
@@ -80,6 +84,7 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
         return montar(titulo, completo, resumo: resumo, p.soltoNoApp ? soltas : [.permitir, .negar, .abrirNoClaude])
     case .pergunta:
+        if p.ehPerguntaNoApp { return montar("Pergunta", perguntasDoCodex(de: p.evento.entrada), soltas) }
         if p.soltoNoApp { return montar("Pergunta", "", soltas) }
         return montar("Pergunta", "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
     case .sessaoParada:
@@ -122,6 +127,14 @@ func idCurtoDaSessao(sessaoDoApp: String?, sessao: String) -> String {
 public func linkDaSessao(_ sessaoDoApp: String?) -> URL? {
     guard let sessaoDoApp, sessaoDoApp.hasPrefix("local_") else { return nil }
     return URL(string: "claude://claude.ai/epitaxy/\(sessaoDoApp)")
+}
+
+/// Codex abre pelo id da conversa; Claude pelo id da sessão do app.
+public func linkDaSessao(de p: Pendencia) -> URL? {
+    switch p.produto {
+    case .codex: URL(string: "codex://threads/\(p.sessao)")
+    case .claude: linkDaSessao(p.sessaoDoApp)
+    }
 }
 
 /// Múltipla escolha junta com `, `.
@@ -218,6 +231,21 @@ private func jsonLegivel(_ valor: ValorJSON?) -> String {
     codificador.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
     guard let dados = try? codificador.encode(valor) else { return "" }
     return String(decoding: dados, as: UTF8.self)
+}
+
+/// `{"questions":[{"title":…,"options":["A","B"]}]}`: uma pergunta por bloco, as opções na linha de baixo.
+private func perguntasDoCodex(de entrada: ValorJSON?) -> String {
+    guard case .objeto(let o)? = entrada, case .lista(let lista)? = o["questions"] else { return "" }
+    let blocos: [String] = lista.compactMap { item in
+        guard case .objeto(let q) = item, case .texto(let titulo)? = q["title"] else { return nil }
+        guard case .lista(let ops)? = q["options"] else { return titulo }
+        let opcoes = ops.compactMap { op -> String? in
+            if case .texto(let t) = op { return t }
+            return nil
+        }
+        return opcoes.isEmpty ? titulo : titulo + "\n" + opcoes.joined(separator: " · ")
+    }
+    return blocos.joined(separator: "\n\n")
 }
 
 private func perguntas(de entrada: ValorJSON?) -> [Pergunta] {

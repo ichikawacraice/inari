@@ -70,15 +70,44 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
     }
 }
 
+extension EventoDeHook {
+    /// Pergunta do Codex ao operador (`request_user_input_async`, medido no 0.173): chega no `PostToolUse`,
+    /// já aceita, e só se responde no app; a resposta volta como mensagem nova (INA-F41).
+    var ehPerguntaDoCodex: Bool {
+        nome == "PostToolUse" && (ferramenta?.hasPrefix("request_user_input") ?? false)
+    }
+}
+
+extension Pendencia {
+    /// Pergunta que o hook não espera: o cartão só lembra e leva ao app.
+    var ehPerguntaNoApp: Bool { tipo == .pergunta && evento.ehPerguntaDoCodex }
+}
+
 /// Evento mais identificação, o que vai pelo socket entre `inari-hook` e o app.
 public struct Envelope: Codable, Sendable, Equatable {
     public var id: UUID
     public var evento: EventoDeHook
     public var sessaoDoApp: String?
+    /// Quem chamou o hook. Ausente = Claude (hook instalado antes do Codex, INA-F41).
+    public var produto: Produto?
 
-    public init(id: UUID, evento: EventoDeHook, sessaoDoApp: String? = nil) {
+    public init(id: UUID, evento: EventoDeHook, sessaoDoApp: String? = nil, produto: Produto? = nil) {
         self.id = id
         self.evento = evento
         self.sessaoDoApp = sessaoDoApp
+        self.produto = produto
     }
+
+    public var produtoEfetivo: Produto { produto ?? .claude }
+}
+
+/// Monta o envelope do `inari-hook`. O produto vem do argumento (`inari-hook codex`), nunca do ambiente:
+/// o Codex aberto dentro de uma sessão do Claude herda `CLAUDE_CODE_HOST_SESSION_ID` (medido, INA-F41).
+public func envelopeDoHook(
+    evento: EventoDeHook, argumentos: [String], ambiente: [String: String], id: UUID
+) -> Envelope {
+    if argumentos.dropFirst().first == Produto.codex.rawValue {
+        return Envelope(id: id, evento: evento, sessaoDoApp: nil, produto: .codex)
+    }
+    return Envelope(id: id, evento: evento, sessaoDoApp: ambiente["CLAUDE_CODE_HOST_SESSION_ID"])
 }
