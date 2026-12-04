@@ -84,8 +84,8 @@ public struct CofreNoAjudante: CofreDaChave {
 
 /// Instala o `inari-cofre` fora do app, para ele não mudar a cada rebuild (o Keychain prende o item ao binário).
 public enum AjudanteDoCofre {
-    /// Suba quando o código do `inari-cofre` mudar: o novo é instalado e a chave guardada pelo velho se perde
-    /// (a primeira leitura volta a pedir o clique em "Ler cotas").
+    /// Suba quando o código do `inari-cofre` mudar: o novo é instalado ao lado do velho e o `CofreComMigracao`
+    /// passa a chave do velho ao novo sem aviso; só depois o velho some (INA-F39).
     public static let versao = 1
     static let prefixo = "inari-cofre-v"
 

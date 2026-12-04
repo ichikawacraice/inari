@@ -20,6 +20,8 @@ Ajudante fixo, aprovado na INA-Q52:
 - O ajudante desliga a interação do Keychain (item que não se lê em silêncio = sem chave) e só atende um processo pai que satisfaz `identifier "dev.ichikawa.inari" and certificate leaf = H"<folha que assina o ajudante>"`.
 - O `LeitorDeCotas` recebe o cofre por protocolo (`CofreDaChave`). Guarda a chave só depois que ela decifrou um login, retoma ao abrir e apaga quando ela não abre nenhum login.
 - Sem a identidade (ad hoc, `swift run`), o Inari não usa o cofre e volta ao gesto, sem aviso.
+- **Migração entre versões (INA-F39):** o `instalar` não apaga mais os ajudantes de outras versões. O `CofreComMigracao` lê do ajudante atual; sem chave nele, lê de um ajudante de outra versão ainda instalado (maior ou menor, só se conferir com o requisito do cofre), grava no atual, pede ao velho que apague o próprio item, relê o atual (o v1 também tenta apagar "as outras" contas) e regrava se sumiu; só então apaga os binários velhos. Se gravar no atual falha, nada velho é tocado.
+- **Permissão inevitável (INA-F39):** sem chave depois de tentar retomar (primeira vez, senha do Claude trocada, aviso negado), a aba Contas mostra "As cotas pararam de ser lidas…" com o botão "Permitir leitura", e a ilha abre nela uma vez. O aviso do macOS só aparece com o clique.
 
 ## Alternativas consideradas
 
@@ -47,6 +49,8 @@ Ajudante fixo, aprovado na INA-Q52:
   - abrir o Inari verdadeiro com `DYLD_INSERT_LIBRARIES` (o app não usa o runtime reforçado);
   - trocar o ajudante instalado depois que o Inari o conferiu, ao abrir, e receber a chave no próximo `guardar`.
   Uma defesa de verdade pediria XPC com conferência pelo audit token e o runtime reforçado no Inari (follow-up). Esse programa já poderia ler os logins cifrados e esperar o próximo "Ler cotas"; em Mac compartilhado, não crie a identidade.
-- Mudou o código do `inari-cofre`? Suba `AjudanteDoCofre.versao`. O ajudante novo não lê o item do velho: a primeira leitura volta a pedir o clique em "Ler cotas", uma vez. Esquecer de subir não quebra nada (o ajudante instalado continua o velho).
+- Mudou o código do `inari-cofre`? Suba `AjudanteDoCofre.versao`. O ajudante novo não lê o item do velho, mas o Inari migra a chave pelo velho ainda instalado, sem aviso (INA-F39). Esquecer de subir não quebra nada (o ajudante instalado continua o velho).
+- Cada build gera um `inari-cofre` com cdhash diferente (medido: 5edad39d… instalado contra 789f0826… no pacote seguinte). Recopiar o ajudante na mesma versão (cópia apagada ou que não confere) perde a chave: volta a pedir permissão, agora com o aviso proativo.
+- Builds de branch anterior à F39 ainda apagam o ajudante de outra versão ao abrir, e os anteriores à F31 nem têm cofre (medido em 04/12, 14:53–14:58: um build da worktree da F29 parou as cotas até o gesto). É só de quem testa branch velha; o usuário final não roda build velho.
 - O ajudante usa `SecKeychainSetUserInteractionAllowed` (obsoleto desde 10.10, ainda funciona): o build mostra um aviso de obsolescência.
-- Itens de versões velhas são apagados quando o Keychain deixa; os que ele não deixa apagar sem aviso ficam órfãos e inofensivos.
+- Itens de versões velhas são apagados pelo próprio ajudante velho durante a migração; os que sobrarem ficam órfãos e inofensivos.
