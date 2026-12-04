@@ -9,12 +9,32 @@ O cartão de sessão sugerida só aperta Criar sessão, Fazer aqui e Descartar n
 
 ## Instalar
 
-1. `scripts/montar-app.sh` gera `build/Inari.app` (assinado ad hoc).
-2. Copie para `/Applications` e abra.
-3. Clique na ilha no topo da tela → engrenagem → **Todas as configurações** → **Geral** → **Instalar hooks**. A tela lista os eventos antes de gravar em `~/.claude/settings.json` e mostra o caminho do backup depois.
-4. Abra sessões novas do Claude Code: hooks são lidos na abertura da sessão.
+1. Uma vez por Mac: `scripts/criar-identidade.sh` (veja **Assinatura**). Sem ela, o app sai ad hoc e a Acessibilidade se perde a cada build.
+2. `scripts/montar-app.sh` gera `build/Inari.app`, assinado com a identidade local se ela existir.
+3. Copie para `/Applications` e abra.
+4. Clique na ilha no topo da tela → engrenagem → **Todas as configurações** → **Geral** → **Instalar hooks**. A tela lista os eventos antes de gravar em `~/.claude/settings.json` e mostra o caminho do backup depois.
+5. Abra sessões novas do Claude Code: hooks são lidos na abertura da sessão.
 
 O botão fica desabilitado fora de um `.app` (por exemplo, com `swift run`), porque o caminho gravado no hook é o do `inari-hook` dentro do `.app` em execução. Se mover o app, instale de novo.
+
+## Assinatura
+
+O macOS guarda a permissão de Acessibilidade presa à assinatura do app. Ad hoc, cada build tem assinatura nova e a permissão some. Com uma identidade local fixa, os builds seguintes ficam com o mesmo requisito de assinatura e a permissão fica.
+
+- **Criar (uma vez):** `scripts/criar-identidade.sh` no Terminal. Gera o certificado autoassinado "Inari Dev Local" (só para assinar código, 10 anos), põe no chaveiro de login e confia nele só para assinar código; o macOS pede a sua senha. Faça o primeiro build você mesmo, no Terminal: se o macOS perguntar se o `codesign` pode usar a chave, escolha **Permitir sempre** (num build de agente o diálogo ficaria esperando).
+- **Depois:** `scripts/montar-app.sh`, abra o app e ligue a Acessibilidade uma última vez (Ajustes do Sistema › Privacidade e Segurança › Acessibilidade; se o Inari já estiver na lista, tire e ponha de novo).
+- **Conferir:** `scripts/conferir-acessibilidade.sh [caminho do .app]` imprime `AXIsProcessTrusted=true|false` sem fechar o Inari aberto. Sem caminho, confere `build/Inari.app`; a cópia em `/Applications` só dá o mesmo resultado se foi assinada pela mesma identidade.
+- **Outro nome:** `INARI_IDENTIDADE="Meu nome"` nos dois scripts. `INARI_IDENTIDADE=- scripts/montar-app.sh` força o ad hoc.
+- **Cuidado:** com a identidade criada, qualquer programa rodando com o seu usuário consegue, pelo `codesign`, assinar código que o macOS trata como o Inari e que já tem a Acessibilidade. Num Mac pessoal é aceitável; em máquina compartilhada, não crie.
+- **Desfazer:** a confiança fica guardada à parte do certificado; tire as duas:
+
+  ```bash
+  security find-certificate -c "Inari Dev Local" -p > /tmp/inari-dev-local.pem
+  security remove-trusted-cert /tmp/inari-dev-local.pem
+  security delete-identity -c "Inari Dev Local"
+  ```
+
+  O `montar-app.sh` volta ao ad hoc.
 
 ## Desinstalar
 
@@ -46,7 +66,7 @@ Para acrescentar uma seção: crie `Sources/Inari/Configuracoes/Secao<Nome>.swif
 - Os cartões ficam só na memória: ao reiniciar o app, somem.
 - O app desktop do Claude encerra processos ociosos; por isso `SessionEnd` com `reason: "other"` não limpa a sessão parada.
 - O link "Abrir no Claude" só leva à sessão certa no app desktop (`local_...`); fora dele, só abre o app.
-- Assinatura ad hoc: em outro Mac o Gatekeeper pede confirmação.
+- A identidade local não é da Apple: em outro Mac o Gatekeeper pede confirmação, como no ad hoc.
 - Backups no mesmo segundo falham; a gravação do `settings.json` pelo Claude Code ao mesmo tempo que o Inari pode perder uma das duas.
 
 ## Desenvolver

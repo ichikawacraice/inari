@@ -1,9 +1,16 @@
 import AppKit
+import ApplicationServices
 import InariNucleo
 
 @MainActor @main
 struct AppInari {
     static func main() {
+        // Antes de tudo: o Inari normal fecha os outros abertos, e a conferência não pode fechar o do operador.
+        if CommandLine.arguments.contains("--conferir-acessibilidade") {
+            let confiavel = AXIsProcessTrusted()
+            print("AXIsProcessTrusted=\(confiavel)")
+            exit(confiavel ? 0 : 1)
+        }
         let app = NSApplication.shared
         let delegado = AppDelegate()
         app.delegate = delegado
