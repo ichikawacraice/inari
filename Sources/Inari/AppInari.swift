@@ -1,4 +1,5 @@
 import AppKit
+import InariNucleo
 
 @MainActor @main
 struct AppInari {
@@ -17,7 +18,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var ilha: JanelaDaIlha?
     private var configuracoes: JanelaDeConfiguracoes?
 
+    /// Quanto o Inari novo espera o antigo sair (o antigo adia a saída enquanto troca de conta).
+    private static let esperaPeloAntigo: Duration = .seconds(10)
+
     func applicationDidFinishLaunching(_ notificacao: Notification) {
+        Task { @MainActor in
+            guard await fecharOutrosInaris() else {
+                NSLog("Inari: outro Inari aberto não saiu (troca de conta em curso?); este fecha.")
+                NSApp.terminate(nil)
+                return
+            }
+            iniciar()
+        }
+    }
+
+    /// Um Inari por vez: pede aos outros do mesmo app que saiam e espera, com prazo. `false` se algum ficou.
+    private func fecharOutrosInaris() async -> Bool {
+        guard let id = Bundle.main.bundleIdentifier else { return true } // `swift run`, sem pacote .app
+        let atual = ProcessInfo.processInfo.processIdentifier
+        let abertos = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+        let outros = outrasInstancias(abertos.map(\.processIdentifier), atual: atual)
+        let aFechar = abertos.filter { outros.contains($0.processIdentifier) }
+        guard !aFechar.isEmpty else { return true }
+        aFechar.forEach { $0.terminate() }
+        let prazo = ContinuousClock.now + Self.esperaPeloAntigo
+        while ContinuousClock.now < prazo {
+            if aFechar.allSatisfy(\.isTerminated) { return true }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return aFechar.allSatisfy(\.isTerminated)
+    }
+
+    private func iniciar() {
         modelo.iniciar()
         ilha = JanelaDaIlha(modelo: modelo)
         ilha?.mostrar()

@@ -44,10 +44,12 @@ public struct ModeloDeCartao: Sendable, Equatable {
     }
 }
 
-public func cartao(de p: Pendencia) -> ModeloDeCartao {
+/// `tituloDaSessao`: o título da barra lateral do app; sem ele, o cabeçalho é `projeto · id curto`.
+public func cartao(de p: Pendencia, tituloDaSessao: String? = nil) -> ModeloDeCartao {
     let link = linkDaSessao(p.sessaoDoApp)
     let idCurto = idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
-    let cabecalho = idCurto.isEmpty ? p.projeto : "\(p.projeto) · \(idCurto)"
+    let reserva = idCurto.isEmpty ? p.projeto : "\(p.projeto) · \(idCurto)"
+    let cabecalho = tituloDaSessao ?? reserva
     let dica = "\(p.pasta)\nSessão \(p.sessaoDoApp ?? p.sessao)"
     func montar(
         _ titulo: String, _ completo: String, resumo: String? = nil,

@@ -119,6 +119,16 @@ private func pendencia(
         #expect(app.cabecalho != terminal.cabecalho)
     }
 
+    @Test func cabecalhoMostraOTituloDaSessaoQuandoHa() {
+        let p = pendencia(
+            .permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("git push")]),
+            sessaoDoApp: "local_993c7e00-aaaa")
+        #expect(cartao(de: p, tituloDaSessao: "INA-F9 · Ilha na tela certa").cabecalho == "INA-F9 · Ilha na tela certa")
+        // O id segue na dica, para quem precisa dele.
+        #expect(cartao(de: p, tituloDaSessao: "INA-F9 · Ilha na tela certa").dica.contains("local_993c7e00-aaaa"))
+        #expect(cartao(de: p, tituloDaSessao: nil).cabecalho == "proj · 993c7e")
+    }
+
     @Test func editarEEscreverMostramOConteudo() {
         let w = cartao(de: pendencia(.permissao, ferramenta: "Write", entrada: .objeto([
             "file_path": .texto("/a/b.swift"), "content": .texto("let x = 1"),
