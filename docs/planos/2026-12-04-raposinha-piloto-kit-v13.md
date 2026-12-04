@@ -128,6 +128,8 @@ Kit v1.3, `inari/piloto-app/` (zip `~/Downloads/inari-kit-de-arte.zip`, 04/12 12
 
 Ordem pedida: (1) validar o piloto na ilha real a 28/56/80 pt, com Reduzir Movimento e retorno ao repouso; (2) ligar as demais poses aos eventos reais, um disparador e um teste por pose (as 30 sequências estão em `quadros/` do kit, durações em `manifesto.json`); (3) acabar o rig (pivôs, pupilas independentes, gestos sutis a 28 pt); (4) decidir se o Rive entra na versão distribuída, depois do teste na ilha.
 
+Ritmo (operador, 04/12: "dá nem pra ver o que tá acontecendo" no resmungo e na água): no manifesto a ação é o quadro do meio, com 120 ms. O lote 2 usa o ritmo próprio do app, não o do manifesto: 1º quadro 250 ms, ação ~1,4 s, último 900 ms; laços 2,5× mais lentos; piscada e fala mantêm 350/600 ms. A prévia compara os dois (seletor "Ritmo do kit"). Se ficar com cara de slide, mais quadros intermediários são com quem faz a arte, ou o Rive (interpola entre poses).
+
 Rive, já entregue (`~/Documents/Codex/2026-12-04/…/outputs/`):
 - `inari.riv` (9 MB), exportado e validado no runtime oficial. **Tem vinheta na abertura** (plano atual do Rive).
 - `inari-projeto-rive.zip` → `inari-rive/contrato.json`: artboard `Inari`, máquina `Expressoes do Inari`, entradas `olharX`/`olharY` (−1…1), `humor` (repouso, feliz, triste, surpresa, bravo, sono, pensando), `falando` (booleano, ciclo enquanto ativo) e 30 gatilhos `pose…` (um por sequência).
