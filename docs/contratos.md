@@ -4,7 +4,7 @@ Descreve o que o código faz hoje. Fontes: `EventoDeHook.swift`, `Decisao.swift`
 
 ## Eventos de hook e o que cada um vira
 
-O Claude Code chama o `inari-hook` com o JSON do evento no stdin. O hook só lê os campos `hook_event_name`, `session_id`, `cwd`, `transcript_path`, `permission_mode`, `tool_name`, `tool_input`, `notification_type`, `message`, `reason` e `last_assistant_message`; o resto é ignorado.
+O Claude Code chama o `inari-hook` com o JSON do evento no stdin. O hook só lê os campos `hook_event_name`, `session_id`, `cwd`, `transcript_path`, `permission_mode`, `agent_id`, `tool_name`, `tool_input`, `tool_response`, `notification_type`, `message`, `reason` e `last_assistant_message`; o resto é ignorado.
 
 Eventos que **esperam resposta** (o Claude Code fica parado até o hook responder):
 
@@ -24,8 +24,11 @@ Eventos que **não esperam** (o hook sai logo, sem escrever nada):
 | `Notification` (outros tipos) | ignorado |
 | `StopFailure` | cartão "O turno falhou", com a mensagem do erro; fecha permissão e pergunta abertas da sessão, como o `Stop` |
 | `PostToolBatch` | fecha, sem decisão, a permissão e a pergunta abertas da mesma sessão e do mesmo agente (`agent_id`; ausente = agente principal): o lote de ferramentas terminou, nada dele espera mais |
-| `UserPromptSubmit` | remove "sessão parada" e "turno falhou" da sessão |
-| `SessionEnd` | remove "sessão parada" e "turno falhou" da sessão, **exceto** com `reason = "other"` (no app desktop é o app encerrando o processo ocioso; a sessão continua esperando) |
+| `PreToolUse` com `tool_name = mcp__ccd_session__start_session` e `tool_input.initiation = "offer"` | cria o cartão "Sessão sugerida" (corpo = `tool_input.title`; ações Abrir no Claude e Dispensar). Nasce aqui porque a chamada bloqueia até o operador escolher. Sai pelo `PostToolBatch` da mesma sessão e agente, `Stop`/`StopFailure`, `UserPromptSubmit`, `SessionEnd` (exceto `other`) ou Dispensar. Sem `initiation` ou com `user_asked`: ignorado |
+| `PostToolUse` de `start_session` com `initiation = "own_initiative"` | cria o mesmo cartão se `tool_response` traz `task_[0-9a-f]+` (a proposta espera até 7 dias); resposta sem `task_` (recusada) não cria; a mesma proposta (sessão + `task_id`) não duplica |
+| `PostToolUse` de `dismiss_task` (`tool_input.task_id`) ou de `start_session` com `tool_input.proposal_id` | fecha o cartão `own_initiative` com o `task_id` igual |
+| `UserPromptSubmit` | remove "sessão parada" e "turno falhou" da sessão (e o cartão `own_initiative` de sessão sugerida) |
+| `SessionEnd` | remove "sessão parada" e "turno falhou" da sessão (e o cartão de sessão sugerida), **exceto** com `reason = "other"` (no app desktop é o app encerrando o processo ocioso; a sessão continua esperando) |
 | `SessionStart` | ignorado |
 
 Quando um evento que espera resposta chega, o aviso de "sessão parada" da mesma sessão sai (ela voltou a trabalhar).
@@ -111,7 +114,11 @@ Cada evento recebe uma entrada `{"type":"command","command":"\"<.app>/Contents/H
 |---|---|---|
 | `PermissionRequest` | todos | 130 |
 | `PreToolUse` | `AskUserQuestion` | 130 |
+| `PreToolUse` | `mcp__ccd_session__start_session` | 5 |
+| `PostToolUse` | `mcp__ccd_session__start_session\|mcp__ccd_session__dismiss_task` | 5 |
 | `Notification`, `Stop`, `StopFailure`, `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PostToolBatch` | todos | 5 |
+
+`PreToolUse` tem duas entradas (uma por matcher); o instalador limpa as do Inari uma vez por nome de evento e depois grava todas. Instalação anterior (9 eventos) conta como "não instalada" até o operador clicar Instalar de novo.
 
 A tela de ajustes lista estes eventos (derivados de `InstaladorDeHooks.eventosGravados`) antes de instalar.
 

@@ -10,7 +10,7 @@ public struct InstaladorDeHooks {
     private static let marca = "inari-hook"
 
     /// Um evento que o instalador grava no `settings.json`.
-    public struct Evento: Sendable, Equatable {
+    public struct Evento: Sendable, Hashable {
         public let nome: String
         public let matcher: String?
         public let timeout: Int
@@ -36,6 +36,9 @@ public struct InstaladorDeHooks {
         Evento(nome: "UserPromptSubmit", matcher: nil, timeout: 5),
         // Fecha o pedido decidido no app do Claude, que não derruba o hook (INA-F11).
         Evento(nome: "PostToolBatch", matcher: nil, timeout: 5),
+        // Sessão sugerida (INA-F13).
+        Evento(nome: "PreToolUse", matcher: "mcp__ccd_session__start_session", timeout: 5),
+        Evento(nome: "PostToolUse", matcher: "mcp__ccd_session__start_session|mcp__ccd_session__dismiss_task", timeout: 5),
     ]
 
     private let caminhoDoHook: String
@@ -49,10 +52,12 @@ public struct InstaladorDeHooks {
     public func comHooks(_ atual: Data?) throws -> Data {
         var raiz = try Self.raiz(atual)
         var hooks = try Self.hooksDe(raiz)
+        // Dois eventos podem ter o mesmo nome (matchers diferentes): limpa uma vez por nome, depois acrescenta todos.
+        for nome in Set(Self.eventos.map(\.nome)) {
+            hooks[nome] = Self.semInari(try Self.listaDe(hooks, nome))
+        }
         for evento in Self.eventos {
-            var lista = Self.semInari(try Self.listaDe(hooks, evento.nome))
-            lista.append(entrada(para: evento))
-            hooks[evento.nome] = lista
+            hooks[evento.nome] = try Self.listaDe(hooks, evento.nome) + [entrada(para: evento)]
         }
         raiz["hooks"] = hooks
         return try Self.serializar(raiz)
