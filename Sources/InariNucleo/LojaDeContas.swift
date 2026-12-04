@@ -5,12 +5,14 @@ public struct ContaGuardada: Sendable, Equatable, Identifiable {
     public var nome: String
     public var salva: Bool
     public var ativa: Bool
+    public var produto: Produto
 
-    public init(id: String, nome: String, salva: Bool, ativa: Bool) {
+    public init(id: String, nome: String, salva: Bool, ativa: Bool, produto: Produto = .claude) {
         self.id = id
         self.nome = nome
         self.salva = salva
         self.ativa = ativa
+        self.produto = produto
     }
 }
 

@@ -5,11 +5,36 @@ import Testing
 @Suite struct TrocaSugeridaTests {
     private func linha(
         _ id: String, ativa: Bool = false, salva: Bool = true, cinco: Double?, semana: Double?, semLeitura: Bool = false,
-        semanaRenovaEm: Date? = nil
+        semanaRenovaEm: Date? = nil, produto: Produto = .claude
     ) -> LinhaDeConta {
         LinhaDeConta(
             id: id, nome: id.capitalized, ativa: ativa, podeTrocar: salva && !ativa, cincoHoras: "", semana: "",
-            leitura: "", semLeitura: semLeitura, usoCincoHoras: cinco, usoSemana: semana, semanaRenovaEm: semanaRenovaEm)
+            leitura: "", semLeitura: semLeitura, usoCincoHoras: cinco, usoSemana: semana, semanaRenovaEm: semanaRenovaEm,
+            produto: produto)
+    }
+
+    // MARK: - Por produto
+
+    @Test func codexSoTrocaComCodex() {
+        var vigia = VigiaDeTroca()
+        let linhas = [
+            linha("zeta", ativa: true, cinco: 90, semana: 10, produto: .codex),
+            linha("outra", cinco: 10, semana: 10, produto: .codex),
+            linha("claudia", cinco: 0, semana: 0),
+        ]
+        let s = vigia.avaliar(linhas, limite: 85, produto: .codex)
+        #expect(s?.destino == "outra")
+        #expect(s?.produto == .codex)
+        #expect(s?.texto.hasPrefix("Codex · Conta ") == true)
+    }
+
+    @Test func claudeAtivaAbaixoDoLimiteNaoSugereMesmoComCodexAlta() {
+        var vigia = VigiaDeTroca()
+        let linhas = [
+            linha("casa", ativa: true, cinco: 10, semana: 10),
+            linha("zeta", ativa: true, cinco: 95, semana: 10, produto: .codex),
+        ]
+        #expect(vigia.avaliar(linhas, limite: 85, produto: .claude) == nil)
     }
 
     // MARK: - Conta com mais folga
