@@ -4,11 +4,13 @@ import SwiftUI
 extension SecaoDeConfiguracao {
     static let contas = SecaoDeConfiguracao(
         id: "contas", titulo: "Contas", icone: "person.2", ordem: 40
-    ) { modelo in AnyView(SecaoContasView(contas: modelo.contas)) }
+    ) { modelo in AnyView(SecaoContasView(modelo: modelo)) }
 }
 
 private struct SecaoContasView: View {
-    let contas: ModeloDeContas
+    @Bindable var modelo: ModeloDoApp
+
+    private var contas: ModeloDeContas { modelo.contas }
 
     var body: some View {
         Form {
@@ -31,6 +33,15 @@ private struct SecaoContasView: View {
                     }
                     .padding(.vertical, 2)
                 }
+            }
+            Section("Troca sugerida") {
+                Toggle("Sugerir troca de conta", isOn: $modelo.ajustes.sugerirTroca)
+                Stepper(
+                    "Avisar a partir de \(modelo.ajustes.limiteDeTroca)% (5 h)", value: $modelo.ajustes.limiteDeTroca,
+                    in: AjustesDoInari.limitesDeTroca, step: 5)
+                .disabled(!modelo.ajustes.sugerirTroca)
+                Text("Quando a conta em uso passa do limite, o Inari indica a conta com mais folga.")
+                    .font(.callout).foregroundStyle(.secondary)
             }
             Section {
                 botao

@@ -176,31 +176,44 @@ struct IlhaView: View {
         }
     }
 
-    /// Lembretes primeiro, depois a caixa. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
+    /// Troca sugerida primeiro, depois lembretes, depois a caixa. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
     @ViewBuilder private var avisos: some View {
+        let sugestao = modelo.contas.sugestao
+        let antes = sugestao == nil ? 0 : 1
         let lembretes = modelo.lembretes
         let itens = modelo.caixa.itens
         if let erro = modelo.erroDeCanal {
             Text(erro).font(.system(size: 13)).foregroundStyle(Paleta.laranja)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
-        if lembretes.isEmpty && itens.isEmpty {
+        if sugestao == nil && lembretes.isEmpty && itens.isEmpty {
             Text("Tudo seguindo").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        }
+        if let sugestao {
+            CartaoDeTrocaView(
+                sugestao: sugestao, modo: modo, mudouEm: modelo.ultimaMudancaNaLista,
+                aoTrocar: {
+                    estado.aba = .contas
+                    modelo.contas.aceitarSugestao()
+                },
+                aoDispensar: { modelo.contas.dispensarSugestao() }
+            )
+            .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         ForEach(Array(lembretes.enumerated()), id: \.element) { i, tipo in
             CartaoDeLembreteView(
                 tipo: tipo, minutos: modelo.ajustes.lembretes.minutos(tipo), modo: modo,
                 mudouEm: modelo.ultimaMudancaNaLista, aoConfirmar: { modelo.confirmarLembrete(tipo) }, aoAdiar: { modelo.adiarLembrete(tipo) }
             )
-            .entrada(2 + i, aberta: aberta, reduzir: reduzirMovimento)
+            .entrada(2 + antes + i, aberta: aberta, reduzir: reduzirMovimento)
         }
         ForEach(Array(itens.enumerated()), id: \.element.id) { i, item in
             CartaoView(pendencia: item.pendencia, desfecho: item.desfecho, modo: modoDoCartao(item.pendencia)) {
                 acao, escolhas in
                 modelo.agir(acao, em: item.pendencia, escolhas: escolhas, mudouEm: modelo.ultimaMudancaNaLista)
             }
-            .entrada(2 + lembretes.count + i, aberta: aberta, reduzir: reduzirMovimento)
+            .entrada(2 + antes + lembretes.count + i, aberta: aberta, reduzir: reduzirMovimento)
         }
     }
 
