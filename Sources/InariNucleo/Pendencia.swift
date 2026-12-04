@@ -25,11 +25,15 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
     /// Botão do app que o operador já escolheu no pedido de permissão (INA-F20): o hook foi aprovado e,
     /// quando o `PostToolUse` trouxer o `task_…`, o Inari aperta este botão no app.
     public var encomenda: BotaoDoApp? = nil
+    /// De onde veio o aviso (INA-F41).
+    public var produto: Produto
 
     public init(
         id: UUID, tipo: Tipo, sessao: String, sessaoDoApp: String?, pasta: String,
-        evento: EventoDeHook, criadaEm: Date, expiraEm: Date?, soltoNoApp: Bool = false
+        evento: EventoDeHook, criadaEm: Date, expiraEm: Date?, soltoNoApp: Bool = false,
+        produto: Produto = .claude
     ) {
+        self.produto = produto
         self.id = id
         self.tipo = tipo
         self.sessao = sessao

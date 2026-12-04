@@ -277,7 +277,8 @@ public actor Coordenador {
         Pendencia(
             id: envelope.id, tipo: tipo, sessao: envelope.evento.sessao,
             sessaoDoApp: envelope.sessaoDoApp, pasta: envelope.evento.pasta,
-            evento: envelope.evento, criadaEm: criadaEm, expiraEm: expiraEm)
+            evento: envelope.evento, criadaEm: criadaEm, expiraEm: expiraEm,
+            produto: envelope.produtoEfetivo)
     }
 
     private func notificar() {
