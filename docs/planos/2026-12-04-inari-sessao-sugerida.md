@@ -73,3 +73,15 @@ Cartão: cabeçalho = título da sessão de origem (como os outros); título `Se
 
 ## Ondas
 Onda 1: Tarefas 1, 2
+
+### Tarefa 3 (pedido do operador, 04/12): permissão do `start_session` legível
+
+**Risco:** não · **Arquivos:** `Sources/InariNucleo/ModeloDeCartao.swift`, `Tests/InariNucleoTests/ModeloDeCartaoTests.swift`
+
+O cartão de permissão de `mcp__ccd_session__start_session` mostra `Iniciar sessão` e `Permitir que o Claude inicie a sessão "<title>"?` + `Modelo: <model> · esforço <effort>` (sem `model`: `modelo padrão`); o JSON fica só no "Ver tudo". Mais um `case` na regra por ferramenta (`tituloECorpo`), que já é onde cada ferramenta ganha a sua frase.
+
+## Andamento
+- Tarefa 1: feita (onda 1, commit d0b5871, `swift test --filter "Coordenador|ModeloDeCartao|TituloDaPilula|EventoDeHook|InstaladorDeHooks"` → 94 passaram)
+- Tarefa 2: feita (onda 1, commit 9ebacc6, mesma rodada)
+- Tarefa 3: feita (feita pela coordenadora, `swift test --filter ModeloDeCartaoTests` → 15 passaram)
+- Decisão: `dismiss_task` e `proposal_id` só fecham cartão da mesma sessão — a proposta pertence à sessão que a fez — custo se errado: cartão fica até Dispensar ou voltar à sessão.

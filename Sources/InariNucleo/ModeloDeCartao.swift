@@ -155,6 +155,14 @@ private func tituloECorpo(ferramenta: String?, entrada: ValorJSON?) -> (String, 
         if let c = campo("file_path") { return ("Ler arquivo", nil, c) }
     case "WebFetch":
         if let c = campo("url") { return ("Abrir página", nil, c) }
+    case "mcp__ccd_session__start_session":
+        // Mesma frase do app do Claude, mais o modelo; o JSON fica só no "Ver tudo" (INA-F13).
+        if let t = campo("title") {
+            var modelo = campo("model") ?? "modelo padrão"
+            if let esforco = campo("effort") { modelo += " · esforço \(esforco)" }
+            let frase = "Permitir que o Claude inicie a sessão \"\(t)\"?\nModelo: \(modelo)"
+            return ("Iniciar sessão", frase, "\(frase)\n\n\(jsonLegivel(entrada))")
+        }
     default:
         break
     }
