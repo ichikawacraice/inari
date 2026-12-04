@@ -8,12 +8,16 @@ public enum Reacao: String, Sendable, CaseIterable {
     case digitando, ampulheta, dormindo, avisando, respondeu, impaciente, assustada, surpresa
     case acenarTchau, cansada, resmungoFalando, escondendo, trocarChapeu, lendoNotinha
     case bocejo, cocarOrelha, farejar, espiar, pensar, ouvirMusica, acordar
+    case digitarSozinha
 
     /// Gestos que a raposinha faz sozinha quando está parada (ver `AgendaDoRepouso`).
     public static let gestosDeRepouso: [Reacao] = [
         .piscada, .inclinarCabeca, .olharDeLado, .olharPraCima,
-        .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .ouvirMusica,
+        .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .ouvirMusica, .digitarSozinha, .lendoNotinha,
     ]
+
+    /// Coisas dela em standby (INA-Q50): duram mais que um gesto e não cabem na espera mínima da agenda.
+    public static let atividadesDoDiaADia: [Reacao] = [.ouvirMusica, .digitarSozinha]
 
     /// Gestos que um clique sorteia (ver `HumorDaRaposinha.clique`).
     public static let gestosDeCarinho: [Reacao] = [.carinho, .comemoracao, .acenarOi, .comemorarComTrofeu]
@@ -33,7 +37,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .avisando, .respondeu: "05-falando"
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
-             .espiar, .pensar, .ouvirMusica, .acordar:
+             .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha:
             "00-repouso"
         }
     }
@@ -50,7 +54,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .triste: "triste"
         case .beberAgua: "bebendo-agua"
         case .alongar: "levantando-e-alongando"
-        case .digitando: "digitando"
+        case .digitando, .digitarSozinha: "digitando"
         case .ampulheta: "segurando-a-ampulheta"
         case .dormindo: "dormindo"
         case .impaciente: "impaciente-tamborilando"
@@ -82,6 +86,7 @@ public enum Reacao: String, Sendable, CaseIterable {
     /// Laço de uma vez: o tamborilar impaciente e a música (gesto raro).
     public static let duracaoDoImpaciente: TimeInterval = 3
     public static let duracaoDaMusica: TimeInterval = 20
+    public static let duracaoDeDigitarSozinha: TimeInterval = 8
 
     /// Fontes da animação, em ordem de preferência: o kit primeiro, a arte antiga de reserva.
     /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46) e é o único WebP com
@@ -103,6 +108,8 @@ public enum Reacao: String, Sendable, CaseIterable {
             [FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: Self.duracaoDoImpaciente), Self.reservaParada]
         case .ouvirMusica:
             [FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: Self.duracaoDaMusica), Self.reservaParada]
+        case .digitarSozinha:
+            [FonteDeReacao(sequencia: "digitando", duracaoAlvo: Self.duracaoDeDigitarSozinha), Self.reservaParada]
         case .digitando, .ampulheta, .dormindo, .assustada, .surpresa, .acenarTchau, .cansada, .resmungoFalando,
              .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .acordar:
             // Pose nova sem arte antiga: a reserva é a imagem parada do repouso.
@@ -121,7 +128,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .piscada, .falando, .avisando, .respondeu: ["v13-repouso.png", "\(nomeBase).png"]
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
-             .espiar, .pensar, .ouvirMusica, .acordar:
+             .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha:
             ["v13-repouso.png", "00-repouso.png"]
         default:
             // A pose do kit vem do catálogo (`TocadorDeReacao.parada(reacao:url:catalogo:)`); aqui, o PNG antigo de reserva.
@@ -175,7 +182,7 @@ public enum MovimentoDeRepouso: Sendable {
 /// Escolhe o próximo gesto do repouso e quanto esperar antes dele.
 ///
 /// A espera conta do início do gesto anterior e é sempre maior que o gesto mais longo (< 6 s; teste
-/// `gestosCabemNaEsperaMinimaSalvoAMusica`). A música (~20 s) é a exceção: o humor ignora gestos enquanto
+/// `gestosCabemNaEsperaMinimaSalvoAMusica`). As atividades do dia a dia (música ~20 s, digitar ~8 s) são a exceção: o humor ignora gestos enquanto
 /// ela não está em repouso (`gesto(_:)`). Nunca repete o último gesto, nem o penúltimo (salvo a piscada): piscadas nunca seguidas, e
 /// quatro gestos seguidos têm ao menos três tipos.
 public struct AgendaDoRepouso: Sendable {
@@ -184,6 +191,7 @@ public struct AgendaDoRepouso: Sendable {
     private static let pesos: [(gesto: Reacao, peso: Int)] = [
         (.piscada, 3), (.inclinarCabeca, 2), (.olharDeLado, 2), (.olharPraCima, 2),
         (.bocejo, 1), (.cocarOrelha, 1), (.farejar, 1), (.espiar, 1), (.pensar, 1), (.ouvirMusica, 1),
+        (.digitarSozinha, 1), (.lendoNotinha, 1),
     ]
 
     private var ultimos: [Reacao] = []

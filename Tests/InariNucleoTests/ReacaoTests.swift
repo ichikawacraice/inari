@@ -645,10 +645,20 @@ import Testing
         for _ in 0..<400 { gestos.append(agenda.proximo(usando: &gerador).gesto) }
         #expect(zip(gestos, gestos.dropFirst()).allSatisfy { !($0 == .ouvirMusica && $1 == .ouvirMusica) })
         if semente == 0 {
-            for g in [Reacao.bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .ouvirMusica] {
+            for g in [Reacao.bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .ouvirMusica, .digitarSozinha, .lendoNotinha] {
                 #expect(gestos.contains(g), "\(g)")
             }
         }
+    }
+
+    /// INA-Q50: em standby ela faz as coisas dela (digita, ouve música) por mais tempo que um gesto.
+    @Test func atividadesDoDiaADiaNoRepouso() {
+        #expect(Reacao.digitarSozinha.fontes[0] == FonteDeReacao(sequencia: "digitando", duracaoAlvo: 8))
+        #expect(Set(Reacao.atividadesDoDiaADia) == [.ouvirMusica, .digitarSozinha])
+        for g in Reacao.atividadesDoDiaADia + [.lendoNotinha] { #expect(Reacao.gestosDeRepouso.contains(g), "\(g)") }
+        var h = HumorDaRaposinha()
+        h.gesto(.digitarSozinha)
+        #expect(h.reacao == .digitarSozinha)
     }
 
     @Test func gestosCabemNaEsperaMinimaSalvoAMusica() throws {
@@ -656,7 +666,7 @@ import Testing
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/Inari/Recursos/raposinha")
         let catalogo = try #require(CatalogoDoKit(url: pasta.appendingPathComponent("kit/sequencias.json")))
-        for g in Reacao.gestosDeRepouso where g != .ouvirMusica {
+        for g in Reacao.gestosDeRepouso where !Reacao.atividadesDoDiaADia.contains(g) {
             guard let nome = g.fontes.first?.sequencia, let sequencia = catalogo[nome] else { continue }
             let total = RitmoDoApp.roteiro(sequencia).reduce(0) { $0 + $1.duracao }
             #expect(total < AgendaDoRepouso.esperaMinima, "\(g): \(total) s")
