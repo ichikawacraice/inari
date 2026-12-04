@@ -4,6 +4,8 @@ import Foundation
 public struct Pendencia: Identifiable, Sendable, Equatable {
     public enum Tipo: Sendable, Equatable {
         case permissao, pergunta, sessaoParada, turnoFalhou
+        /// Sessão que propõe outra (`start_session`): `PreToolUse` = oferta (`offer`), `PostToolUse` = iniciativa própria.
+        case sessaoSugerida
     }
 
     public var id: UUID
@@ -35,5 +37,49 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
         self.criadaEm = criadaEm
         self.expiraEm = expiraEm
         self.soltoNoApp = soltoNoApp
+    }
+}
+
+/// Ferramenta que propõe uma sessão nova.
+let ferramentaIniciarSessao = "mcp__ccd_session__start_session"
+/// Ferramenta que descarta uma proposta de sessão.
+let ferramentaDispensarTarefa = "mcp__ccd_session__dismiss_task"
+
+/// Proposta de sessão vista num evento de `start_session`.
+public struct PropostaDeSessao: Sendable, Equatable {
+    public var titulo: String
+    /// `task_…` da proposta de iniciativa própria; `nil` na oferta.
+    public var tarefa: String?
+}
+
+/// `PreToolUse` com `initiation` `offer` ou `PostToolUse` com `own_initiative` e `task_…` na resposta.
+/// Qualquer outro caso (`user_asked`, sem `initiation`, resposta recusada) devolve `nil`.
+public func propostaDeSessao(_ e: EventoDeHook) -> PropostaDeSessao? {
+    guard e.ferramenta == ferramentaIniciarSessao,
+        let titulo = campoTexto(e.entrada, "title"), let origem = campoTexto(e.entrada, "initiation")
+    else { return nil }
+    switch (e.nome, origem) {
+    case ("PreToolUse", "offer"):
+        return PropostaDeSessao(titulo: titulo, tarefa: nil)
+    case ("PostToolUse", "own_initiative"):
+        guard let tarefa = e.resposta.flatMap(tarefaNoTexto) else { return nil }
+        return PropostaDeSessao(titulo: titulo, tarefa: tarefa)
+    default:
+        return nil
+    }
+}
+
+func campoTexto(_ valor: ValorJSON?, _ chave: String) -> String? {
+    if case .objeto(let o)? = valor, case .texto(let t)? = o[chave] { return t }
+    return nil
+}
+
+/// Primeiro `task_[0-9a-f]+` em qualquer texto do valor (a resposta varia de forma).
+private func tarefaNoTexto(_ valor: ValorJSON) -> String? {
+    switch valor {
+    case .texto(let t): return t.firstMatch(of: /task_[0-9a-f]+/).map { String($0.output) }
+    case .lista(let l): return l.lazy.compactMap(tarefaNoTexto).first
+    case .objeto(let o): return o.values.lazy.compactMap(tarefaNoTexto).first
+    case .nulo, .booleano, .numero: return nil
     }
 }

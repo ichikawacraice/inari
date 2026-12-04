@@ -25,6 +25,22 @@ private func pendencia(
         #expect(c.acoes == [.permitir, .negar, .abrirNoClaude])
     }
 
+    @Test func permissaoDeIniciarSessaoMostraTituloEModelo() {
+        let titulo = "INA-F13 · Sessão sugerida vira cartão na ilha"
+        let com = cartao(de: pendencia(.permissao, ferramenta: "mcp__ccd_session__start_session", entrada: .objeto([
+            "title": .texto(titulo), "model": .texto("claude-opus-5-5"), "effort": .texto("medium"),
+            "background": .texto("contexto longo"),
+        ])))
+        #expect(com.titulo == "Iniciar sessão")
+        #expect(com.corpo == "Permitir que o Claude inicie a sessão \"\(titulo)\"?\nModelo: claude-opus-5-5 · esforço medium")
+        #expect(com.corpoCompleto.hasPrefix(com.corpo + "\n\n"))
+        #expect(com.corpoCompleto.contains("contexto longo"))
+        let sem = cartao(de: pendencia(.permissao, ferramenta: "mcp__ccd_session__start_session", entrada: .objeto([
+            "title": .texto("X"),
+        ])))
+        #expect(sem.corpo == "Permitir que o Claude inicie a sessão \"X\"?\nModelo: modelo padrão")
+    }
+
     @Test func pedidoSoltoSoAbreOuDispensa() {
         let entrada: ValorJSON = .objeto(["command": .texto("git push")])
         let vivo = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: entrada))
@@ -92,6 +108,15 @@ private func pendencia(
         let com = cartao(de: pendencia(.sessaoParada, nome: "Stop", ultimaMensagem: longa))
         #expect(com.corpo.count == 240 && com.corpo.hasSuffix("…"))
         #expect(com.corpoCompleto == longa)
+    }
+
+    @Test func cartaoDeSessaoSugerida() {
+        let entrada: ValorJSON = .objeto(["title": .texto("Migrar o cofre"), "initiation": .texto("offer")])
+        let c = cartao(de: pendencia(
+            .sessaoSugerida, nome: "PreToolUse", ferramenta: "mcp__ccd_session__start_session", entrada: entrada))
+        #expect(c.titulo == "Sessão sugerida")
+        #expect(c.corpo == "Migrar o cofre")
+        #expect(c.acoes == [.abrirNoClaude, .dispensar])
     }
 
     @Test func cartaoDeTurnoFalhou() {

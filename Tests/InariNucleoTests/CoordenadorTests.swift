@@ -5,16 +5,40 @@ import Testing
 private func envelope(
     _ nome: String, sessao: String = "s1", pasta: String = "/tmp/projeto",
     ferramenta: String? = nil, entrada: ValorJSON? = nil, agente: String? = nil,
-    tipoDeAviso: String? = nil, motivo: String? = nil
+    tipoDeAviso: String? = nil, motivo: String? = nil, resposta: ValorJSON? = nil
 ) -> Envelope {
     Envelope(
         id: UUID(),
         evento: EventoDeHook(
             nome: nome, sessao: sessao, pasta: pasta, ferramenta: ferramenta, entrada: entrada,
-            tipoDeAviso: tipoDeAviso, motivo: motivo, agente: agente))
+            tipoDeAviso: tipoDeAviso, motivo: motivo, agente: agente, resposta: resposta))
 }
 
 private func comando(_ texto: String) -> ValorJSON { .objeto(["command": .texto(texto)]) }
+
+private let iniciarSessao = "mcp__ccd_session__start_session"
+private let dispensarTarefa = "mcp__ccd_session__dismiss_task"
+
+private func proposta(
+    _ nome: String, sessao: String = "s1", agente: String? = nil, initiation: String? = nil,
+    titulo: String = "Migrar o cofre", proposalId: String? = nil, resposta: ValorJSON? = nil
+) -> Envelope {
+    var campos: [String: ValorJSON] = ["title": .texto(titulo)]
+    if let initiation { campos["initiation"] = .texto(initiation) }
+    if let proposalId { campos["proposal_id"] = .texto(proposalId) }
+    return envelope(
+        nome, sessao: sessao, ferramenta: iniciarSessao, entrada: .objeto(campos), agente: agente, resposta: resposta)
+}
+
+private func respostaDaProposta(_ tarefa: String) -> ValorJSON {
+    .lista([.objeto(["type": .texto("text"), "text": .texto("Proposed \"x\" (task_id: \(tarefa)). Waits 7 days.")])])
+}
+
+/// Entrega os envelopes em ordem e devolve as pendências no fim.
+private func entregar(_ c: Coordenador, _ envelopes: Envelope...) async -> [Pendencia] {
+    for e in envelopes { _ = await c.receber(e) }
+    return await c.pendencias
+}
 
 /// Espera, pelo `observar()`, a lista satisfazer a condição (sem relógio).
 private func aguardar(
@@ -360,5 +384,115 @@ private final class Marca: @unchecked Sendable {
 
     @Test func esperaMaximaPadraoMenorQueADoHook() {
         #expect(Coordenador.esperaMaximaPadrao == .seconds(115))
+    }
+
+    // MARK: - Sessão sugerida
+
+    @Test func offerNoPreToolUseViraSessaoSugerida() async {
+        let c = Coordenador()
+        let lista = await entregar(c, proposta("PreToolUse", initiation: "offer"))
+        #expect(lista.count == 1)
+        #expect(lista.first?.tipo == .sessaoSugerida)
+        #expect(lista.first?.sessao == "s1")
+    }
+
+    @Test func ownInitiativeNoPostToolUseViraSessaoSugerida() async {
+        let c = Coordenador()
+        let lista = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", resposta: respostaDaProposta("task_3452b36a")))
+        #expect(lista.count == 1)
+        #expect(lista.first?.tipo == .sessaoSugerida)
+        #expect(propostaDeSessao(lista[0].evento)?.tarefa == "task_3452b36a")
+    }
+
+    @Test func userAskedNaoViraCartao() async {
+        let c = Coordenador()
+        let lista = await entregar(
+            c, proposta("PreToolUse", initiation: "user_asked"), proposta("PostToolUse", initiation: "user_asked"),
+            proposta("PreToolUse"), proposta("PostToolUse", proposalId: "task_aa"))
+        #expect(lista.isEmpty)
+    }
+
+    @Test func ownInitiativeRecusadaNaoViraCartao() async {
+        let c = Coordenador()
+        let lista = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", resposta: .texto("Blocked by hook")),
+            proposta("PostToolUse", initiation: "own_initiative"))
+        #expect(lista.isEmpty)
+    }
+
+    @Test func offerSaiNoPostToolBatch() async {
+        let c = Coordenador()
+        _ = await entregar(c, proposta("PreToolUse", initiation: "offer"))
+        let outro = await entregar(c, envelope("PostToolBatch", sessao: "s1", agente: "sub"))
+        #expect(outro.count == 1)
+        let lista = await entregar(c, envelope("PostToolBatch", sessao: "s1"))
+        #expect(lista.isEmpty)
+    }
+
+    @Test func offerSaiNoStop() async {
+        let c = Coordenador()
+        let lista = await entregar(c, proposta("PreToolUse", initiation: "offer"), envelope("Stop"))
+        #expect(lista.isEmpty)
+    }
+
+    @Test func ownInitiativeNaoSaiNoPostToolBatchNemNoStop() async {
+        let c = Coordenador()
+        let lista = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", resposta: respostaDaProposta("task_aa1")),
+            envelope("PostToolBatch"), envelope("Stop"), envelope("StopFailure"))
+        #expect(lista.filter { $0.tipo == .sessaoSugerida }.count == 1)
+    }
+
+    @Test func ownInitiativeSaiNoDismissTask() async {
+        let c = Coordenador()
+        let resposta = respostaDaProposta("task_aa1")
+        let aberta = await entregar(c, proposta("PostToolUse", initiation: "own_initiative", resposta: resposta))
+        #expect(aberta.count == 1)
+        let outra = envelope(
+            "PostToolUse", ferramenta: dispensarTarefa, entrada: .objeto(["task_id": .texto("task_bb2")]))
+        #expect(await entregar(c, outra).count == 1)
+        let certa = envelope(
+            "PostToolUse", ferramenta: dispensarTarefa, entrada: .objeto(["task_id": .texto("task_aa1")]))
+        #expect(await entregar(c, certa).isEmpty)
+    }
+
+    @Test func ownInitiativeSaiQuandoAPropostaComeca() async {
+        let c = Coordenador()
+        _ = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", resposta: respostaDaProposta("task_aa1")))
+        #expect(await entregar(c, proposta("PostToolUse", sessao: "s2", proposalId: "task_aa1")).count == 1)
+        #expect(await entregar(c, proposta("PostToolUse", proposalId: "task_aa1")).isEmpty)
+    }
+
+    @Test func sessaoSugeridaSaiNoUserPromptSubmit() async {
+        let c = Coordenador()
+        _ = await entregar(
+            c, proposta("PreToolUse", initiation: "offer"),
+            proposta("PostToolUse", initiation: "own_initiative", resposta: respostaDaProposta("task_aa1")),
+            proposta("PostToolUse", sessao: "s2", initiation: "own_initiative", resposta: respostaDaProposta("task_cc3")))
+        let lista = await entregar(c, envelope("UserPromptSubmit"))
+        #expect(lista.map(\.sessao) == ["s2"])
+    }
+
+    @Test func sessaoSugeridaSaiNoSessionEndExcetoOther() async {
+        let c = Coordenador()
+        _ = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", resposta: respostaDaProposta("task_aa1")))
+        #expect(await entregar(c, envelope("SessionEnd", motivo: "other")).count == 1)
+        #expect(await entregar(c, envelope("SessionEnd", motivo: "logout")).isEmpty)
+    }
+
+    @Test func mesmaPropostaNaoDuplica() async {
+        let c = Coordenador()
+        let resposta = respostaDaProposta("task_aa1")
+        let own = await entregar(
+            c, proposta("PostToolUse", initiation: "own_initiative", resposta: resposta),
+            proposta("PostToolUse", initiation: "own_initiative", resposta: resposta))
+        #expect(own.count == 1)
+        let offer = await entregar(
+            c, proposta("PreToolUse", initiation: "offer", titulo: "Outra"),
+            proposta("PreToolUse", initiation: "offer", titulo: "Outra"))
+        #expect(offer.count == 2)
     }
 }

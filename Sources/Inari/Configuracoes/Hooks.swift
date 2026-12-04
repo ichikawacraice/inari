@@ -28,7 +28,7 @@ struct HooksView: View {
             if !instalado {
                 Text("Serão gravados em ~/.claude/settings.json (com backup antes):")
                     .font(.callout).foregroundStyle(.secondary)
-                ForEach(InstaladorDeHooks.eventosGravados, id: \.nome) { evento in
+                ForEach(InstaladorDeHooks.eventosGravados, id: \.self) { evento in
                     Text("• \(descricao(evento))").font(.caption).foregroundStyle(.secondary)
                 }
             }

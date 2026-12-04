@@ -9,8 +9,29 @@ import Testing
     static let eventos = [
         "PermissionRequest", "PreToolUse", "Notification", "Stop",
         "StopFailure", "SessionStart", "SessionEnd", "UserPromptSubmit",
-        "PostToolBatch",
+        "PostToolBatch", "PreToolUse", "PostToolUse",
     ]
+
+    let matcherPerguntas = "AskUserQuestion"
+    let matcherSugestao = "mcp__ccd_session__start_session"
+    let matcherSugestaoFecha = "mcp__ccd_session__start_session|mcp__ccd_session__dismiss_task"
+
+    /// Instalação de antes do INA-F13: os 9 eventos antigos.
+    func instalacaoAntiga() -> Data {
+        func bloco(_ matcher: String?, _ timeout: Int) -> [String: Any] {
+            var b: [String: Any] = ["hooks": [["type": "command", "command": "\"\(hook)\"", "timeout": timeout]]]
+            if let matcher { b["matcher"] = matcher }
+            return b
+        }
+        let hooks: [String: Any] = [
+            "PermissionRequest": [bloco(nil, 130)],
+            "PreToolUse": [bloco("AskUserQuestion", 130)],
+            "Notification": [bloco(nil, 5)], "Stop": [bloco(nil, 5)], "StopFailure": [bloco(nil, 5)],
+            "SessionStart": [bloco(nil, 5)], "SessionEnd": [bloco(nil, 5)],
+            "UserPromptSubmit": [bloco(nil, 5)], "PostToolBatch": [bloco(nil, 5)],
+        ]
+        return try! JSONSerialization.data(withJSONObject: ["hooks": hooks])
+    }
 
     func objeto(_ dados: Data) throws -> NSDictionary {
         try #require(try JSONSerialization.jsonObject(with: dados) as? NSDictionary)
@@ -40,7 +61,14 @@ import Testing
             "matcher": "AskUserQuestion",
             "hooks": [["type": "command", "command": "\"\(hook)\"", "timeout": 130]],
         ]
-        #expect(pre == [esperado])
+        let esperadoSugestao: NSDictionary = [
+            "matcher": "mcp__ccd_session__start_session",
+            "hooks": [["type": "command", "command": "\"\(hook)\"", "timeout": 5]],
+        ]
+        #expect(pre == [esperado, esperadoSugestao])
+        let pos = try #require(hooks["PostToolUse"] as? [NSDictionary])
+        #expect(pos.count == 1)
+        #expect(pos[0]["matcher"] as? String == "mcp__ccd_session__start_session|mcp__ccd_session__dismiss_task")
         let stop = try #require(hooks["Stop"] as? [NSDictionary])
         let esperadoStop: NSDictionary = [
             "hooks": [["type": "command", "command": "\"\(hook)\"", "timeout": 5]],
@@ -71,10 +99,11 @@ import Testing
         #expect(saida["permissions"] as? NSDictionary == ["allow": ["Bash(ls)"]])
         #expect(saida["statusLine"] != nil)
         let pre = try #require((saida["hooks"] as? NSDictionary)?["PreToolUse"] as? [NSDictionary])
-        #expect(pre.count == 2)
+        #expect(pre.count == 3)
         let primeiro = try #require((pre[0]["hooks"] as? [NSDictionary])?.first)
         #expect(primeiro["command"] as? String == "/usr/bin/outro")
         #expect(pre[1]["matcher"] as? String == "AskUserQuestion")
+        #expect(pre[2]["matcher"] as? String == "mcp__ccd_session__start_session")
     }
 
     @Test func instalarDuasVezesEhIgualAUma() throws {
@@ -230,11 +259,46 @@ import Testing
         #expect(throws: ErroDoInstalador.jsonInvalido) { try instalador.semHooks(json("{\"hooks\":{\"Stop\":1}}")) }
     }
 
+    @Test func duasEntradasDoMesmoEventoConvivem() throws {
+        let uma = try instalador.comHooks(json(terceiros))
+        let pre = try #require((try objeto(uma)["hooks"] as? NSDictionary)?["PreToolUse"] as? [NSDictionary])
+        #expect(pre.compactMap { $0["matcher"] as? String }
+                == ["Bash", matcherPerguntas, matcherSugestao])
+        for bloco in pre.dropFirst() {
+            let itens = try #require(bloco["hooks"] as? [NSDictionary])
+            #expect(itens.first?["command"] as? String == "\"\(hook)\"")
+        }
+        #expect(try objeto(instalador.comHooks(uma)).isEqual(objeto(uma)))
+        #expect(try objeto(instalador.semHooks(uma)).isEqual(objeto(json(terceiros))))
+    }
+
+    @Test func instalacaoAntigaNaoContaComoInstalada() throws {
+        let antiga = instalacaoAntiga()
+        #expect(!instalador.estaInstalado(antiga))
+        let comTerceiro = try objeto(antiga).mutableCopy() as! NSMutableDictionary
+        let hooksAntigos = try #require(comTerceiro["hooks"] as? NSDictionary).mutableCopy() as! NSMutableDictionary
+        let terceiro: NSDictionary = ["matcher": "Bash", "hooks": [["type": "command", "command": "/usr/bin/outro"]]]
+        hooksAntigos["PreToolUse"] = [terceiro] + (hooksAntigos["PreToolUse"] as! [Any])
+        comTerceiro["hooks"] = hooksAntigos
+        let dados = try JSONSerialization.data(withJSONObject: comTerceiro)
+        let novo = try instalador.comHooks(dados)
+        #expect(instalador.estaInstalado(novo))
+        let hooks = try #require(try objeto(novo)["hooks"] as? NSDictionary)
+        let pre = try #require(hooks["PreToolUse"] as? [NSDictionary])
+        #expect(pre.compactMap { $0["matcher"] as? String } == ["Bash", matcherPerguntas, matcherSugestao])
+        let pos = try #require(hooks["PostToolUse"] as? [NSDictionary])
+        #expect(pos.compactMap { $0["matcher"] as? String } == [matcherSugestaoFecha])
+        #expect(InstaladorDeHooks.eventosGravados.count == 11)
+    }
+
     @Test func descreveOsEventosQueGrava() {
         let descricao = InstaladorDeHooks.eventosGravados
         #expect(descricao.map(\.nome) == Self.eventos)
         #expect(descricao.first { $0.nome == "PreToolUse" }?.matcher == "AskUserQuestion")
         #expect(descricao.first { $0.nome == "PermissionRequest" }?.timeout == 130)
+        #expect(descricao.filter { $0.nome == "PreToolUse" }.map(\.matcher)
+                == ["AskUserQuestion", "mcp__ccd_session__start_session"])
+        #expect(Set(descricao).count == descricao.count)
     }
 
     @Test func caminhoDoHookSoExisteDentroDeUmApp() {
