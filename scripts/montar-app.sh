@@ -16,5 +16,26 @@ cp "$produtos/inari-hook" "$app/Contents/Helpers/inari-hook"
 cp -R "$produtos/Inari_Inari.bundle" "$app/Contents/Resources/"
 cp "$raiz/scripts/Info.plist" "$app/Contents/Info.plist"
 
-codesign --force --deep -s - "$app"
+# Identidade estável (scripts/criar-identidade.sh) mantém a Acessibilidade entre builds; sem ela, ad hoc.
+identidade="${INARI_IDENTIDADE:-Inari Dev Local}"
+hash_da_identidade="$( { security find-identity -v -p codesigning || true; } \
+    | awk -v nome="\"$identidade\"" 'index($0, nome) { print $2; exit }')"
+if [[ -n "$hash_da_identidade" ]]; then
+    assinatura="$hash_da_identidade"
+    echo "Assinando com \"$identidade\"."
+else
+    assinatura="-"
+    echo "Aviso: identidade \"$identidade\" não encontrada; assinando ad hoc." >&2
+    echo "A permissão de Acessibilidade se perde a cada build. Rode scripts/criar-identidade.sh uma vez." >&2
+fi
+
+assinar() {
+    codesign --force -s "$1" "$app/Contents/Helpers/inari-hook" && codesign --force -s "$1" "$app"
+}
+if ! assinar "$assinatura"; then
+    [[ "$assinatura" == "-" ]] && exit 1
+    echo "Aviso: a assinatura com \"$identidade\" falhou (chaveiro trancado ou licença negada?); assinando ad hoc." >&2
+    assinar "-"
+fi
+codesign --verify --strict "$app"
 echo "$app"
