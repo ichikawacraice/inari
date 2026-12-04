@@ -6,7 +6,7 @@ import Foundation
     public struct Aberta {
         public let fonte: FonteDeReacao
         public let quadros: any FonteDeQuadros
-        /// Repete ciclos até a Task ser cancelada (a sequência do kit marca `laco`).
+        /// Repete ciclos até a Task ser cancelada (a sequência do kit marca `laco`); com `duracaoAlvo` na fonte, para ao atingir o alvo.
         public let laco: Bool
         /// Sequência PNG: a vista dissolve entre os quadros.
         public let suave: Bool
@@ -64,7 +64,8 @@ import Foundation
         return nil
     }
 
-    /// Toca `fonte.ciclos(...)` ciclos inteiros (ou, em laço, até cancelar), com prazo contínuo (desconta o tempo de compor).
+    /// Toca `fonte.ciclos(...)` ciclos inteiros, com prazo contínuo (desconta o tempo de compor).
+    /// Laço sem `duracaoAlvo` repete até cancelar; com alvo, ciclos inteiros até o total (entrada incluída) chegar ao alvo.
     /// Devolve false se a Task foi cancelada (sem terminar), true ao fim.
     public static func tocar(_ aberta: Aberta, mostrar: (CGImage) -> Void) async -> Bool {
         if aberta.quadros.quantidade <= 1 {
@@ -77,7 +78,13 @@ import Foundation
         var ciclos = 1
         var feitos = 0
         var duracaoDoCiclo: TimeInterval = 0
-        while aberta.laco || feitos < ciclos {
+        var total: TimeInterval = 0
+        func faltaCiclo() -> Bool {
+            guard aberta.laco else { return feitos < ciclos }
+            guard let alvo = aberta.fonte.duracaoAlvo else { return true }
+            return feitos == 0 || total < alvo
+        }
+        while faltaCiclo() {
             // Trecho: compõe sem mostrar os quadros de antes (cada um é retalho do anterior).
             for _ in 0..<trecho.lowerBound { _ = animacao.proximo() }
             var indice = trecho.lowerBound
@@ -91,11 +98,12 @@ import Foundation
                 if Task.isCancelled { return false }
             }
             feitos += 1
+            total += duracaoDoCicloAtual
             if feitos == 1, !aberta.laco {
                 duracaoDoCiclo = duracaoDoCicloAtual
                 ciclos = aberta.fonte.ciclos(duracaoDoCiclo: duracaoDoCiclo)
             }
-            if aberta.laco || feitos < ciclos {
+            if faltaCiclo() {
                 guard let nova = aberta.reabrir() else { break }
                 animacao = nova
             }

@@ -4,9 +4,20 @@ public enum Reacao: String, Sendable, CaseIterable {
     case repouso, piscada, comemoracao, ouvindo, triste, falando, carinho, resmungo, beberAgua, alongar
     case inclinarCabeca, olharDeLado, olharPraCima
     case acenarOi, comemorarComTrofeu, brava
+    // Lote 3 (INA-F24): poses do kit v1.4, cada uma na sua hora (ver `HumorDaRaposinha`).
+    case digitando, ampulheta, dormindo, avisando, respondeu, impaciente, assustada, surpresa
+    case acenarTchau, cansada, resmungoFalando, escondendo, trocarChapeu, lendoNotinha
+    case bocejo, cocarOrelha, farejar, espiar, pensar, ouvirMusica, acordar
+    case digitarSozinha
 
     /// Gestos que a raposinha faz sozinha quando está parada (ver `AgendaDoRepouso`).
-    public static let gestosDeRepouso: [Reacao] = [.piscada, .inclinarCabeca, .olharDeLado, .olharPraCima]
+    public static let gestosDeRepouso: [Reacao] = [
+        .piscada, .inclinarCabeca, .olharDeLado, .olharPraCima,
+        .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .ouvirMusica, .digitarSozinha, .lendoNotinha,
+    ]
+
+    /// Coisas dela em standby (INA-Q50): duram mais que um gesto e não cabem na espera mínima da agenda.
+    public static let atividadesDoDiaADia: [Reacao] = [.ouvirMusica, .digitarSozinha]
 
     /// Gestos que um clique sorteia (ver `HumorDaRaposinha.clique`).
     public static let gestosDeCarinho: [Reacao] = [.carinho, .comemoracao, .acenarOi, .comemorarComTrofeu]
@@ -23,6 +34,11 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .resmungo, .brava: "07-resmungo"
         case .beberAgua: "09-beber-agua"
         case .alongar: "10-levantar-e-alongar"
+        case .avisando, .respondeu: "05-falando"
+        case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
+             .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
+             .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha:
+            "00-repouso"
         }
     }
 
@@ -38,12 +54,39 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .triste: "triste"
         case .beberAgua: "bebendo-agua"
         case .alongar: "levantando-e-alongando"
+        case .digitando, .digitarSozinha: "digitando"
+        case .ampulheta: "segurando-a-ampulheta"
+        case .dormindo: "dormindo"
+        case .impaciente: "impaciente-tamborilando"
+        case .assustada: "assustada"
+        case .surpresa: "surpresa"
+        case .acenarTchau: "acenando-tchau"
+        case .cansada: "cansada-suando"
+        case .resmungoFalando: "resmungo-falando"
+        case .escondendo: "escondendo"
+        case .trocarChapeu: "trocando-de-chapeu"
+        case .lendoNotinha: "lendo-a-notinha"
+        case .bocejo: "bocejo"
+        case .cocarOrelha: "cocando-a-orelha"
+        case .farejar: "farejando"
+        case .espiar: "espiando"
+        case .pensar: "pensando"
+        case .ouvirMusica: "ouvindo"
+        case .acordar: "cochilando-e-acordando"
         default: nil
         }
     }
 
     /// Duração da fala antiga (10 s); a fala nova repete ciclos de 600 ms até perto disso.
     public static let duracaoDaFalaAntiga: TimeInterval = 10
+
+    /// Fala curta de aviso (2 s) e de resposta (3 s).
+    public static let duracaoDaFalaDeAviso: TimeInterval = 2
+    public static let duracaoDaFalaDeResposta: TimeInterval = 3
+    /// Laço de uma vez: o tamborilar impaciente e a música (gesto raro).
+    public static let duracaoDoImpaciente: TimeInterval = 3
+    public static let duracaoDaMusica: TimeInterval = 20
+    public static let duracaoDeDigitarSozinha: TimeInterval = 8
 
     /// Fontes da animação, em ordem de preferência: o kit primeiro, a arte antiga de reserva.
     /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46) e é o único WebP com
@@ -57,16 +100,36 @@ public enum Reacao: String, Sendable, CaseIterable {
             [FonteDeReacao("v13-piscada.webp"), FonteDeReacao("01-piscada.webp", trecho: 1...14)]
         case .falando:
             [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaAntiga), FonteDeReacao("05-falando.webp")]
+        case .avisando:
+            [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeAviso), FonteDeReacao("05-falando.webp")]
+        case .respondeu:
+            [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeResposta), FonteDeReacao("05-falando.webp")]
+        case .impaciente:
+            [FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: Self.duracaoDoImpaciente), Self.reservaParada]
+        case .ouvirMusica:
+            [FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: Self.duracaoDaMusica), Self.reservaParada]
+        case .digitarSozinha:
+            [FonteDeReacao(sequencia: "digitando", duracaoAlvo: Self.duracaoDeDigitarSozinha), Self.reservaParada]
+        case .digitando, .ampulheta, .dormindo, .assustada, .surpresa, .acenarTchau, .cansada, .resmungoFalando,
+             .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .acordar:
+            // Pose nova sem arte antiga: a reserva é a imagem parada do repouso.
+            [sequenciaDoKit.map { FonteDeReacao(sequencia: $0) }, Self.reservaParada].compactMap { $0 }
         default:
             [sequenciaDoKit.map { FonteDeReacao(sequencia: $0) }, FonteDeReacao("\(nomeBase).webp")].compactMap { $0 }
         }
     }
 
+    private static let reservaParada = FonteDeReacao("v13-repouso.png")
+
     /// Imagens paradas (PNG) para "Reduzir movimento", em ordem de preferência.
     public var paradas: [String] {
         switch self {
         case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca: ["v13-repouso.png", "00-repouso.png"]
-        case .piscada, .falando: ["v13-repouso.png", "\(nomeBase).png"]
+        case .piscada, .falando, .avisando, .respondeu: ["v13-repouso.png", "\(nomeBase).png"]
+        case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
+             .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
+             .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha:
+            ["v13-repouso.png", "00-repouso.png"]
         default:
             // A pose do kit vem do catálogo (`TocadorDeReacao.parada(reacao:url:catalogo:)`); aqui, o PNG antigo de reserva.
             ["\(nomeBase).png"]
@@ -98,11 +161,11 @@ public struct FonteDeReacao: Equatable, Sendable {
         self.duracaoAlvo = duracaoAlvo
     }
 
-    public init(sequencia: String) {
+    public init(sequencia: String, duracaoAlvo: TimeInterval? = nil) {
         self.arquivo = ""
         self.sequencia = sequencia
         self.trecho = nil
-        self.duracaoAlvo = nil
+        self.duracaoAlvo = duracaoAlvo
     }
 
     /// 1 sem alvo; senão max(1, round(alvo / duracaoDoCiclo)).
@@ -118,14 +181,17 @@ public enum MovimentoDeRepouso: Sendable {
 
 /// Escolhe o próximo gesto do repouso e quanto esperar antes dele.
 ///
-/// A espera conta do início do gesto anterior e é sempre maior que o gesto mais longo (~2,4 s).
-/// Nunca repete o último gesto, nem o penúltimo (salvo a piscada): piscadas nunca seguidas, e
+/// A espera conta do início do gesto anterior e é sempre maior que o gesto mais longo (< 6 s; teste
+/// `gestosCabemNaEsperaMinimaSalvoAMusica`). As atividades do dia a dia (música ~20 s, digitar ~8 s) são a exceção: o humor ignora gestos enquanto
+/// ela não está em repouso (`gesto(_:)`). Nunca repete o último gesto, nem o penúltimo (salvo a piscada): piscadas nunca seguidas, e
 /// quatro gestos seguidos têm ao menos três tipos.
 public struct AgendaDoRepouso: Sendable {
     public static let esperaMinima: TimeInterval = 6
     public static let esperaMaxima: TimeInterval = 18
     private static let pesos: [(gesto: Reacao, peso: Int)] = [
         (.piscada, 3), (.inclinarCabeca, 2), (.olharDeLado, 2), (.olharPraCima, 2),
+        (.bocejo, 1), (.cocarOrelha, 1), (.farejar, 1), (.espiar, 1), (.pensar, 1), (.ouvirMusica, 1),
+        (.digitarSozinha, 1), (.lendoNotinha, 1),
     ]
 
     private var ultimos: [Reacao] = []
@@ -149,7 +215,22 @@ public struct AgendaDoRepouso: Sendable {
     }
 }
 
-/// O que a raposinha mostra: a base (ouvindo, triste, repouso) e as reações de uma vez por cima.
+/// Sinais do Claude Code que o humor entende, por sessão.
+public enum SinalDoClaude: Sendable, Equatable {
+    case pedidoEnviado(sessao: String), respondeu(sessao: String), falhou(sessao: String)
+    case sessaoComecou(sessao: String), sessaoTerminou(sessao: String)
+    /// Parada esperando o operador (`idle_prompt`): cobre o Esc no meio do turno, que não manda `Stop`.
+    case ficouParada(sessao: String)
+}
+
+/// Ações do operador sobre um aviso.
+public enum AcaoDoOperador: Sendable { case aprovou, negou, dispensou }
+
+/// O que a raposinha mostra: a base e as reações de uma vez por cima.
+///
+/// Base, da mais forte para a mais fraca: ampulheta (esperando no app do Claude) · ouvindo (pendência) ·
+/// digitando (alguma sessão trabalhando) · triste (cota perto) · dormindo (10 min parada) · repouso.
+/// Acima de todas ficam a birra e o lembrete aberto (INA-F28), aplicados em `voltarAoRepouso`.
 ///
 /// Birra (INA-F28): cliques demais fazem ela resmungar e ficar `.brava` por `duracaoDaBirra`,
 /// contados do clique que disparou. Na birra o clique é ignorado e a brava vence a base; uma
@@ -159,22 +240,32 @@ public struct AgendaDoRepouso: Sendable {
 /// Lembretes (INA-F28): enquanto um lembrete está aberto ela repete bebendo água ou alongando
 /// (no lugar da base); com os dois abertos, intercala. Lembrete novo toca na hora. Na birra, o
 /// lembrete toca uma vez e ela volta à brava; acabada a birra, o laço do lembrete continua.
+///
+/// Sono (INA-F24): parada em repouso há `tempoParaDormir` sem evento, clique ou lembrete, ela boceja
+/// (uma vez) e a base vira `.dormindo`. Quem mostra chama `tempoPassou(em:)` de tempos em tempos.
+/// Qualquer evento acorda: toca `.acordar` e, ao terminar, o evento guardado (se for de uma vez) e a base.
 public struct HumorDaRaposinha: Sendable {
     private static let janelaDeCliques: TimeInterval = 0.6
     public static let duracaoDaBirra: TimeInterval = 120
+    public static let tempoParaDormir: TimeInterval = 600
 
     private var base: Reacao = .repouso
     private var atual: Reacao = .repouso
     private var cliques: [Date] = []
     private var haPendencia = false
     private var cotaPerto = false
+    private var esperando = false
+    private var sessoesTrabalhando: Set<String> = []
+    private var dormindo = false
+    private var guardado: Reacao?
+    private var ultimaAtividade: Date?
     private var ultimoCarinho: Reacao?
     private var lembretes: [TipoDeLembrete] = []
     private var ultimoLembrete: TipoDeLembrete?
     private var repeticao = 0
     public private(set) var fimDaBirra: Date?
 
-    /// Muda a cada reação nova, inclusive quando o mesmo lembrete toca de novo: é o que a tela observa.
+    /// Muda a cada reação nova, inclusive quando o mesmo lembrete ou aviso toca de novo: é o que a tela observa.
     public struct Toque: Hashable, Sendable {
         public let reacao: Reacao
         public let repeticao: Int
@@ -189,8 +280,15 @@ public struct HumorDaRaposinha: Sendable {
         tipo == .agua ? .beberAgua : .alongar
     }
 
-    /// Fim de uma reação de uma vez: brava na birra, senão o lembrete aberto (intercalando), senão a base.
+    /// Fim de uma reação de uma vez: o evento guardado ao acordar; brava na birra, senão o lembrete aberto
+    /// (intercalando), senão a base.
     private mutating func voltarAoRepouso() {
+        if let g = guardado {
+            guardado = nil
+            atual = g
+            repeticao += 1
+            return
+        }
         if fimDaBirra != nil { atual = .brava; return }
         let proximo = lembretes.first { $0 != ultimoLembrete } ?? lembretes.first
         guard let proximo else { atual = base; return }
@@ -201,6 +299,39 @@ public struct HumorDaRaposinha: Sendable {
         ultimoLembrete = tipo
         repeticao += 1
         atual = Self.animacao(tipo)
+    }
+
+    /// A base sem o sono: o que ela estaria fazendo se não estivesse cochilando.
+    private var baseSemSono: Reacao {
+        if esperando { return .ampulheta }
+        if haPendencia { return .ouvindo }
+        if !sessoesTrabalhando.isEmpty { return .digitando }
+        return cotaPerto ? .triste : .repouso
+    }
+
+    /// Reação de uma vez. Dormindo (ou ainda acordando), acorda primeiro e guarda `r` para depois.
+    private mutating func tocar(_ r: Reacao) {
+        if dormindo {
+            acordar(guardando: r)
+        } else if atual == .acordar {
+            guardado = r
+        } else {
+            guardado = nil
+            atual = r
+            repeticao += 1
+        }
+    }
+
+    private mutating func acordar(guardando r: Reacao?) {
+        dormindo = false
+        base = baseSemSono
+        guardado = r
+        atual = .acordar
+        repeticao += 1
+    }
+
+    private mutating func atividade(em instante: Date) {
+        ultimaAtividade = instante
     }
 
     public mutating func pendenciasMudaram(para n: Int) {
@@ -214,11 +345,22 @@ public struct HumorDaRaposinha: Sendable {
         recalcularBase()
     }
 
+    /// Algum pedido segue aberto no app do Claude e o Inari espera por ele.
+    public mutating func esperandoNoApp(_ sim: Bool) {
+        esperando = sim
+        recalcularBase()
+    }
+
     private mutating func recalcularBase() {
-        let nova: Reacao = haPendencia ? .ouvindo : (cotaPerto ? .triste : .repouso)
+        let semSono = baseSemSono
+        if dormindo {
+            // Só uma base que não seja o repouso acorda; o sono sobrevive às bases que o repouso também tem.
+            if semSono != .repouso { acordar(guardando: nil) }
+            return
+        }
         let estavaNaBase = atual == base
-        base = nova
-        if estavaNaBase { atual = nova }
+        base = semSono
+        if estavaNaBase { atual = semSono }
     }
 
     public mutating func clique(em instante: Date) {
@@ -227,6 +369,7 @@ public struct HumorDaRaposinha: Sendable {
     }
 
     public mutating func clique<G: RandomNumberGenerator>(em instante: Date, usando gerador: inout G) {
+        atividade(em: instante)
         tempoPassou(em: instante)
         if fimDaBirra != nil { return }
         cliques.append(instante)
@@ -234,20 +377,35 @@ public struct HumorDaRaposinha: Sendable {
         if cliques.count == 3, instante.timeIntervalSince(cliques[0]) <= Self.janelaDeCliques {
             cliques.removeAll()
             fimDaBirra = instante.addingTimeInterval(Self.duracaoDaBirra)
-            atual = .resmungo
+            tocar(.resmungo)
             return
         }
         let opcoes = Reacao.gestosDeCarinho.filter { $0 != ultimoCarinho }
         let gesto = opcoes.randomElement(using: &gerador) ?? .carinho
         ultimoCarinho = gesto
-        atual = gesto
+        tocar(gesto)
     }
 
-    /// Encerra a birra se `instante` chegou ao fim dela; a brava parada volta à base.
+    /// O relógio andou: encerra a birra se `instante` chegou ao fim dela (a brava parada volta à base) e põe
+    /// para dormir quem está em repouso há `tempoParaDormir` sem atividade.
     public mutating func tempoPassou(em instante: Date) {
-        guard let fim = fimDaBirra, instante >= fim else { return }
-        fimDaBirra = nil
-        if atual == .brava { voltarAoRepouso() }
+        if let fim = fimDaBirra, instante >= fim {
+            fimDaBirra = nil
+            if atual == .brava { voltarAoRepouso() }
+        }
+        if dormindo { return }
+        // Ocupada (base que não é o repouso, lembrete aberto, birra): o relógio do sono recomeça.
+        if baseSemSono != .repouso || !lembretes.isEmpty || fimDaBirra != nil {
+            ultimaAtividade = instante
+            return
+        }
+        guard let ultima = ultimaAtividade else { ultimaAtividade = instante; return }
+        if atual == .repouso, instante.timeIntervalSince(ultima) >= Self.tempoParaDormir {
+            dormindo = true
+            base = .dormindo
+            atual = .bocejo
+            repeticao += 1
+        }
     }
 
     /// Lembretes abertos na tela, na ordem do vencimento. O novo toca na hora; o que fechou sai do laço.
@@ -255,7 +413,12 @@ public struct HumorDaRaposinha: Sendable {
         let novos = abertos.filter { !lembretes.contains($0) }
         lembretes = abertos
         if let novo = novos.last {
-            tocarLembrete(novo)
+            if dormindo {
+                // Acorda; ao terminar, `voltarAoRepouso` entra no laço do lembrete.
+                acordar(guardando: nil)
+            } else if atual != .acordar {
+                tocarLembrete(novo)
+            }
             return
         }
         if let tocando = TipoDeLembrete.allCases.first(where: { Self.animacao($0) == atual }), !abertos.contains(tocando) {
@@ -265,7 +428,7 @@ public struct HumorDaRaposinha: Sendable {
 
     /// "Bebi" / "Alonguei".
     public mutating func lembreteConfirmado() {
-        atual = .comemoracao
+        tocar(.comemoracao)
     }
 
     public mutating func animacaoTerminou() {
@@ -275,5 +438,66 @@ public struct HumorDaRaposinha: Sendable {
     /// Gesto do repouso: só acontece com a raposinha parada (pendência e cota mandam).
     public mutating func gesto(_ g: Reacao) {
         if atual == .repouso { atual = g }
+    }
+
+    // MARK: sinais do Claude e do operador (INA-F24)
+
+    /// Pedido enviado põe a sessão para trabalhar (o 3º ao mesmo tempo toca `.cansada`); resposta tira a
+    /// sessão e, sem pendência, toca `.respondeu`; falha tira; início e fim de sessão acenam.
+    public mutating func sinal(_ s: SinalDoClaude, em instante: Date) {
+        atividade(em: instante)
+        switch s {
+        case .pedidoEnviado(let sessao):
+            let antes = sessoesTrabalhando.count
+            sessoesTrabalhando.insert(sessao)
+            recalcularBase()
+            if antes == 2, sessoesTrabalhando.count == 3 { tocar(.cansada) }
+        case .respondeu(let sessao):
+            sessoesTrabalhando.remove(sessao)
+            recalcularBase()
+            if !haPendencia { tocar(.respondeu) }
+        case .falhou(let sessao), .ficouParada(let sessao):
+            sessoesTrabalhando.remove(sessao)
+            recalcularBase()
+        case .sessaoComecou:
+            tocar(.acenarOi)
+        case .sessaoTerminou(let sessao):
+            sessoesTrabalhando.remove(sessao)
+            recalcularBase()
+            tocar(.acenarTchau)
+        }
+    }
+
+    /// Aviso novo na caixa (a diferença da lista de pendências, pelo tipo).
+    public mutating func avisoChegou(_ tipo: Pendencia.Tipo, em instante: Date) {
+        atividade(em: instante)
+        switch tipo {
+        case .permissao, .pergunta: tocar(.avisando)
+        case .sessaoParada: tocar(.impaciente)
+        case .turnoFalhou: tocar(.assustada)
+        case .sessaoSugerida: tocar(.surpresa)
+        }
+    }
+
+    public mutating func operador(_ a: AcaoDoOperador, em instante: Date) {
+        atividade(em: instante)
+        switch a {
+        case .aprovou: tocar(.comemoracao)
+        case .negou: tocar(.resmungoFalando)
+        case .dispensou: tocar(.escondendo)
+        }
+    }
+
+    public mutating func contaTrocou(em instante: Date) {
+        atividade(em: instante)
+        tocar(.trocarChapeu)
+    }
+
+    /// A ilha abriu; com avisos pendentes ela lê a notinha. Sem avisos só conta como atividade.
+    /// Não corta uma reação de uma vez: a ilha que abre sozinha chega logo depois do aviso que a abriu.
+    public mutating func ilhaAbriu(comAvisos: Bool, em instante: Date) {
+        atividade(em: instante)
+        guard comAvisos, dormindo || atual == base || Reacao.gestosDeRepouso.contains(atual) else { return }
+        tocar(.lendoNotinha)
     }
 }

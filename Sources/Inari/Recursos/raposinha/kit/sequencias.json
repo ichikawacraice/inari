@@ -34,6 +34,76 @@
       "12.png"
     ]
   },
+  "acenando-tchau": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "assustada": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
   "bebendo-agua": {
     "acao": [
       5,
@@ -69,7 +139,147 @@
       "12.png"
     ]
   },
+  "bocejo": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "cansada-suando": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
   "carinho": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "cocando-a-orelha": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "cochilando-e-acordando": {
     "acao": [
       5,
       7
@@ -140,6 +350,269 @@
     ]
   },
   "comemorando-com-trofeu": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "digitando": {
+    "acao": [
+      0,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "entrada": {
+      "duracoesMs": [
+        60,
+        70,
+        75,
+        75
+      ],
+      "quadros": [
+        "entrada-01.png",
+        "entrada-02.png",
+        "entrada-03.png",
+        "entrada-04.png"
+      ]
+    },
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
+  "dormindo": {
+    "acao": [
+      0,
+      7
+    ],
+    "duracoesMs": [
+      105,
+      105,
+      105,
+      105,
+      105,
+      105,
+      105,
+      105
+    ],
+    "entrada": {
+      "duracoesMs": [
+        60,
+        70,
+        75,
+        75
+      ],
+      "quadros": [
+        "entrada-01.png",
+        "entrada-02.png",
+        "entrada-03.png",
+        "entrada-04.png"
+      ]
+    },
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
+  "escondendo": {
+    "acao": [
+      5,
+      6
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "espiando": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "farejando": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "impaciente-tamborilando": {
+    "acao": [
+      0,
+      7
+    ],
+    "duracoesMs": [
+      105,
+      55,
+      80,
+      75,
+      60,
+      85,
+      90,
+      90
+    ],
+    "entrada": {
+      "duracoesMs": [
+        60,
+        70,
+        75,
+        75
+      ],
+      "quadros": [
+        "entrada-01.png",
+        "entrada-02.png",
+        "entrada-03.png",
+        "entrada-04.png"
+      ]
+    },
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
+  "lendo-a-notinha": {
     "acao": [
       5,
       7
@@ -250,6 +723,41 @@
       "08.png"
     ]
   },
+  "pensando": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
   "resmungo": {
     "acao": [
       5,
@@ -285,7 +793,153 @@
       "12.png"
     ]
   },
+  "resmungo-falando": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "segurando-a-ampulheta": {
+    "acao": [
+      0,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "entrada": {
+      "duracoesMs": [
+        60,
+        70,
+        75,
+        75
+      ],
+      "quadros": [
+        "entrada-01.png",
+        "entrada-02.png",
+        "entrada-03.png",
+        "entrada-04.png"
+      ]
+    },
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
+  "surpresa": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
   "triste": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "trocando-de-chapeu": {
     "acao": [
       5,
       7

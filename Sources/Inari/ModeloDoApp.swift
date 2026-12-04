@@ -8,6 +8,7 @@ final class ModeloDoApp {
     var pendencias: [Pendencia] = [] {
         didSet {
             atualizarHumor()
+            avisarHumorDosNovos(depoisDe: oldValue)
             apertaNoClaude = ApertadorDoClaude.temPermissao
             if chegada.chegou(pendencias.map(\.id)) {
                 pedirPermissaoDeAcessibilidadeSePrecisar()
@@ -69,6 +70,10 @@ final class ModeloDoApp {
     @ObservationIgnored private let coordenador = Coordenador()
     @ObservationIgnored private var servidor: ServidorDeSocket?
     @ObservationIgnored private var espelho: Task<Void, Never>?
+    @ObservationIgnored private var sinais: Task<Void, Never>?
+    /// Acorda o humor de tempos em tempos: é assim que a raposinha pega no sono (10 min parada).
+    @ObservationIgnored private var relogioDoSono: Task<Void, Never>?
+    private static let passoDoSono: TimeInterval = 15
     @ObservationIgnored private var chegada = ChegadaDeAvisos()
     @ObservationIgnored private var relogio: RelogioDeLembretes?
     @ObservationIgnored private var avisoDeCotaVisto: String?
@@ -209,6 +214,7 @@ final class ModeloDoApp {
 
     func iniciar() {
         contas.aoAtualizar = { [weak self] in self?.atualizarTristeza() }
+        contas.aoTrocarDeConta = { [weak self] in self?.humor.contaTrocou(em: Date()) }
         repassarLimiteDaSugestao()
         contas.iniciar()
         observarAvisoDeCota()
@@ -233,6 +239,18 @@ final class ModeloDoApp {
             if self.ajustes.som { NSSound(named: "Tink")?.play() }
         }
         github.iniciar(ligado: ajustes.github)
+        sinais = Task { [weak self] in
+            for await sinal in coordenador.sinais {
+                guard let self else { return }
+                self.humor.sinal(sinal, em: Date())
+            }
+        }
+        relogioDoSono = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(Self.passoDoSono))
+                self?.humor.tempoPassou(em: Date())
+            }
+        }
         espelho = Task { [weak self] in
             for await lista in await coordenador.observar() {
                 guard let self else { return }
@@ -250,6 +268,8 @@ final class ModeloDoApp {
         contas.parar()
         relogio?.parar()
         espelho?.cancel()
+        sinais?.cancel()
+        relogioDoSono?.cancel()
         servidor?.parar()
     }
 
@@ -262,6 +282,22 @@ final class ModeloDoApp {
     /// dentro da trava o clique é ignorado e devolve `false`. Pendência que já sumiu: o coordenador ignora.
     @discardableResult
     func agir(_ acao: Acao, em p: Pendencia, escolhas: [String: [String]] = [:], mudouEm: Date?) -> Bool {
+        let aceita = executar(acao, em: p, escolhas: escolhas, mudouEm: mudouEm)
+        if aceita, let doOperador = acaoDoOperador(acao) { humor.operador(doOperador, em: Date()) }
+        return aceita
+    }
+
+    /// Como o humor enxerga o botão; abrir no Claude não decide nada.
+    private func acaoDoOperador(_ acao: Acao) -> AcaoDoOperador? {
+        switch acao {
+        case .permitir, .responder, .criarSessao, .fazerAqui: .aprovou
+        case .negar: .negou
+        case .dispensar, .descartarSugestao: .dispensou
+        case .abrirNoClaude: nil
+        }
+    }
+
+    private func executar(_ acao: Acao, em p: Pendencia, escolhas: [String: [String]], mudouEm: Date?) -> Bool {
         let agora = Date()
         guard aceitaClique(agora: agora, ultimaMudanca: mudouEm) else { return false }
         if p.tipo == .permissao, acao != .descartarSugestao, let botao = BotaoDoApp(acao) {
@@ -423,6 +459,19 @@ final class ModeloDoApp {
     /// A raposinha escuta enquanto houver pedido sem resposta (hook ou caixa por arquivo).
     private func atualizarHumor() {
         humor.pendenciasMudaram(para: pendencias.count + cartoesDaCaixaAbertos)
+        humor.esperandoNoApp(pendencias.contains { $0.soltoNoApp })
+    }
+
+    /// Cada id que não estava na lista anterior é um aviso novo para a raposinha, na ordem da lista.
+    private func avisarHumorDosNovos(depoisDe anteriores: [Pendencia]) {
+        let conhecidos = Set(anteriores.map(\.id))
+        let agora = Date()
+        for p in pendencias where !conhecidos.contains(p.id) { humor.avisoChegou(p.tipo, em: agora) }
+    }
+
+    /// A ilha acabou de abrir: com aviso na tela a raposinha lê a notinha.
+    func ilhaAbriu() {
+        humor.ilhaAbriu(comAvisos: avisosNaTela > 0, em: Date())
     }
 
     func pedirTeclado() {

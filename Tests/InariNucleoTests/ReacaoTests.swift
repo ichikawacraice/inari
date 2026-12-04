@@ -360,6 +360,340 @@ import Testing
         #expect(h.reacao == .beberAgua)
     }
 
+    @Test func poseNovaUsaASequenciaDoKit() {
+        let esperadas: [(Reacao, String)] = [
+            (.digitando, "digitando"), (.ampulheta, "segurando-a-ampulheta"), (.dormindo, "dormindo"),
+            (.impaciente, "impaciente-tamborilando"), (.assustada, "assustada"), (.surpresa, "surpresa"),
+            (.acenarTchau, "acenando-tchau"), (.cansada, "cansada-suando"), (.resmungoFalando, "resmungo-falando"),
+            (.escondendo, "escondendo"), (.trocarChapeu, "trocando-de-chapeu"), (.lendoNotinha, "lendo-a-notinha"),
+            (.bocejo, "bocejo"), (.cocarOrelha, "cocando-a-orelha"), (.farejar, "farejando"), (.espiar, "espiando"),
+            (.pensar, "pensando"), (.ouvirMusica, "ouvindo"), (.acordar, "cochilando-e-acordando"),
+        ]
+        for (reacao, nome) in esperadas {
+            #expect(reacao.fontes.first?.sequencia == nome, "\(reacao)")
+            #expect(reacao.fontes.last == FonteDeReacao("v13-repouso.png"), "\(reacao)")
+            #expect(reacao.paradas == ["v13-repouso.png", "00-repouso.png"], "\(reacao)")
+        }
+        #expect(Reacao.impaciente.fontes[0] == FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: 3))
+        #expect(Reacao.ouvirMusica.fontes[0] == FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: 20))
+    }
+
+    @Test func falasCurtasUsamAFalaNovaComAlvo() {
+        #expect(Reacao.avisando.fontes[0] == FonteDeReacao("v13-fala.webp", duracaoAlvo: 2))
+        #expect(Reacao.respondeu.fontes[0] == FonteDeReacao("v13-fala.webp", duracaoAlvo: 3))
+        for r in [Reacao.avisando, .respondeu] {
+            #expect(r.fontes[1] == FonteDeReacao("05-falando.webp"))
+            #expect(r.paradas == ["v13-repouso.png", "05-falando.png"])
+        }
+    }
+
+    // MARK: todas as poses, cada uma na sua hora (INA-F24)
+
+    private func t(_ s: Double) -> Date { base.addingTimeInterval(s) }
+
+    /// Uma vez e volta: toca `esperada` e, ao terminar, `depois`.
+    private func conferirUmaVez(_ h: inout HumorDaRaposinha, _ esperada: Reacao, depois: Reacao, _ rotulo: String) {
+        #expect(h.reacao == esperada, "\(rotulo)")
+        h.animacaoTerminou()
+        #expect(h.reacao == depois, "\(rotulo)")
+    }
+
+    @Test func prioridadeDasBases() {
+        var h = HumorDaRaposinha()
+        h.cotaMudou(perto: true)
+        #expect(h.reacao == .triste)
+        h.sinal(.pedidoEnviado(sessao: "a"), em: t(0))
+        h.animacaoTerminou()
+        #expect(h.reacao == .digitando)
+        h.pendenciasMudaram(para: 1)
+        #expect(h.reacao == .ouvindo)
+        h.esperandoNoApp(true)
+        #expect(h.reacao == .ampulheta)
+        h.lembretesMudaram(para: [.agua])
+        h.animacaoTerminou()
+        #expect(h.reacao == .beberAgua)
+        h.lembretesMudaram(para: [])
+        #expect(h.reacao == .ampulheta)
+        let fim = cliquesDemais(&h, inicio: t(1))
+        h.animacaoTerminou()
+        #expect(h.reacao == .brava)
+        h.tempoPassou(em: fim.addingTimeInterval(120))
+        #expect(h.reacao == .ampulheta)
+        h.esperandoNoApp(false)
+        #expect(h.reacao == .ouvindo)
+        h.pendenciasMudaram(para: 0)
+        #expect(h.reacao == .digitando)
+        h.sinal(.falhou(sessao: "a"), em: t(200))
+        #expect(h.reacao == .triste)
+        h.cotaMudou(perto: false)
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func eventoVoltaABaseAtual() {
+        var h = HumorDaRaposinha()
+        h.avisoChegou(.permissao, em: t(0))
+        #expect(h.reacao == .avisando)
+        h.pendenciasMudaram(para: 1)
+        #expect(h.reacao == .avisando)
+        h.animacaoTerminou()
+        #expect(h.reacao == .ouvindo)
+        h.operador(.aprovou, em: t(5))
+        h.pendenciasMudaram(para: 0)
+        #expect(h.reacao == .comemoracao)
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func dormeEAcorda() {
+        var h = HumorDaRaposinha()
+        h.sinal(.sessaoComecou(sessao: "a"), em: t(0))
+        h.animacaoTerminou()
+        h.tempoPassou(em: t(599))
+        #expect(h.reacao == .repouso)
+        #expect(HumorDaRaposinha.tempoParaDormir == 600)
+        h.tempoPassou(em: t(600))
+        #expect(h.reacao == .bocejo)
+        h.animacaoTerminou()
+        #expect(h.reacao == .dormindo)
+        h.gesto(.olharDeLado)
+        #expect(h.reacao == .dormindo)
+        h.tempoPassou(em: t(5_000))
+        #expect(h.reacao == .dormindo)
+        // Evento de uma vez: acorda e, ao fim, toca o evento guardado e volta à base.
+        h.avisoChegou(.sessaoSugerida, em: t(5_001))
+        #expect(h.reacao == .acordar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .surpresa)
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+        // Dormiu de novo; um evento que só muda a base acorda e vai para a base nova.
+        h.tempoPassou(em: t(5_001 + 600))
+        h.animacaoTerminou()
+        #expect(h.reacao == .dormindo)
+        h.pendenciasMudaram(para: 1)
+        #expect(h.reacao == .acordar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .ouvindo)
+    }
+
+    @Test func cliqueAcordaEToca() {
+        var h = HumorDaRaposinha()
+        h.tempoPassou(em: t(0))
+        h.tempoPassou(em: t(600))
+        h.animacaoTerminou()
+        #expect(h.reacao == .dormindo)
+        h.clique(em: t(601))
+        #expect(h.reacao == .acordar)
+        h.animacaoTerminou()
+        #expect(Reacao.gestosDeCarinho.contains(h.reacao))
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func lembreteAcordaEVoltaAoLaco() {
+        var h = HumorDaRaposinha()
+        h.tempoPassou(em: t(0))
+        h.tempoPassou(em: t(600))
+        h.animacaoTerminou()
+        h.lembretesMudaram(para: [.agua])
+        #expect(h.reacao == .acordar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .beberAgua)
+    }
+
+    @Test func atividadeAdiaOSono() {
+        var h = HumorDaRaposinha()
+        h.tempoPassou(em: t(0))
+        h.clique(em: t(500))
+        h.animacaoTerminou()
+        h.tempoPassou(em: t(1_000))
+        #expect(h.reacao == .repouso)
+        h.tempoPassou(em: t(1_100))
+        #expect(h.reacao == .bocejo)
+    }
+
+    @Test func ocupadaNaoDorme() {
+        var h = HumorDaRaposinha()
+        h.tempoPassou(em: t(0))
+        h.cotaMudou(perto: true)
+        h.tempoPassou(em: t(700))
+        #expect(h.reacao == .triste)
+        h.cotaMudou(perto: false)
+        h.tempoPassou(em: t(701))
+        #expect(h.reacao == .repouso)
+        h.tempoPassou(em: t(1_301))
+        #expect(h.reacao == .bocejo)
+    }
+
+    @Test func trabalhandoPorSessao() {
+        var h = HumorDaRaposinha()
+        h.sinal(.pedidoEnviado(sessao: "a"), em: t(0))
+        h.sinal(.pedidoEnviado(sessao: "a"), em: t(1))
+        h.sinal(.pedidoEnviado(sessao: "b"), em: t(2))
+        h.animacaoTerminou()
+        #expect(h.reacao == .digitando)
+        h.sinal(.respondeu(sessao: "a"), em: t(3))
+        #expect(h.reacao == .respondeu)
+        h.animacaoTerminou()
+        #expect(h.reacao == .digitando)
+        h.sinal(.falhou(sessao: "b"), em: t(4))
+        #expect(h.reacao == .repouso)
+        h.sinal(.sessaoTerminou(sessao: "desconhecida"), em: t(5))
+        #expect(h.reacao == .acenarTchau)
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+        h.sinal(.pedidoEnviado(sessao: "c"), em: t(6))
+        h.sinal(.sessaoTerminou(sessao: "c"), em: t(7))
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func cansadaSoAoPassarDeDoisParaTres() {
+        var h = HumorDaRaposinha()
+        h.sinal(.pedidoEnviado(sessao: "a"), em: t(0))
+        h.sinal(.pedidoEnviado(sessao: "b"), em: t(1))
+        #expect(h.reacao != .cansada)
+        h.sinal(.pedidoEnviado(sessao: "c"), em: t(2))
+        #expect(h.reacao == .cansada)
+        h.animacaoTerminou()
+        #expect(h.reacao == .digitando)
+        h.sinal(.pedidoEnviado(sessao: "d"), em: t(3))
+        #expect(h.reacao == .digitando)
+        h.sinal(.pedidoEnviado(sessao: "c"), em: t(4))
+        #expect(h.reacao == .digitando)
+        for s in ["a", "b", "c"] { h.sinal(.falhou(sessao: s), em: t(5)) }
+        #expect(h.reacao == .digitando)
+        h.sinal(.pedidoEnviado(sessao: "e"), em: t(6))
+        h.sinal(.pedidoEnviado(sessao: "f"), em: t(7))
+        #expect(h.reacao == .cansada)
+    }
+
+    @Test func respostaComPendenciaSoTiraASessao() {
+        var h = HumorDaRaposinha()
+        h.sinal(.pedidoEnviado(sessao: "a"), em: t(0))
+        h.animacaoTerminou()
+        h.pendenciasMudaram(para: 1)
+        h.sinal(.respondeu(sessao: "a"), em: t(1))
+        #expect(h.reacao == .ouvindo)
+        h.pendenciasMudaram(para: 0)
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test(arguments: [
+        (Pendencia.Tipo.permissao, Reacao.avisando), (.pergunta, .avisando), (.sessaoParada, .impaciente),
+        (.turnoFalhou, .assustada), (.sessaoSugerida, .surpresa),
+    ])
+    func avisoToca(tipo: Pendencia.Tipo, esperada: Reacao) {
+        var h = HumorDaRaposinha()
+        h.avisoChegou(tipo, em: t(0))
+        conferirUmaVez(&h, esperada, depois: .repouso, "\(tipo)")
+    }
+
+    @Test func umaVezPorLinhaDaTabela() {
+        var h = HumorDaRaposinha()
+        h.sinal(.sessaoComecou(sessao: "a"), em: t(0))
+        conferirUmaVez(&h, .acenarOi, depois: .repouso, "início")
+        h.sinal(.sessaoTerminou(sessao: "a"), em: t(1))
+        conferirUmaVez(&h, .acenarTchau, depois: .repouso, "fim")
+        h.sinal(.respondeu(sessao: "a"), em: t(2))
+        conferirUmaVez(&h, .respondeu, depois: .repouso, "Stop")
+        h.operador(.aprovou, em: t(3))
+        conferirUmaVez(&h, .comemoracao, depois: .repouso, "aprovar")
+        h.operador(.negou, em: t(4))
+        conferirUmaVez(&h, .resmungoFalando, depois: .repouso, "negar")
+        h.operador(.dispensou, em: t(5))
+        conferirUmaVez(&h, .escondendo, depois: .repouso, "dispensar")
+        h.contaTrocou(em: t(6))
+        conferirUmaVez(&h, .trocarChapeu, depois: .repouso, "conta")
+        h.ilhaAbriu(comAvisos: true, em: t(7))
+        conferirUmaVez(&h, .lendoNotinha, depois: .repouso, "ilha")
+        h.ilhaAbriu(comAvisos: false, em: t(8))
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func eventoNaBirraVoltaABrava() {
+        var h = HumorDaRaposinha()
+        let fim = cliquesDemais(&h, inicio: t(0))
+        h.animacaoTerminou()
+        h.avisoChegou(.turnoFalhou, em: fim.addingTimeInterval(1))
+        #expect(h.reacao == .assustada)
+        h.animacaoTerminou()
+        #expect(h.reacao == .brava)
+    }
+
+    @Test func esperandoNoAppPoeAmpulheta() {
+        var h = HumorDaRaposinha()
+        h.esperandoNoApp(true)
+        #expect(h.reacao == .ampulheta)
+        h.esperandoNoApp(false)
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func tocarDeNovoMudaOToque() {
+        var h = HumorDaRaposinha()
+        h.avisoChegou(.permissao, em: t(0))
+        let primeiro = h.toque
+        h.avisoChegou(.permissao, em: t(1))
+        #expect(h.toque != primeiro)
+    }
+
+    @Test(arguments: 0..<200 as Range<UInt64>)
+    func agendaSorteiaOsGestosNovosEMusicaNuncaDuasSeguidas(semente: UInt64) {
+        var gerador = GeradorFixo(semente: semente)
+        var agenda = AgendaDoRepouso()
+        var gestos: [Reacao] = []
+        for _ in 0..<400 { gestos.append(agenda.proximo(usando: &gerador).gesto) }
+        #expect(zip(gestos, gestos.dropFirst()).allSatisfy { !($0 == .ouvirMusica && $1 == .ouvirMusica) })
+        if semente == 0 {
+            for g in [Reacao.bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .ouvirMusica, .digitarSozinha, .lendoNotinha] {
+                #expect(gestos.contains(g), "\(g)")
+            }
+        }
+    }
+
+    /// A ilha abre sozinha logo depois do aviso: a fala do aviso não é cortada pela notinha (revisão, achado 1).
+    @Test func ilhaAbrindoSozinhaNaoCortaOAviso() {
+        var h = HumorDaRaposinha()
+        h.pendenciasMudaram(para: 1)
+        h.avisoChegou(.permissao, em: t(1))
+        h.ilhaAbriu(comAvisos: true, em: t(1))
+        #expect(h.reacao == .avisando)
+        h.animacaoTerminou()
+        h.ilhaAbriu(comAvisos: true, em: t(5))
+        #expect(h.reacao == .lendoNotinha)
+    }
+
+    /// Esc no meio do turno: sem Stop, a sessão sai do "trabalhando" quando fica parada esperando (achado 2).
+    @Test func sessaoParadaDeixaDeTrabalhar() {
+        var h = HumorDaRaposinha()
+        h.sinal(.pedidoEnviado(sessao: "a"), em: t(0))
+        #expect(h.reacao == .digitando)
+        h.sinal(.ficouParada(sessao: "a"), em: t(1))
+        #expect(h.reacao == .repouso)
+    }
+
+    /// INA-Q50: em standby ela faz as coisas dela (digita, ouve música) por mais tempo que um gesto.
+    @Test func atividadesDoDiaADiaNoRepouso() {
+        #expect(Reacao.digitarSozinha.fontes[0] == FonteDeReacao(sequencia: "digitando", duracaoAlvo: 8))
+        #expect(Set(Reacao.atividadesDoDiaADia) == [.ouvirMusica, .digitarSozinha])
+        for g in Reacao.atividadesDoDiaADia + [.lendoNotinha] { #expect(Reacao.gestosDeRepouso.contains(g), "\(g)") }
+        var h = HumorDaRaposinha()
+        h.gesto(.digitarSozinha)
+        #expect(h.reacao == .digitarSozinha)
+    }
+
+    @Test func gestosCabemNaEsperaMinimaSalvoAMusica() throws {
+        let pasta = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/Inari/Recursos/raposinha")
+        let catalogo = try #require(CatalogoDoKit(url: pasta.appendingPathComponent("kit/sequencias.json")))
+        for g in Reacao.gestosDeRepouso where !Reacao.atividadesDoDiaADia.contains(g) {
+            guard let nome = g.fontes.first?.sequencia, let sequencia = catalogo[nome] else { continue }
+            let total = RitmoDoApp.roteiro(sequencia).reduce(0) { $0 + $1.duracao }
+            #expect(total < AgendaDoRepouso.esperaMinima, "\(g): \(total) s")
+        }
+    }
+
     @Test func todoArquivoExiste() {
         let pasta = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

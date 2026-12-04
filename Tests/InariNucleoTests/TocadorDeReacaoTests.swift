@@ -130,6 +130,34 @@ import Testing
         #expect(imagem.width == 320)
     }
 
+    @Test func todaReacaoTemArte() throws {
+        let catalogo = try #require(Self.catalogo)
+        for r in Reacao.allCases {
+            let aberta = TocadorDeReacao.abrir(r.fontes, url: Self.url, catalogo: catalogo)
+            #expect(aberta != nil, "\(r)")
+            #expect(TocadorDeReacao.parada(reacao: r, url: Self.url, catalogo: catalogo) != nil, "parada \(r)")
+        }
+    }
+
+    @Test func poseNovaSemCatalogoCaiNaImagemParadaDoRepouso() throws {
+        for r in [Reacao.digitando, .dormindo, .bocejo, .acordar, .ouvirMusica] {
+            let aberta = try #require(TocadorDeReacao.abrir(r.fontes, url: Self.url, catalogo: nil), "\(r)")
+            #expect(aberta.fonte.arquivo == "v13-repouso.png", "\(r)")
+        }
+    }
+
+    @Test func lacoComAlvoTermina() async throws {
+        let catalogo = try #require(Self.catalogo)
+        let fonte = FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: 1)
+        let aberta = try #require(TocadorDeReacao.abrir([fonte], url: Self.url, catalogo: catalogo))
+        #expect(aberta.laco)
+        var quadros = 0
+        let terminou = await TocadorDeReacao.tocar(aberta) { _ in quadros += 1 }
+        #expect(terminou)
+        // Entrada (4 quadros) + ciclos inteiros de 8 quadros (0,64 s) até passar de 1 s: 2 ciclos.
+        #expect(quadros == 4 + 8 + 8)
+    }
+
     @Test func paradaPulaOQueNaoDecodifica() throws {
         let imagem = try #require(TocadorDeReacao.parada(["nao-existe.png", "v13-repouso.png"], url: Self.url))
         #expect(imagem.width == 1024)
