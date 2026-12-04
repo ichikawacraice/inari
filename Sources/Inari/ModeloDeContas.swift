@@ -13,6 +13,12 @@ final class ModeloDeContas {
     /// A caixa de confirmação aberta numa linha (uma por vez). `confirmacao` é `nil` enquanto as conversas são conferidas.
     private(set) var pedido: PedidoDeTroca?
     private(set) var trocando = false
+    /// Cartão "troca sugerida" em "Precisa de você"; some ao dispensar, aceitar ou mudar a conta em uso.
+    private(set) var sugestao: SugestaoDeTroca?
+    /// Limite (%) da janela de 5 h que dispara a sugestão; `nil` = ajuste desligado (tira o cartão da tela).
+    @ObservationIgnored var limiteDaSugestao: Double? = 85 {
+        didSet { if limiteDaSugestao == nil { sugestao = nil } }
+    }
 
     struct PedidoDeTroca: Equatable {
         let id: String
@@ -28,6 +34,7 @@ final class ModeloDeContas {
     @ObservationIgnored private let troca: TrocaDeConta
     @ObservationIgnored private var conferencia: Task<Void, Never>?
     @ObservationIgnored private var vigia = VigiaDeCotas()
+    @ObservationIgnored private var vigiaDeTroca = VigiaDeTroca()
     @ObservationIgnored private var laco: Task<Void, Never>?
     @ObservationIgnored private var montagem: Task<Void, Never>?
 
@@ -98,6 +105,18 @@ final class ModeloDeContas {
             let confirmacao = ConfirmacaoDeTroca(destino: linha.nome, conversasEmTurno: titulos, abertaEm: Date())
             self.pedido = PedidoDeTroca(id: id, confirmacao: confirmacao, destino: linha.nome)
         }
+    }
+
+    /// "Agora não": o cartão some e só volta quando o gatilho rearmar.
+    func dispensarSugestao() {
+        sugestao = nil
+    }
+
+    /// "Trocar para Y": abre a confirmação de sempre na linha da conta sugerida (a ilha muda para a aba Contas).
+    func aceitarSugestao() {
+        guard let destino = sugestao?.destino else { return }
+        pedirTroca(destino)
+        if pedido?.id == destino { sugestao = nil } // lendo ou trocando: o cartão fica para outro clique
     }
 
     func cancelarTroca() {
@@ -184,6 +203,10 @@ final class ModeloDeContas {
         }
         let agora = Date()
         linhas = linhasDeConta(contas, cotas: cotas, agora: agora)
+        if let s = sugestao, linhas.first(where: \.ativa)?.id != s.contaEmUso { sugestao = nil }
+        if avaliar, let limite = limiteDaSugestao, let nova = vigiaDeTroca.avaliar(linhas, limite: limite) {
+            sugestao = nova
+        }
         if estadoDaChave == .sem { estadoDaChave = await leitor.estadoDaChave }
         if avaliar, let ativa = contas.first(where: \.ativa) {
             let nome = linhas.first(where: \.ativa)?.nome ?? ativa.nome

@@ -18,7 +18,10 @@ final class ModeloDoApp {
     private(set) var caixa = Caixa()
     /// Ajustes do operador; cada mudança é gravada em `UserDefaults`.
     var ajustes: AjustesDoInari = ModeloDoApp.carregarAjustes() {
-        didSet { Self.gravar(ajustes) }
+        didSet {
+            Self.gravar(ajustes)
+            repassarLimiteDaSugestao()
+        }
     }
     /// Lembretes na tela, na ordem do vencimento.
     var lembretes: [TipoDeLembrete] = [] {
@@ -43,6 +46,7 @@ final class ModeloDoApp {
     @ObservationIgnored private var chegada = ChegadaDeAvisos()
     @ObservationIgnored private var relogio: RelogioDeLembretes?
     @ObservationIgnored private var avisoDeCotaVisto: String?
+    @ObservationIgnored private var sugestaoVista: SugestaoDeTroca?
 
     private static let chaveDosAjustes = "inari.ajustes"
 
@@ -60,9 +64,13 @@ final class ModeloDoApp {
 
     /// Quantos avisos a pílula conta: pendências mais lembretes.
     /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
-    var ultimaMudancaNaLista: Date? { max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm) }
+    var ultimaMudancaNaLista: Date? {
+        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm)
+    }
+    /// Última vez que o cartão da troca sugerida entrou ou saiu: entra na trava de clique.
+    private(set) var sugestaoMudouEm = Date.distantPast
 
-    var avisosNaTela: Int { pendencias.count + lembretes.count }
+    var avisosNaTela: Int { pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) }
 
     /// A cota da conta em uso, na pílula; `nil` com o ajuste desligado ou sem conta nenhuma.
     var cotaNaBarra: CotaDaBarra? { ajustes.mostrarCota ? cotaDaBarra(contas.linhas) : nil }
@@ -85,20 +93,33 @@ final class ModeloDoApp {
         lembretes.removeAll { $0 == tipo }
     }
 
-    /// Reage a cada aviso de cota novo (texto novo ou diferente) e se rearma.
+    private func repassarLimiteDaSugestao() {
+        contas.limiteDaSugestao = ajustes.sugerirTroca ? Double(ajustes.limiteDeTroca) : nil
+    }
+
+    /// Reage a cada aviso de cota ou sugestão de troca nova e se rearma. Os dois juntos: abre em "Precisa de você",
+    /// onde está o cartão da sugestão.
     private func observarAvisoDeCota() {
-        let aviso = withObservationTracking {
-            contas.aviso
+        let (aviso, sugestao) = withObservationTracking {
+            (contas.aviso, contas.sugestao)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observarAvisoDeCota() }
         }
-        guard aviso != avisoDeCotaVisto else { return }
+        let avisoNovo = aviso != avisoDeCotaVisto && aviso != nil
+        let sugestaoNova = sugestao != sugestaoVista && sugestao != nil
         avisoDeCotaVisto = aviso
-        if aviso != nil { pedirParaAbrir(aba: .contas) }
+        if sugestao != sugestaoVista { sugestaoMudouEm = Date() }
+        sugestaoVista = sugestao
+        if sugestaoNova {
+            pedirParaAbrir()
+        } else if avisoNovo {
+            pedirParaAbrir(aba: .contas)
+        }
     }
 
     func iniciar() {
         contas.aoAtualizar = { [weak self] in self?.atualizarTristeza() }
+        repassarLimiteDaSugestao()
         contas.iniciar()
         observarAvisoDeCota()
         let relogio = RelogioDeLembretes(modelo: self)

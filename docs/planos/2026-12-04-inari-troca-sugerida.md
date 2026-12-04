@@ -44,8 +44,8 @@ Desenho: dispensado — o brief do item (INA-F7, 04/12/2026) já fixa gatilho, r
 - `struct VigiaDeTroca { mutating func avaliar(_ linhas: [LinhaDeConta], limite: Double) -> SugestaoDeTroca? }` — dispara na subida (armada e `uso >= limite`), desarma; rearma com `uso < limite - 5` ou com conta em uso diferente da última vista.
 - `AjustesDoInari.sugerirTroca: Bool = true`, `limiteDeTroca: Int = 85`, `static let limitesDeTroca = 60...95`.
 
-- [ ] Testes: escolhe menor 5 h; empate → menor semana; semana ≥ 95 fica fora; sem candidata → `destino == nil`; dispara uma vez em 86, não repete em 84→86, repete depois de 79→86; repete ao trocar de conta; textos exatos; ajustes antigos sem as chaves decodificam com 85/true.
-- [ ] Ver falhar, implementar, ver passar; commit `feat: regra da troca sugerida no núcleo`.
+- [x] Testes: escolhe menor 5 h; empate → menor semana; semana ≥ 95 fica fora; sem candidata → `destino == nil`; dispara uma vez em 86, não repete em 84→86, repete depois de 79→86; repete ao trocar de conta; textos exatos; ajustes antigos sem as chaves decodificam com 85/true.
+- [x] Ver falhar, implementar, ver passar; commit `feat: regra da troca sugerida no núcleo`.
 
 ### Tarefa 2: cartão na ilha e ajuste
 
@@ -55,11 +55,11 @@ Desenho: dispensado — o brief do item (INA-F7, 04/12/2026) já fixa gatilho, r
 - Mudar: `Sources/Inari/ModeloDeContas.swift`, `Sources/Inari/ModeloDoApp.swift`, `Sources/Inari/Ilha/IlhaView.swift`, `Sources/Inari/Configuracoes/SecaoContas.swift`
 - Criar: `Sources/Inari/Telas/CartaoDeTrocaView.swift`
 
-- [ ] `ModeloDeContas`: `private(set) var sugestao: SugestaoDeTroca?`, `@ObservationIgnored var limiteDaSugestao: Double?` (nil = desligado), avaliação em `montarLinhas(avaliar: true)`; some quando a conta em uso muda; `dispensarSugestao()`, `aceitarSugestao()` → `pedirTroca(destino)`.
-- [ ] `ModeloDoApp`: repassa o ajuste ao `ModeloDeContas`; `avisosNaTela` conta o cartão; um observador para aviso e sugestão (sugestão nova abre em "Precisa de você").
-- [ ] `CartaoDeTrocaView` (laranja, como o de lembrete): "Trocar para Y" cheio + "Agora não"; trava de clique; sem destino só "Agora não". Na `IlhaView`, antes dos lembretes; "Trocar" muda a aba para Contas.
-- [ ] `SecaoContas`: chave "Sugerir troca de conta" e passo "Avisar a partir de N%".
-- [ ] `swift build`, `swift test`, `scripts/montar-app.sh`; commit `feat: cartão de troca sugerida na ilha`.
+- [x] `ModeloDeContas`: `private(set) var sugestao: SugestaoDeTroca?`, `@ObservationIgnored var limiteDaSugestao: Double?` (nil = desligado), avaliação em `montarLinhas(avaliar: true)`; some quando a conta em uso muda; `dispensarSugestao()`, `aceitarSugestao()` → `pedirTroca(destino)`.
+- [x] `ModeloDoApp`: repassa o ajuste ao `ModeloDeContas`; `avisosNaTela` conta o cartão; um observador para aviso e sugestão (sugestão nova abre em "Precisa de você").
+- [x] `CartaoDeTrocaView` (laranja, como o de lembrete): "Trocar para Y" cheio + "Agora não"; trava de clique; sem destino só "Agora não". Na `IlhaView`, antes dos lembretes; "Trocar" muda a aba para Contas.
+- [x] `SecaoContas`: chave "Sugerir troca de conta" e passo "Avisar a partir de N%".
+- [x] `swift build`, `swift test`, `scripts/montar-app.sh`; commit `feat: cartão de troca sugerida na ilha`.
 
 ## Ondas
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2
