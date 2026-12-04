@@ -108,10 +108,11 @@ import Testing
     }
 
     @Test func paradasDoKitPrimeiro() {
-        #expect(Reacao.carinho.paradas.first == "v13/carinho/02.png")
-        #expect(Reacao.ouvindo.paradas == ["v13/ouvindo/01.png", "03-ouvindo.png"])
-        #expect(Reacao.beberAgua.paradas == ["v13/bebendo-agua/02.png", "09-beber-agua.png"])
-        #expect(Reacao.alongar.paradas == ["v13/levantando-e-alongando/02.png", "10-levantar-e-alongar.png"])
+        // A pose da ação vem do catálogo (`TocadorDeReacao.parada(reacao:)`); aqui só o PNG antigo de reserva.
+        #expect(Reacao.carinho.paradas == ["06-carinho.png"])
+        #expect(Reacao.ouvindo.paradas == ["03-ouvindo.png"])
+        #expect(Reacao.beberAgua.paradas == ["09-beber-agua.png"])
+        #expect(Reacao.alongar.paradas == ["10-levantar-e-alongar.png"])
         #expect(Reacao.inclinarCabeca.paradas == ["v13-repouso.png", "00-repouso.png"])
     }
 
@@ -171,12 +172,12 @@ import Testing
 
     @Test func beberAguaUsaArquivoProprio() {
         #expect(Reacao.beberAgua.fontes[1] == FonteDeReacao("09-beber-agua.webp"))
-        #expect(Reacao.beberAgua.paradas[1] == "09-beber-agua.png")
+        #expect(Reacao.beberAgua.paradas == ["09-beber-agua.png"])
     }
 
     @Test func alongarEhAnimacao() {
         #expect(Reacao.alongar.fontes[1] == FonteDeReacao("10-levantar-e-alongar.webp"))
-        #expect(Reacao.alongar.paradas[1] == "10-levantar-e-alongar.png")
+        #expect(Reacao.alongar.paradas == ["10-levantar-e-alongar.png"])
     }
 
     @Test func lembreteDeAguaToca() {
@@ -207,14 +208,14 @@ import Testing
         let pasta = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/Inari/Recursos/raposinha")
-        let catalogo = CatalogoDoKit(url: pasta.appendingPathComponent("v13/sequencias.json"))
+        let catalogo = CatalogoDoKit(url: pasta.appendingPathComponent("kit/sequencias.json"))
         for r in Reacao.allCases {
             for fonte in r.fontes {
                 if let nome = fonte.sequencia {
                     let sequencia = catalogo?[nome]
                     #expect(sequencia != nil, "\(nome)")
-                    for q in sequencia?.quadros ?? [] {
-                        let u = pasta.appendingPathComponent("v13/\(nome)/\(q)")
+                    for q in (sequencia?.quadros ?? []) + (sequencia?.entrada?.quadros ?? []) {
+                        let u = pasta.appendingPathComponent("kit/\(nome)/\(q)")
                         #expect(FileManager.default.fileExists(atPath: u.path), "\(nome)/\(q)")
                     }
                 } else {
