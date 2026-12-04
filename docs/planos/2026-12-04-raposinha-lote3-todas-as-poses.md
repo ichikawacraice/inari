@@ -34,6 +34,8 @@ Desenho: dispensado — o operador aprovou os lotes 3 e 4 na INA-Q46 (04/12) e p
 - Laços curtos de uma vez: impaciente ~3 s, fala de resposta ~3 s, fala de aviso ~2 s, música ~20 s.
 - Sono: entrada pelo bocejo (uma vez) e depois dormindo em laço.
 
+- INA-Q50 respondida (04/12): "ele pode digitar, ouvir música, fazer coisas assim do dia a dia enquanto tá standby, como se estivesse fazendo as coisas dele". Decisão: o sorteio do repouso ganha atividades do dia a dia — `.digitarSozinha` (sequência digitando, ~8 s) e `.lendoNotinha` como gesto, além da música (~20 s), pensar, coçar a orelha, farejar, espiar e bocejo.
+
 ## Tabela (o que o humor faz)
 
 Bases: brava (F28) · `esperandoNoApp` → `.ampulheta` · pendência → `.ouvindo` · sessões trabalhando ≠ ∅ → `.digitando` · cota perto → `.triste` · 10 min parado → `.dormindo` · `.repouso`.
@@ -95,7 +97,19 @@ Onda 1: Tarefa 1 · Onda 2: Tarefas 2 e 3 (arquivos disjuntos) · Onda 3: Tarefa
 
 ## Andamento
 
-- [ ] Tarefa 1
-- [ ] Tarefas 2–3
-- [ ] Tarefa 4
-- [ ] Tarefa 5 / gate
+- [x] Tarefa 1
+- [x] Tarefas 2–3
+- [x] Tarefa 4
+- [x] Tarefa 5 / gate
+Tarefas 1–3: feitas (commit ebb770a, filtro → 84 ok, build ok)
+Tarefa 4: feita (commit f9ea315, CoordenadorTests|ReacaoTests → 122 ok, build ok)
+INA-Q50: atividades do dia a dia no standby (commit 63d1c3b, suíte → 574 ok)
+Decisão: laço com alvo para no fim do 1º ciclo inteiro em que o total (com entrada) ≥ alvo — custo se errado: música dura 20,2 s em vez de 20.
+Decisão: SessionEnd com motivo "other" não emite tchau (o app desktop encerra processos ociosos) — custo se errado: falta um tchau.
+Decisão: aprovar comemora quando o botão é aceito, antes do aperto assíncrono no app do Claude — custo se errado: comemora um aperto que falhou.
+Revisão (orquestracao:revisor): 0 críticos, 2 importantes corrigidos com teste (notinha não corta o aviso quando a ilha abre sozinha; idle_prompt tira a sessão do "trabalhando" — cobre o Esc sem Stop).
+Menor (adiado): ordem entre o stream de sinais e a lista de pendências pode calar o `.respondeu` quando o Stop fecha a pendência da sessão.
+Menor (adiado): música/digitar (20 s/8 s) não cedem à base nova até terminar.
+Menor (adiado): SessionStart não olha `source` — compact automático acena oi; /clear acena tchau e oi.
+Menor (adiado): troca de conta que termina em `.abriuNao` não troca o chapéu.
+Menor (adiado): relógio do sono continua (sem efeito) se o modelo for liberado.
