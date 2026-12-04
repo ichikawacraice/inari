@@ -247,3 +247,8 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 - Decisão: não tocar em `Caminhos.swift` (INA-F38) nem em `LeitorDeCotas.swift` (INA-F39), que entraram na área de outros itens — caminhos em `LojaDoCodex` e delegado sem redirecionamento próprio no `LeitorDoCodex` — custo: ~10 linhas repetidas.
 - Tarefa 3: feita (onda 2, commit 743c1f6, `swift test --filter LojaDoCodexTests` → 12 passando; `swift build` ok)
 - Decisão: a conta guardada só aparece em `contas()` se estiver no `estado.json`; `atualizarGuardado` exige guardado existente — consistente com a `LojaDeContas` — custo: nenhum aparente.
+- Decisão: enum `Produto` movido para `Sources/InariNucleo/Produto.swift` (commit e9a8e9b), a pedido da orquestradora, para a INA-F41 usar o mesmo arquivo — custo: nenhum.
+- Tarefa 4: feita (onda 3, commit 816905c, `swift test --filter LeitorDoCodexTests` → 12 passando; `LeitorDeCotasTests` → 33 passando)
+- Tarefa 5: feita (onda 3, commit 332e5c8, `swift test --filter EntradaNoCodexTests` → 7 passando em 1 s; vermelho só de compilação)
+- Decisão: conta parada que recebe 401 sem ter renovado renova uma vez e repete; espera do `codex login` confere a cada 0,2 s e usa `exec` nos scripts de teste — custo: nenhum.
+- Conferência da onda 3: `swift build` ok; 8 suítes afetadas → 141 passando.
