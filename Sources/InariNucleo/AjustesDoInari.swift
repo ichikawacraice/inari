@@ -1,0 +1,41 @@
+import Foundation
+
+/// Ajustes do operador gravados entre aberturas. Chave ausente → padrão (versão antiga não zera tudo).
+public struct AjustesDoInari: Codable, Sendable, Equatable {
+    public var modo: ModoDaIlha = .normal
+    public var tela: PreferenciaDeTela = .comNotch
+    public var abrirSozinha = true
+    public var fecharSozinha = true
+    public var som = true
+    public var mostrarCota = true
+    public var lembretes = ConfigDeLembretes()
+
+    public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let p = AjustesDoInari()
+        modo = try c.decodeIfPresent(ModoDaIlha.self, forKey: .modo) ?? p.modo
+        tela = try c.decodeIfPresent(PreferenciaDeTela.self, forKey: .tela) ?? p.tela
+        abrirSozinha = try c.decodeIfPresent(Bool.self, forKey: .abrirSozinha) ?? p.abrirSozinha
+        fecharSozinha = try c.decodeIfPresent(Bool.self, forKey: .fecharSozinha) ?? p.fecharSozinha
+        som = try c.decodeIfPresent(Bool.self, forKey: .som) ?? p.som
+        mostrarCota = try c.decodeIfPresent(Bool.self, forKey: .mostrarCota) ?? p.mostrarCota
+        lembretes = (try c.decodeIfPresent(ConfigDeLembretes.self, forKey: .lembretes) ?? p.lembretes).normalizada()
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(modo, forKey: .modo)
+        try c.encode(tela, forKey: .tela)
+        try c.encode(abrirSozinha, forKey: .abrirSozinha)
+        try c.encode(fecharSozinha, forKey: .fecharSozinha)
+        try c.encode(som, forKey: .som)
+        try c.encode(mostrarCota, forKey: .mostrarCota)
+        try c.encode(lembretes, forKey: .lembretes)
+    }
+}
