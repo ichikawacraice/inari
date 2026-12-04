@@ -54,17 +54,17 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
   - `public func nomear(_ id: String, nome: String) throws(ErroDeNome) -> String` (devolve o nome limpo)
   - `public func desmarcarAtiva() throws` (grava `"ativa": ""`, como `e.ativa = ''` do JS)
 
-- [ ] **Passo 1: testes que falham** (`LojaDeContasTests`):
+- [x] **Passo 1: testes que falham** (`LojaDeContasTests`):
   - `nomearGravaONomeEMantemSalvoEmECampos`: estado com conta X `{nome:"Velho", salvoEm:"2020-…", extra:7}` e chave de topo desconhecida → `nomear(X, nome: "  Novo  ")` devolve `"Novo"`; `estado.json` relido tem `nome == "Novo"`, `salvoEm` igual, `extra == 7`, chave de topo mantida, recuo de 2 espaços.
   - `nomearContaAtivaForaDoEstadoCriaAEntradaComSalvoEmNulo`: ativa no `config.json` sem entrada no estado → grava `{ "nome": "Novo", "salvoEm": null }`.
   - `nomearRecusaVazioLongoRepetidoEDesconhecida`: `"   "` → `.vazio`; 41 letras → `.longo`; nome de outra conta em outra caixa (`"conta b"` contra `"Conta B"`) → `.repetido`; começo do uuid de outra conta sem nome (8 primeiros) → `.repetido`; id fora da lista → `.contaDesconhecida`; nada gravado (bytes do `estado.json` iguais) em todos.
   - `nomearOMesmoNomeDaPropriaContaPassa`: renomear X para `"VELHO"` passa.
   - `nomearComEstadoTortoRecusa`: `estado.json` = `"{"` → `.estadoTorto`, arquivo igual. (Com estado torto a lista vem só com a ativa: use a ativa como X.)
   - `desmarcarAtivaGravaVazio`: `ativa` vira `""`, resto igual.
-- [ ] **Passo 2: ver falhar** — `swift test --filter LojaDeContasTests` → FAIL, "has no member 'nomear'".
-- [ ] **Passo 3: implementar** — `nomear`: `trim` (whitespacesAndNewlines); confere vazio/longo (conta `Character`); `contas()` (erro de leitura → `.contaDesconhecida`) dá os candidatos e os nomes exibidos; id fora → `.contaDesconhecida`; repetido por `lowercased(with: Locale(identifier: "pt_BR"))` contra o `nome` exibido das outras; grava como `registrar` (mantém campos da conta; `salvoEm` existente ou `.nulo`). `estadoParaGravar` falho → `.estadoTorto`; `gravarEstado` falho → `.naoGravou`.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: dar nome a conta na loja de contas (INA-F8)`
+- [x] **Passo 2: ver falhar** — `swift test --filter LojaDeContasTests` → FAIL, "has no member 'nomear'".
+- [x] **Passo 3: implementar** — `nomear`: `trim` (whitespacesAndNewlines); confere vazio/longo (conta `Character`); `contas()` (erro de leitura → `.contaDesconhecida`) dá os candidatos e os nomes exibidos; id fora → `.contaDesconhecida`; repetido por `lowercased(with: Locale(identifier: "pt_BR"))` contra o `nome` exibido das outras; grava como `registrar` (mantém campos da conta; `salvoEm` existente ou `.nulo`). `estadoParaGravar` falho → `.estadoTorto`; `gravarEstado` falho → `.naoGravou`.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: dar nome a conta na loja de contas (INA-F8)`
 
 ### Tarefa 2: adicionar e voltar (`TrocaDeConta.adicionar`)
 
@@ -117,7 +117,7 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
 5. **2º fechamento:** `controle.fechar()` falha → lança `.falhou("O Claude não fechou para voltar à conta de antes. O login dela está guardado: troque para ela aqui na aba Contas.")`. `ativaAgora = (try? app.contaAtiva()) ?? nil`. Backup (falha → abre e lança `.falhou` com a mesma frase "O login dela está guardado…"). Se `ativaAgora != nil`: `salvarPerfil(ativaAgora)` + `loja.registrar(ativaAgora)` → `novaConta`; falha → `naoGuardou = true` (não interrompe). `restaurarPerfil(antes)`; falha → `restaurarBackup`, abre, lança `.falhou("Não consegui pôr de volta o login da conta de antes.")`. `try? loja.marcarAtiva(antes)` (decisão 3). Retomada: `lista.marcarRetomada(conta: antes, orgs: lista.organizacoes(da: antes), desde: saiuEm, andamento: andamento)` se houver orgs. `controle.abrir()` falha → `.abriuNao` quando há `novaConta` (a conta foi guardada); sem conta nova, vence o motivo (prazo/cancelado/naoGuardou).
 6. **Desfecho:** `novaConta` → `ResultadoDoAdicionar(conta:, igualAAnterior: novaConta == antes, voltouPara: antes, cortadas:)`; `naoGuardou` → `.naoGuardou`; prazo → `.prazo(minutos: Int(prazo.components.seconds / 60))`; cancelado → `.cancelado`.
 
-- [ ] **Passo 1: testes que falham** (`AdicionarContaTests`, com o `Ambiente` do arquivo; o `aoAbrir` do `ControleFalso` simula a entrada: na 1ª abertura grava no `config.json` do app as 3 chaves de uma conta C nova `cccccccc-3333-4333-8333-cccccccccccc` com tokens `TOKENSECRETOC`, e `Cookies` = "cookieC"; `esperar` = `{ _ in }`; relógio que avança quando preciso):
+- [x] **Passo 1: testes que falham** (`AdicionarContaTests`, com o `Ambiente` do arquivo; o `aoAbrir` do `ControleFalso` simula a entrada: na 1ª abertura grava no `config.json` do app as 3 chaves de uma conta C nova `cccccccc-3333-4333-8333-cccccccccccc` com tokens `TOKENSECRETOC`, e `Cookies` = "cookieC"; `esperar` = `{ _ in }`; relógio que avança quando preciso):
   - `contaNovaEntraEGuardaOLoginEVoltaParaA`: resultado `conta == C`, `igualAAnterior == false`, `voltouPara == A`; perfil `contas/C/config.json` tem só as 3 chaves de C em tabulação e `contas/C/Cookies == "cookieC"`; `config.json` do app == `configDeA` byte a byte; `cookies == "cookieA"`; `estado.json` tem C com `nome == "cccccccc"` e `salvoEm`, `ativa == A`, campos desconhecidos mantidos; eventos `["fechar","abrir","fechar","abrir"]`; trava solta.
   - `noMeioDaEsperaOAppEstaSemLogin`: no `aoAbrir` da 1ª abertura, antes de simular a entrada, conferir que o `config.json` não tem nenhuma das 3 chaves, mantém `tema`/`opcoes`/`fim` na ordem e que `Cookies` não existe; o perfil de A já está guardado.
   - `fasesNaOrdem`: fases recebidas == `[.fechando, .esperando(prazo: agoraFixo + 900 s, abriuSozinho: true), .voltando]`.
@@ -130,10 +130,10 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
   - `travaDePidVivoRecusaSemFechar`: igual à da troca, com `adicionar()`.
   - `fecharFalhaNoPrimeiroNaoGravaNada`: `falharFechar` → `.naoFechou`, `config.json` == `configDeA`, nenhum backup.
   - `mensagensNovasSemToken`: as mensagens de `semAtiva`, `prazo(minutos: 15)`, `cancelado`, `naoGuardou` e `semLogin` não contêm "TOKEN" nem "oauth"; `semLogin` contém "Adicionar conta".
-- [ ] **Passo 2: ver falhar** — `swift test --filter AdicionarContaTests` → FAIL, "has no member 'adicionar'".
-- [ ] **Passo 3: implementar** `AdicionarConta.swift` pelo algoritmo acima; `limparLogin()` como método `private` da extensão. O `ControleFalso` pode ganhar contador de aberturas e `falharAbrirNaVez: Int?`.
-- [ ] **Passo 4: ver passar** — `swift test --filter "TrocaDeContaTests|AdicionarContaTests"` + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: adicionar conta e voltar para a de antes (INA-F8)`
+- [x] **Passo 2: ver falhar** — `swift test --filter AdicionarContaTests` → FAIL, "has no member 'adicionar'".
+- [x] **Passo 3: implementar** `AdicionarConta.swift` pelo algoritmo acima; `limparLogin()` como método `private` da extensão. O `ControleFalso` pode ganhar contador de aberturas e `falharAbrirNaVez: Int?`.
+- [x] **Passo 4: ver passar** — `swift test --filter "TrocaDeContaTests|AdicionarContaTests"` + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: adicionar conta e voltar para a de antes (INA-F8)`
 
 ### Tarefa 3: textos do adicionar
 
@@ -149,7 +149,7 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
   - `public func textoDaFaseDoAdicionar(_ fase: FaseDoAdicionar, voltarPara: String, fuso: TimeZone = .current) -> String`
   - `public func textoDoFimDoAdicionar(_ r: ResultadoDoAdicionar, nomeDeAntes: String) -> String`
 
-- [ ] **Passo 1: testes que falham** — textos exatos:
+- [x] **Passo 1: testes que falham** — textos exatos:
   - `ConfirmacaoDeAdicionar.texto` base: "O Claude vai fechar e abrir na tela de entrada. Entre com a outra conta em até 15 min; depois ele volta sozinho para \(voltarPara)." + o mesmo sufixo de conversas da `ConfirmacaoDeTroca` (0 / 1 / N, com "retomada(s)"). Extrair o sufixo para uma função `private` compartilhada.
   - `.fechando` → "Fechando o Claude… (pode levar até 30 s)"
   - `.esperando(prazo, abriuSozinho: true)` → "Entre com a outra conta no Claude até HH:mm. Depois ele volta sozinho para \(voltarPara)." (HH:mm no `fuso`; teste com `TimeZone(identifier: "America/Sao_Paulo")`)
@@ -157,10 +157,10 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
   - `.voltando` → "Guardando o login e voltando para \(voltarPara)… (pode levar 1 a 2 min)"
   - fim, conta nova → "Conta adicionada. Agora dê um nome a ela." (+ " N conversas retomadas." / " 1 conversa retomada." quando houver)
   - fim, `igualAAnterior` → "Você entrou com a mesma conta (\(nomeDeAntes)); o login dela foi atualizado."
-- [ ] **Passo 2: ver falhar** — `swift test --filter ApresentacaoDeContasTests` → FAIL.
-- [ ] **Passo 3: implementar** — reusar o texto de retomadas de `textoDoFimDaTroca` se já existe função para isso.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: textos do adicionar conta (INA-F8)`
+- [x] **Passo 2: ver falhar** — `swift test --filter ApresentacaoDeContasTests` → FAIL.
+- [x] **Passo 3: implementar** — reusar o texto de retomadas de `textoDoFimDaTroca` se já existe função para isso.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: textos do adicionar conta (INA-F8)`
 
 ### Tarefa 4: aba Contas — botão Adicionar conta e Dar nome
 
@@ -178,15 +178,15 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
   - `var ocupado: Bool { trocando || lendo || faseDoAdicionar != nil }`
   - `func pedirAdicionar()`, `func cancelarPedidoDeAdicionar()`, `func confirmarAdicionar(agora: Date)`, `func cancelarAdicionar()` (só na fase `.esperando`), `func editarNome(_ id: String)`, `func salvarNome(_ nome: String)`, `func cancelarNome()`
 
-- [ ] **Passo 1: modelo** — `pedirAdicionar`: recusa se `ocupado` ou `pedido != nil`; confere `conversasEmTurno()` fora do `MainActor` (como `pedirTroca`) e monta `ConfirmacaoDeAdicionar(voltarPara: nome da linha ativa, …)`; sem linha ativa, `mensagem = ErroDeTroca.semAtiva.mensagem` e não abre. `confirmarAdicionar`: trava de 0,5 s; zera o `Mutex<Bool>` de cancelar (`import Synchronization`); define `faseDoAdicionar = .fechando` já no clique; roda `troca.adicionar` num `Task.detached` com `cancelado` lendo o `Mutex` e `fase` que faz `Task { @MainActor in self?.faseDoAdicionar = $0 }` (fase que chega depois do fim é descartada: só aplica se ainda adicionando); ao fim: sucesso → `mensagem = textoDoFimDoAdicionar`, e se `!igualAAnterior` → `editandoNome = r.conta`; falha → `mensagem = erro.mensagem`; `faseDoAdicionar = nil`, `aviso = nil` só se a conta ativa mudou (não muda: não zerar), `atualizarLista()`. `parar()` não cancela o adicionar (como a troca). `pedirTroca`, `lerCotas`, `reler`, `editarNome` passam a recusar também com `faseDoAdicionar != nil`. `salvarNome`: `loja.nomear` (síncrono, no `MainActor` — grava um arquivo pequeno); ok → `editandoNome = nil`, `erroDoNome = nil`, `atualizarLista()`; erro → `erroDoNome = erro.mensagem`.
-- [ ] **Passo 2: tela** — em `ContasView`:
+- [x] **Passo 1: modelo** — `pedirAdicionar`: recusa se `ocupado` ou `pedido != nil`; confere `conversasEmTurno()` fora do `MainActor` (como `pedirTroca`) e monta `ConfirmacaoDeAdicionar(voltarPara: nome da linha ativa, …)`; sem linha ativa, `mensagem = ErroDeTroca.semAtiva.mensagem` e não abre. `confirmarAdicionar`: trava de 0,5 s; zera o `Mutex<Bool>` de cancelar (`import Synchronization`); define `faseDoAdicionar = .fechando` já no clique; roda `troca.adicionar` num `Task.detached` com `cancelado` lendo o `Mutex` e `fase` que faz `Task { @MainActor in self?.faseDoAdicionar = $0 }` (fase que chega depois do fim é descartada: só aplica se ainda adicionando); ao fim: sucesso → `mensagem = textoDoFimDoAdicionar`, e se `!igualAAnterior` → `editandoNome = r.conta`; falha → `mensagem = erro.mensagem`; `faseDoAdicionar = nil`, `aviso = nil` só se a conta ativa mudou (não muda: não zerar), `atualizarLista()`. `parar()` não cancela o adicionar (como a troca). `pedirTroca`, `lerCotas`, `reler`, `editarNome` passam a recusar também com `faseDoAdicionar != nil`. `salvarNome`: `loja.nomear` (síncrono, no `MainActor` — grava um arquivo pequeno); ok → `editandoNome = nil`, `erroDoNome = nil`, `atualizarLista()`; erro → `erroDoNome = erro.mensagem`.
+- [x] **Passo 2: tela** — em `ContasView`:
   - Durante o adicionar, no lugar da mensagem: `textoDaFaseDoAdicionar(fase, voltarPara:)` em `Paleta.secundario`; na fase `.esperando`, botão "Cancelar" (`BotaoContorno(altura: 26)`) que chama `cancelarAdicionar()`.
   - Embaixo, ao lado do botão de cotas, `HStack` com "Adicionar conta" (`BotaoContorno(altura: 26)`), desligado com `ocupado || pedido != nil || pedidoDeAdicionar != nil || conferindoAdicionar`.
   - Com `pedidoDeAdicionar` (ou conferindo): caixa igual à `caixa(_:)` da troca acima do botão, texto "Conferindo as conversas…" enquanto confere, botões "Cancelar" e "Fechar o Claude e adicionar" (`BotaoCheio`, `Paleta.vermelho`).
   - Nome da linha: `Button` de estilo `.plain` sobre o `Text(linha.nome)` com `.help("Dar nome")` e `.contextMenu { Button("Dar nome") }`, ambos chamam `editarNome(linha.id)`; desligado com `ocupado`.
   - Com `editandoNome == linha.id`: caixa abaixo da linha (mesmo estilo da caixa de troca) com `TextField("Nome da conta", text:)` começando com o nome atual, `.onSubmit` salva, "Cancelar" (`.cancelAction`) e "Salvar" (`BotaoCheio` laranja); `erroDoNome` em `Paleta.laranja` acima dos botões. `onDisappear` da aba fecha a edição.
-- [ ] **Passo 3: ver compilar** — `swift build` → 0 erros; `swift test --filter "ApresentacaoDeContasTests|LojaDeContasTests"` → PASS.
-- [ ] **Passo 4: commit** — `feat: aba Contas adiciona conta e dá nome (INA-F8)`
+- [x] **Passo 3: ver compilar** — `swift build` → 0 erros; `swift test --filter "ApresentacaoDeContasTests|LojaDeContasTests"` → PASS.
+- [x] **Passo 4: commit** — `feat: aba Contas adiciona conta e dá nome (INA-F8)`
 
 ### Tarefa 5: documentação
 
@@ -195,8 +195,8 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
 **Arquivos:**
 - Mudar: `docs/contratos.md` (seção Contas)
 
-- [ ] **Passo 1:** em `docs/contratos.md`, nova subseção `### Adicionar conta` com o fluxo (passos 1–6 do algoritmo, em frases de quem está de fora), o prazo de 15 min, o Cancelar, o fato de não gravar `adicionar.json` (decisão 2) e de `estado.json` receber `ativa: ""` durante a espera; subseção `### Dar nome` (até 40 letras, repetido sem diferenciar maiúscula, `salvoEm` mantido); tabela de mensagens com os novos erros e a mensagem nova de `semLogin`.
-- [ ] **Passo 2: commit** — `docs: contrato do adicionar conta e dar nome (INA-F8)`
+- [x] **Passo 1:** em `docs/contratos.md`, nova subseção `### Adicionar conta` com o fluxo (passos 1–6 do algoritmo, em frases de quem está de fora), o prazo de 15 min, o Cancelar, o fato de não gravar `adicionar.json` (decisão 2) e de `estado.json` receber `ativa: ""` durante a espera; subseção `### Dar nome` (até 40 letras, repetido sem diferenciar maiúscula, `salvoEm` mantido); tabela de mensagens com os novos erros e a mensagem nova de `semLogin`.
+- [x] **Passo 2: commit** — `docs: contrato do adicionar conta e dar nome (INA-F8)`
 
 ## Ondas
 
@@ -207,8 +207,13 @@ Referência (só leitura): `~/.claude/plugins/cache/ichikawa-plugins/contas/07c7
 
 ## Andamento
 
-- [ ] Tarefa 1
-- [ ] Tarefa 2
-- [ ] Tarefa 3
-- [ ] Tarefa 4
-- [ ] Tarefa 5
+- Tarefa 1: feita (feita pela sessão, commit 3416a35, `swift test --filter LojaDeContasTests` → 17/17)
+- Tarefa 5: feita (sessão, commit ffcc29d)
+- Tarefa 2: feita (executora, commit 83b14e5, `swift test --filter "TrocaDeContaTests|AdicionarContaTests"` → 48/48)
+- Tarefa 3: feita (sessão, commit eceb299, 105 testes das suítes de contas verdes)
+- Tarefa 4: feita (sessão, commit 9d1cb02, `swift build` ok; tela não vista rodando — o Inari do operador estava aberto e dois Inari quebram o canal)
+- Decisão: as 3 chaves do login voltam no fim do `config.json` depois do adicionar (conteúdo igual, ordem muda) — é o que o JS faz (delete + reatribuição) — custo se errado: nenhum conhecido, o app lê JSON.
+- Decisão: entrou alguém mas no 2º fechamento não há conta ativa → `naoGuardou` (o JS dizia "cancelado") — mais fiel ao que houve — custo: nenhum.
+- Decisão: `limparLogin` apaga os cookies antes de gravar o config e só ignora cookie ausente (a executora ignorava qualquer erro) — sem isso o app poderia ficar sem token mas com os cookies da conta de antes.
+- Decisão: Tarefas 3 e 4 feitas pela sessão, não pela executora — texto e tela pequenos, com o contexto todo aqui.
+- Decisão: revisão por agente uma vez, na branch inteira, em vez de por tarefa — só a Tarefa 2 tem risco.
