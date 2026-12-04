@@ -57,7 +57,8 @@ final class JanelaDaIlha: NSPanel {
 
         let vista = IlhaView(
             modelo: modelo, estado: estado, aoAlternar: { [weak self] in self?.alternar() },
-            aoAbrirContas: { [weak self] in self?.abrirEmContas() })
+            aoAbrirContas: { [weak self] in self?.abrirEmContas() },
+            aoAbrirPerguntas: { [weak self] in self?.abrirEmPerguntas() })
         let hospedeiro = NSHostingView(rootView: vista)
         hospedeiro.sizingOptions = []
         contentView = hospedeiro
@@ -98,6 +99,11 @@ final class JanelaDaIlha: NSPanel {
     /// Toque na cota da pílula fechada: abre com foco já na aba Contas.
     func abrirEmContas() {
         if !estado.aberta { abrir(sozinha: false, aba: .contas) }
+    }
+
+    /// Toque no selo de perguntas da pílula fechada: abre na aba Perguntas (INA-F42).
+    func abrirEmPerguntas() {
+        if !estado.aberta { abrir(sozinha: false, aba: .perguntas) }
     }
 
     /// Atalho global: fechada abre com foco; aberta sozinha (sem foco) pega o foco; com foco fecha.
