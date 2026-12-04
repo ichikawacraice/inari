@@ -69,6 +69,8 @@ public actor LeitorDoCodex {
     private var tentarDepois: [String: Date] = [:]
     /// A última ida à rede de cada conta (o intervalo das contas paradas conta daqui).
     private var tentadaEm: [String: Date] = [:]
+    /// Contas cujo 401 sobreviveu à renovação: não voltam à rede antes desta hora.
+    private var venceuAte: [String: Date] = [:]
     private var ultimas: [String: Cota]?
     private var lendo = false
 
@@ -113,6 +115,12 @@ public actor LeitorDoCodex {
                 depois[conta.id] = parada
                 continue
             }
+            if let ate = venceuAte[conta.id], ate > relogio() {
+                var parada = velho
+                parada.erro = .venceu
+                depois[conta.id] = parada
+                continue
+            }
             tentadaEm[conta.id] = relogio()
             let leitura = await lerConta(conta)
             var nova = leitura.cota ?? velho // o erro não apaga o último uso bom
@@ -137,11 +145,15 @@ public actor LeitorDoCodex {
         guard var login = loja.login(conta.id) else { return Leitura(erro: .venceu) }
         let email = login.email
         let agora = relogio()
-        if conta.ativa {
+        // "Em uso" vale na hora desta conta, não na da lista do começo da leitura.
+        let emUso = loja.idEmUso() == conta.id
+        var renovou = false
+        if emUso {
             if let expira = login.expiraEm, expira <= agora { return Leitura(erro: .venceu, email: email) }
         } else if let expira = login.expiraEm, expira <= agora.addingTimeInterval(Self.folgaDoVencimento) {
-            guard let novo = await renovar(conta.id, login: login) else { return Leitura(erro: .venceu, email: email) }
+            guard let novo = await renovar(conta.id) else { return Leitura(erro: .venceu, email: email) }
             login = novo
+            renovou = true
         }
         var resposta: (status: Int, corpo: Data, retryAfter: String?)
         do {
@@ -149,11 +161,12 @@ public actor LeitorDoCodex {
         } catch {
             return Leitura(erro: .rede, email: email)
         }
-        if resposta.status == 401, !conta.ativa {
-            // Ainda não tinha renovado (o token parecia valer): renova uma vez e repete.
-            guard let novo = await renovar(conta.id, login: login), novo.accessToken != login.accessToken else {
+        if resposta.status == 401, !emUso, !renovou {
+            // O token parecia valer: renova uma vez e repete.
+            guard let novo = await renovar(conta.id), novo.accessToken != login.accessToken else {
                 return Leitura(erro: .venceu, email: email)
             }
+            renovou = true
             do {
                 resposta = try await http.uso(token: novo.accessToken, conta: conta.id)
             } catch {
@@ -161,7 +174,9 @@ public actor LeitorDoCodex {
             }
         }
         switch resposta.status {
-        case 401: return Leitura(erro: .venceu, email: email)
+        case 401:
+            if renovou { venceuAte[conta.id] = relogio().addingTimeInterval(Self.esperaMaxima) }
+            return Leitura(erro: .venceu, email: email)
         case 429:
             tentarDepois[conta.id] = relogio().addingTimeInterval(espera(resposta.retryAfter))
             return Leitura(erro: .limite, email: email)
@@ -171,18 +186,22 @@ public actor LeitorDoCodex {
         let leitura = relogio()
         guard let lida = cotaDoCodex(resposta.corpo) else { return Leitura(erro: .formato, email: email) }
         tentarDepois[conta.id] = nil
+        venceuAte[conta.id] = nil
         return Leitura(cota: Cota(cincoHoras: lida.cincoHoras, semana: lida.semana, lidaEm: leitura), email: email)
     }
 
-    /// Renova o login de uma conta parada. `nil` = não renovou e o guardado ficou como estava.
-    private func renovar(_ id: String, login: LoginDoCodex) async -> LoginDoCodex? {
-        guard let refresh = login.refreshToken,
-              let resposta = try? await http.renovar(refreshToken: refresh), resposta.status == 200,
-              let atual = loja.dadosDoLogin(id),
-              let novos = aplicarRenovacao(atual, resposta: resposta.corpo, agora: relogio()),
-              (try? loja.atualizarGuardado(id, dados: novos)) != nil
-        else { return nil }
-        return lerLoginDoCodex(novos)
+    /// Renova o login guardado de uma conta parada, com a trava do `auth.json` presa na ida à rede.
+    /// `nil` = não renovou e o guardado ficou como estava (ou a conta entrou em uso).
+    private func renovar(_ id: String) async -> LoginDoCodex? {
+        let http = http
+        let relogio = relogio
+        let novo = try? await loja.renovarGuardado(id) { atual, dados in
+            guard let refresh = atual.refreshToken,
+                  let resposta = try? await http.renovar(refreshToken: refresh), resposta.status == 200
+            else { return nil }
+            return aplicarRenovacao(dados, resposta: resposta.corpo, agora: relogio())
+        }
+        return novo ?? nil
     }
 
     /// `Retry-After` em segundos ou data HTTP; sem cabeçalho 5 min; entre 1 s e 60 min.

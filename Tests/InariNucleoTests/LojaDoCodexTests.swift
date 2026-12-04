@@ -126,22 +126,65 @@ import Testing
         #expect(try Data(contentsOf: c.authDaCasa) == Self.auth(Self.contaB))
     }
 
-    @Test func trocarSemAuthNaCasa() throws {
+    @Test func trocarSemAuthNaCasaRecusaENaoGrava() throws {
         let c = try Cenario(); defer { c.limpar() }
         try c.guardarDireto(Self.contaB)
-        #expect(try c.loja.trocar(para: Self.contaB, agora: Date()) == false)
-        #expect(try Data(contentsOf: c.authDaCasa) == Self.auth(Self.contaB))
+        #expect(throws: ErroDoCodex.semLogin) { try c.loja.trocar(para: Self.contaB, agora: Date()) }
+        #expect(!FileManager.default.fileExists(atPath: c.authDaCasa.path))
     }
 
-    @Test func atualizarGuardadoRecusaAEmUsoEADeOutraConta() throws {
+    @Test func trocarNaoApagaODestinoQuandoOGuardadoSumiu() throws {
+        let c = try Cenario(); defer { c.limpar() }
+        try c.guardarDireto(Self.contaB)
+        try c.gravarNaCasa(Self.auth(Self.contaA))
+        try FileManager.default.removeItem(at: c.guardado(Self.contaB))
+        #expect(throws: ErroDoCodex.contaDesconhecida) { try c.loja.trocar(para: Self.contaB, agora: Date()) }
+        #expect(try Data(contentsOf: c.authDaCasa) == Self.auth(Self.contaA))
+    }
+
+    @Test(arguments: [
+        ("cli_auth_credentials_store = \"file\" # não keyring\n", false),
+        ("cli_auth_credentials_store = 'file'\n", false),
+        ("  cli_auth_credentials_store=\"file\"\n", false),
+        ("cli_auth_credentials_store = \"auto\"\n", true),
+        ("cli_auth_credentials_store = \"keyring\"\n", true),
+        ("cli_auth_credentials_store = 'keyring' # x\n", true),
+        ("# cli_auth_credentials_store = \"keyring\"\n", false),
+        ("model = \"x\"\n[profiles.x]\ncli_auth_credentials_store = \"keyring\"\n", false),
+        ("cli_auth_credentials_store = \"keyring\"\n[profiles.x]\nmodel = \"x\"\n", true),
+        ("model = \"keyring\"\n", false),
+    ] as [(String, Bool)])
+    func modoDeCredencialDoConfig(texto: String, chaveiro: Bool) throws {
+        let c = try Cenario(); defer { c.limpar() }
+        #expect(!c.loja.emModoChaveiro())
+        try Data(texto.utf8).write(to: c.casa.appending(path: "config.toml"))
+        #expect(c.loja.emModoChaveiro() == chaveiro)
+    }
+
+    @Test func renovarGuardadoRecusaAEmUsoEFormatoETrocaSoComResposta() async throws {
         let c = try Cenario(); defer { c.limpar() }
         try c.guardarDireto(Self.contaA)
         try c.guardarDireto(Self.contaB)
         try c.gravarNaCasa(Self.auth(Self.contaA))
-        #expect(throws: ErroDoCodex.contaDesconhecida) { try c.loja.atualizarGuardado(Self.contaA, dados: Self.auth(Self.contaA)) }
-        #expect(throws: ErroDoCodex.formato) { try c.loja.atualizarGuardado(Self.contaB, dados: Self.auth(Self.contaA)) }
+        let chamou = CaixaDoTeste<Bool>()
+        await #expect(throws: ErroDoCodex.contaDesconhecida) {
+            _ = try await c.loja.renovarGuardado(Self.contaA) { _, _ in chamou.valor = true; return nil }
+        }
+        #expect(chamou.valor == nil)
+        await #expect(throws: ErroDoCodex.formato) {
+            _ = try await c.loja.renovarGuardado(Self.contaB) { _, _ in Self.auth(Self.contaA) }
+        }
+        let antes = try Data(contentsOf: c.guardado(Self.contaB))
+        let semResposta = try await c.loja.renovarGuardado(Self.contaB) { login, dados in
+            #expect(login.conta == Self.contaB)
+            #expect(dados == antes)
+            return nil
+        }
+        #expect(semResposta == nil)
+        #expect(try Data(contentsOf: c.guardado(Self.contaB)) == antes)
         let novo = AutenticacaoDoCodexTests.auth(conta: Self.contaB, extra: #""x":1,"#)
-        try c.loja.atualizarGuardado(Self.contaB, dados: novo)
+        let login = try await c.loja.renovarGuardado(Self.contaB) { _, _ in novo }
+        #expect(login?.conta == Self.contaB)
         #expect(try Data(contentsOf: c.guardado(Self.contaB)) == novo)
         #expect(try c.permissao(c.guardado(Self.contaB)) == 0o600)
     }

@@ -71,12 +71,32 @@ public struct LojaDoCodex: Sendable {
         dadosDoLogin(id).flatMap(lerLoginDoCodex)
     }
 
+    /// `cli_auth_credentials_store` no nível de cima do `config.toml`: ausente ou `file` = arquivo;
+    /// qualquer outro valor (`auto`, `keyring`, ...) = o login pode não estar no `auth.json`.
     public func emModoChaveiro() -> Bool {
         guard let texto = try? String(contentsOf: casaDoCodex.appending(path: "config.toml"), encoding: .utf8) else { return false }
-        return texto.split(whereSeparator: \.isNewline).contains { linha in
-            let limpa = linha.drop(while: { $0 == " " || $0 == "\t" })
-            return !limpa.hasPrefix("#") && limpa.contains("cli_auth_credentials_store") && limpa.contains("keyring")
+        for linha in texto.split(whereSeparator: \.isNewline) {
+            let limpa = linha.trimmingCharacters(in: .whitespaces)
+            if limpa.isEmpty || limpa.hasPrefix("#") { continue }
+            if limpa.hasPrefix("[") { break }
+            guard let igual = limpa.firstIndex(of: "=") else { continue }
+            guard limpa[..<igual].trimmingCharacters(in: .whitespaces) == "cli_auth_credentials_store" else { continue }
+            return valorDoToml(limpa[limpa.index(after: igual)...]) != "file"
         }
+        return false
+    }
+
+    /// Texto entre aspas (duplas ou simples); sem aspas, até o `#`.
+    private func valorDoToml(_ bruto: Substring) -> String {
+        let valor = bruto.trimmingCharacters(in: .whitespaces)
+        guard let abre = valor.first else { return "" }
+        if abre == "\"" || abre == "'" {
+            let resto = valor.dropFirst()
+            guard let fecha = resto.firstIndex(of: abre) else { return String(resto) }
+            return String(resto[..<fecha])
+        }
+        return valor.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+            .first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
     }
 
     public func contas() -> [ContaGuardada] {
@@ -163,48 +183,74 @@ public struct LojaDoCodex: Sendable {
         return (try guardar(de: arquivo, agora: agora), jaExistia)
     }
 
-    /// Troca os bytes do login guardado de uma conta que não está em uso (a renovação).
-    public func atualizarGuardado(_ id: String, dados: Data) throws(ErroDoCodex) {
-        guard LojaDeContas.idSeguro(id), idEmUso() != id,
-              FileManager.default.fileExists(atPath: guardado(id).path)
-        else { throw .contaDesconhecida }
-        guard lerLoginDoCodex(dados)?.conta == id else { throw .formato }
-        do { try escreverAtomico(guardado(id), String(decoding: dados, as: UTF8.self)) } catch { throw .naoGravou }
+    /// Renova o login guardado de uma conta que não está em uso, com a trava do `auth.json` presa
+    /// durante toda a ida à rede (a troca para essa conta espera). `renovar` recebe o login e os bytes
+    /// do GUARDADO e devolve os bytes novos, ou `nil` para não gravar nada. `nil` = nada mudou.
+    public func renovarGuardado(
+        _ id: String, renovar: @Sendable (LoginDoCodex, Data) async -> Data?
+    ) async throws(ErroDoCodex) -> LoginDoCodex? {
+        guard LojaDeContas.idSeguro(id) else { throw .contaDesconhecida }
+        return try await comTravaAssincrona { () async throws(ErroDoCodex) -> LoginDoCodex? in
+            guard idEmUso() != id, let atual = try? Data(contentsOf: guardado(id)) else { throw .contaDesconhecida }
+            guard let login = lerLoginDoCodex(atual), login.conta == id else { throw .formato }
+            guard let novos = await renovar(login, atual) else { return nil }
+            guard let novoLogin = lerLoginDoCodex(novos), novoLogin.conta == id else { throw .formato }
+            do { try escreverAtomico(guardado(id), String(decoding: novos, as: UTF8.self)) } catch { throw .naoGravou }
+            return novoLogin
+        }
     }
 
-    /// `true` = a conta já estava em uso.
+    /// `true` = a conta já estava em uso. Sem `auth.json` na casa não há o que guardar: recusa.
     public func trocar(para id: String, agora: Date) throws(ErroDoCodex) -> Bool {
         if emModoChaveiro() { throw .modoChaveiro }
-        guard LojaDeContas.idSeguro(id), let dadosGuardados = try? Data(contentsOf: guardado(id)) else {
-            throw .contaDesconhecida
-        }
-        guard lerLoginDoCodex(dadosGuardados)?.conta == id else { throw .formato }
+        guard LojaDeContas.idSeguro(id) else { throw .contaDesconhecida }
         return try comTrava { () throws(ErroDoCodex) -> Bool in
-            let existe = FileManager.default.fileExists(atPath: authEmUso.path)
-            if existe {
-                guard let atual = loginEmUso() else { throw .formato }
-                if atual.conta == id { return true }
-                _ = try guardar(de: authEmUso, agora: agora)
-            }
+            // O guardado de destino é lido e conferido já com a trava, para não apagar o destino à toa.
+            guard let dadosGuardados = try? Data(contentsOf: guardado(id)) else { throw .contaDesconhecida }
+            guard lerLoginDoCodex(dadosGuardados)?.conta == id else { throw .formato }
+            guard FileManager.default.fileExists(atPath: authEmUso.path) else { throw .semLogin }
+            guard let atual = loginEmUso() else { throw .formato }
+            if atual.conta == id { return true }
+            _ = try guardar(de: authEmUso, agora: agora)
             do { try copiarArquivo(de: guardado(id), para: authEmUso) } catch { throw .naoGravou }
             return false
         }
     }
 
-    /// `flock` exclusivo em `casaDoCodex/auth.json.lock`, tentando por até 5 s.
-    private func comTrava<T>(_ corpo: () throws(ErroDoCodex) -> T) throws(ErroDoCodex) -> T {
+    /// Quanto uma troca ou renovação espera pela trava (cobre os 15 s da rede da renovação).
+    private static let esperaDaTrava: TimeInterval = 20
+
+    private func abrirTrava() throws(ErroDoCodex) -> Int32 {
         criarPastaPrivada(casaDoCodex)
-        let caminho = casaDoCodex.appending(path: "auth.json.lock").path
-        let fd = open(caminho, O_RDWR | O_CREAT, 0o600)
+        let fd = open(casaDoCodex.appending(path: "auth.json.lock").path, O_RDWR | O_CREAT, 0o600)
         guard fd >= 0 else { throw .naoGravou }
+        return fd
+    }
+
+    /// `flock` exclusivo em `casaDoCodex/auth.json.lock`, tentando por até 20 s.
+    private func comTrava<T>(_ corpo: () throws(ErroDoCodex) -> T) throws(ErroDoCodex) -> T {
+        let fd = try abrirTrava()
         defer { close(fd) }
-        let limite = Date().addingTimeInterval(5)
+        let limite = Date().addingTimeInterval(Self.esperaDaTrava)
         while flock(fd, LOCK_EX | LOCK_NB) != 0 {
             guard errno == EWOULDBLOCK, Date() < limite else { throw .naoGravou }
             usleep(50_000)
         }
         defer { flock(fd, LOCK_UN) }
         return try corpo()
+    }
+
+    /// Igual a `comTrava`, mas espera com `Task.sleep` e deixa o corpo fazer `await` com a trava presa.
+    private func comTravaAssincrona<T>(_ corpo: () async throws(ErroDoCodex) -> T) async throws(ErroDoCodex) -> T {
+        let fd = try abrirTrava()
+        defer { close(fd) }
+        let limite = Date().addingTimeInterval(Self.esperaDaTrava)
+        while flock(fd, LOCK_EX | LOCK_NB) != 0 {
+            guard errno == EWOULDBLOCK, Date() < limite else { throw .naoGravou }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        defer { flock(fd, LOCK_UN) }
+        return try await corpo()
     }
 
     // MARK: Dar nome

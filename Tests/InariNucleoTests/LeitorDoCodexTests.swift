@@ -9,18 +9,33 @@ final class ClienteFalsoDoCodex: ClienteDoCodex, @unchecked Sendable {
     private var _renovacoes: [String] = []
     var respostaDeUso: @Sendable (String) -> (status: Int, corpo: Data, retryAfter: String?) = { _ in (200, Data(), nil) }
     var respostaDeRenovacao: @Sendable (String) -> (status: Int, corpo: Data) = { _ in (401, Data()) }
+    /// Roda dentro de `renovar`, antes da resposta (simula a demora da rede).
+    var aoRenovar: (@Sendable () async -> Void)?
+    /// Roda dentro de `uso`, antes da resposta.
+    var aoUsar: (@Sendable (String) -> Void)?
 
     var usos: [(token: String, conta: String)] { trava.withLock { _usos } }
     var renovacoes: [String] { trava.withLock { _renovacoes } }
 
     func uso(token: String, conta: String) async throws -> (status: Int, corpo: Data, retryAfter: String?) {
         trava.withLock { _usos.append((token, conta)) }
+        aoUsar?(token)
         return respostaDeUso(token)
     }
 
     func renovar(refreshToken: String) async throws -> (status: Int, corpo: Data) {
         trava.withLock { _renovacoes.append(refreshToken) }
+        await aoRenovar?()
         return respostaDeRenovacao(refreshToken)
+    }
+}
+
+final class CaixaDoTeste<T>: @unchecked Sendable {
+    private let trava = NSLock()
+    private var _valor: T?
+    var valor: T? {
+        get { trava.withLock { _valor } }
+        set { trava.withLock { _valor = newValue } }
     }
 }
 
@@ -177,6 +192,79 @@ final class RelogioDoLeitorCodex: @unchecked Sendable {
         await leitor.ler()
         #expect(c.http.renovacoes.count == 1)
         #expect(await leitor.cotas()[Self.contaB]?.erro == .venceu)
+    }
+
+    @Test func trocaDuranteARenovacaoNuncaDeixaORefreshJaUsado() async throws {
+        let c = try Cenario(expiraB: 1_797_000_000 + 30); defer { c.limpar() }
+        let novoAcesso = Self.token("novo", exp: 1_797_000_000 + 864_000)
+        c.http.respostaDeUso = { _ in (200, Self.corpoDeUso, nil) }
+        c.http.respostaDeRenovacao = { _ in
+            (200, Data(#"{"access_token":"\#(novoAcesso)","refresh_token":"rt-novo"}"#.utf8))
+        }
+        let loja = c.loja
+        let authDaCasa = c.base.appending(path: "codex/auth.json")
+        let troca = CaixaDoTeste<Task<Void, Never>>()
+        let casaDuranteARenovacao = CaixaDoTeste<Data>()
+        c.http.aoRenovar = {
+            troca.valor = Task.detached { _ = try? loja.trocar(para: Self.contaB, agora: Date()) }
+            try? await Task.sleep(for: .milliseconds(400))
+            casaDuranteARenovacao.valor = try? Data(contentsOf: authDaCasa)
+        }
+        await c.leitor().ler()
+        await troca.valor?.value
+        // Enquanto a renovação estava na rede, a casa seguia com a conta A (a troca esperou a trava).
+        #expect(lerLoginDoCodex(try #require(casaDuranteARenovacao.valor))?.conta == Self.contaA)
+        // Depois da troca o Codex fica com o refresh novo, nunca com o já usado.
+        let casa = try #require(lerLoginDoCodex(try Data(contentsOf: authDaCasa)))
+        #expect(casa.conta == Self.contaB)
+        #expect(casa.refreshToken == "rt-novo")
+    }
+
+    @Test func contaQueViraEmUsoEntreAListaEALeituraNaoRenova() async throws {
+        let c = try Cenario(); defer { c.limpar() }
+        // C: guardada, com o acesso quase vencendo; entra depois de B na lista.
+        let fonteC = c.base.appending(path: "fonte-c.json")
+        let contaC = "cccc3333-0000-0000-0000-000000000003"
+        let acessoC = Self.token("C", exp: 1_797_000_000 + 30)
+        let authC = AutenticacaoDoCodexTests.auth(conta: contaC, acesso: acessoC)
+        try authC.write(to: fonteC)
+        _ = try c.loja.importar(fonteC, agora: Self.inicio)
+        let authDaCasa = c.base.appending(path: "codex/auth.json")
+        let tokenB = c.tokenB
+        let virou = CaixaDoTeste<Bool>()
+        c.http.respostaDeUso = { _ in (200, Self.corpoDeUso, nil) }
+        // Quando B é lida (antes de C), a casa passa a ser C.
+        c.http.aoUsar = { token in
+            if token == tokenB, virou.valor == nil {
+                virou.valor = true
+                try? authC.write(to: authDaCasa)
+            }
+        }
+        let leitor = c.leitor()
+        await leitor.ler()
+        #expect(virou.valor == true)
+        #expect(c.http.renovacoes.isEmpty)
+        #expect(try Data(contentsOf: c.base.appending(path: "inari/contas/\(contaC)/auth.json")) == authC)
+    }
+
+    @Test func unauthorizedDepoisDeRenovarNaoRenovaDeNovoEEspera() async throws {
+        let c = try Cenario(); defer { c.limpar() }
+        c.http.respostaDeUso = { _ in (401, Data(), nil) }
+        c.http.respostaDeRenovacao = { _ in
+            (200, Data(#"{"access_token":"outro","refresh_token":"rt-novo"}"#.utf8))
+        }
+        let leitor = c.leitor()
+        await leitor.ler()
+        #expect(c.http.renovacoes.count == 1)
+        #expect(await leitor.cotas()[Self.contaB]?.erro == .venceu)
+        let usosDeB = c.http.usos.filter { $0.conta == Self.contaB }.count
+        await leitor.ler()
+        #expect(c.http.renovacoes.count == 1)
+        #expect(c.http.usos.filter { $0.conta == Self.contaB }.count == usosDeB)
+        #expect(await leitor.cotas()[Self.contaB]?.erro == .venceu)
+        c.relogio.avancar(3601)
+        await leitor.ler()
+        #expect(c.http.usos.filter { $0.conta == Self.contaB }.count > usosDeB)
     }
 
     @Test func tooManyRequestsGuardaTentarDepois() async throws {
