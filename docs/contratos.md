@@ -40,9 +40,9 @@ Quando um evento que espera resposta chega, o aviso de "sessão parada" da mesma
 - Cabeçalho: pasta (último componente) e os 6 primeiros caracteres da sessão (`sessaoDoApp` sem `local_`; fora do app desktop, `session_id`). A dica e o "Ver tudo" trazem a pasta inteira e o id completo.
 - Resumo: corta acima de 240 caracteres ou de 6 linhas, termina em `…`, e então aparece "Ver tudo". A tela não corta o resumo por conta própria.
 - `Edit`/`MultiEdit`/`Write`: o resumo é o caminho; o "Ver tudo" traz o conteúdo (`content`, ou cada `old_string` → `new_string`).
-- Botão → decisão (`decisao(para:em:)`): Permitir → `allow`; Negar → `deny` com "Negado pelo operador no Inari"; Responder → as escolhas; Dispensar → sem decisão; Abrir no Claude → sem decisão só para pedido que espera resposta (o aviso nativo assume; o cartão fica como "esperando você no app"), nada para aviso.
+- Botão → decisão (`decisao(para:em:)`): Permitir → `allow`; Negar → `deny` com "Negado pelo operador no Inari"; Responder → as escolhas; Dispensar → sem decisão; Abrir no Claude → sem decisão para pedido que espera resposta (o aviso nativo assume; o cartão fica como "esperando você no app") e para sessão sugerida (o cartão sai com "Aberto no Claude": ele também está na conversa do app, e com a sessão já na frente o deep link não muda nada, INA-F22); nada para os outros avisos.
 - Trava de clique: até 500 ms depois de qualquer mudança no que o painel ou o balão mostram, o clique é ignorado (o segundo clique de um clique duplo não cai no cartão que subiu).
-- Cartão decidido fica 1 s no lugar, sem botões, com "Permitido", "Negado", "Respondido" ou "Dispensado", e só então sai. "Abrir no Claude" não decide: o cartão do pedido fica, solto no app.
+- Cartão decidido fica 1 s no lugar, sem botões, com "Permitido", "Negado", "Respondido" ou "Dispensado", e só então sai. "Abrir no Claude" não decide: o cartão do pedido fica, solto no app; o de sessão sugerida fica 1 s com "Aberto no Claude" e sai.
 - Balão: pedido aberto (permissão, pergunta) não é trocado por outro que chega; o balão mostra "+N no painel". Aviso (sessão parada, turno falhou) dá lugar ao pedido novo.
 
 ## Socket

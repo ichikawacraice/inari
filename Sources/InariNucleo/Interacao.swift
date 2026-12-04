@@ -17,7 +17,9 @@ public func decisao(para acao: Acao, em p: Pendencia, escolhas: [String: [String
     case .negar: .negar(mensagem: "Negado pelo operador no Inari")
     case .responder: .responder(respostas: respostas(de: escolhas))
     // Quem espera resposta é solto e o aviso nativo assume; aviso (sessão parada) fica na caixa.
-    case .abrirNoClaude: p.expiraEm != nil ? .semDecisao : nil
+    // Sessão sugerida sai da caixa: o cartão está na conversa do app, e sair é o retorno visível
+    // mesmo com a sessão já na frente, quando o deep link não muda nada (INA-F22).
+    case .abrirNoClaude: p.expiraEm != nil || p.tipo == .sessaoSugerida ? .semDecisao : nil
     case .dispensar, .criarSessao, .fazerAqui, .descartarSugestao: .semDecisao
     }
 }

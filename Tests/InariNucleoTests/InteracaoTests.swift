@@ -45,6 +45,12 @@ private func p(_ tipo: Pendencia.Tipo = .permissao, sessao: String = "s1", expir
         #expect(decisao(para: .abrirNoClaude, em: p(.sessaoParada)) == nil)
     }
 
+    @Test func abrirSessaoSugeridaFechaOCartao() {
+        // O cartão também está na conversa do app; com a sessão já na frente o deep link não muda nada,
+        // então o retorno visível é o cartão do Inari sair com "Aberto no Claude" (INA-F22).
+        #expect(decisao(para: .abrirNoClaude, em: p(.sessaoSugerida)) == .semDecisao)
+    }
+
     @Test func desfechoTemRotulo() {
         #expect(Desfecho(.permitir).rotulo == "Permitido")
         #expect(Desfecho(.negar).rotulo == "Negado")

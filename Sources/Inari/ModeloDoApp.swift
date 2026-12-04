@@ -263,7 +263,7 @@ final class ModeloDoApp {
         }
         if acao == .abrirNoClaude { abrirNoClaude(linkDaSessao(p.sessaoDoApp)) }
         guard let decisao = decisao(para: acao, em: p, escolhas: escolhas) else { return true }
-        if acao == .abrirNoClaude {
+        if acao == .abrirNoClaude, p.expiraEm != nil {
             // O pedido segue aberto no app: solta o hook (o aviso nativo assume) e o cartão fica (INA-F15).
             let coordenador = coordenador
             Task { await coordenador.soltar(p.id) }
