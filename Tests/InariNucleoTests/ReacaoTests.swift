@@ -17,10 +17,29 @@ import Testing
         #expect(h.reacao == .ouvindo)
     }
 
-    @Test func umCliqueFazCarinho() {
+    @Test func umCliqueFazGestoDeCarinho() {
         var h = HumorDaRaposinha()
         h.clique(em: base)
-        #expect(h.reacao == .carinho)
+        #expect(Reacao.gestosDeCarinho.contains(h.reacao))
+    }
+
+    @Test func gestosDeCarinhoSaoOsProntos() {
+        #expect(Reacao.gestosDeCarinho == [.carinho, .comemoracao, .acenarOi, .comemorarComTrofeu])
+    }
+
+    @Test(arguments: 0..<200 as Range<UInt64>)
+    func cliqueSorteiaGestoDeCarinhoSemRepetir(semente: UInt64) {
+        var gerador = GeradorFixo(semente: semente)
+        var h = HumorDaRaposinha()
+        var gestos: [Reacao] = []
+        for s in 0..<40 {
+            h.clique(em: base.addingTimeInterval(Double(s)), usando: &gerador)
+            gestos.append(h.reacao)
+            h.animacaoTerminou()
+        }
+        #expect(gestos.allSatisfy(Reacao.gestosDeCarinho.contains))
+        #expect(zip(gestos, gestos.dropFirst()).allSatisfy { $0 != $1 })
+        #expect(Set(gestos) == Set(Reacao.gestosDeCarinho))
     }
 
     @Test func tresCliquesRapidosResmunga() {
@@ -32,16 +51,103 @@ import Testing
     @Test func tresCliquesLentosNaoResmunga() {
         var h = HumorDaRaposinha()
         for ms in [0, 500, 1000] { h.clique(em: base.addingTimeInterval(Double(ms) / 1000)) }
-        #expect(h.reacao == .carinho)
+        #expect(Reacao.gestosDeCarinho.contains(h.reacao))
     }
 
     @Test func terminaEVoltaABase() {
         var h = HumorDaRaposinha()
         h.pendenciasMudaram(para: 2)
         h.clique(em: base)
-        #expect(h.reacao == .carinho)
+        #expect(Reacao.gestosDeCarinho.contains(h.reacao))
         h.animacaoTerminou()
         #expect(h.reacao == .ouvindo)
+    }
+
+    // MARK: birra (INA-F28)
+
+    /// Três cliques rápidos a partir de `inicio`; devolve o instante do último.
+    private func cliquesDemais(_ h: inout HumorDaRaposinha, inicio: Date) -> Date {
+        for ms in [0, 200, 400] { h.clique(em: inicio.addingTimeInterval(Double(ms) / 1000)) }
+        return inicio.addingTimeInterval(0.4)
+    }
+
+    @Test func cliquesDemaisResmungaEFicaBrava() {
+        var h = HumorDaRaposinha()
+        let fim = cliquesDemais(&h, inicio: base)
+        #expect(h.reacao == .resmungo)
+        #expect(h.fimDaBirra == fim.addingTimeInterval(HumorDaRaposinha.duracaoDaBirra))
+        #expect(HumorDaRaposinha.duracaoDaBirra == 120)
+        h.animacaoTerminou()
+        #expect(h.reacao == .brava)
+    }
+
+    @Test func birraIgnoraClique() {
+        var h = HumorDaRaposinha()
+        let fim = cliquesDemais(&h, inicio: base)
+        h.clique(em: fim.addingTimeInterval(0.1))
+        #expect(h.reacao == .resmungo)
+        h.animacaoTerminou()
+        for s in [2.0, 2.1, 2.2, 60] { h.clique(em: fim.addingTimeInterval(s)) }
+        #expect(h.reacao == .brava)
+        #expect(h.fimDaBirra == fim.addingTimeInterval(120))
+    }
+
+    @Test func birraAcabaAosDoisMinutos() {
+        var h = HumorDaRaposinha()
+        h.pendenciasMudaram(para: 1)
+        let fim = cliquesDemais(&h, inicio: base)
+        h.animacaoTerminou()
+        h.tempoPassou(em: fim.addingTimeInterval(119))
+        #expect(h.reacao == .brava)
+        h.tempoPassou(em: fim.addingTimeInterval(120))
+        #expect(h.reacao == .ouvindo)
+        #expect(h.fimDaBirra == nil)
+        h.clique(em: fim.addingTimeInterval(121))
+        #expect(Reacao.gestosDeCarinho.contains(h.reacao))
+    }
+
+    @Test func cliqueDepoisDosDoisMinutosAcabaABirraSemDespertar() {
+        var h = HumorDaRaposinha()
+        let fim = cliquesDemais(&h, inicio: base)
+        h.animacaoTerminou()
+        h.clique(em: fim.addingTimeInterval(120))
+        #expect(h.fimDaBirra == nil)
+        #expect(Reacao.gestosDeCarinho.contains(h.reacao))
+    }
+
+    @Test func eventoNaBirraTocaEVoltaABrava() {
+        var h = HumorDaRaposinha()
+        let fim = cliquesDemais(&h, inicio: base)
+        h.animacaoTerminou()
+        h.lembreteChegou(.agua)
+        #expect(h.reacao == .beberAgua)
+        h.lembreteConfirmado()
+        #expect(h.reacao == .comemoracao)
+        h.animacaoTerminou()
+        #expect(h.reacao == .brava)
+    }
+
+    @Test func eventoQueTerminaDepoisDaBirraVoltaABase() {
+        var h = HumorDaRaposinha()
+        let fim = cliquesDemais(&h, inicio: base)
+        h.animacaoTerminou()
+        h.lembreteChegou(.alongar)
+        h.tempoPassou(em: fim.addingTimeInterval(120))
+        #expect(h.reacao == .alongar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func gestoDoRepousoNaoAconteceNaBirra() {
+        var h = HumorDaRaposinha()
+        let fim = cliquesDemais(&h, inicio: base)
+        h.animacaoTerminou()
+        h.gesto(.olharDeLado)
+        #expect(h.reacao == .brava)
+    }
+
+    @Test func bravaUsaAPoseDoResmungo() {
+        #expect(Reacao.brava.fontes.first == FonteDeReacao(sequencia: "resmungo"))
     }
 
     @Test func gestoSoEmRepouso() {

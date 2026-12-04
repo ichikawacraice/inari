@@ -17,6 +17,8 @@ struct RaposinhaView: View {
     }
     /// Dissolve entre os quadros de uma sequência PNG do kit.
     private static let dissolve: TimeInterval = 0.12
+    /// Folga para o despertar do fim da birra não chegar antes do instante.
+    private static let folgaDoDespertar: TimeInterval = 0.05
     // Movimento por código dos gestos sem arte própria (olhar de lado, olhar para cima).
     private static let idaDoMovimento: TimeInterval = 0.4
     private static let idaDaInclinacao: TimeInterval = 0.5
@@ -46,6 +48,7 @@ struct RaposinhaView: View {
         .onTapGesture { humor.clique(em: Date()) }
         .task(id: humor.reacao) { await tocar(humor.reacao) }
         .task { await agendarGestos() }
+        .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
     }
 
     /// Parada, a raposinha faz um gesto de vez em quando; o humor ignora se ela não está em repouso.
@@ -60,6 +63,13 @@ struct RaposinhaView: View {
         }
     }
 
+    /// Acorda o humor quando a birra completa os 2 min (INA-F28).
+    private func esperarFimDaBirra() async {
+        guard let fim = humor.fimDaBirra else { return }
+        try? await Task.sleep(for: .seconds(max(0, fim.timeIntervalSinceNow) + Self.folgaDoDespertar))
+        if !Task.isCancelled { humor.tempoPassou(em: Date()) }
+    }
+
     /// Resolve arquivo ou pasta de `Recursos/raposinha/`, com subpasta (`kit/carinho/07.png`).
     private func url(_ nome: String) -> URL? {
         guard let base = Bundle.module.resourceURL else { return nil }
@@ -70,6 +80,11 @@ struct RaposinhaView: View {
     private func tocar(_ reacao: Reacao) async {
         defer { voltarAoLugar() }
         suave = false
+        if reacao == .brava {
+            // Cara de brava parada: fica até o humor trocar a reação (fim da birra ou outro evento).
+            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { quadro = parada }
+            return
+        }
         if let movimento = reacao.movimento, !reduzirMovimento {
             if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) {
                 quadro = aberta.quadros.proximo()?.imagem

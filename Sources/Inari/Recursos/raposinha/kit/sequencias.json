@@ -1,4 +1,39 @@
 {
+  "acenando-oi": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
   "bebendo-agua": {
     "acao": [
       5,
@@ -70,6 +105,41 @@
     ]
   },
   "comemoracao": {
+    "acao": [
+      5,
+      7
+    ],
+    "duracoesMs": [
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png",
+      "09.png",
+      "10.png",
+      "11.png",
+      "12.png"
+    ]
+  },
+  "comemorando-com-trofeu": {
     "acao": [
       5,
       7
