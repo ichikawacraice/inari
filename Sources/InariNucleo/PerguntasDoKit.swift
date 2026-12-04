@@ -213,3 +213,56 @@ public func agruparPorSigla(_ abertas: [PerguntaDoKit]) -> [GrupoDePerguntas] {
         return a.sigla < b.sigla
     }
 }
+
+extension PastaDePerguntas {
+    /// `perguntas/` existe e é pasta: sem ela (kit não instalado) a aba Perguntas some.
+    public var existe: Bool {
+        var ehPasta: ObjCBool = false
+        return FileManager.default.fileExists(atPath: perguntas.path, isDirectory: &ehPasta) && ehPasta.boolValue
+    }
+}
+
+// MARK: - Aviso "N perguntas pendentes"
+
+/// Por quanto tempo o aviso fica na pílula.
+public let duracaoDoAvisoDePerguntas: TimeInterval = 5
+
+public struct AvisoDePerguntas: Sendable, Equatable {
+    public let quantidade: Int
+    public let ateQuando: Date
+
+    public init(quantidade: Int, ateQuando: Date) {
+        self.quantidade = quantidade
+        self.ateQuando = ateQuando
+    }
+}
+
+/// Um aviso só: aparece na primeira leitura com abertas e quando o número sobe (e então dura 5 s de novo);
+/// visível, qualquer mudança troca o N no mesmo aviso; zero esconde.
+public struct RegraDoAvisoDePerguntas: Sendable {
+    public private(set) var aviso: AvisoDePerguntas?
+    private var ultima: Int?
+
+    public init() {}
+
+    public mutating func contagem(_ n: Int, agora: Date) {
+        defer { ultima = n }
+        if n <= 0 {
+            aviso = nil
+            return
+        }
+        if n > (ultima ?? 0) {
+            aviso = AvisoDePerguntas(quantidade: n, ateQuando: agora.addingTimeInterval(duracaoDoAvisoDePerguntas))
+        } else if let atual = aviso {
+            aviso = AvisoDePerguntas(quantidade: n, ateQuando: atual.ateQuando)
+        }
+    }
+
+    public mutating func tempo(_ agora: Date) {
+        if let atual = aviso, agora >= atual.ateQuando { aviso = nil }
+    }
+}
+
+public func textoDoAvisoDePerguntas(_ n: Int) -> String {
+    n == 1 ? "1 pergunta pendente" : "\(n) perguntas pendentes"
+}

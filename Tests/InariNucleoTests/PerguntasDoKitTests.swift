@@ -194,3 +194,63 @@ import Testing
         #expect(modo == 0o600)
     }
 }
+
+@Suite struct AvisoDePerguntasTests {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private func aviso(_ n: Int, _ s: TimeInterval) -> AvisoDePerguntas {
+        AvisoDePerguntas(quantidade: n, ateQuando: t0.addingTimeInterval(s))
+    }
+
+    @Test func primeiraLeituraMostra() {
+        var r = RegraDoAvisoDePerguntas()
+        r.contagem(2, agora: t0)
+        #expect(r.aviso == aviso(2, 5))
+        var vazia = RegraDoAvisoDePerguntas()
+        vazia.contagem(0, agora: t0)
+        #expect(vazia.aviso == nil)
+    }
+
+    @Test func subirMostraEDescerNao() {
+        var r = RegraDoAvisoDePerguntas()
+        r.contagem(2, agora: t0)
+        r.tempo(t0.addingTimeInterval(5))
+        #expect(r.aviso == nil)
+        r.contagem(1, agora: t0.addingTimeInterval(6))
+        #expect(r.aviso == nil)
+        r.contagem(3, agora: t0.addingTimeInterval(7))
+        #expect(r.aviso == aviso(3, 12))
+    }
+
+    @Test func visivelTrocaON() {
+        var r = RegraDoAvisoDePerguntas()
+        r.contagem(1, agora: t0)
+        r.contagem(2, agora: t0.addingTimeInterval(2))
+        #expect(r.aviso == aviso(2, 7))
+        r.contagem(1, agora: t0.addingTimeInterval(3))
+        #expect(r.aviso == aviso(1, 7))
+        r.contagem(0, agora: t0.addingTimeInterval(4))
+        #expect(r.aviso == nil)
+    }
+
+    @Test func tempoAntesDoPrazoNaoEsconde() {
+        var r = RegraDoAvisoDePerguntas()
+        r.contagem(1, agora: t0)
+        r.tempo(t0.addingTimeInterval(4.9))
+        #expect(r.aviso == aviso(1, 5))
+    }
+
+    @Test func texto() {
+        #expect(textoDoAvisoDePerguntas(1) == "1 pergunta pendente")
+        #expect(textoDoAvisoDePerguntas(4) == "4 perguntas pendentes")
+    }
+
+    @Test func existeSoComAPasta() throws {
+        let raiz = FileManager.default.temporaryDirectory
+            .appending(path: "inari-perguntas-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: raiz, withIntermediateDirectories: true)
+        let pasta = PastaDePerguntas(raiz: raiz)
+        #expect(!pasta.existe)
+        try FileManager.default.createDirectory(at: pasta.perguntas, withIntermediateDirectories: true)
+        #expect(pasta.existe)
+    }
+}
