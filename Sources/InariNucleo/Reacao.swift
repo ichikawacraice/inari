@@ -9,10 +9,10 @@ public enum Reacao: String, Sendable, CaseIterable {
 
     private var nomeBase: String {
         switch self {
-        case .repouso, .olharDeLado, .olharPraCima: "00-repouso"
+        case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca: "00-repouso"
         case .piscada: "01-piscada"
         case .comemoracao: "02-comemoracao"
-        case .ouvindo, .inclinarCabeca: "03-ouvindo"
+        case .ouvindo: "03-ouvindo"
         case .triste: "04-triste"
         case .falando: "05-falando"
         case .carinho: "06-carinho"
@@ -22,33 +22,49 @@ public enum Reacao: String, Sendable, CaseIterable {
         }
     }
 
+    /// Sequência do kit v1.3 que a reação toca (pasta em `Recursos/raposinha/v13/`).
+    private var sequenciaDoKit: String? {
+        switch self {
+        case .ouvindo: "ouvindo"
+        case .carinho: "carinho"
+        case .resmungo: "resmungo"
+        case .comemoracao: "comemoracao"
+        case .triste: "triste"
+        case .beberAgua: "bebendo-agua"
+        case .alongar: "levantando-e-alongando"
+        default: nil
+        }
+    }
+
     /// Duração da fala antiga (10 s); a fala nova repete ciclos de 600 ms até perto disso.
     public static let duracaoDaFalaAntiga: TimeInterval = 10
 
     /// Fontes da animação, em ordem de preferência: o kit v1.3 primeiro, a arte antiga de reserva.
-    /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46); `03-ouvindo.webp`
-    /// inclina a cabeça e volta nos quadros 1–47. O recorte só vale para esses WebP antigos.
+    /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46) e é o único WebP com
+    /// recorte, que só vale para ele. A reação do kit vem da sequência (ritmo do app); o WebP
+    /// antigo só entra se ela faltar.
     public var fontes: [FonteDeReacao] {
         switch self {
-        case .repouso, .olharDeLado, .olharPraCima:
+        case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca:
             [FonteDeReacao("v13-repouso.png"), FonteDeReacao("00-repouso.png")]
         case .piscada:
             [FonteDeReacao("v13-piscada.webp"), FonteDeReacao("01-piscada.webp", trecho: 1...14)]
         case .falando:
             [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaAntiga), FonteDeReacao("05-falando.webp")]
-        case .inclinarCabeca:
-            [FonteDeReacao("03-ouvindo.webp", trecho: 1...47)]
         default:
-            [FonteDeReacao("\(nomeBase).webp")]
+            [sequenciaDoKit.map { FonteDeReacao(sequencia: $0) }, FonteDeReacao("\(nomeBase).webp")].compactMap { $0 }
         }
     }
 
     /// Imagens paradas (PNG) para "Reduzir movimento", em ordem de preferência.
     public var paradas: [String] {
         switch self {
-        case .repouso, .olharDeLado, .olharPraCima: ["v13-repouso.png", "00-repouso.png"]
+        case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca: ["v13-repouso.png", "00-repouso.png"]
         case .piscada, .falando: ["v13-repouso.png", "\(nomeBase).png"]
-        default: ["\(nomeBase).png"]
+        case .ouvindo: ["v13/ouvindo/01.png", "\(nomeBase).png"]
+        default:
+            // Quadro de ação do kit (o 2º) primeiro, o PNG antigo de reserva.
+            [sequenciaDoKit.map { "v13/\($0)/02.png" }, "\(nomeBase).png"].compactMap { $0 }
         }
     }
 
@@ -57,6 +73,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         switch self {
         case .olharDeLado: .lado
         case .olharPraCima: .cima
+        case .inclinarCabeca: .inclinar
         default: nil
         }
     }
@@ -64,13 +81,23 @@ public enum Reacao: String, Sendable, CaseIterable {
 
 public struct FonteDeReacao: Equatable, Sendable {
     public let arquivo: String
+    /// Sequência do kit (`v13/sequencias.json`); com ela o `arquivo` é vazio.
+    public let sequencia: String?
     public let trecho: ClosedRange<Int>?
     public let duracaoAlvo: TimeInterval?
 
     public init(_ arquivo: String, trecho: ClosedRange<Int>? = nil, duracaoAlvo: TimeInterval? = nil) {
         self.arquivo = arquivo
+        self.sequencia = nil
         self.trecho = trecho
         self.duracaoAlvo = duracaoAlvo
+    }
+
+    public init(sequencia: String) {
+        self.arquivo = ""
+        self.sequencia = sequencia
+        self.trecho = nil
+        self.duracaoAlvo = nil
     }
 
     /// 1 sem alvo; senão max(1, round(alvo / duracaoDoCiclo)).
@@ -81,7 +108,7 @@ public struct FonteDeReacao: Equatable, Sendable {
 }
 
 public enum MovimentoDeRepouso: Sendable {
-    case lado, cima
+    case lado, cima, inclinar
 }
 
 /// Escolhe o próximo gesto do repouso e quanto esperar antes dele.
