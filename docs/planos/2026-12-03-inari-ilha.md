@@ -302,11 +302,11 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     // init(from:) com decodeIfPresent em cada chave; `lembretes` passa por `normalizada()` ao decodificar.
 }
 ```
-- [ ] **Passo 1: testes que falham** — `AjustesDoInari()` tem os padrões acima; decodificar `{"modo":"compacto"}` dá compacto e o resto padrão; `{}` dá `AjustesDoInari()`; `{"lembretes":{"minutosAgua":5}}` dá `minutosAgua == 15` e o resto padrão; `{"tela":"nome:LG"}` dá `.nome("LG")`; ida e volta JSON preserva tudo.
-- [ ] **Passo 2: ver falhar** — `swift test --filter AjustesDoInariTests` → erro de compilação.
-- [ ] **Passo 3: implementar.**
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: ajustes gravados do Inari`
+- [x] **Passo 1: testes que falham** — `AjustesDoInari()` tem os padrões acima; decodificar `{"modo":"compacto"}` dá compacto e o resto padrão; `{}` dá `AjustesDoInari()`; `{"lembretes":{"minutosAgua":5}}` dá `minutosAgua == 15` e o resto padrão; `{"tela":"nome:LG"}` dá `.nome("LG")`; ida e volta JSON preserva tudo.
+- [x] **Passo 2: ver falhar** — `swift test --filter AjustesDoInariTests` → erro de compilação.
+- [x] **Passo 3: implementar.**
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: ajustes gravados do Inari`
 
 ### Tarefa 6: a ilha (janela, forma, animação, modelo)
 
@@ -485,12 +485,12 @@ struct AnimacaoWebP {
 ```
 O nome do arquivo deixa de ser `\(numero)-\(rawValue)`: vira um `nomeBase` explícito por caso (`"09-beber-agua"`, `"10-levantar-e-alongar"`), porque `beberAgua` não bate com o arquivo.
 
-- [ ] **Passo 1: testes que falham** em `ReacaoTests`: `Reacao.beberAgua.arquivo == "09-beber-agua.webp"`, `.imagemParada == "09-beber-agua.png"`; `Reacao.alongar.arquivo == "10-levantar-e-alongar.png"`, `.soPose == true`, nenhum outro caso com `soPose`; `lembreteChegou(.agua)` → `.beberAgua` e, depois de `animacaoTerminou()`, volta à base (`.ouvindo` com pendência); `lembreteChegou(.alongar)` → `.alongar`; `lembreteConfirmado()` → `.comemoracao`. Um teste que percorre `Reacao.allCases` e confere que `arquivo` e `imagemParada` existem em `Sources/Inari/Recursos/raposinha` (caminho a partir de `#filePath`) — pega arquivo faltando ou nome errado sem abrir o app.
-- [ ] **Passo 2: ver falhar** — `swift test --filter ReacaoTests` → erro de compilação.
-- [ ] **Passo 3: implementar** `Reacao` e `HumorDaRaposinha`; copiar os recursos (lista acima).
-- [ ] **Passo 4: `AnimacaoWebP`** no lugar de `QuadrosWebP.carregar` (que decodificava todos os quadros antes do primeiro: 166 quadros × 0,5 MB = 82 MB no resmungo novo). `RaposinhaView.tocar`: abre a `AnimacaoWebP`, mostra o quadro `i`, dorme a duração dele, segue para `i + 1`; se `reacao.soPose` (ou o arquivo tiver um quadro só), mostra a imagem e segura `Reacao.duracaoDaPose` antes de `animacaoTerminou()`; "Reduzir movimento" fica como está (PNG, 1,5 s).
-- [ ] **Passo 5: ver passar** — `swift test --filter ReacaoTests` + `swift build`.
-- [ ] **Passo 6: commit** — `feat: raposinha nova e reações de beber água e alongar`
+- [x] **Passo 1: testes que falham** em `ReacaoTests`: `Reacao.beberAgua.arquivo == "09-beber-agua.webp"`, `.imagemParada == "09-beber-agua.png"`; `Reacao.alongar.arquivo == "10-levantar-e-alongar.png"`, `.soPose == true`, nenhum outro caso com `soPose`; `lembreteChegou(.agua)` → `.beberAgua` e, depois de `animacaoTerminou()`, volta à base (`.ouvindo` com pendência); `lembreteChegou(.alongar)` → `.alongar`; `lembreteConfirmado()` → `.comemoracao`. Um teste que percorre `Reacao.allCases` e confere que `arquivo` e `imagemParada` existem em `Sources/Inari/Recursos/raposinha` (caminho a partir de `#filePath`) — pega arquivo faltando ou nome errado sem abrir o app.
+- [x] **Passo 2: ver falhar** — `swift test --filter ReacaoTests` → erro de compilação.
+- [x] **Passo 3: implementar** `Reacao` e `HumorDaRaposinha`; copiar os recursos (lista acima).
+- [x] **Passo 4: `AnimacaoWebP`** no lugar de `QuadrosWebP.carregar` (que decodificava todos os quadros antes do primeiro: 166 quadros × 0,5 MB = 82 MB no resmungo novo). `RaposinhaView.tocar`: abre a `AnimacaoWebP`, mostra o quadro `i`, dorme a duração dele, segue para `i + 1`; se `reacao.soPose` (ou o arquivo tiver um quadro só), mostra a imagem e segura `Reacao.duracaoDaPose` antes de `animacaoTerminou()`; "Reduzir movimento" fica como está (PNG, 1,5 s).
+- [x] **Passo 5: ver passar** — `swift test --filter ReacaoTests` + `swift build`.
+- [x] **Passo 6: commit** — `feat: raposinha nova e reações de beber água e alongar`
 
 A Tarefa 6 liga: lembrete novo → `humor.lembreteChegou(tipo)`; "Bebi"/"Alonguei" → `humor.lembreteConfirmado()`. O `CartaoDeLembreteView` não desenha raposinha própria: a reação é a da raposinha da ilha.
 
@@ -519,3 +519,6 @@ A Tarefa 6 liga: lembrete novo → `humor.lembreteChegou(tipo)`; "Bebi"/"Alongue
 - Decisão: `resumoDoHorario` usa "a" só com 3+ dias corridos ("seg a sex"); 2 dias "sáb e dom" — custo se errado: texto.
 - Decisão: `PreferenciaDeTela` `.comNotch`/`.mouse` sem tela que case → principal — custo se errado: nenhum (é a regra geral).
 - Decisão: campos novos de `LinhaDeConta` com padrão `nil`/`false` (não quebra quem constrói a linha) e `renovaSemana` = "hoje" quando renova hoje; conta ativa sem janela de 5 h → "Sem leitura ainda" na dica — custo se errado: texto.
+- Tarefa 5: feita (onda 2, commit 1d68192, `swift test --filter AjustesDoInariTests` → 6 passando)
+- Tarefa 12: feita (onda 2, commit 7f9f364, `swift test --filter ReacaoTests` → 15 passando; 19 arquivos em `Recursos/raposinha`, sem `10-*.webp`)
+- Onda 2 conferida: `swift test` → 329 passando; `swift build` → Build complete. Memória do resmungo no Monitor de Atividade fica para a prova (Tarefa 11).
