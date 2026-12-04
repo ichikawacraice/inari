@@ -264,3 +264,4 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 - Menor (adiado): `LoginDoCodex` sem `customMirror` (dump mostra tokens).
 - Menor (adiado): `CODEX_HOME` do shell não chega ao app gráfico; `ler()` logo após a troca pode ser descartado pela trava `lendo` (acerta na volta seguinte, até 60 s).
 - Correção da revisão: commit c31ba35; `swift test` → 655 passando, `swift build` ok. `atualizarGuardado` virou `renovarGuardado` (trava presa durante a rede, espera de 20 s).
+- Decisão: no rebase sobre a INA-F39, o pedido de permissão da chave passa a contar só linhas do Claude (antes `!linhas.isEmpty`, que com contas do Codex pediria a chave do Claude sem precisar) — custo: nenhum. Depois do rebase: `swift test` → 697 passando; `swift build` ok.
