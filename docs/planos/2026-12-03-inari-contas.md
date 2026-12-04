@@ -16,7 +16,7 @@ Vem do desenho aprovado da v1 (INA-Q1), em `docs/planos/2026-12-03-inari-v1.md` 
 **Objetivo:** a aba Contas mostra a cota de todas as contas, troca de conta em um clique com confirmação e avisa antes de a cota da conta ativa acabar.
 **Arquitetura:** toda a lógica no `InariNucleo`, testada com pastas temporárias e falsos injetados (rede, Keychain, controle do app). O app ganha um `ModeloDeContas` (`@Observable`) e a `ContasView`. A troca roda no processo do Inari (ele não descende do app do Claude), com trava compartilhada com a página.
 **Stack:** Swift 6.1, SwiftPM, Swift Testing, macOS 15+, `CommonCrypto` e `Foundation` do sistema; sem dependência externa.
-**Branch:** `develop` local direto (sem remoto; criar repositório e push não fazem parte deste plano).
+**Branch:** `feat/contas` a partir de `origin/develop` (`ichikawacraice/inari`); PR para `develop`, squash pela dona com o gate verde local (sem CI).
 **Verificação por tarefa:** `swift test --filter <Suite>` + `swift build`.
 
 ## Restrições globais
@@ -66,11 +66,11 @@ Vem do desenho aprovado da v1 (INA-Q1), em `docs/planos/2026-12-03-inari-v1.md` 
   - `public enum ErroDeJSON: Error, Equatable { case invalido, naoEObjeto, formatoDesconhecido }` (sem trecho do texto: pode ser segredo).
   - `public static func detectarRecuo(_ texto: String) -> Recuo` — o primeiro dos três que reproduz o texto; sem nenhum, `.tabulacao`.
 
-- [ ] **Passo 1: testes que falham** — `ida e volta idêntica` com um objeto de 6 chaves fora de ordem alfabética, aninhado, com `"a\tb"`, `"ç✓"`, `"\u0001"`, `1.5`, `-0`, `1e+21`, `true`, `null`, `[]`, `{}` → `texto(recuo: .tabulacao) == original`; `definir troca no lugar e acrescenta ao fim` (ordem das chaves conferida); `remover`; `lerConferido recusa 2 espaços quando se pede tabulação` → `.formatoDesconhecido`; `lerConferido recusa \n final`; `ler recusa JSON inválido` (`{"a":}`, `{"a":1,}`, texto com lixo depois) → `.invalido`; `lerConferido recusa lista` → `.naoEObjeto`; `detectarRecuo` para os três formatos; `escape \/ na entrada não é reproduzido` → `lerConferido` recusa (o JS não gera `\/`).
-- [ ] **Passo 2: ver falhar** — `swift test --filter JSONOrdenadoTests` → FAIL, `JSONOrdenado` não existe.
-- [ ] **Passo 3: implementar** em `JSONOrdenado.swift` — parser recursivo sobre `String.UTF8View` (inteiro com `\uXXXX` e pares substitutos), número guardado como o texto do token validado pela gramática JSON.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: JSON com ordem preservada para o config do app`
+- [x] **Passo 1: testes que falham** — `ida e volta idêntica` com um objeto de 6 chaves fora de ordem alfabética, aninhado, com `"a\tb"`, `"ç✓"`, `"\u0001"`, `1.5`, `-0`, `1e+21`, `true`, `null`, `[]`, `{}` → `texto(recuo: .tabulacao) == original`; `definir troca no lugar e acrescenta ao fim` (ordem das chaves conferida); `remover`; `lerConferido recusa 2 espaços quando se pede tabulação` → `.formatoDesconhecido`; `lerConferido recusa \n final`; `ler recusa JSON inválido` (`{"a":}`, `{"a":1,}`, texto com lixo depois) → `.invalido`; `lerConferido recusa lista` → `.naoEObjeto`; `detectarRecuo` para os três formatos; `escape \/ na entrada não é reproduzido` → `lerConferido` recusa (o JS não gera `\/`).
+- [x] **Passo 2: ver falhar** — `swift test --filter JSONOrdenadoTests` → FAIL, `JSONOrdenado` não existe.
+- [x] **Passo 3: implementar** em `JSONOrdenado.swift` — parser recursivo sobre `String.UTF8View` (inteiro com `\uXXXX` e pares substitutos), número guardado como o texto do token validado pela gramática JSON.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: JSON com ordem preservada para o config do app`
 
 ### Tarefa 2: chave do Keychain, decifrar e token
 
@@ -89,11 +89,11 @@ Vem do desenho aprovado da v1 (INA-Q1), em `docs/planos/2026-12-03-inari-v1.md` 
   - `public struct SenhaPorSecurity: FonteDaSenha` — `Process` com `/usr/bin/security find-generic-password -w -s "Claude Safe Storage"`, sem shell, prazo 60 s (passou: `terminate()` e `.semResposta`), saída ≠ 0 → `.negou`, executável ausente → `.semSecurity`; tira um `\n` final; stderr descartado.
   - `public enum ErroDoCofre: Error, Equatable { case naoDecifrou, negou, semResposta, semSecurity }`
 
-- [ ] **Passo 1: testes que falham** — `chave conhecida`: `ChaveDoApp(senha: "peanuts")` cifra/decifra um vetor gerado no teste com `CCCrypt` (o teste cifra `"{\"x\":1}"`, prefixa `v10`, base64) → `decifrar` devolve o texto; `prefixo errado` (`v11…`) → `.naoDecifrou`; `base64 inválido` → `.naoDecifrou`; `chave errada` → `.naoDecifrou`; `tokenDaConta` com as cinco entradas do teste do plugin (`painel/test/uso.test.mjs:99-112`: curto, longo, vencido, sem escopo, de outra conta) → `"longo"`; token vazio → `nil`; escopo em `scopes: ["user:profile"]` vale; `chave descartada fica vazia`; `String(describing: chave)` não contém nenhum byte da chave em hexa nem a senha. **Não** há teste que rode o `security` de verdade.
-- [ ] **Passo 2: ver falhar** — `swift test --filter CofreTests` → FAIL.
-- [ ] **Passo 3: implementar** em `Cofre.swift` (`import CommonCrypto`).
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: chave do Keychain, decifrar login e token da conta`
+- [x] **Passo 1: testes que falham** — `chave conhecida`: `ChaveDoApp(senha: "peanuts")` cifra/decifra um vetor gerado no teste com `CCCrypt` (o teste cifra `"{\"x\":1}"`, prefixa `v10`, base64) → `decifrar` devolve o texto; `prefixo errado` (`v11…`) → `.naoDecifrou`; `base64 inválido` → `.naoDecifrou`; `chave errada` → `.naoDecifrou`; `tokenDaConta` com as cinco entradas do teste do plugin (`painel/test/uso.test.mjs:99-112`: curto, longo, vencido, sem escopo, de outra conta) → `"longo"`; token vazio → `nil`; escopo em `scopes: ["user:profile"]` vale; `chave descartada fica vazia`; `String(describing: chave)` não contém nenhum byte da chave em hexa nem a senha. **Não** há teste que rode o `security` de verdade.
+- [x] **Passo 2: ver falhar** — `swift test --filter CofreTests` → FAIL.
+- [x] **Passo 3: implementar** em `Cofre.swift` (`import CommonCrypto`).
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: chave do Keychain, decifrar login e token da conta`
 
 ### Tarefa 3: pasta do app e logins guardados (só leitura)
 
@@ -113,11 +113,11 @@ Vem do desenho aprovado da v1 (INA-Q1), em `docs/planos/2026-12-03-inari-v1.md` 
   - `public struct LojaDeContas: Sendable { public static let padrao: URL /* ~/.claude-account-switcher */; public init(raiz: URL, app: PastaDoApp); public func contas() throws(ErroDaPasta) -> [ContaGuardada]; public func perfil(_ id: String) -> URL /* contas/<id> */; public func configDoPerfil(_ id: String) throws(ErroDaPasta) -> [(String, JSONOrdenado)] }` — `contas()` lê `estado.json` (`{"contas": {uuid: {"nome", "salvoEm"}}, "ativa"}`; ausente ou torto = vazio; uuid inseguro descartado), `nome` = `nome` ou os 8 primeiros do uuid, `salva` = existe `contas/<id>/config.json`, `ativa` vem de `app.contaAtiva()`; ativa fora do `estado.json` entra com `salva: false`.
   - `public static func idSeguro(_ id: String) -> Bool` (em `LojaDeContas`).
 
-- [ ] **Passo 1: testes que falham** (pastas temporárias montadas pelo teste) — `config.json com tabulação lê a ativa`; `sem oauth:tokenCacheV2 não há ativa`; `config com 2 espaços` → `.formato`; `uuid ../x` → `.idInseguro`; `cookies na raiz sem Network/` e `cookies em Network/ quando existe`; `contas lista as do estado com nome e salva`; `ativa fora do estado entra sem login`; `estado.json torto → lista vazia sem erro`; `uuid inseguro no estado é descartado`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter LojaDeContasTests` → FAIL.
-- [ ] **Passo 3: implementar** nos dois arquivos.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: leitura da pasta do app e dos logins guardados`
+- [x] **Passo 1: testes que falham** (pastas temporárias montadas pelo teste) — `config.json com tabulação lê a ativa`; `sem oauth:tokenCacheV2 não há ativa`; `config com 2 espaços` → `.formato`; `uuid ../x` → `.idInseguro`; `cookies na raiz sem Network/` e `cookies em Network/ quando existe`; `contas lista as do estado com nome e salva`; `ativa fora do estado entra sem login`; `estado.json torto → lista vazia sem erro`; `uuid inseguro no estado é descartado`.
+- [x] **Passo 2: ver falhar** — `swift test --filter LojaDeContasTests` → FAIL.
+- [x] **Passo 3: implementar** nos dois arquivos.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: leitura da pasta do app e dos logins guardados`
 
 ### Tarefa 4: leitor de cotas
 
@@ -147,11 +147,11 @@ Vem do desenho aprovado da v1 (INA-Q1), em `docs/planos/2026-12-03-inari-v1.md` 
   - Cache em `cache` (`~/Library/Application Support/Inari/cotas.json` no app): `[uuid: Cota]` em JSON, `0600`, temporário + `rename`; só números, datas, código de erro e e-mail. Cache ausente ou torto = vazio.
   - Senha: `lerSenha()` lança → estado `.negada(motivo)`, desfecho `.negada(motivo)`; senha vazia = `.negou`.
 
-- [ ] **Passo 1: testes que falham** (falsos: `FonteDaSenha` que devolve `"peanuts"` e conta chamadas, ou lança; `ClienteHTTP` com respostas por token; logins montados cifrando com `ChaveDoApp(senha: "peanuts")`) — `lê 5 h e semana de duas contas e grava o cache`; `0% é número` (`utilization: 0` → `uso == 0`, `erro == nil`); `plano sem janela de 5 h` (`five_hour: null` → `cincoHoras == nil`, `semana` lida); `"51" em texto é formato`; `401 vira venceu e mantém o uso anterior e a lidaEm anterior`; `429 com Retry-After 120 marca tentarDepois e a releitura seguinte não chama a rede para essa conta`; `chave que não abre nenhuma conta é descartada e o cache fica igual` (`estadoDaChave == .sem`, desfecho `.chaveNaoServe`); `uma conta com login torto não derruba a outra`; `senha negada → .negada(.negou)` e nenhuma chamada de rede; `pede a senha uma vez só` (dois `lerComGesto` seguidos → 1 chamada à fonte); `reler sem chave → .semChave`; `duas leituras ao mesmo tempo → uma .ocupado`; `e-mail do perfil de outra conta não vale`; `cache não contém o token` (o texto do arquivo não contém o token nem `"oauth"`).
-- [ ] **Passo 2: ver falhar** — `swift test --filter LeitorDeCotasTests` → FAIL.
-- [ ] **Passo 3: implementar** `Cotas.swift` e `LeitorDeCotas.swift`.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: leitor de cotas das contas`
+- [x] **Passo 1: testes que falham** (falsos: `FonteDaSenha` que devolve `"peanuts"` e conta chamadas, ou lança; `ClienteHTTP` com respostas por token; logins montados cifrando com `ChaveDoApp(senha: "peanuts")`) — `lê 5 h e semana de duas contas e grava o cache`; `0% é número` (`utilization: 0` → `uso == 0`, `erro == nil`); `plano sem janela de 5 h` (`five_hour: null` → `cincoHoras == nil`, `semana` lida); `"51" em texto é formato`; `401 vira venceu e mantém o uso anterior e a lidaEm anterior`; `429 com Retry-After 120 marca tentarDepois e a releitura seguinte não chama a rede para essa conta`; `chave que não abre nenhuma conta é descartada e o cache fica igual` (`estadoDaChave == .sem`, desfecho `.chaveNaoServe`); `uma conta com login torto não derruba a outra`; `senha negada → .negada(.negou)` e nenhuma chamada de rede; `pede a senha uma vez só` (dois `lerComGesto` seguidos → 1 chamada à fonte); `reler sem chave → .semChave`; `duas leituras ao mesmo tempo → uma .ocupado`; `e-mail do perfil de outra conta não vale`; `cache não contém o token` (o texto do arquivo não contém o token nem `"oauth"`).
+- [x] **Passo 2: ver falhar** — `swift test --filter LeitorDeCotasTests` → FAIL.
+- [x] **Passo 3: implementar** `Cotas.swift` e `LeitorDeCotas.swift`.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: leitor de cotas das contas`
 
 ### Tarefa 5: o que a aba mostra, aviso de cota e confirmação
 
@@ -303,3 +303,16 @@ Vem do desenho aprovado da v1 (INA-Q1), em `docs/planos/2026-12-03-inari-v1.md` 
 ## Andamento
 
 - Pré-voo: o commit do INA-F1 (`99054fb feat: fim de turno não gera cartão`) entrou antes de começar.
+- Decisão: `tokenDaConta` recebe o texto JSON decifrado (`String`) e o lê com `JSONSerialization` em vez de `JSONOrdenado` — a ordem não importa na leitura e assim a Tarefa 2 não depende da 1 — custo se errado: nenhum.
+- Decisão: a sessão que abriu esta avisou do remoto (INA-Q13); o trabalho passou para `feat/contas` com PR para `develop` — custo se errado: nenhum.
+- Decisão: executoras da mesma onda trabalham em worktrees separados, e a sessão traz os arquivos para a pasta — o SwiftPM compila o módulo inteiro, então o arquivo pela metade de uma quebra o teste da outra — custo se errado: só tempo de cópia.
+- Tarefa 1: feita (onda 1, commit 629059d, `swift test --filter JSONOrdenadoTests` → 10 passaram, revisada). Revisão: 0 Crítico/Importante; M1 aplicado (conferência byte a byte por `utf8.elementsEqual`, o `==` de `String` compara por equivalência Unicode). O revisor comparou 1.200 serializações com o `JSON.stringify` do node: 0 diferenças; e confirmou (só verdadeiro/falso) que o `config.json` real é tabulação sem `\n` final.
+- Decisão: `Recuo` ficou aninhado (`JSONOrdenado.Recuo`) e `Equatable` — evita conflito de nome — custo se errado: nenhum.
+- Menor (adiado): `.espacos(0)`/negativo diverge do JS (ninguém usa); `definir`/`remover` em não-objeto não avisam; chave duplicada fica com a primeira (o JS fica com a última; só arquivo feito à mão); faltam testes de U+2028, chave `""` e `\u001F` maiúsculo; substituto solitário é recusado (o JS aceita).
+- Tarefa 3: feita (onda 2, commit 9f07f96, `swift test --filter LojaDeContasTests` → 11 passaram, `swift build` → ok). Extra: `configDoPerfil` recusa id inseguro.
+- Tarefa 2: feita (onda 1, commit 1a6f414, `swift test --filter CofreTests` → 22 passaram, `swift build` → ok, revisada). Revisão: 3 Importantes corrigidos com teste vermelho→verde — o `CCCrypt` com `kCCOptionPKCS7Padding` não confere o padding (agora decifra sem padding e confere à mão); tarefa cancelada saía `.negou` com o `security` vivo (agora `terminate()` e `.semResposta`; executável, argumentos e prazo injetáveis, testados com `/bin/sleep`, `/bin/echo`, `/usr/bin/false`); a zeragem da chave furava pela cópia da struct (agora caixa compartilhada com `memset_s` em `descartar()` e `deinit`). Menores corrigidos: `Mirror` vazio, empate de `expiresAt` pelo menor nome de chave, escopo em `scope`/`scopes` como lista ou texto, vetor fixo do node.
+- Decisão: `tokenDaConta(_ cacheJSON: String, conta:, agora:) throws(ErroDoCofre) -> String?` — texto que não é JSON objeto lança `.naoDecifrou` ("a chave não abre"); objeto sem token válido devolve `nil` ("venceu"), como a referência separa — custo se errado: nenhum. `ChaveDoApp.descartar()` não é mais `mutating` e esvazia todas as cópias.
+- Menor (adiado): o `security` que ignorasse SIGTERM não leva SIGKILL de reserva.
+- Decisão: `loja.contas()` que lança (config do app ilegível) vira o novo `DesfechoDaLeitura.semContas`, e `lerComGesto` confere a lista antes de pedir a senha — não pede a senha à toa nem diz "lidas" sem ler — custo se errado: um caso a mais na tela.
+- Tarefa 4: feita (onda 3, commit PENDENTE4, `swift test --filter LeitorDeCotasTests` → 23 passaram, `swift build` → ok, revisada). Revisão: 0 Crítico; I1 corrigido com teste vermelho→verde — gravação do cache que falhava deixava `cotas()` com o disco velho; agora a última leitura fica em memória (`ultimas`) e `guardouNoDisco` diz se foi ao disco.
+- Menor (adiado, T4): `esquecerChave()` no meio de uma leitura zera a chave compartilhada e grava "login vencido" falso nas contas restantes, e durante o pedido de senha não impede guardar a chave (a T6 não deve chamar `esquecerChave` enquanto `lendo`); uma entrada torta no `cotas.json` descarta o cache inteiro; a `URLSession` efêmera guarda cookies entre contas; `uso` acima de 100 ou negativo passa; a `String` da senha vive até o fim de `lerComGesto`; lista de contas encolhida apaga o cache das ausentes; faltam testes de `reler()` com `.semContas`/`.chaveNaoServe`, todas as contas em 429, `Retry-After` com data futura, estado `.lendo` e `ClienteURLSession`.
