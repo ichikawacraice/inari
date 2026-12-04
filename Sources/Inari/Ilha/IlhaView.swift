@@ -62,31 +62,11 @@ struct IlhaView: View {
     @ViewBuilder private var direitaDaPilula: some View {
         let avisos = modelo.avisosNaTela
         let cota = modelo.cotaNaBarra
-        let titulo = avisos > 0 ? modelo.tituloDaPilula : nil
-        let notch = modelo.larguraDoNotch
         if avisos > 0 || cota != nil {
-            HStack(spacing: 10) {
-                if let titulo {
-                    Text(titulo)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Paleta.texto)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)
-                }
-                if avisos > 0 {
-                    HStack(spacing: 5) {
-                        PontoQuePulsa(gatilho: modelo.pedidosDeAbrir, reduzir: reduzirMovimento)
-                        Text("\(avisos)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(titulo.map { "\(avisos) esperando: \($0)" } ?? "\(avisos) esperando")
-                }
-                if let cota { AnelDeCota(cota: cota) }
-            }
-            .padding(.leading, titulo == nil ? 0 : inicioDoTituloFechado(largura: modelo.larguraDaPilula, notch: notch))
-            .padding(.trailing, 14)
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            DireitaDaPilula(
+                titulo: avisos > 0 ? modelo.tituloDaPilula : nil, avisos: avisos, cota: cota,
+                largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
+                gatilho: modelo.pedidosDeAbrir, reduzirMovimento: reduzirMovimento)
             .frame(height: estado.alturaFechada)
             .opacity(aberta ? 0 : 1)
             .animation(.easeOut(duration: aberta ? 0.12 : 0.2), value: aberta)
@@ -257,6 +237,45 @@ struct IlhaView: View {
     /// Pergunta com opções não cabe numa linha de 38 pt: vira cartão normal.
     private func modoDoCartao(_ p: Pendencia) -> ModoDaIlha {
         modo == .compacto && !cartao(de: p).perguntas.isEmpty ? .normal : modo
+    }
+}
+
+/// A faixa da direita da pílula fechada: título, ponto com o número e o anel de cota.
+struct DireitaDaPilula: View {
+    let titulo: String?
+    let avisos: Int
+    let cota: CotaDaBarra?
+    /// Largura da pílula: a faixa se alinha à direita dela.
+    let largura: CGFloat
+    let notch: CGFloat
+    let gatilho: Int
+    let reduzirMovimento: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let titulo {
+                Text(titulo)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Paleta.texto)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)
+            }
+            if avisos > 0 {
+                HStack(spacing: 5) {
+                    PontoQuePulsa(gatilho: gatilho, reduzir: reduzirMovimento)
+                    Text("\(avisos)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(titulo.map { "\(avisos) esperando: \($0)" } ?? "\(avisos) esperando")
+            }
+            if let cota { AnelDeCota(cota: cota) }
+        }
+        .padding(.leading, titulo == nil ? 0 : inicioDoTituloFechado(largura: largura, notch: notch))
+        .padding(.trailing, 14)
+        // A largura da pílula, não `.infinity`: o `ZStack` da forma segue largo como a ilha aberta e
+        // jogava o anel para fora da parte visível (INA-F26).
+        .frame(width: largura, alignment: .trailing)
     }
 }
 
