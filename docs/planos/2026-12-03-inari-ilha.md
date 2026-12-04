@@ -147,11 +147,11 @@ public func larguraFechada(comAviso: Bool, comCota: Bool) -> CGFloat
 
 ```
 
-- [ ] **Passo 1: testes que falham** — `GeometriaDaIlhaTests`: `MedidasDaIlha.de(.normal)` tem largura 700, alturaMinima 190, raposinha 80, inicioDoConteudo 128, botao 28, linhaDeAviso 0 (não se aplica: use 0), linhaDeConta 46, linhaDeAjuste 42, espacoEntreAvisos 8; `.compacto` → 620, 140, 56, 100, 26, 38, 34, 34, 6. `alturaAberta(conteudo: 50, modo: .normal) == 190`; `alturaAberta(conteudo: 50, modo: .compacto) == 140`; `alturaAberta(conteudo: 300, modo: .normal) == 354`; `alturaAberta(conteudo: 900, modo: .normal) == 560`. `alturaFechada(notch: 0) == 32`, `alturaFechada(notch: 37) == 37`; `larguraFechada(comAviso: true, comCota: true) == 340`; os outros três casos == 300.
-- [ ] **Passo 2: ver falhar** — `swift test --filter GeometriaDaIlhaTests` → erro de compilação (tipos inexistentes).
-- [ ] **Passo 3: implementar** os tipos acima.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: medidas da ilha`
+- [x] **Passo 1: testes que falham** — `GeometriaDaIlhaTests`: `MedidasDaIlha.de(.normal)` tem largura 700, alturaMinima 190, raposinha 80, inicioDoConteudo 128, botao 28, linhaDeAviso 0 (não se aplica: use 0), linhaDeConta 46, linhaDeAjuste 42, espacoEntreAvisos 8; `.compacto` → 620, 140, 56, 100, 26, 38, 34, 34, 6. `alturaAberta(conteudo: 50, modo: .normal) == 190`; `alturaAberta(conteudo: 50, modo: .compacto) == 140`; `alturaAberta(conteudo: 300, modo: .normal) == 354`; `alturaAberta(conteudo: 900, modo: .normal) == 560`. `alturaFechada(notch: 0) == 32`, `alturaFechada(notch: 37) == 37`; `larguraFechada(comAviso: true, comCota: true) == 340`; os outros três casos == 300.
+- [x] **Passo 2: ver falhar** — `swift test --filter GeometriaDaIlhaTests` → erro de compilação (tipos inexistentes).
+- [x] **Passo 3: implementar** os tipos acima.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: medidas da ilha`
 
 ### Tarefa 2: escolha de tela (núcleo)
 
@@ -179,11 +179,11 @@ public struct DescricaoDeTela: Sendable, Equatable {
 /// Id da tela onde a ilha mora. Preferida ausente → a principal; sem principal marcada → a primeira; lista vazia → nil.
 public func escolherTela(_ pref: PreferenciaDeTela, entre telas: [DescricaoDeTela]) -> UInt32?
 ```
-- [ ] **Passo 1: testes que falham** — com `mac = (1, "Tela integrada", notch, principal)` e `ext = (2, "LG HDR WQHD", sem notch)`: `.comNotch` → 1; `.nome("LG HDR WQHD")` → 2; `.nome("LG HDR WQHD")` só com `[mac]` → 1 (caiu na principal) e com `[mac, ext]` de novo → 2 (voltou sozinha); `.comNotch` só com `[ext principal]` → 2; `.mouse` com `temMouse` em ext → 2; `.principal` → a marcada principal; `[]` → nil; `PreferenciaDeTela(codigo: x.codigo) == x` para os quatro casos (nome com ":" dentro incluso); `PreferenciaDeTela(codigo: "lixo") == .comNotch`; JSON de `.nome("LG")` é `"nome:LG"` e volta igual.
-- [ ] **Passo 2: ver falhar** — `swift test --filter EscolhaDeTelaTests` → erro de compilação.
-- [ ] **Passo 3: implementar.**
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: escolha da tela da ilha`
+- [x] **Passo 1: testes que falham** — com `mac = (1, "Tela integrada", notch, principal)` e `ext = (2, "LG HDR WQHD", sem notch)`: `.comNotch` → 1; `.nome("LG HDR WQHD")` → 2; `.nome("LG HDR WQHD")` só com `[mac]` → 1 (caiu na principal) e com `[mac, ext]` de novo → 2 (voltou sozinha); `.comNotch` só com `[ext principal]` → 2; `.mouse` com `temMouse` em ext → 2; `.principal` → a marcada principal; `[]` → nil; `PreferenciaDeTela(codigo: x.codigo) == x` para os quatro casos (nome com ":" dentro incluso); `PreferenciaDeTela(codigo: "lixo") == .comNotch`; JSON de `.nome("LG")` é `"nome:LG"` e volta igual.
+- [x] **Passo 2: ver falhar** — `swift test --filter EscolhaDeTelaTests` → erro de compilação.
+- [x] **Passo 3: implementar.**
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: escolha da tela da ilha`
 
 ### Tarefa 3: agenda dos lembretes (núcleo)
 
@@ -233,11 +233,11 @@ public struct AgendaDeLembretes: Sendable {
 }
 ```
 Regra de ajuste ao horário (config normalizada): candidato `c`; se `c` cai num dia de `dias` entre `inicio` (inclusive) e `fim` (exclusive), vale `c`; senão vale o próximo início de horário (dia marcado, `inicio`:00) + intervalo. O `init` e o `mudar` agendam cada tipo como `ajustar(base + intervalo)`, onde `base` = última confirmação ou o instante do `init`.
-- [ ] **Passo 1: testes que falham** (fuso fixo `America/Sao_Paulo`, datas montadas por `DateComponents`, `ConfigDeLembretes()` salvo dito): qua 10:00 → `proximo(.agua)` = qua 11:00, `proximo(.alongar)` = qua 10:50; qua 18:30 → `proximo(.agua)` = qui 10:00; sex 18:30 → seg 10:00; sáb 12:00 → seg 10:00 (água) e seg 09:50 (alongar); `vencidos(agora: qua 11:00)` depois de init qua 10:00 → `[.alongar, .agua]` (ordem do vencimento) e uma segunda chamada em 11:05 → `[]` (já mostrado); `confirmar(.agua, agora: 11:05)` → `proximo(.agua)` = 12:05; `adiar(.agua, agora: 11:05)` → 11:15 e volta a vencer em 11:15; Mac dormiu de 10:00 a 15:00 → `vencidos(15:00)` devolve cada tipo uma vez; `config.alongar = false` → `.alongar` nunca vem e `proximoDespertar` ignora; `segundos: 30` em sáb 03:00 → `proximo(.agua)` = sáb 03:00:30; `minutosAgua = 30, inicio = 8, fim = 12, dias = [1, 7]` em sáb 11:50 → `proximo(.agua)` = dom 08:30; `dias = []` → `proximo` nil e `proximoDespertar` nil; `mudar` com `minutosAgua = 90` depois de init qua 10:00 → `proximo(.agua)` = qua 11:30. `ConfigDeLembretesTests`: `normalizada()` de `minutosAgua = 0, inicio = 19, fim = 9` → 15, 19, 20; `resumoDoHorario` padrão = "Só entre 09:00 e 19:00, seg a sex"; `dias = [2, 4, 6]` → "Só entre 09:00 e 19:00, seg, qua e sex"; sete dias → "Só entre 09:00 e 19:00, todos os dias".
-- [ ] **Passo 2: ver falhar** — `swift test --filter "AgendaDeLembretesTests|ConfigDeLembretesTests"` → erro de compilação.
-- [ ] **Passo 3: implementar** com `Calendar(identifier: .gregorian)` no fuso dado.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: agenda dos lembretes de água e alongar`
+- [x] **Passo 1: testes que falham** (fuso fixo `America/Sao_Paulo`, datas montadas por `DateComponents`, `ConfigDeLembretes()` salvo dito): qua 10:00 → `proximo(.agua)` = qua 11:00, `proximo(.alongar)` = qua 10:50; qua 18:30 → `proximo(.agua)` = qui 10:00; sex 18:30 → seg 10:00; sáb 12:00 → seg 10:00 (água) e seg 09:50 (alongar); `vencidos(agora: qua 11:00)` depois de init qua 10:00 → `[.alongar, .agua]` (ordem do vencimento) e uma segunda chamada em 11:05 → `[]` (já mostrado); `confirmar(.agua, agora: 11:05)` → `proximo(.agua)` = 12:05; `adiar(.agua, agora: 11:05)` → 11:15 e volta a vencer em 11:15; Mac dormiu de 10:00 a 15:00 → `vencidos(15:00)` devolve cada tipo uma vez; `config.alongar = false` → `.alongar` nunca vem e `proximoDespertar` ignora; `segundos: 30` em sáb 03:00 → `proximo(.agua)` = sáb 03:00:30; `minutosAgua = 30, inicio = 8, fim = 12, dias = [1, 7]` em sáb 11:50 → `proximo(.agua)` = dom 08:30; `dias = []` → `proximo` nil e `proximoDespertar` nil; `mudar` com `minutosAgua = 90` depois de init qua 10:00 → `proximo(.agua)` = qua 11:30. `ConfigDeLembretesTests`: `normalizada()` de `minutosAgua = 0, inicio = 19, fim = 9` → 15, 19, 20; `resumoDoHorario` padrão = "Só entre 09:00 e 19:00, seg a sex"; `dias = [2, 4, 6]` → "Só entre 09:00 e 19:00, seg, qua e sex"; sete dias → "Só entre 09:00 e 19:00, todos os dias".
+- [x] **Passo 2: ver falhar** — `swift test --filter "AgendaDeLembretesTests|ConfigDeLembretesTests"` → erro de compilação.
+- [x] **Passo 3: implementar** com `Calendar(identifier: .gregorian)` no fuso dado.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: agenda dos lembretes de água e alongar`
 
 ### Tarefa 4: barras das contas, cota da barra e chegada de avisos (núcleo)
 
@@ -274,11 +274,11 @@ public struct ChegadaDeAvisos: Sendable {
     public mutating func chegou(_ lista: [UUID]) -> Bool
 }
 ```
-- [ ] **Passo 1: testes que falham** — conta com `cincoHoras(uso: 62, renova hoje 23:40)` e `semana(uso: 38, renova seg)` → `usoCincoHoras == 62`, `renovaCincoHoras == "23:40"`, `usoSemana == 38`, `renovaSemana == "seg"`, `cincoHorasNoLimite == false`; uso 85 → `true`; uso 84.9 → `false`; sem cota → os quatro `nil` e `false`. `CotaDaBarraTests`: ativa com 5 h 61,6 % → `uso == 61.6`, `texto == "62%"`, `noLimite == false`, `dica` começa pelo nome e tem as linhas de 5 h e semana; 5 h 85 % → `noLimite`; ativa sem leitura → `uso == nil`, `texto == nil`; nenhuma ativa → `uso == nil`, `dica == "Nenhuma conta em uso"`; `[]` → `nil`. `ChegadaDeAvisos`: `[a]` → true; `[a]` de novo → false; `[a, b]` → true; `[b]` → false; `[a]` (voltou) → false (já conhecido).
-- [ ] **Passo 2: ver falhar** — `swift test --filter "ApresentacaoDeContasTests|CotaDaBarraTests|ChegadaDeAvisosTests"` → erro de compilação.
-- [ ] **Passo 3: implementar.**
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: números das barras de conta, cota da barra e chegada de avisos`
+- [x] **Passo 1: testes que falham** — conta com `cincoHoras(uso: 62, renova hoje 23:40)` e `semana(uso: 38, renova seg)` → `usoCincoHoras == 62`, `renovaCincoHoras == "23:40"`, `usoSemana == 38`, `renovaSemana == "seg"`, `cincoHorasNoLimite == false`; uso 85 → `true`; uso 84.9 → `false`; sem cota → os quatro `nil` e `false`. `CotaDaBarraTests`: ativa com 5 h 61,6 % → `uso == 61.6`, `texto == "62%"`, `noLimite == false`, `dica` começa pelo nome e tem as linhas de 5 h e semana; 5 h 85 % → `noLimite`; ativa sem leitura → `uso == nil`, `texto == nil`; nenhuma ativa → `uso == nil`, `dica == "Nenhuma conta em uso"`; `[]` → `nil`. `ChegadaDeAvisos`: `[a]` → true; `[a]` de novo → false; `[a, b]` → true; `[b]` → false; `[a]` (voltou) → false (já conhecido).
+- [x] **Passo 2: ver falhar** — `swift test --filter "ApresentacaoDeContasTests|CotaDaBarraTests|ChegadaDeAvisosTests"` → erro de compilação.
+- [x] **Passo 3: implementar.**
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: números das barras de conta, cota da barra e chegada de avisos`
 
 ### Tarefa 5: ajustes gravados (núcleo)
 
@@ -509,3 +509,13 @@ A Tarefa 6 liga: lembrete novo → `humor.lembreteChegou(tipo)`; "Bebi"/"Alongue
 - 03/12 23:30 — escopo cresceu (pedido do operador via orquestradora): janela de configurações com barra lateral; ajustes gravados viram a Tarefa 5 e levam a configuração dos lembretes; Tarefas 9 e 10 refeitas.
 - 03/12 23:50 — cota da conta em uso na pílula fechada (pedido do operador via orquestradora): `CotaDaBarra` na Tarefa 4, largura 300/340 na Tarefa 1, `mostrarCota` na 5, desenho na 6, chaves na 9 e na 10.
 - 03/12 23:35 — raposinha nova (pedido do operador via orquestradora): Tarefa 12 na onda 2 — troca 00–07, acrescenta 09-beber-agua e a pose parada 10 (sem o WebP do alongar), `Reacao.beberAgua`/`.alongar` e decodificação de um quadro por vez.
+- Tarefa 1: feita (onda 1, commit b685d9a, `swift test --filter GeometriaDaIlhaTests` → vermelho "cannot find 'MedidasDaIlha'" visto pela coordenação, depois verde)
+- Tarefa 2: feita (onda 1, commit 863d5b0, `swift test --filter EscolhaDeTelaTests` → 13 passando)
+- Tarefa 3: feita (onda 1, commit 4563857, `swift test --filter "AgendaDeLembretesTests|ConfigDeLembretesTests"` → 26 passando)
+- Tarefa 4: feita (onda 1, commit 86cf139, `swift test --filter "ApresentacaoDeContasTests|BarrasDeContaTests|CotaDaBarraTests|ChegadaDeAvisosTests|InteracaoTests"` → 56 passando)
+- Onda 1 conferida: `swift test` → 318 passando; `swift build` → Build complete.
+- Decisão: intervalo maior que a janela de horário (ex.: 18–19 h com 180 min) → vence em `fim − 1 min`, nunca fora do horário — custo se errado: um lembrete por dia às 18:59 em configuração estranha.
+- Decisão: `mudar` não refaz o `proximo` de um lembrete já na tela — custo se errado: o novo intervalo só vale depois do "Bebi"/"Adiar".
+- Decisão: `resumoDoHorario` usa "a" só com 3+ dias corridos ("seg a sex"); 2 dias "sáb e dom" — custo se errado: texto.
+- Decisão: `PreferenciaDeTela` `.comNotch`/`.mouse` sem tela que case → principal — custo se errado: nenhum (é a regra geral).
+- Decisão: campos novos de `LinhaDeConta` com padrão `nil`/`false` (não quebra quem constrói a linha) e `renovaSemana` = "hoje" quando renova hoje; conta ativa sem janela de 5 h → "Sem leitura ainda" na dica — custo se errado: texto.
