@@ -101,6 +101,20 @@ public actor Coordenador {
 
     private func aplicarSemEspera(_ envelope: Envelope) {
         let evento = envelope.evento
+        // Decidir no app do Claude não derruba o hook (medido no 2.1.335, INA-F11). O pedido se fecha
+        // pelo que vem depois: o lote de ferramentas do agente terminou (Permitir ou Negar) ou o turno acabou.
+        let resolvidos: [UUID]
+        switch evento.nome {
+        case "PostToolBatch":
+            resolvidos = lista.filter {
+                $0.esperaResposta && $0.sessao == evento.sessao && $0.evento.agente == evento.agente
+            }.map(\.id)
+        case "Stop", "StopFailure":
+            resolvidos = lista.filter { $0.esperaResposta && $0.sessao == evento.sessao }.map(\.id)
+        default:
+            resolvidos = []
+        }
+        for id in resolvidos { encerrar(id, com: .semDecisao) }
         let antes = lista
         switch evento.nome {
         // `Stop` (fim de turno) não gera aviso: o cartão a cada turno incomodava (pedido do operador).
@@ -148,4 +162,9 @@ private extension Duration {
         let c = components
         return TimeInterval(c.seconds) + TimeInterval(c.attoseconds) / 1e18
     }
+}
+
+private extension Pendencia {
+    /// Pedido que segura um hook à espera da decisão.
+    var esperaResposta: Bool { tipo == .permissao || tipo == .pergunta }
 }

@@ -34,6 +34,8 @@ public struct InstaladorDeHooks {
         Evento(nome: "SessionStart", matcher: nil, timeout: 5),
         Evento(nome: "SessionEnd", matcher: nil, timeout: 5),
         Evento(nome: "UserPromptSubmit", matcher: nil, timeout: 5),
+        // Fecha o pedido decidido no app do Claude, que não derruba o hook (INA-F11).
+        Evento(nome: "PostToolBatch", matcher: nil, timeout: 5),
     ]
 
     private let caminhoDoHook: String

@@ -4,14 +4,17 @@ import Testing
 
 private func envelope(
     _ nome: String, sessao: String = "s1", pasta: String = "/tmp/projeto",
-    ferramenta: String? = nil, tipoDeAviso: String? = nil, motivo: String? = nil
+    ferramenta: String? = nil, entrada: ValorJSON? = nil, agente: String? = nil,
+    tipoDeAviso: String? = nil, motivo: String? = nil
 ) -> Envelope {
     Envelope(
         id: UUID(),
         evento: EventoDeHook(
-            nome: nome, sessao: sessao, pasta: pasta, ferramenta: ferramenta,
-            tipoDeAviso: tipoDeAviso, motivo: motivo))
+            nome: nome, sessao: sessao, pasta: pasta, ferramenta: ferramenta, entrada: entrada,
+            tipoDeAviso: tipoDeAviso, motivo: motivo, agente: agente))
 }
+
+private func comando(_ texto: String) -> ValorJSON { .objeto(["command": .texto(texto)]) }
 
 /// Espera, pelo `observar()`, a lista satisfazer a condição (sem relógio).
 private func aguardar(
@@ -223,6 +226,68 @@ private final class Marca: @unchecked Sendable {
         await c.abandonar(env.id)
         #expect(await c.receber(env) == .semDecisao)
         #expect(await c.pendencias.isEmpty)
+    }
+
+    // MARK: Pedido decidido no app do Claude (INA-F11)
+    // Medido no Claude Code 2.1.335: Permitir ou Negar no app não derrubam o hook. O que chega logo
+    // depois é o `PostToolBatch` do agente (lote de ferramentas terminado) e, no fim, o `Stop`.
+
+    @Test func decididoNoAppFechaPeloPostToolBatch() async {
+        let c = Coordenador()
+        let env = envelope("PermissionRequest", ferramenta: "Bash", entrada: comando("touch a"))
+        let tarefa = Task { await c.receber(env) }
+        _ = await aguardar(c) { $0.count == 1 }
+        _ = await c.receber(envelope("PostToolBatch"))
+        #expect(await tarefa.value == .semDecisao)
+        #expect(await c.pendencias.isEmpty)
+    }
+
+    /// Lote de outra sessão ou de outro agente (subagente em paralelo) não fecha o pedido.
+    @Test func postToolBatchDeOutraSessaoOuAgenteNaoFecha() async {
+        let c = Coordenador()
+        let env = envelope("PermissionRequest", ferramenta: "Bash", entrada: comando("touch a"))
+        let sub = envelope("PermissionRequest", ferramenta: "Bash", entrada: comando("touch a"), agente: "sub1")
+        let tarefa = Task { await c.receber(env) }
+        _ = await aguardar(c) { $0.count == 1 }
+        let tsub = Task { await c.receber(sub) }
+        _ = await aguardar(c) { $0.count == 2 }
+        _ = await c.receber(envelope("PostToolBatch", sessao: "s2"))
+        _ = await c.receber(envelope("PostToolBatch", agente: "sub2"))
+        #expect(await c.pendencias.count == 2)
+        _ = await c.receber(envelope("PostToolBatch", agente: "sub1"))
+        #expect(await tsub.value == .semDecisao)
+        #expect(await c.pendencias.map(\.id) == [env.id])
+        await c.decidir(env.id, .permitir)
+        #expect(await tarefa.value == .permitir)
+    }
+
+    @Test func stopFechaPedidosDaSessao() async {
+        let c = Coordenador()
+        let a = envelope("PermissionRequest", ferramenta: "Bash", entrada: comando("a"))
+        let p = envelope("PreToolUse", ferramenta: "AskUserQuestion", agente: "sub1")
+        let b = envelope("PermissionRequest", sessao: "s2", ferramenta: "Bash", entrada: comando("a"))
+        let ta = Task { await c.receber(a) }
+        _ = await aguardar(c) { $0.count == 1 }
+        let tp = Task { await c.receber(p) }
+        _ = await aguardar(c) { $0.count == 2 }
+        let tb = Task { await c.receber(b) }
+        _ = await aguardar(c) { $0.count == 3 }
+        _ = await c.receber(envelope("Stop"))
+        #expect(await ta.value == .semDecisao)
+        #expect(await tp.value == .semDecisao)
+        #expect(await c.pendencias.map(\.id) == [b.id])
+        _ = await c.receber(envelope("StopFailure", sessao: "s2"))
+        #expect(await tb.value == .semDecisao)
+        #expect(await c.pendencias.map(\.tipo) == [.turnoFalhou])
+    }
+
+    @Test func stopNaoMexeEmAvisos() async {
+        let c = Coordenador()
+        _ = await c.receber(envelope("Notification", tipoDeAviso: "idle_prompt"))
+        _ = await c.receber(envelope("StopFailure", sessao: "s2"))
+        _ = await c.receber(envelope("Stop"))
+        _ = await c.receber(envelope("Stop", sessao: "s2"))
+        #expect(await c.pendencias.map(\.tipo) == [.sessaoParada, .turnoFalhou])
     }
 
     @Test func esperaMaximaPadraoMenorQueADoHook() {
