@@ -52,4 +52,16 @@ import Testing
         #expect(animacao.proximo() != nil)
         #expect(animacao.proximo() == nil)
     }
+
+    @Test func kitV13() throws {
+        for (nome, total) in [("v13-piscada.webp", 0.35), ("v13-fala.webp", 0.6)] {
+            let animacao = try #require(AnimacaoWebP(url: Self.pasta.appendingPathComponent(nome)))
+            #expect(animacao.quantidade == 5, "\(nome)")
+            var soma: TimeInterval = 0
+            while let q = animacao.proximo() { soma += q.duracao }
+            #expect(abs(soma - total) < 0.001, "\(nome): \(soma)")
+        }
+        let repouso = try #require(AnimacaoWebP(url: Self.pasta.appendingPathComponent("v13-repouso.png")))
+        #expect(repouso.quantidade == 1)
+    }
 }

@@ -84,14 +84,40 @@ import Testing
         }
     }
 
-    @Test func piscadaEhUmTrechoSoDoArquivo() {
-        #expect(Reacao.piscada.trecho == 1...14)
-        #expect(Reacao.inclinarCabeca.arquivo == "03-ouvindo.webp")
-        #expect(Reacao.inclinarCabeca.trecho == 1...47)
+    @Test func piscadaEhUmTrechoSoDoArquivoAntigo() {
+        #expect(Reacao.piscada.fontes[1] == FonteDeReacao("01-piscada.webp", trecho: 1...14))
+        #expect(Reacao.inclinarCabeca.fontes == [FonteDeReacao("03-ouvindo.webp", trecho: 1...47)])
         #expect(Reacao.olharDeLado.movimento == .lado)
         #expect(Reacao.olharPraCima.movimento == .cima)
-        #expect(Reacao.olharPraCima.arquivo == "00-repouso.png")
-        #expect(Reacao.ouvindo.trecho == nil)
+        #expect(Reacao.olharPraCima.fontes.map(\.arquivo) == ["v13-repouso.png", "00-repouso.png"])
+        #expect(Reacao.ouvindo.fontes.allSatisfy { $0.trecho == nil })
+    }
+
+    @Test func piscadaUsaASequenciaNovaInteira() {
+        #expect(Reacao.piscada.fontes[0] == FonteDeReacao("v13-piscada.webp"))
+        #expect(Reacao.piscada.fontes[1] == FonteDeReacao("01-piscada.webp", trecho: 1...14))
+    }
+
+    @Test func recorteSoNoWebPAntigo() {
+        for r in Reacao.allCases {
+            for f in r.fontes where f.trecho != nil {
+                #expect(!f.arquivo.hasPrefix("v13-"), "\(r): \(f.arquivo)")
+            }
+        }
+    }
+
+    @Test func falaRepeteCiclosAteADuracaoAntiga() {
+        #expect(Reacao.duracaoDaFalaAntiga == 10)
+        #expect(Reacao.falando.fontes[0].ciclos(duracaoDoCiclo: 0.6) == 17)
+        #expect(Reacao.falando.fontes[1].ciclos(duracaoDoCiclo: 10) == 1)
+    }
+
+    @Test func reduzirMovimentoUsaORepousoNovo() {
+        for r in [Reacao.repouso, .piscada, .falando, .olharDeLado, .olharPraCima] {
+            #expect(r.paradas.first == "v13-repouso.png", "\(r)")
+        }
+        #expect(Reacao.piscada.paradas == ["v13-repouso.png", "01-piscada.png"])
+        #expect(Reacao.falando.paradas == ["v13-repouso.png", "05-falando.png"])
     }
 
     @Test func cotaPertoPoeTristeNaBaseSemPendencia() {
@@ -114,13 +140,13 @@ import Testing
     }
 
     @Test func beberAguaUsaArquivoProprio() {
-        #expect(Reacao.beberAgua.arquivo == "09-beber-agua.webp")
-        #expect(Reacao.beberAgua.imagemParada == "09-beber-agua.png")
+        #expect(Reacao.beberAgua.fontes == [FonteDeReacao("09-beber-agua.webp")])
+        #expect(Reacao.beberAgua.paradas == ["09-beber-agua.png"])
     }
 
     @Test func alongarEhAnimacao() {
-        #expect(Reacao.alongar.arquivo == "10-levantar-e-alongar.webp")
-        #expect(Reacao.alongar.imagemParada == "10-levantar-e-alongar.png")
+        #expect(Reacao.alongar.fontes == [FonteDeReacao("10-levantar-e-alongar.webp")])
+        #expect(Reacao.alongar.paradas == ["10-levantar-e-alongar.png"])
     }
 
     @Test func lembreteDeAguaToca() {
@@ -152,8 +178,9 @@ import Testing
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/Inari/Recursos/raposinha")
         for r in Reacao.allCases {
-            #expect(FileManager.default.fileExists(atPath: pasta.appendingPathComponent(r.arquivo).path), "\(r.arquivo)")
-            #expect(FileManager.default.fileExists(atPath: pasta.appendingPathComponent(r.imagemParada).path), "\(r.imagemParada)")
+            for nome in r.fontes.map(\.arquivo) + r.paradas {
+                #expect(FileManager.default.fileExists(atPath: pasta.appendingPathComponent(nome).path), "\(nome)")
+            }
         }
     }
 }
