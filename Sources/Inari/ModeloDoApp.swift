@@ -20,6 +20,7 @@ final class ModeloDoApp {
     var ajustes: AjustesDoInari = ModeloDoApp.carregarAjustes() {
         didSet {
             Self.gravar(ajustes)
+            if ajustes.atalho != oldValue.atalho { aoMudarAtalho(ajustes.atalho) }
             repassarLimiteDaSugestao()
             github.ligado = ajustes.github
         }
@@ -36,6 +37,8 @@ final class ModeloDoApp {
     private(set) var abaPedida: Aba?
     /// A janela de configurações liga aqui (Tarefa 10).
     @ObservationIgnored var abrirConfiguracoes: () -> Void = {}
+    /// O `AppDelegate` regrava o atalho global quando o operador escolhe outro.
+    @ObservationIgnored var aoMudarAtalho: (AtalhoDaIlha) -> Void = { _ in }
     var humor = HumorDaRaposinha()
     /// Preenchido quando o servidor do socket não sobe.
     var erroDeCanal: String?
@@ -107,6 +110,40 @@ final class ModeloDoApp {
     func pedirParaAbrir(aba: Aba? = nil) {
         abaPedida = aba
         pedidosDeAbrir += 1
+    }
+
+    // MARK: - Teclado (INA-F6)
+
+    /// O primeiro cartão ainda sem desfecho, na ordem em que a ilha desenha.
+    var cartaoDoTopo: CartaoDoTopo? {
+        InariNucleo.cartaoDoTopo(
+            temSugestao: contas.sugestao != nil, lembretes: lembretes, caixa: cartoesDaCaixa,
+            respondidos: Set(respondidosDaCaixa.keys), itens: caixa.itens, github: github.avisos)
+    }
+
+    /// Enter/Esc no cartão do topo, com a mesma trava de 500 ms dos cliques. `false` quando nada foi feito.
+    @discardableResult
+    func executar(_ gesto: GestoDoTeclado) -> Bool {
+        let mudouEm = ultimaMudancaNaLista
+        guard aceitaClique(agora: Date(), ultimaMudanca: mudouEm) else { return false }
+        switch gesto {
+        case .trocar: contas.aceitarSugestao()
+        case .dispensarTroca: contas.dispensarSugestao()
+        case .confirmarLembrete(let tipo): confirmarLembrete(tipo)
+        case .adiarLembrete(let tipo): adiarLembrete(tipo)
+        case .aceitarRecomendacao(let id): return aceitarRecomendacao(id, mudouEm: mudouEm)
+        case .agir(let acao, let id):
+            guard let item = caixa.itens.first(where: { $0.id == id }) else { return false }
+            return agir(acao, em: item.pendencia, mudouEm: mudouEm)
+        case .abrirGitHub(let id):
+            guard let aviso = github.avisos.first(where: { $0.id == id }) else { return false }
+            github.abrir(aviso)
+        case .dispensarGitHub(let id):
+            guard let aviso = github.avisos.first(where: { $0.id == id }) else { return false }
+            github.dispensar(aviso)
+        case .fecharIlha, .nada: return false
+        }
+        return true
     }
 
     func confirmarLembrete(_ tipo: TipoDeLembrete) {

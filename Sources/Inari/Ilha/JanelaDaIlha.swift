@@ -88,6 +88,45 @@ final class JanelaDaIlha: NSPanel {
         if estado.aberta { fechar() } else { abrir(sozinha: false, aba: nil) }
     }
 
+    /// Atalho global: fechada abre com foco; aberta sozinha (sem foco) pega o foco; com foco fecha.
+    func atalhoGlobal() {
+        if !estado.aberta { return abrir(sozinha: false, aba: nil) }
+        if !isKeyWindow { return pegarTeclado() }
+        fechar()
+    }
+
+    // MARK: - Teclado
+
+    private static let teclaReturn: UInt16 = 36
+    private static let teclaEnterDoTeclado: UInt16 = 76
+    private static let teclaEsc: UInt16 = 53
+
+    /// Enter/Esc no cartão do topo, só com a ilha chave (é só assim que as teclas chegam aqui),
+    /// na aba "Precisa de você" e fora de campo de texto (aí as teclas são do campo).
+    override func sendEvent(_ evento: NSEvent) {
+        guard evento.type == .keyDown, let tecla = teclaDaIlha(evento) else { return super.sendEvent(evento) }
+        switch gesto(para: tecla, em: modelo.cartaoDoTopo) {
+        case .fecharIlha: fechar()
+        case .nada: break
+        case .trocar:
+            if modelo.executar(.trocar) { estado.aba = .contas } // como o botão "Trocar para…"
+        case let outro: modelo.executar(outro)
+        }
+    }
+
+    private func teclaDaIlha(_ evento: NSEvent) -> TeclaDaIlha? {
+        let modificadores = evento.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            .subtracting([.numericPad, .function, .capsLock])
+        guard modificadores.isEmpty, !evento.isARepeat, estado.aberta, estado.aba == .precisaDeVoce,
+            !(firstResponder is NSText)
+        else { return nil }
+        switch evento.keyCode {
+        case Self.teclaReturn, Self.teclaEnterDoTeclado: return .enter
+        case Self.teclaEsc: return .esc
+        default: return nil
+        }
+    }
+
     // MARK: - Abrir e fechar
 
     private func abrir(sozinha: Bool, aba: Aba?) {

@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let modelo = ModeloDoApp()
     private var ilha: JanelaDaIlha?
     private var configuracoes: JanelaDeConfiguracoes?
+    private var atalho: AtalhoGlobal?
 
     /// Quanto o Inari novo espera o antigo sair (o antigo adia a saída enquanto troca de conta).
     private static let esperaPeloAntigo: Duration = .seconds(10)
@@ -53,6 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         modelo.iniciar()
         ilha = JanelaDaIlha(modelo: modelo)
         ilha?.mostrar()
+        let atalho = AtalhoGlobal { [weak self] in self?.ilha?.atalhoGlobal() }
+        atalho.registrar(modelo.ajustes.atalho)
+        modelo.aoMudarAtalho = { [weak atalho] in atalho?.registrar($0) }
+        self.atalho = atalho
         let janela = JanelaDeConfiguracoes(modelo: modelo)
         configuracoes = janela
         // A ilha recolhe antes: ela não é janela-chave da janela de configurações.

@@ -1,4 +1,5 @@
 import AppKit
+import InariNucleo
 import SwiftUI
 
 extension SecaoDeConfiguracao {
@@ -15,6 +16,11 @@ private struct SecaoGeralView: View {
             Section {
                 AbrirNoLoginToggle()
                 Toggle("Som ao chegar aviso", isOn: $modelo.ajustes.som)
+                Picker("Atalho para abrir a ilha", selection: $modelo.ajustes.atalho) {
+                    ForEach(AtalhoDaIlha.allCases, id: \.self) { Text($0.rotulo).tag($0) }
+                }
+            } footer: {
+                Text("Com a ilha aberta pelo atalho ou por clique, Enter faz a ação principal do primeiro cartão e Esc a recusa.")
             }
             HooksView()
             Section {
