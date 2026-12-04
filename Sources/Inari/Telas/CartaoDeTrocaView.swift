@@ -1,8 +1,8 @@
 import InariNucleo
 import SwiftUI
 
-/// Cartão "troca sugerida": a conta em uso passou do limite de 5 h. "Trocar para Y" abre a confirmação de sempre na aba
-/// Contas; sem conta com folga, o cartão só informa. Compacto: linha de 38 pt.
+/// Cartão "troca sugerida": a maior cota (5 h ou semana) da conta em uso passou do limite. "Trocar para Y" abre a
+/// confirmação de sempre na aba Contas; sem conta com folga, o cartão só informa. Compacto: linha de 38 pt.
 struct CartaoDeTrocaView: View {
     let sugestao: SugestaoDeTroca
     let modo: ModoDaIlha

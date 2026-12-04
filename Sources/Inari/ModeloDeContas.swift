@@ -27,7 +27,7 @@ final class ModeloDeContas {
     private(set) var erroDoNome: String?
     /// Cartão "troca sugerida" em "Precisa de você"; some ao dispensar, aceitar ou mudar a conta em uso.
     private(set) var sugestao: SugestaoDeTroca?
-    /// Limite (%) da janela de 5 h que dispara a sugestão; `nil` = ajuste desligado (tira o cartão da tela).
+    /// Limite (%) da maior cota (5 h ou semana) que dispara a sugestão; `nil` = ajuste desligado (tira o cartão da tela).
     @ObservationIgnored var limiteDaSugestao: Double? = 85 {
         didSet { if limiteDaSugestao == nil { sugestao = nil } }
     }

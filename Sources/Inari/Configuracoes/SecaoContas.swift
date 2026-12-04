@@ -37,7 +37,7 @@ private struct SecaoContasView: View {
             Section("Troca sugerida") {
                 Toggle("Sugerir troca de conta", isOn: $modelo.ajustes.sugerirTroca)
                 Stepper(
-                    "Avisar a partir de \(modelo.ajustes.limiteDeTroca)% (5 h)", value: $modelo.ajustes.limiteDeTroca,
+                    "Avisar a partir de \(modelo.ajustes.limiteDeTroca)% (5 h ou semana)", value: $modelo.ajustes.limiteDeTroca,
                     in: AjustesDoInari.limitesDeTroca, step: 5)
                 .disabled(!modelo.ajustes.sugerirTroca)
                 Text("Quando a conta em uso passa do limite, o Inari indica a conta com mais folga.")
