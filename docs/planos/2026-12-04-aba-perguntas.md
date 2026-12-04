@@ -36,7 +36,7 @@ Desenho: dispensado — o brief aprovado na INA-Q55 (`~/.claude/ichikawa/briefs/
 - *assumida, a confirmar* — com o aviso visível, subir recomeça os 5 s; descer troca o N sem renovar; 0 esconde.
 - *assumida, a confirmar* — vigia recursiva por FSEvents sobre a **raiz do kit**, filtrando caminhos com `/perguntas/`, mais releitura de segurança a cada 60 s (cobre o kit instalado depois do Inari). Não reaproveita `VigiaDePasta`: ela é de um nível só e cria a pasta.
 - *assumida, a confirmar* (pela orquestradora, 04/12) — **sem a pasta `perguntas/`, a aba Perguntas e o aviso não aparecem**; quando a pasta passa a existir, a aba aparece sem reiniciar o app (vigia na raiz do kit, ou a releitura de 60 s quando nem a raiz existia). O Inari funciona inteiro sem o ichikawa-plugins.
-- *assumida, a confirmar* — `estado` desconhecido deixa o arquivo fora da lista; `estado` faltando conta como `aberta`. O arquivo regravado mantém as permissões do original.
+- *assumida, a confirmar* — `estado` desconhecido ou faltando deixa o arquivo fora da lista (contrato v1 do kit). O arquivo regravado mantém as permissões do original.
 
 ## Mapa de arquivos
 

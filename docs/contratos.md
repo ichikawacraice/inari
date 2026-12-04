@@ -193,7 +193,7 @@ A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36).
 
 - Raiz do kit: `ICHIKAWA_HOME` se definido e não vazio; senão `~/.claude/ichikawa`. Perguntas em `<raiz>/perguntas/<projeto>/Q<n>.json`.
 - Ignorados: subpasta `arquivo/`, arquivos `*.tmp`, nomes fora de `^Q\d+\.json$`, pasta de projeto fora de `^[\w.-]+$` ou começada por `.`, arquivo acima de 256 KiB, JSON inválido ou sem `id`.
-- Campos lidos: `id`, `titulo`, `caso`, `seNaoDecidir`, `recomendacao`, `item`, `sessao`, `estado`, `criadoEm`. Campo ausente vira texto vazio; `estado` ausente conta como `aberta`; `estado` desconhecido tira o arquivo da lista. Só as `aberta` aparecem.
+- Campos lidos: `id`, `titulo`, `caso`, `seNaoDecidir`, `recomendacao`, `item`, `sessao`, `estado`, `criadoEm`. Segue o contrato versão 1 do kit (`perguntas/<projeto>/Q<n>.json` e `siglas.json` no `docs/contratos.md` do ichikawa-plugins). Campo de texto ausente vira texto vazio; `estado` ausente ou fora de `aberta|respondida|descartada` tira o arquivo da lista. Só as `aberta` aparecem.
 - Sigla (`INA-Q24`): a de `<raiz>/siglas.json` (`{projeto: "SIG"}`, só vale `^[A-Z0-9]{3}$`); sem ela, as 3 primeiras letras/dígitos do nome em maiúsculas, completadas com `X` (a regra de `sigla()` do kit). Grupos por sigla, pela pergunta mais antiga de cada um.
 - Vigia por FSEvents na raiz do kit (filtra caminhos de `perguntas/`), mais releitura a cada 60 s (cobre o kit instalado depois do Inari e o `siglas.json`).
 
@@ -201,7 +201,7 @@ A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36).
 
 | Gesto | Campos alterados |
 |---|---|
-| Aceitar recomendação | `estado: "respondida"`, `resposta: "Sim, siga a recomendação."`, `respondidaEm`, `atualizadoEm`, `lida: false` |
+| Aceitar recomendação | `estado: "respondida"`, `resposta: "Sim, siga a recomendação."`, `respondidaEm` (hora do clique), `atualizadoEm`, `lida: false`, `via: "inari"` |
 | Responder | o mesmo, com o texto escrito em `resposta` |
 | Dispensar | `estado: "descartada"`, `atualizadoEm` |
 
@@ -212,7 +212,7 @@ A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36).
 ### O que o Inari não faz
 
 - Não cria a pasta `perguntas/` nem a raiz do kit, não cria nem numera perguntas.
-- Não entrega a resposta à sessão: ler `resposta` e seguir adiante é do kit.
+- Não entrega a resposta à sessão: o kit entrega sozinho a pergunta `respondida` com `lida: false` e `respondidaEm` de até 30 min (o `perguntas contar` da barra, a cada 30 s; ICH-F62).
 
 ### Aviso e aba
 

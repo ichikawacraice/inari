@@ -50,10 +50,21 @@ import Testing
         #expect(lidas[1].titulo == "")
     }
 
-    @Test func estadoFaltandoContaComoAberta() throws {
+    /// Contrato v1 do kit: só `aberta` se responde; sem `estado` não é pergunta que o Inari trate.
+    @Test func semEstadoFicaFora() throws {
         let raiz = try raizTemporaria()
         try gravar(raiz, "inari", "Q1.json", #"{"id":"Q1","titulo":"T"}"#)
-        #expect(PastaDePerguntas(raiz: raiz).abertas().map(\.numero) == ["Q1"])
+        try gravar(raiz, "inari", "Q2.json", #"{"id":"Q2","titulo":"T","estado":null}"#)
+        #expect(PastaDePerguntas(raiz: raiz).ler().isEmpty)
+    }
+
+    @Test func responderGravaVia() throws {
+        let raiz = try raizTemporaria()
+        try gravar(raiz, "inari", "Q1.json", #"{"id":"Q1","titulo":"T","estado":"aberta"}"#)
+        let pasta = PastaDePerguntas(raiz: raiz)
+        #expect(try pasta.responder(try #require(pasta.ler().first), com: "x", agora: Date()) == .gravada)
+        let json = try JSONOrdenado.ler(String(contentsOf: arquivo(raiz, "inari", "Q1.json"), encoding: .utf8))
+        #expect(json["via"] == .texto("inari"))
     }
 
     @Test func siglaComoOKit() throws {
@@ -143,7 +154,7 @@ import Testing
         #expect(json["lida"] == .booleano(false))
         #expect(json["extra"] == (try JSONOrdenado.ler(#"{"a":[1,2]}"#)))
         guard case let .objeto(pares) = json else { Issue.record("não é objeto"); return }
-        #expect(pares.map(\.0) == ["id", "extra", "titulo", "estado", "resposta", "criadoEm", "atualizadoEm", "lida", "respondidaEm"])
+        #expect(pares.map(\.0) == ["id", "extra", "titulo", "estado", "resposta", "criadoEm", "atualizadoEm", "lida", "respondidaEm", "via"])
         #expect(texto.hasSuffix("\n}\n"))
         #expect(texto.contains("\n  \"id\": \"Q1\""))
         let sobras = try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)

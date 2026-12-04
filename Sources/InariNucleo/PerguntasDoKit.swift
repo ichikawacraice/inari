@@ -122,14 +122,8 @@ public struct PastaDePerguntas: Sendable {
 
     private static func lerArquivo(_ url: URL, projeto: String, sigla: String) -> PerguntaDoKit? {
         guard let json = lerJSON(url), let numero = json["id"]?.comoTexto, !numero.isEmpty else { return nil }
-        let estado: EstadoDaPergunta
-        switch json["estado"] {
-        case nil, .nulo?: estado = .aberta
-        case let .texto(t)?:
-            guard let e = EstadoDaPergunta(rawValue: t) else { return nil }
-            estado = e
-        default: return nil
-        }
+        // Contrato v1 do kit: `estado` é sempre um dos três; fora disso, não é pergunta que o Inari trate.
+        guard case let .texto(t)? = json["estado"], let estado = EstadoDaPergunta(rawValue: t) else { return nil }
         return PerguntaDoKit(
             projeto: projeto, numero: numero, sigla: sigla,
             titulo: json["titulo"]?.comoTexto ?? "", caso: json["caso"]?.comoTexto ?? "",
@@ -148,6 +142,7 @@ public struct PastaDePerguntas: Sendable {
             json.definir("respondidaEm", .texto(iso))
             json.definir("atualizadoEm", .texto(iso))
             json.definir("lida", .booleano(false))
+            json.definir("via", .texto("inari"))
         }
     }
 
@@ -164,7 +159,7 @@ public struct PastaDePerguntas: Sendable {
         let fm = FileManager.default
         guard fm.fileExists(atPath: p.arquivo.path), var json = Self.lerJSON(p.arquivo) else { return .sumiu }
         switch json["estado"] {
-        case nil, .nulo?, .texto("aberta")?: break
+        case .texto("aberta")?: break
         default: return .jaNaoEstaAberta
         }
         mudar(&json)
