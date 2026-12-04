@@ -51,7 +51,7 @@ Desenho: dispensado — o brief da orquestradora (`briefs/inari/2026-12-04-INA-F
 **Interfaces:**
 - Produz: `Pendencia.soltoNoApp: Bool` (padrão `false`, parâmetro no fim do `init` com padrão); `Coordenador.soltar(_ id: UUID)`; `ModeloDeCartao.nota: String?` (padrão `nil`).
 
-- [ ] **Passo 1: testes que falham** em `CoordenadorTests`:
+- [x] **Passo 1: testes que falham** em `CoordenadorTests`:
   - trocar `expiraSemDecisao` por `pedidoVencidoFicaSoltoNoApp`: `Coordenador(esperaMaxima: .milliseconds(50))`; `receber(PermissionRequest)` devolve `.semDecisao`; `pendencias.count == 1`, `.first?.soltoNoApp == true`, `.first?.expiraEm == nil`. Comentário: reproduz o sumiço do INA-F15 (o pedido ficou 3 min sem resposta; aqui o prazo é encurtado).
   - `soltoSaiPeloPostToolBatchEStop`: dois soltos (s1 e s2); `PostToolBatch` de s1 tira o de s1; `Stop` de s2 tira o de s2.
   - `soltoSaiPorNovoPromptOuFimDaSessao`: solto em s1 sai com `UserPromptSubmit` de s1; outro solto sai com `SessionEnd` motivo `"other"`; solto de s2 não sai com eventos de s1.
@@ -60,13 +60,13 @@ Desenho: dispensado — o brief da orquestradora (`briefs/inari/2026-12-04-INA-F
   - `abandonarSoltoNaoRemove`: solto; `abandonar(id)` → continua na lista.
   - `cliqueTardioNaoFazNada`: o pedido vencido fica, solto; depois do `decidir(.permitir)` nele (mesma regra de Dispensar), a lista é `[outra.id]`.
   - `ModeloDeCartaoTests` · `pedidoSoltoSoAbreOuDispensa`: permissão `soltoNoApp = true` → `acoes == [.abrirNoClaude, .dispensar]`, `nota == "Esperando você no app do Claude"`, `titulo` igual ao do pedido vivo; pergunta solta → mesmas ações, `perguntas` vazia; pedido vivo → `nota == nil`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "CoordenadorTests|ModeloDeCartaoTests"` → FAIL (não compila: `soltoNoApp`, `soltar`, `nota`).
-- [ ] **Passo 3: implementar**
+- [x] **Passo 2: ver falhar** — `swift test --filter "CoordenadorTests|ModeloDeCartaoTests"` → FAIL (não compila: `soltoNoApp`, `soltar`, `nota`).
+- [x] **Passo 3: implementar**
   - `Coordenador`: um `private func soltarHook(_ id: UUID)` — cancela a expiração, retoma a continuação com `.semDecisao`, marca a pendência `soltoNoApp = true`, `expiraEm = nil`, notifica; sem continuação, nada. A tarefa de expiração chama `soltarHook`; `public func soltar(_:)` também. `abandonar` ignora id de pendência solta. Em `aplicarSemEspera`, `UserPromptSubmit` e `SessionEnd` (qualquer motivo) tiram os soltos da sessão. Atualizar o comentário de `esperaMaximaPadrao` (o cartão fica; só o hook é solto).
   - `cartao(de:)`: com `soltoNoApp`, `acoes = [.abrirNoClaude, .dispensar]`, `nota = "Esperando você no app do Claude"`, pergunta sem `perguntas`.
   - `docs/contratos.md:40,78`: dizer que o pedido vencido ou aberto no Claude fica como "esperando você no app" e sai pelos sinais acima ou por Dispensar.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `fix: pedido sem resposta fica na ilha como "esperando você no app" (INA-F15)`
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `fix: pedido sem resposta fica na ilha como "esperando você no app" (INA-F15)`
 
 ### Tarefa 2: título e largura da pílula (núcleo)
 
@@ -84,7 +84,7 @@ Desenho: dispensado — o brief da orquestradora (`briefs/inari/2026-12-04-INA-F
   - `public func inicioDoTituloFechado(largura: CGFloat, notch: CGFloat) -> CGFloat`
   - `MedidasDaIlha.larguraFechadaMaxima: CGFloat = 640`
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `TituloDaPilulaTests`:
     - nada → `nil`.
     - permissão viva `ferramenta: "mcp__ccd_session__start_session"`, título da sessão "Izanagi" → `"Permitir start_session · Izanagi"`; `ferramenta: "Bash"`, sem título da sessão, pasta `/x/inari` → `"Permitir Bash · inari"`.
@@ -96,12 +96,12 @@ Desenho: dispensado — o brief da orquestradora (`briefs/inari/2026-12-04-INA-F
     - sem notch, aviso, sem cota, 40 caracteres → 354; 10 caracteres → 300.
     - notch 200, aviso, sem cota, 20 caracteres → 572; 40 caracteres → 640.
     - `inicioDoTituloFechado(largura: 572, notch: 0) == 46`; `(largura: 572, notch: 200) == 394`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "TituloDaPilulaTests|GeometriaDaIlhaTests"` → FAIL (não compila).
-- [ ] **Passo 3: implementar**
+- [x] **Passo 2: ver falhar** — `swift test --filter "TituloDaPilulaTests|GeometriaDaIlhaTests"` → FAIL (não compila).
+- [x] **Passo 3: implementar**
   - Título: ordem e formatos das Decisões assumidas; nome curto da ferramenta = parte depois do último `__` (sem `__`, o nome inteiro; sem ferramenta, "ferramenta"); "de onde" = `tituloDaSessao(p) ?? p.projeto`.
   - Largura (constantes nomeadas): `por caractere 6,5`, `inicio sem notch 46`, `folga do notch 8`, `direita = 14 + (aviso ? 34 : 0) + (cota ? 66 : 0)`. Sem título: a função antiga. Sem notch: `46 + c·6,5 + direita`; com notch: `2·(notch/2 + 8 + c·6,5 + direita)`; resultado `min(max(base, ceil(bruta)), 640)`, `base` = a função antiga. Início: sem notch 46; com notch `largura/2 + notch/2 + 8`.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: título e largura da pílula recolhida (INA-F15)`
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: título e largura da pílula recolhida (INA-F15)`
 
 ### Tarefa 3: a pílula e o cartão na tela (app)
 
@@ -113,12 +113,12 @@ Desenho: dispensado — o brief da orquestradora (`briefs/inari/2026-12-04-INA-F
 **Interfaces:**
 - Consome: as da T1 e T2.
 
-- [ ] **Passo 1: `ModeloDoApp`** — `var larguraDoNotch: CGFloat = 0`; `var tituloDaPilula: String?` (chama a função do núcleo com `TitulosDeSessao.compartilhado.titulo(de:)`, `cartoesDaCaixa` sem resposta, `contas.sugestao != nil`, `github.avisos`, `lembretes`); `larguraDaPilula` usa a nova `larguraFechada` com `tituloDaPilula?.count ?? 0` e `larguraDoNotch`. Em `agir`, `.abrirNoClaude` num pedido vivo (`decisao(...) == .semDecisao` e `!p.soltoNoApp`) chama `coordenador.soltar(p.id)` em vez de `decidido` + `decidir`: o cartão fica.
-- [ ] **Passo 2: `JanelaDaIlha.atualizarTela`** — depois de `estado.alturaFechada = …`: `modelo.larguraDoNotch = larguraDoNotch(de: nova)`, com `auxiliaryTopLeftArea`/`auxiliaryTopRightArea` (`frame.width − esquerda − direita`; sem as duas, 0).
-- [ ] **Passo 3: `IlhaView.direitaDaPilula`** — com título: `HStack(spacing: 10)` com o título (`Text`, 12 pt semibold, `Paleta.texto`, `lineLimit(1)`, `truncationMode(.tail)`, `frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)`), o ponto + número e a cota; `padding(.leading, inicioDoTituloFechado(...))`. Sem título, como hoje. Acessibilidade: "\(avisos) esperando: \(titulo)". Pulso: `keyframeAnimator` na escala do ponto (1 → 1,6 → 1 em 0,35 s) com `trigger: modelo.pedidosDeAbrir`, desligado com `reduzirMovimento`.
-- [ ] **Passo 4: `CartaoView`** — com `m.nota`, uma linha 12 pt em `Paleta.laranja` acima das ações.
-- [ ] **Passo 5: ver compilar** — `swift build` + `swift test` → 0 erros, suíte verde; `scripts/montar-app.sh` → app montado.
-- [ ] **Passo 6: commit** — `feat: ilha recolhida mostra o cartão do topo e o pedido fica até ser decidido (INA-F15)`
+- [x] **Passo 1: `ModeloDoApp`** — `var larguraDoNotch: CGFloat = 0`; `var tituloDaPilula: String?` (chama a função do núcleo com `TitulosDeSessao.compartilhado.titulo(de:)`, `cartoesDaCaixa` sem resposta, `contas.sugestao != nil`, `github.avisos`, `lembretes`); `larguraDaPilula` usa a nova `larguraFechada` com `tituloDaPilula?.count ?? 0` e `larguraDoNotch`. Em `agir`, `.abrirNoClaude` num pedido vivo (`decisao(...) == .semDecisao` e `!p.soltoNoApp`) chama `coordenador.soltar(p.id)` em vez de `decidido` + `decidir`: o cartão fica.
+- [x] **Passo 2: `JanelaDaIlha.atualizarTela`** — depois de `estado.alturaFechada = …`: `modelo.larguraDoNotch = larguraDoNotch(de: nova)`, com `auxiliaryTopLeftArea`/`auxiliaryTopRightArea` (`frame.width − esquerda − direita`; sem as duas, 0).
+- [x] **Passo 3: `IlhaView.direitaDaPilula`** — com título: `HStack(spacing: 10)` com o título (`Text`, 12 pt semibold, `Paleta.texto`, `lineLimit(1)`, `truncationMode(.tail)`, `frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)`), o ponto + número e a cota; `padding(.leading, inicioDoTituloFechado(...))`. Sem título, como hoje. Acessibilidade: "\(avisos) esperando: \(titulo)". Pulso: `keyframeAnimator` na escala do ponto (1 → 1,6 → 1 em 0,35 s) com `trigger: modelo.pedidosDeAbrir`, desligado com `reduzirMovimento`.
+- [x] **Passo 4: `CartaoView`** — com `m.nota`, uma linha 12 pt em `Paleta.laranja` acima das ações.
+- [x] **Passo 5: ver compilar** — `swift build` + `swift test` → 0 erros, suíte verde; `scripts/montar-app.sh` → app montado.
+- [x] **Passo 6: commit** — `feat: ilha recolhida mostra o cartão do topo e o pedido fica até ser decidido (INA-F15)`
 
 ## Ondas
 
@@ -131,3 +131,5 @@ Desenho: dispensado — o brief da orquestradora (`briefs/inari/2026-12-04-INA-F
 - Tarefa 1: feita (onda 1, commit 83403bb, `swift test --filter "CoordenadorTests|ModeloDeCartaoTests|InteracaoTests"` → 53/53, `swift build` ok)
 - Decisão: o título da pílula descreve o mesmo cartão em que o Enter age (`cartaoDoTopo`, INA-F6, entrou na develop durante este item), em vez da ordem por prioridade das "Decisões assumidas" — pílula e teclado não podem apontar cartões diferentes — custo se errado: um lembrete pode aparecer na pílula antes de uma permissão; mudar a ordem vira mudar `cartaoDoTopo` e a ordem da tela juntos.
 - Tarefa 2: feita (onda 2, `swift test --filter "TituloDaPilulaTests|GeometriaDaIlhaTests"` → 15/15, `swift build` ok; título via `cartaoDoTopo`)
+- Tarefa 3: feita (onda 3, feita pela coordenadora; `swift test` → 448/448, `swift build` ok, `scripts/montar-app.sh` → app montado). Não conferida na tela: abrir o `build/Inari.app` do worktree repõe os hooks do `~/.claude/settings.json` nele (nota do INA-F6).
+- Decisão: no modo compacto, o cartão solto mostra a nota ("Esperando você no app do Claude") no lugar do corpo, em laranja — a linha de 38 pt não cabe os dois — custo se errado: o comando some da linha compacta (segue no cartão normal e no "Abrir sessão").

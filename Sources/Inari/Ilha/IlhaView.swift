@@ -57,21 +57,33 @@ struct IlhaView: View {
 
     // MARK: - Fechada
 
+    /// Recolhida: o título do cartão do topo, o ponto com o número e a cota. Com notch, o título fica à direita dele.
     @ViewBuilder private var direitaDaPilula: some View {
         let avisos = modelo.avisosNaTela
         let cota = modelo.cotaNaBarra
+        let titulo = avisos > 0 ? modelo.tituloDaPilula : nil
+        let notch = modelo.larguraDoNotch
         if avisos > 0 || cota != nil {
             HStack(spacing: 10) {
+                if let titulo {
+                    Text(titulo)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Paleta.texto)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)
+                }
                 if avisos > 0 {
                     HStack(spacing: 5) {
-                        Circle().fill(Paleta.laranja).frame(width: 8, height: 8)
+                        PontoQuePulsa(gatilho: modelo.pedidosDeAbrir, reduzir: reduzirMovimento)
                         Text("\(avisos)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(avisos) esperando")
+                    .accessibilityLabel(titulo.map { "\(avisos) esperando: \($0)" } ?? "\(avisos) esperando")
                 }
                 if let cota { AnelDeCota(cota: cota) }
             }
+            .padding(.leading, titulo == nil ? 0 : inicioDoTituloFechado(largura: modelo.larguraDaPilula, notch: notch))
             .padding(.trailing, 14)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .frame(height: estado.alturaFechada)
@@ -241,6 +253,24 @@ struct IlhaView: View {
     /// Pergunta com opções não cabe numa linha de 38 pt: vira cartão normal.
     private func modoDoCartao(_ p: Pendencia) -> ModoDaIlha {
         modo == .compacto && !cartao(de: p).perguntas.isEmpty ? .normal : modo
+    }
+}
+
+/// Ponto laranja da pílula: cresce e volta (0,35 s) a cada aviso novo; parado com "Reduzir movimento".
+private struct PontoQuePulsa: View {
+    let gatilho: Int
+    let reduzir: Bool
+
+    private static let escalaDoPulso: CGFloat = 1.6
+
+    var body: some View {
+        Circle().fill(Paleta.laranja).frame(width: 8, height: 8)
+            .keyframeAnimator(initialValue: CGFloat(1), trigger: gatilho) { ponto, escala in
+                ponto.scaleEffect(reduzir ? 1 : escala)
+            } keyframes: { _ in
+                CubicKeyframe(Self.escalaDoPulso, duration: 0.15)
+                CubicKeyframe(1, duration: 0.2)
+            }
     }
 }
 

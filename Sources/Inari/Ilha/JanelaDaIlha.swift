@@ -198,6 +198,7 @@ final class JanelaDaIlha: NSPanel {
         guard let id, let nova = telas.first(where: { $0.numeroDaTela == id }) else { return }
         telaAtual = nova
         estado.alturaFechada = alturaFechada(notch: nova.safeAreaInsets.top)
+        modelo.larguraDoNotch = nova.larguraDoNotch
         encolher?.cancel()
         aplicar(tamanhoDaJanela(aberta: estado.aberta))
     }
@@ -312,6 +313,12 @@ final class JanelaDaIlha: NSPanel {
 }
 
 extension NSScreen {
+    /// Largura do notch: a tela menos as áreas livres dos dois lados dele; 0 sem notch.
+    fileprivate var larguraDoNotch: CGFloat {
+        guard let esquerda = auxiliaryTopLeftArea, let direita = auxiliaryTopRightArea else { return 0 }
+        return max(0, frame.width - esquerda.width - direita.width)
+    }
+
     fileprivate var numeroDaTela: UInt32 {
         (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
     }
