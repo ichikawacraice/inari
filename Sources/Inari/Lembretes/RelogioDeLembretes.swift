@@ -75,7 +75,6 @@ final class RelogioDeLembretes {
     private func entregar(_ tipos: [TipoDeLembrete]) {
         guard let modelo, !tipos.isEmpty else { return }
         modelo.lembretes.append(contentsOf: tipos)
-        for tipo in tipos { modelo.humor.lembreteChegou(tipo) }
         modelo.pedirParaAbrir()
     }
 }

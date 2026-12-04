@@ -3,20 +3,24 @@ import Foundation
 public enum Reacao: String, Sendable, CaseIterable {
     case repouso, piscada, comemoracao, ouvindo, triste, falando, carinho, resmungo, beberAgua, alongar
     case inclinarCabeca, olharDeLado, olharPraCima
+    case acenarOi, comemorarComTrofeu, brava
 
     /// Gestos que a raposinha faz sozinha quando está parada (ver `AgendaDoRepouso`).
     public static let gestosDeRepouso: [Reacao] = [.piscada, .inclinarCabeca, .olharDeLado, .olharPraCima]
+
+    /// Gestos que um clique sorteia (ver `HumorDaRaposinha.clique`).
+    public static let gestosDeCarinho: [Reacao] = [.carinho, .comemoracao, .acenarOi, .comemorarComTrofeu]
 
     private var nomeBase: String {
         switch self {
         case .repouso, .olharDeLado, .olharPraCima, .inclinarCabeca: "00-repouso"
         case .piscada: "01-piscada"
-        case .comemoracao: "02-comemoracao"
+        case .comemoracao, .comemorarComTrofeu: "02-comemoracao"
         case .ouvindo: "03-ouvindo"
         case .triste: "04-triste"
         case .falando: "05-falando"
-        case .carinho: "06-carinho"
-        case .resmungo: "07-resmungo"
+        case .carinho, .acenarOi: "06-carinho"
+        case .resmungo, .brava: "07-resmungo"
         case .beberAgua: "09-beber-agua"
         case .alongar: "10-levantar-e-alongar"
         }
@@ -27,8 +31,10 @@ public enum Reacao: String, Sendable, CaseIterable {
         switch self {
         case .ouvindo: "ouvindo"
         case .carinho: "carinho"
-        case .resmungo: "resmungo"
+        case .resmungo, .brava: "resmungo"
         case .comemoracao: "comemoracao"
+        case .acenarOi: "acenando-oi"
+        case .comemorarComTrofeu: "comemorando-com-trofeu"
         case .triste: "triste"
         case .beberAgua: "bebendo-agua"
         case .alongar: "levantando-e-alongando"
@@ -143,18 +149,59 @@ public struct AgendaDoRepouso: Sendable {
     }
 }
 
+/// O que a raposinha mostra: a base (ouvindo, triste, repouso) e as reações de uma vez por cima.
+///
+/// Birra (INA-F28): cliques demais fazem ela resmungar e ficar `.brava` por `duracaoDaBirra`,
+/// contados do clique que disparou. Na birra o clique é ignorado e a brava vence a base; uma
+/// reação de outro motivo (lembrete, comemoração) toca e volta à brava. Quem mostra chama
+/// `tempoPassou(em:)` no `fimDaBirra`; um clique depois do fim também encerra a birra.
+///
+/// Lembretes (INA-F28): enquanto um lembrete está aberto ela repete bebendo água ou alongando
+/// (no lugar da base); com os dois abertos, intercala. Lembrete novo toca na hora. Na birra, o
+/// lembrete toca uma vez e ela volta à brava; acabada a birra, o laço do lembrete continua.
 public struct HumorDaRaposinha: Sendable {
     private static let janelaDeCliques: TimeInterval = 0.6
+    public static let duracaoDaBirra: TimeInterval = 120
 
     private var base: Reacao = .repouso
     private var atual: Reacao = .repouso
     private var cliques: [Date] = []
     private var haPendencia = false
     private var cotaPerto = false
+    private var ultimoCarinho: Reacao?
+    private var lembretes: [TipoDeLembrete] = []
+    private var ultimoLembrete: TipoDeLembrete?
+    private var repeticao = 0
+    public private(set) var fimDaBirra: Date?
+
+    /// Muda a cada reação nova, inclusive quando o mesmo lembrete toca de novo: é o que a tela observa.
+    public struct Toque: Hashable, Sendable {
+        public let reacao: Reacao
+        public let repeticao: Int
+    }
 
     public init() {}
 
     public var reacao: Reacao { atual }
+    public var toque: Toque { Toque(reacao: atual, repeticao: repeticao) }
+
+    private static func animacao(_ tipo: TipoDeLembrete) -> Reacao {
+        tipo == .agua ? .beberAgua : .alongar
+    }
+
+    /// Fim de uma reação de uma vez: brava na birra, senão o lembrete aberto (intercalando), senão a base.
+    private mutating func voltarAoRepouso() {
+        if fimDaBirra != nil { atual = .brava; return }
+        let proximo = lembretes.first { $0 != ultimoLembrete } ?? lembretes.first
+        guard let proximo else { atual = base; return }
+        tocarLembrete(proximo)
+    }
+
+    private mutating func tocarLembrete(_ tipo: TipoDeLembrete) {
+        ultimoLembrete = tipo
+        repeticao += 1
+        atual = Self.animacao(tipo)
+    }
 
     public mutating func pendenciasMudaram(para n: Int) {
         haPendencia = n > 0
@@ -175,19 +222,45 @@ public struct HumorDaRaposinha: Sendable {
     }
 
     public mutating func clique(em instante: Date) {
+        var gerador = SystemRandomNumberGenerator()
+        clique(em: instante, usando: &gerador)
+    }
+
+    public mutating func clique<G: RandomNumberGenerator>(em instante: Date, usando gerador: inout G) {
+        tempoPassou(em: instante)
+        if fimDaBirra != nil { return }
         cliques.append(instante)
         if cliques.count > 3 { cliques.removeFirst(cliques.count - 3) }
         if cliques.count == 3, instante.timeIntervalSince(cliques[0]) <= Self.janelaDeCliques {
             cliques.removeAll()
+            fimDaBirra = instante.addingTimeInterval(Self.duracaoDaBirra)
             atual = .resmungo
-        } else {
-            atual = .carinho
+            return
         }
+        let opcoes = Reacao.gestosDeCarinho.filter { $0 != ultimoCarinho }
+        let gesto = opcoes.randomElement(using: &gerador) ?? .carinho
+        ultimoCarinho = gesto
+        atual = gesto
     }
 
-    /// Chegou um lembrete: bebe água ou alonga, e depois volta à base.
-    public mutating func lembreteChegou(_ tipo: TipoDeLembrete) {
-        atual = tipo == .agua ? .beberAgua : .alongar
+    /// Encerra a birra se `instante` chegou ao fim dela; a brava parada volta à base.
+    public mutating func tempoPassou(em instante: Date) {
+        guard let fim = fimDaBirra, instante >= fim else { return }
+        fimDaBirra = nil
+        if atual == .brava { voltarAoRepouso() }
+    }
+
+    /// Lembretes abertos na tela, na ordem do vencimento. O novo toca na hora; o que fechou sai do laço.
+    public mutating func lembretesMudaram(para abertos: [TipoDeLembrete]) {
+        let novos = abertos.filter { !lembretes.contains($0) }
+        lembretes = abertos
+        if let novo = novos.last {
+            tocarLembrete(novo)
+            return
+        }
+        if let tocando = TipoDeLembrete.allCases.first(where: { Self.animacao($0) == atual }), !abertos.contains(tocando) {
+            voltarAoRepouso()
+        }
     }
 
     /// "Bebi" / "Alonguei".
@@ -196,7 +269,7 @@ public struct HumorDaRaposinha: Sendable {
     }
 
     public mutating func animacaoTerminou() {
-        atual = base
+        voltarAoRepouso()
     }
 
     /// Gesto do repouso: só acontece com a raposinha parada (pendência e cota mandam).
