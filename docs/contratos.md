@@ -60,6 +60,7 @@ Quando um evento que espera resposta chega, o aviso de "sessão parada" da mesma
 - `id`: UUID novo a cada chamada do hook.
 - `evento`: o payload do Claude Code (campos acima).
 - `sessaoDoApp`: variável de ambiente `CLAUDE_CODE_HOST_SESSION_ID`, ausente fora do app desktop. Se começa com `local_`, o link do cartão é `claude://claude.ai/epitaxy/<sessaoDoApp>`.
+- `produto`: `"codex"` quando o hook foi chamado como `inari-hook codex`; ausente = Claude. Com `codex`, `sessaoDoApp` fica ausente mesmo que a variável exista (o Codex herda o ambiente de quem o abriu).
 
 ### Servidor para cliente
 
@@ -99,6 +100,8 @@ O hook sempre sai com código 0 e nunca escreve em stderr. Qualquer falha (app f
 | `~/Library/Application Support/Inari/inari.sock` (0600) | o socket; removido ao sair |
 | `~/.claude/settings.json` | só a chave `hooks`, quando o operador clica em Instalar/Remover hooks |
 | `~/.claude/settings.json.bak-inari-AAAAMMDD-HHMMSS` | cópia do arquivo antes de cada mudança |
+| `~/.codex/hooks.json` (`$CODEX_HOME/hooks.json` quando a variável existe) | só a chave `hooks`, quando o operador clica em Instalar/Remover hooks do Codex; ver "Codex" |
+| `~/.codex/hooks.json.bak-inari-AAAAMMDD-HHMMSS` | cópia do arquivo antes de cada mudança |
 | `~/Library/Application Support/Inari/caixa/entrada/` e `saida/` (0700) | criadas se faltarem; ver "Caixa de cartões" |
 | `~/Library/Application Support/Inari/caixa/saida/<id>.json` (0600) | a resposta do operador a um cartão da caixa |
 | `UserDefaults`: `inari.github.vistos` | chaves dos avisos do GitHub dispensados; ver "GitHub" |
@@ -335,6 +338,35 @@ Ao fim, a aba mostra `Agora na conta <nome>.` (mais ` N conversas retomadas.` qu
 - Descartar: o hook responde `deny` com "O operador descartou esta sugestão de sessão no Inari; não a proponha de novo." Nenhum cartão nasce no app.
 - Abrir sessão: solta o hook como nas outras permissões. Hook vencido (115 s): o cartão vira o lembrete de sempre, e um clique atrasado não aprova nem aperta nada.
 - `offer`, `user_asked` e sem Acessibilidade: o cartão "Iniciar sessão" de sempre (Permitir / Negar).
+
+## Codex (INA-F41)
+
+O Codex (`codex-cli` 0.167) tem hooks no formato do Claude Code. O Inari grava o mesmo `inari-hook` no `~/.codex/hooks.json`, com o argumento `codex`. O `~/.codex/config.toml` (e o `notify` dele) nunca é tocado. Decisão em `docs/adr/2026-12-04-hooks-do-codex.md`.
+
+**Confiança.** O Codex só roda hook que o operador confiou (`/hooks` no Codex; no app, Ajustes > Hooks), pelo hash da definição. Depois de instalar, a tela de ajustes pede esse passo. Trocar o caminho do `.app` pede nova confiança.
+
+Hooks gravados, todos sem matcher, comando `"\"<.app>/Contents/Helpers/inari-hook\" codex"`:
+
+| Evento | timeout |
+|---|---|
+| `PermissionRequest` | 130 |
+| `Stop`, `UserPromptSubmit`, `SessionStart`, `PostToolUse` | 5 |
+| `Interrupt`, `SessionEnd` | 3 (máximo do Codex) |
+
+O que muda em relação ao Claude (só para envelope `codex`):
+
+| Evento do Codex | Efeito no app |
+|---|---|
+| `PermissionRequest` | igual ao Claude: cartão "permissão" com Permitir, Negar, Abrir no Codex. No Codex o hook roda **antes** do pedido nativo: o terminal só mostra o pedido depois que o Inari solta o hook (prazo de 115 s ou "Abrir no Codex") |
+| `Stop` | fecha pedidos abertos da sessão (como no Claude) e agenda "Esperando você" para **60 s** depois (o Codex não tem `Notification idle_prompt`) |
+| `UserPromptSubmit`, `PermissionRequest`, `SessionStart`, `SessionEnd`, `Interrupt` | cancelam o "Esperando você" agendado da sessão |
+| `Interrupt` | fecha, sem decisão, os pedidos abertos da sessão |
+| `PostToolUse` | tira o pedido solto da sessão (a ferramenta rodou; o Codex não tem `PostToolBatch`) |
+| `SessionEnd` | sempre vem com `reason: other` e é fim de verdade: tira avisos e soltos da sessão |
+
+Sem equivalente no Codex: pergunta respondida pela ilha (`AskUserQuestion`), turno que falhou (`StopFailure`), sessão sugerida (`start_session`).
+
+Cartão do Codex: selo "Codex", link `codex://threads/<session_id>` (abre no app ChatGPT/Codex), título da conversa lido de `~/.codex/session_index.jsonl` (`thread_name` da última linha com o `id` da sessão).
 
 ## O que desinstalar garante
 

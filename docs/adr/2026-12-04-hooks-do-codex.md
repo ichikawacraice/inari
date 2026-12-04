@@ -1,0 +1,30 @@
+# Avisos do Codex pelos hooks do próprio Codex, com o mesmo `inari-hook`
+
+- **Data:** 2026-12-04
+- **Status:** aceito
+- **Item:** INA-F41
+
+## Contexto
+
+O operador quer no Inari, com o Codex (`codex-cli` 0.167), as mesmas funções que tem com o Claude Code: pedido de aprovação, "esperando você", fim de turno, sessões. O `notify` do `~/.codex/config.toml` já aponta para outro programa (Codex Computer Use) e não pode ser trocado. Medição (04/12/2026): o Codex tem hooks estáveis no formato do Claude Code (`~/.codex/hooks.json`), com `PermissionRequest` que aceita a mesma resposta `allow`/`deny`; não tem `Notification`, `StopFailure` nem `PostToolBatch`; hook novo só roda depois que o operador confia nele (`/hooks`, por hash da definição); e o processo do Codex herda o ambiente de quem o abriu, inclusive `CLAUDE_CODE_HOST_SESSION_ID`.
+
+## Decisão
+
+- O Inari grava o mesmo `inari-hook` no `~/.codex/hooks.json` (ou `$CODEX_HOME/hooks.json`), com o argumento `codex`. O hook marca o envelope com `produto: codex` e, nesse caso, ignora `CLAUDE_CODE_HOST_SESSION_ID`.
+- O envelope sem `produto` continua sendo do Claude: hooks já instalados seguem funcionando.
+- O coordenador aplica ao Codex o que falta nele: "esperando você" 60 s depois do `Stop` (cancelado por novo prompt, pedido ou fim de sessão), `Interrupt` fecha os pedidos, `PostToolUse` tira o pedido solto, `SessionEnd` é fim de verdade.
+- O cartão mostra o produto, abre `codex://threads/<id>` e lê o título no `session_index.jsonl`.
+- O Inari não grava a confiança dos hooks: a tela pede ao operador para confiar em `/hooks`.
+
+## Alternativas consideradas
+
+- **Encadear o `notify`** (o Inari no lugar, chamando o programa anterior): mexe no `config.toml` que o brief protege, só cobre fim de turno e não decide pedidos de aprovação.
+- **Ler os rollouts** (`~/.codex/sessions/**/rollout-*.jsonl`): dá fim de turno e pedidos, mas não responde a eles; vira vigia de arquivo com formato não estável.
+- **Binário separado `inari-hook-codex`**: mais um executável para assinar e instalar, sem ganho sobre o argumento.
+- **Gravar a confiança sozinho** (`hooks.state` no `config.toml`): contorna uma proteção do Codex e mexe no `config.toml`.
+
+## Consequências
+
+- Um passo manual na instalação: confiar nos hooks em `/hooks`. Mudar o caminho do `inari-hook` (outro `.app`) muda o hash e pede nova confiança.
+- No Codex, o hook roda antes do pedido nativo aparecer no terminal: enquanto o cartão está na ilha (até 115 s), o terminal espera. "Abrir no Codex" ou o prazo soltam o hook, e o pedido nativo aparece.
+- Sem equivalente no Codex: pergunta com resposta pela ilha (o `request_user_input` não passa pelos hooks que respondem), turno que falhou e sessão sugerida.
