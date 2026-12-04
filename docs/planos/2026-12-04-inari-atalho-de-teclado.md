@@ -82,7 +82,7 @@ public func gesto(para tecla: TeclaDaIlha, em topo: CartaoDoTopo?) -> GestoDoTec
 `AjustesDoInari.atalho: AtalhoDaIlha = .controleOpcaoI`, chave `atalho`; valor desconhecido → padrão (`try? decodeIfPresent`).
 `cartaoDoTopo`: caixa conta só fora de `respondidos`; `temRecomendacao = respostaDaRecomendacao(c) != nil`; item conta só com `desfecho == nil`, `acoes = cartao(de: item.pendencia).acoes`.
 
-- [ ] **Passo 1: testes que falham** (`TecladoDaIlhaTests`):
+- [x] **Passo 1: testes que falham** (`TecladoDaIlhaTests`):
   - `ordemDoTopo`: com sugestão → `.troca`; sem sugestão e lembrete `.agua` → `.lembrete(.agua)`; caixa respondida é pulada; item com desfecho é pulado; só GitHub → `.github(id:)`; tudo vazio → `nil`.
   - `permissaoEnterPermiteEscNega`: `.pendencia(id, [.permitir,.negar,.abrirNoClaude])` → enter `.agir(.permitir, …)`, esc `.agir(.negar, …)`.
   - `perguntaNaoDecidePeloTeclado`: `[.responder,.abrirNoClaude]` → enter `.nada`, esc `.fecharIlha`.
@@ -92,10 +92,10 @@ public func gesto(para tecla: TeclaDaIlha, em topo: CartaoDoTopo?) -> GestoDoTec
   - `trocaLembreteGitHub`: os seis gestos do mapa.
   - `rotulosDoAtalho`: `.controleOpcaoI.rotulo == "⌃⌥I"`, `codigoDaTecla == 34`, `modificadores == 0x1800`; `.desligado.codigoDaTecla == nil`.
   - Em `AjustesDoInariTests`: `atalhoPadrao` (`AjustesDoInari().atalho == .controleOpcaoI`), `atalhoDesconhecidoViraPadrao` (`{"atalho":"xyz","som":false}` → atalho padrão e `som == false`), ida e volta com `.desligado`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "TecladoDaIlhaTests|AjustesDoInariTests"` → não compila (símbolos ausentes).
-- [ ] **Passo 3: implementar** as interfaces acima.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: regra do teclado da ilha e ajuste do atalho (INA-F6)`
+- [x] **Passo 2: ver falhar** — `swift test --filter "TecladoDaIlhaTests|AjustesDoInariTests"` → não compila (símbolos ausentes).
+- [x] **Passo 3: implementar** as interfaces acima.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: regra do teclado da ilha e ajuste do atalho (INA-F6)`
 
 ## Tarefa 2: atalho global, Enter/Esc na ilha e escolha em Configurações (app)
 
@@ -115,10 +115,17 @@ public func gesto(para tecla: TeclaDaIlha, em topo: CartaoDoTopo?) -> GestoDoTec
 - `AppDelegate.iniciar()` cria o `AtalhoGlobal` com `{ ilha?.atalhoGlobal() }`, registra `modelo.ajustes.atalho` e liga `modelo.aoMudarAtalho`.
 - `SecaoGeral`: `Picker("Atalho para abrir a ilha", selection: $modelo.ajustes.atalho)` com `AtalhoDaIlha.allCases` e `rotulo`, abaixo de "Som ao chegar aviso".
 
-- [ ] **Passo 1: implementar** (a regra já está testada na Tarefa 1; aqui é cola de AppKit/Carbon, sem teste automático).
-- [ ] **Passo 2: ver compilar** — `swift build` → 0 erros; `swift test --filter "TecladoDaIlhaTests|AjustesDoInariTests"` → PASS.
-- [ ] **Passo 3: prova na máquina** (dona): `scripts/montar-app.sh`, fechar o Inari instalado, abrir `build/Inari.app` (um só Inari). Com o Safari na frente: ⌃⌥I abre a ilha, ⌃⌥I fecha e o Safari recebe o teclado. Com cartão de permissão de teste no topo: Enter → "Permitido"; outro: Esc → "Negado". Ilha aberta sozinha, digitando no Safari: Esc não faz nada no Inari. Atalho trocado para Desligado: ⌃⌥I não abre.
-- [ ] **Passo 4: commit** — `feat: atalho global e Enter/Esc no cartão do topo (INA-F6)`
+- [x] **Passo 1: implementar** (a regra já está testada na Tarefa 1; aqui é cola de AppKit/Carbon, sem teste automático).
+- [x] **Passo 2: ver compilar** — `swift build` → 0 erros; `swift test --filter "TecladoDaIlhaTests|AjustesDoInariTests"` → PASS.
+- [x] **Passo 3: prova na máquina** (dona): `scripts/montar-app.sh`, fechar o Inari instalado, abrir `build/Inari.app` (um só Inari). Com o Safari na frente: ⌃⌥I abre a ilha, ⌃⌥I fecha e o Safari recebe o teclado. Com cartão de permissão de teste no topo: Enter → "Permitido"; outro: Esc → "Negado". Ilha aberta sozinha, digitando no Safari: Esc não faz nada no Inari. Atalho trocado para Desligado: ⌃⌥I não abre.
+- [x] **Passo 4: commit** — `feat: atalho global e Enter/Esc no cartão do topo (INA-F6)`
 
 ## Ondas
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2
+
+## Andamento
+- Tarefa 1: feita (onda 1, commit 8ba3907, `swift test --filter "TecladoDaIlhaTests|AjustesDoInariTests"` → 17/17, `swift build` ok)
+- Decisão: `controleOpcaoComandoI` usa modificadores `0x1900` (⌃⌥⌘) — soma das constantes Carbon — custo se errado: o atalho alternativo não dispara.
+- Decisão: Tarefa 2 feita pela dona, sem executor — cola curta de AppKit/Carbon que depende do contexto da janela — custo: nenhum além de não ter segundo par de olhos (autorrevisão).
+- Tarefa 2: feita (onda 2, `swift build` ok; prova na máquina abaixo)
+- Prova na máquina (04/12, `build/Inari.app` sozinho, Chrome na frente): ⌃⌥I abre (janela 360×62 → 760×220) e fecha, o Chrome fica na frente; pedido de permissão de teste pelo `inari-hook` abriu a ilha sozinha e Esc/Enter entregues ao processo do Inari **sem foco** não decidiram nada (hook seguiu esperando); ⌃⌥I pegou o foco e Enter → `{"behavior":"allow"}`; noutro pedido, Esc → `{"behavior":"deny","message":"Negado pelo operador no Inari"}`; com `atalho: desligado` gravado, ⌃⌥I não abre. Enter/Esc da prova foram entregues por `CGEvent.postToPid` ao Inari (o operador usava a máquina; teclas no sistema cairiam no app dele).
