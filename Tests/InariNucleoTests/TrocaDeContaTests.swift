@@ -15,6 +15,10 @@ private final class ControleFalso: ControleDoApp, @unchecked Sendable {
     private var _eventos: [String] = []
     var falharFechar = false
     var falharAbrir = false
+    /// Falha só na N-ésima abertura (1 = a primeira).
+    var falharAbrirNaVez: Int?
+    private var _aberturas = 0
+    var aberturas: Int { trava.withLock { _aberturas } }
     /// Chamado em cada `fechar`/`abrir`, para olhar o disco naquele instante.
     var aoFechar: (@Sendable () -> Void)?
     var aoAbrir: (@Sendable () -> Void)?
@@ -30,8 +34,9 @@ private final class ControleFalso: ControleDoApp, @unchecked Sendable {
     }
     func abrir() async throws(ErroDeTroca) {
         anotar("abrir")
+        let vez = trava.withLock { () -> Int in _aberturas += 1; return _aberturas }
         aoAbrir?()
-        if falharAbrir { throw .naoAbriu }
+        if falharAbrir || falharAbrirNaVez == vez { throw .naoAbriu }
     }
 }
 
@@ -543,7 +548,7 @@ private struct Ambiente {
         }
         #expect(ErroDeTroca.ocupado(pid: 12).mensagem == "Outra troca está em andamento (processo 12); espere ela terminar.")
         #expect(ErroDeTroca.abriuNao.mensagem == "A troca foi feita, mas não consegui abrir o Claude. Abra-o à mão, sem voltar o backup.")
-        #expect(ErroDeTroca.semLogin.mensagem == "Essa conta não tem login guardado. Adicione-a pela página de contas.")
+        #expect(ErroDeTroca.semLogin.mensagem == "Essa conta não tem login guardado. Use Adicionar conta, aqui na aba Contas, e entre com ela no Claude.")
         #expect(ErroDeTroca.formato.mensagem == "O config.json do Claude está num formato que o Inari não conhece; nada foi gravado.")
         #expect(ErroDeTroca.naoFechou.mensagem == "O Claude não fechou; nada foi gravado.")
     }
@@ -601,6 +606,238 @@ private struct Ambiente {
         try amb.loja.registrar(nova, agora: agoraFixo)
         let estado = try JSONOrdenado.ler(try #require(amb.texto(amb.lojaDir.appendingPathComponent("estado.json"))))
         #expect(estado["contas"]?[nova]?["nome"]?.comoTexto == "dddddddd")
+    }
+}
+
+private let contaC = "cccccccc-3333-4333-8333-cccccccccccc"
+
+@Suite struct AdicionarContaTests {
+    private func paresDaConta(_ conta: String, token: String) -> [(String, JSONOrdenado)] {
+        [
+            ("oauth:tokenCache", .texto(token)),
+            ("oauth:tokenCacheV2", .texto(token + "V2")),
+            ("lastKnownAccountUuid", .texto(conta)),
+        ]
+    }
+
+    /// O login volta a ser posto por `restaurarPerfil`, que acrescenta as 3 chaves ao fim: a ordem muda, o conteúdo não.
+    private func configEhADeAntes(_ amb: Ambiente) -> Bool {
+        let porChave: ([(String, JSONOrdenado)]) -> [(String, JSONOrdenado)] = { $0.sorted { $0.0 < $1.0 } }
+        guard let atual = try? amb.app.lerConfig() else { return false }
+        return JSONOrdenado.objeto(porChave(atual)) == JSONOrdenado.objeto(porChave(Ambiente.paresDeA))
+    }
+
+    /// Simula a pessoa entrando: troca as 3 chaves do login no `config.json` do app (e o cookie).
+    private func entrar(_ amb: Ambiente, conta: String, token: String, cookie: String) {
+        var pares = ((try? amb.app.lerConfig()) ?? []).filter { !PastaDoApp.chavesDoLogin.contains($0.0) }
+        pares += paresDaConta(conta, token: token)
+        try? amb.app.gravarConfig(pares)
+        try? cookie.write(to: amb.cookies, atomically: true, encoding: .utf8)
+    }
+
+    /// 1ª abertura: a conta C entra. As seguintes não fazem nada.
+    private func simularEntradaDeC(_ amb: Ambiente, antes: (@Sendable () -> Void)? = nil) {
+        let vez = Caixa<Int>(0)
+        amb.controle.aoAbrir = {
+            vez.valor += 1
+            guard vez.valor == 1 else { return }
+            antes?()
+            entrar(amb, conta: contaC, token: "TOKENSECRETOC", cookie: "cookieC")
+        }
+    }
+
+    private func adicionar(_ amb: Ambiente, relogio: @escaping @Sendable () -> Date = { agoraFixo },
+                           prazo: Duration = TrocaDeConta.prazoDoAdicionar,
+                           cancelado: @escaping @Sendable () -> Bool = { false },
+                           fase: @escaping @Sendable (FaseDoAdicionar) -> Void = { _ in }) async throws(ErroDeTroca)
+        -> ResultadoDoAdicionar {
+        try await amb.troca(relogio: relogio).adicionar(prazo: prazo, cancelado: cancelado, esperar: { _ in }, fase: fase)
+    }
+
+    @Test func contaNovaEntraEGuardaOLoginEVoltaParaA() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        simularEntradaDeC(amb)
+        let r = try await adicionar(amb)
+        #expect(r.conta == contaC)
+        #expect(!r.igualAAnterior)
+        #expect(r.voltouPara == contaA)
+        let perfilC = amb.loja.perfil(contaC)
+        let esperado = JSONOrdenado.objeto(paresDaConta(contaC, token: "TOKENSECRETOC")).texto(recuo: .tabulacao)
+        #expect(amb.texto(perfilC.appendingPathComponent("config.json")) == esperado)
+        #expect(amb.texto(perfilC.appendingPathComponent("Cookies")) == "cookieC")
+        #expect(configEhADeAntes(amb))
+        #expect(amb.texto(amb.cookies) == "cookieA")
+        let estado = try JSONOrdenado.ler(try #require(amb.texto(amb.estado)))
+        #expect(estado["contas"]?[contaC]?["nome"]?.comoTexto == "cccccccc")
+        #expect(estado["contas"]?[contaC]?["salvoEm"]?.comoTexto != nil)
+        #expect(estado["ativa"]?.comoTexto == contaA)
+        #expect(estado["desconhecido"] != nil)
+        #expect(estado["contas"]?[contaB]?["extra"] != nil)
+        #expect(amb.controle.eventos == ["fechar", "abrir", "fechar", "abrir"])
+        #expect(!amb.existe(amb.trava))
+    }
+
+    @Test func noMeioDaEsperaOAppEstaSemLogin() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        let visto = Caixa<[String]?>(nil)
+        let cookieExiste = Caixa<Bool?>(nil)
+        simularEntradaDeC(amb) {
+            let cfg = (try? amb.app.lerConfig()) ?? []
+            visto.valor = cfg.map(\.0)
+            cookieExiste.valor = amb.existe(amb.cookies)
+        }
+        _ = try await adicionar(amb)
+        #expect(visto.valor == ["tema", "opcoes", "fim"])
+        #expect(cookieExiste.valor == false)
+        let perfilA = amb.texto(amb.loja.perfil(contaA).appendingPathComponent("config.json"))
+        #expect(perfilA?.contains("TOKENSECRETOA") == true)
+    }
+
+    @Test func fasesNaOrdem() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        simularEntradaDeC(amb)
+        let fases = Caixa<[FaseDoAdicionar]>([])
+        _ = try await adicionar(amb, fase: { fases.valor.append($0) })
+        #expect(fases.valor == [.fechando, .esperando(prazo: agoraFixo.addingTimeInterval(900), abriuSozinho: true), .voltando])
+    }
+
+    @Test func semContaAtivaRecusaSemFechar() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        let pares = Ambiente.paresDeA.filter { $0.0 != "oauth:tokenCacheV2" }
+        try amb.app.gravarConfig(pares)
+        await #expect(throws: ErroDeTroca.semAtiva) { try await adicionar(amb) }
+        #expect(amb.controle.eventos.isEmpty)
+        #expect(!amb.existe(amb.trava))
+    }
+
+    @Test func prazoVoltaParaAComAMesmaConfig() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        let t = Caixa<Double>(0)
+        let relogio: @Sendable () -> Date = { t.valor += 60; return agoraFixo.addingTimeInterval(t.valor) }
+        await #expect(throws: ErroDeTroca.prazo(minutos: 2)) { try await adicionar(amb, relogio: relogio, prazo: .seconds(120)) }
+        #expect(configEhADeAntes(amb))
+        #expect(amb.texto(amb.cookies) == "cookieA")
+        let perfis = (try? FileManager.default.contentsOfDirectory(atPath: amb.lojaDir.appendingPathComponent("contas").path)) ?? []
+        #expect(Set(perfis) == [contaA, contaB])
+        #expect(amb.controle.eventos == ["fechar", "abrir", "fechar", "abrir"])
+    }
+
+    @Test func canceladoVoltaParaA() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        let pedido = Caixa<Bool>(false)
+        amb.controle.aoAbrir = { pedido.valor = true }
+        await #expect(throws: ErroDeTroca.cancelado) { try await adicionar(amb, cancelado: { pedido.valor }) }
+        #expect(configEhADeAntes(amb))
+        #expect(amb.texto(amb.cookies) == "cookieA")
+    }
+
+    @Test func mesmaContaEntraDeNovoAtualizaOLogin() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        let vez = Caixa<Int>(0)
+        amb.controle.aoAbrir = {
+            vez.valor += 1
+            if vez.valor == 1 { entrar(amb, conta: contaA, token: "TOKENSECRETONOVOA", cookie: "cookieNovoA") }
+        }
+        let r = try await adicionar(amb)
+        #expect(r.conta == contaA)
+        #expect(r.igualAAnterior)
+        #expect(r.voltouPara == contaA)
+        #expect(amb.texto(amb.loja.perfil(contaA).appendingPathComponent("config.json"))?.contains("TOKENSECRETONOVOA") == true)
+        #expect(amb.texto(amb.config)?.contains("TOKENSECRETONOVOA") == true)
+        #expect(amb.texto(amb.cookies) == "cookieNovoA")
+    }
+
+    @Test func abrirFalhaNoPrimeiroFechamentoAEsperaSegue() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        simularEntradaDeC(amb)
+        amb.controle.falharAbrirNaVez = 1
+        let fases = Caixa<[FaseDoAdicionar]>([])
+        let r = try await adicionar(amb, fase: { fases.valor.append($0) })
+        #expect(r.conta == contaC)
+        #expect(fases.valor.contains(.esperando(prazo: agoraFixo.addingTimeInterval(900), abriuSozinho: false)))
+        #expect(configEhADeAntes(amb))
+    }
+
+    @Test func loginNovoQueNaoGravaVoltaParaAENaoGuardou() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        try "bloqueio".write(to: amb.loja.perfil(contaC), atomically: true, encoding: .utf8)
+        simularEntradaDeC(amb)
+        await #expect(throws: ErroDeTroca.naoGuardou) { try await adicionar(amb) }
+        #expect(configEhADeAntes(amb))
+        #expect(amb.texto(amb.cookies) == "cookieA")
+        #expect(!amb.existe(amb.trava))
+    }
+
+    @Test func travaDePidVivoRecusaSemFechar() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        try "9999".write(to: amb.trava, atomically: true, encoding: .utf8)
+        await #expect(throws: ErroDeTroca.ocupado(pid: 9999)) {
+            try await amb.troca(vivo: { $0 == 9999 }).adicionar(esperar: { _ in })
+        }
+        #expect(amb.controle.eventos.isEmpty)
+        #expect(configEhADeAntes(amb))
+        #expect(amb.texto(amb.trava) == "9999")
+    }
+
+    @Test func voltaQueNaoReabreSemContaNovaPedeParaAbrirAMao() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        amb.controle.falharAbrirNaVez = 2
+        let r: Result<ResultadoDoAdicionar, ErroDeTroca>
+        do throws(ErroDeTroca) { r = .success(try await adicionar(amb, cancelado: { true })) } catch { r = .failure(error) }
+        guard case let .failure(erro) = r else { Issue.record("devia falhar"); return }
+        #expect(erro.mensagem.hasPrefix(ErroDeTroca.cancelado.mensagem))
+        #expect(erro.mensagem.contains("abra-o à mão"))
+        #expect(configEhADeAntes(amb))
+    }
+
+    @Test func contaDeAntesQueNaoVoltaDizQueOLoginEstaGuardado() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        // Na 1ª abertura o perfil de A (já guardado) fica ilegível: a volta não consegue pô-lo de novo.
+        simularEntradaDeC(amb) {
+            try? "{\n  \"x\": 1\n}".write(to: amb.loja.perfil(contaA).appendingPathComponent("config.json"),
+                                            atomically: true, encoding: .utf8)
+        }
+        await #expect {
+            try await adicionar(amb)
+        } throws: { erro in
+            (erro as? ErroDeTroca)?.mensagem.contains("O login dela está guardado") == true
+        }
+        #expect(try amb.app.contaAtiva() == contaC) // o backup do 2º fechamento voltou
+        #expect(!amb.existe(amb.trava))
+    }
+
+    @Test func fecharFalhaNoPrimeiroNaoGravaNada() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        amb.controle.falharFechar = true
+        await #expect(throws: ErroDeTroca.naoFechou) { try await adicionar(amb) }
+        #expect(configEhADeAntes(amb))
+        #expect(!amb.existe(amb.backups))
+        #expect(amb.controle.eventos == ["fechar"])
+    }
+
+    @Test func mensagensNovasSemToken() {
+        let novas: [ErroDeTroca] = [.semAtiva, .prazo(minutos: 15), .cancelado, .naoGuardou, .semLogin]
+        for e in novas {
+            #expect(!e.mensagem.isEmpty)
+            #expect(!e.mensagem.contains("TOKEN"))
+            #expect(!e.mensagem.contains("oauth"))
+        }
+        #expect(ErroDeTroca.semLogin.mensagem.contains("Adicionar conta"))
+        #expect(ErroDeTroca.prazo(minutos: 15).mensagem == "A outra conta não entrou em 15 min; o Claude voltou para a conta de antes.")
+        #expect(ErroDeTroca.cancelado.mensagem == "Cancelado; o Claude voltou para a conta de antes.")
     }
 }
 

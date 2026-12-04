@@ -14,6 +14,22 @@ public struct ContaGuardada: Sendable, Equatable, Identifiable {
     }
 }
 
+public enum ErroDeNome: Error, Equatable {
+    case vazio, longo, repetido, contaDesconhecida, estadoTorto, naoGravou, ocupado
+
+    public var mensagem: String {
+        switch self {
+        case .vazio: "Diga o nome novo."
+        case .longo: "Nome com até \(LojaDeContas.tamanhoMaximoDoNome) letras."
+        case .repetido: "Esse nome já é de outra conta."
+        case .contaDesconhecida: "Essa conta não está mais na lista."
+        case .estadoTorto: "O estado.json da pasta de contas está num formato que o Inari não conhece; nada foi gravado."
+        case .naoGravou: "Não consegui gravar o nome."
+        case .ocupado: "Outra troca de conta está em andamento; dê o nome quando ela terminar."
+        }
+    }
+}
+
 /// A pasta de logins guardados (formato do Claude Account Switcher).
 public struct LojaDeContas: Sendable {
     public static let padrao: URL = FileManager.default.homeDirectoryForCurrentUser
@@ -118,6 +134,52 @@ public struct LojaDeContas: Sendable {
         var estado = try estadoParaGravar()
         estado.definir("ativa", .texto(id))
         try gravarEstado(estado)
+    }
+
+    /// Marca que não há conta ativa (o "adicionar" com o app na tela de entrada), como `e.ativa = ''` da página.
+    public func desmarcarAtiva() throws {
+        var estado = try estadoParaGravar()
+        estado.definir("ativa", .texto(""))
+        try gravarEstado(estado)
+    }
+
+    // MARK: Dar nome
+
+    public static let tamanhoMaximoDoNome = 40
+
+    /// Dá (ou troca) o nome da conta `id` no `estado.json` e devolve o nome limpo. Repetido é comparado sem diferenciar
+    /// maiúscula contra o nome exibido das outras contas (o começo do uuid, se não têm nome). `salvoEm` e campos
+    /// desconhecidos ficam; conta que ainda não está no estado entra com `salvoEm: null`, como na página.
+    /// Com o `troca.lock` de pid vivo recusa, como a página: a troca regrava o `estado.json` lido antes e apagaria o nome.
+    public func nomear(_ id: String, nome: String,
+                       vivo: (Int32) -> Bool = processoVivo) throws(ErroDeNome) -> String {
+        let limpo = nome.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !limpo.isEmpty else { throw .vazio }
+        guard limpo.count <= Self.tamanhoMaximoDoNome else { throw .longo }
+        guard Self.idSeguro(id), let lista = try? contas(), lista.contains(where: { $0.id == id }) else {
+            throw .contaDesconhecida
+        }
+        let pt = Locale(identifier: "pt_BR")
+        let alvo = limpo.lowercased(with: pt)
+        if lista.contains(where: { $0.id != id && $0.nome.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(with: pt) == alvo }) {
+            throw .repetido
+        }
+        if let texto = try? String(contentsOf: raiz.appendingPathComponent("troca.lock"), encoding: .utf8),
+           let pid = Int32(texto.trimmingCharacters(in: .whitespacesAndNewlines)), vivo(pid) {
+            throw .ocupado
+        }
+        var estado: JSONOrdenado
+        do { estado = try estadoParaGravar() } catch { throw .estadoTorto }
+        var contasDoEstado = estado["contas"] ?? .objeto([])
+        if case .objeto = contasDoEstado {} else { contasDoEstado = .objeto([]) }
+        var conta = contasDoEstado[id] ?? .objeto([])
+        if case .objeto = conta {} else { conta = .objeto([]) }
+        conta.definir("nome", .texto(limpo))
+        if conta["salvoEm"] == nil { conta.definir("salvoEm", .nulo) }
+        contasDoEstado.definir(id, conta)
+        estado.definir("contas", contasDoEstado)
+        do { try gravarEstado(estado) } catch { throw .naoGravou }
+        return limpo
     }
 
     private static func iso(_ data: Date) -> String {

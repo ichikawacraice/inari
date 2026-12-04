@@ -1,0 +1,153 @@
+import Foundation
+
+public enum FaseDoAdicionar: Sendable, Equatable {
+    case fechando
+    case esperando(prazo: Date, abriuSozinho: Bool)
+    case voltando
+}
+
+public struct ResultadoDoAdicionar: Sendable, Equatable {
+    /// A que entrou.
+    public var conta: String
+    public var igualAAnterior: Bool
+    public var voltouPara: String
+    public var cortadas: [ConversaCortada]
+}
+
+/// "Adicionar e voltar": guarda o login de uma conta nova e devolve o app à conta de antes.
+/// Port de `adicionarEVoltar` em `troca/troca.mjs` do ichikawa-plugins. Mesmas regras de gravação e de mensagem da troca.
+extension TrocaDeConta {
+    public static let prazoDoAdicionar: Duration = .seconds(15 * 60)
+
+    private enum Motivo { case entrou, prazo, cancelado }
+
+    public func adicionar(
+        prazo: Duration = TrocaDeConta.prazoDoAdicionar,
+        intervalo: Duration = .seconds(2),
+        assentar: Duration = .seconds(8),
+        cancelado: @escaping @Sendable () -> Bool = { false },
+        esperar: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) },
+        fase: @escaping @Sendable (FaseDoAdicionar) -> Void = { _ in }
+    ) async throws(ErroDeTroca) -> ResultadoDoAdicionar {
+        // 1. Para onde voltar, antes de fechar qualquer coisa.
+        let antes: String
+        do {
+            _ = try app.lerConfig()
+            guard let ativa = try app.contaAtiva() else { throw ErroDeTroca.semAtiva }
+            antes = ativa
+        } catch let erro as ErroDeTroca {
+            throw erro
+        } catch {
+            throw Self.erroDaLeitura(error as? ErroDaPasta ?? .formato)
+        }
+        // 2. Uma troca por vez, presa até o fim (as duas reaberturas e a espera).
+        let trava = try travar()
+        defer { try? FileManager.default.removeItem(at: trava) }
+
+        // 3. Primeiro fechamento: guarda o login de antes e deixa o app sem login.
+        fase(.fechando)
+        let andamento = lista.emAndamento(agora: relogio())
+        let saiuEm = relogio()
+        do { try await controle.fechar() } catch { throw .naoFechou }
+
+        let mesmaAtiva: Bool
+        do { mesmaAtiva = try app.contaAtiva() == antes } catch { mesmaAtiva = false }
+        guard mesmaAtiva else {
+            try? await controle.abrir()
+            throw .falhou("A conta do Claude mudou durante a troca; nada foi gravado.")
+        }
+        guard let backup = try? fazerBackup(saiuEm) else {
+            try? await controle.abrir()
+            throw .falhou("Não consegui fazer o backup do login atual; nada foi gravado.")
+        }
+        do { try sairDeAntes(antes) } catch {
+            var erro = error
+            do { try restaurarBackup(backup) } catch { erro = .falhou("\(erro.mensagem) \(error.mensagem)") }
+            try? await controle.abrir()
+            throw erro
+        }
+        var abriuSozinho = true
+        do { try await controle.abrir() } catch { abriuSozinho = false }
+
+        // 4. Espera a outra conta entrar.
+        let prazoEm = relogio().addingTimeInterval(Double(prazo.components.seconds))
+        fase(.esperando(prazo: prazoEm, abriuSozinho: abriuSozinho))
+        let motivo: Motivo
+        while true {
+            if cancelado() { motivo = .cancelado; break }
+            if ((try? app.contaAtiva()) ?? nil) != nil { motivo = .entrou; break }
+            if relogio() >= prazoEm { motivo = .prazo; break }
+            await esperar(intervalo)
+        }
+        fase(.voltando)
+        if motivo == .entrou { await esperar(assentar) }
+
+        // 5. Segundo fechamento: guarda quem entrou e põe de volta o login de antes.
+        let guardado = "O login dela está guardado: troque para ela aqui na aba Contas."
+        do { try await controle.fechar() } catch {
+            throw .falhou("O Claude não fechou para voltar à conta de antes. \(guardado)")
+        }
+        let ativaAgora = (try? app.contaAtiva()) ?? nil
+        guard let backup2 = try? fazerBackup(relogio()) else {
+            try? await controle.abrir()
+            throw .falhou("Não consegui fazer o backup do login atual. \(guardado)")
+        }
+        var novaConta: String?
+        var naoGuardou = false
+        if let ativaAgora {
+            do {
+                try salvarPerfil(ativaAgora)
+                try loja.registrar(ativaAgora, agora: relogio())
+                novaConta = ativaAgora
+            } catch { naoGuardou = true }
+        }
+        do { try restaurarPerfil(antes) } catch {
+            var erro = ErroDeTroca.falhou("Não consegui pôr de volta o login da conta de antes. \(guardado)")
+            do { try restaurarBackup(backup2) } catch { erro = .falhou("\(erro.mensagem) \(error.mensagem)") }
+            try? await controle.abrir()
+            throw erro
+        }
+        // Falha ao anotar a ativa não desfaz a volta: as duas ferramentas leem a conta do config.json do app.
+        try? loja.marcarAtiva(antes)
+        var cortadas: [ConversaCortada] = []
+        let orgs = lista.organizacoes(da: antes)
+        if !orgs.isEmpty {
+            cortadas = lista.marcarRetomada(conta: antes, orgs: orgs, desde: saiuEm, andamento: andamento)
+        }
+
+        // 6. Reabre e dá o desfecho.
+        var abriu = true
+        do { try await controle.abrir() } catch { abriu = false }
+        if let novaConta {
+            if !abriu { throw .abriuNao }
+            return ResultadoDoAdicionar(conta: novaConta, igualAAnterior: novaConta == antes, voltouPara: antes, cortadas: cortadas)
+        }
+        let erro: ErroDeTroca = if naoGuardou || motivo == .entrou { .naoGuardou }
+            else if motivo == .cancelado { .cancelado }
+            else { .prazo(minutos: Int(prazo.components.seconds / 60)) }
+        // O login de antes voltou, mas o Claude ficou fechado: a mensagem não pode só dizer que ele "voltou".
+        if !abriu { throw .falhou("\(erro.mensagem) Não consegui abrir o Claude: abra-o à mão.") }
+        throw erro
+    }
+
+    /// Guarda o login de quem sai e deixa o app sem login. Mensagens como as de `mudar`.
+    private func sairDeAntes(_ antes: String) throws(ErroDeTroca) {
+        do { try salvarPerfil(antes) } catch { throw .falhou("Não consegui guardar o login da conta atual.") }
+        do { try loja.registrar(antes, agora: relogio()) } catch {
+            throw .falhou("Não consegui anotar a conta salva na lista.")
+        }
+        do { try limparLogin() } catch { throw .falhou("Não consegui deixar o Claude sem login.") }
+        try? loja.desmarcarAtiva()
+    }
+
+    /// Apaga os cookies do app e tira as 3 chaves do login do `config.json` (as outras ficam na ordem), por último,
+    /// como `limparLogin` de `perfis.mjs`. Não faz Sign out (revogaria o token guardado). Cookie ausente não é erro.
+    private func limparLogin() throws {
+        var cfg = JSONOrdenado.objeto(try app.lerConfig())
+        for chave in PastaDoApp.chavesDoLogin { cfg.remover(chave) }
+        guard case let .objeto(pares) = cfg else { throw ErroDeTroca.formato }
+        let fm = FileManager.default
+        for f in app.cookies where fm.fileExists(atPath: f.path) { try fm.removeItem(at: f) }
+        try app.gravarConfig(pares)
+    }
+}

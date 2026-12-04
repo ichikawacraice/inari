@@ -1,6 +1,7 @@
 import Foundation
 import InariNucleo
 import Observation
+import Synchronization
 
 /// O que a aba Contas mostra: as linhas, o estado da chave e os avisos. A lógica mora no `InariNucleo`.
 @MainActor @Observable
@@ -13,6 +14,15 @@ final class ModeloDeContas {
     /// A caixa de confirmação aberta numa linha (uma por vez). `confirmacao` é `nil` enquanto as conversas são conferidas.
     private(set) var pedido: PedidoDeTroca?
     private(set) var trocando = false
+    /// A caixa de confirmação do "Adicionar conta"; `conferindoAdicionar` enquanto as conversas são conferidas.
+    private(set) var pedidoDeAdicionar: ConfirmacaoDeAdicionar?
+    private(set) var conferindoAdicionar = false
+    /// Não nulo enquanto o "Adicionar conta" roda; `voltarPara` é o nome da conta de antes.
+    private(set) var faseDoAdicionar: FaseDoAdicionar?
+    private(set) var voltarPara = ""
+    /// A linha com a caixa "Dar nome" aberta (uma por vez) e o erro da última gravação.
+    private(set) var editandoNome: String?
+    private(set) var erroDoNome: String?
     /// Cartão "troca sugerida" em "Precisa de você"; some ao dispensar, aceitar ou mudar a conta em uso.
     private(set) var sugestao: SugestaoDeTroca?
     /// Limite (%) da janela de 5 h que dispara a sugestão; `nil` = ajuste desligado (tira o cartão da tela).
@@ -37,6 +47,9 @@ final class ModeloDeContas {
     @ObservationIgnored private var vigiaDeTroca = VigiaDeTroca()
     @ObservationIgnored private var laco: Task<Void, Never>?
     @ObservationIgnored private var montagem: Task<Void, Never>?
+    @ObservationIgnored private var conferenciaDoAdicionar: Task<Void, Never>?
+    /// Lido pela espera do adicionar, fora do `MainActor`.
+    @ObservationIgnored private let cancelarEspera = Bandeira()
 
     init() {
         let loja = LojaDeContas(raiz: LojaDeContas.padrao, app: PastaDoApp(raiz: PastaDoApp.padrao))
@@ -52,6 +65,9 @@ final class ModeloDeContas {
                 dados: LojaDeContas.padrao),
             controle: ControleRealDoApp())
     }
+
+    /// Troca, leitura ou adicionar em andamento: os outros gestos esperam.
+    var ocupado: Bool { trocando || lendo || faseDoAdicionar != nil }
 
     /// A conta ativa está com cota perto do fim, ou sem leitura.
     var cotaPerto: Bool {
@@ -77,11 +93,12 @@ final class ModeloDeContas {
         laco = nil
         montagem?.cancel()
         conferencia?.cancel() // a troca em andamento nunca é cancelada: cancelar pula a espera e mata o Claude
+        conferenciaDoAdicionar?.cancel() // o adicionar também não: ele sempre volta para a conta de antes
     }
 
     /// Gesto do operador: pede a senha do Keychain (uma vez por execução) e lê as cotas.
     func lerCotas() {
-        guard !lendo, !trocando else { return }
+        guard !lendo, !trocando, faseDoAdicionar == nil else { return }
         lendo = true
         mensagem = nil
         if estadoDaChave != .pronta { estadoDaChave = .lendo }
@@ -94,7 +111,8 @@ final class ModeloDeContas {
 
     /// Abre a confirmação da linha `id` (fecha a anterior) e confere, fora do `MainActor`, as conversas no meio de um turno.
     func pedirTroca(_ id: String) {
-        guard !trocando, !lendo, let linha = linhas.first(where: { $0.id == id }), linha.podeTrocar else { return }
+        guard !ocupado, let linha = linhas.first(where: { $0.id == id }), linha.podeTrocar else { return }
+        cancelarPedidoDeAdicionar()
         conferencia?.cancel()
         mensagem = nil
         pedido = PedidoDeTroca(id: id, confirmacao: nil, destino: linha.nome)
@@ -157,6 +175,110 @@ final class ModeloDeContas {
         await reler() // só lê com a chave pronta
     }
 
+    // MARK: Adicionar conta
+
+    /// Abre a confirmação do "Adicionar conta" (fecha a da troca) e confere as conversas no meio de um turno.
+    func pedirAdicionar() {
+        guard !ocupado, pedidoDeAdicionar == nil, !conferindoAdicionar else { return }
+        guard let ativa = linhas.first(where: \.ativa) else {
+            mensagem = ErroDeTroca.semAtiva.mensagem
+            return
+        }
+        cancelarTroca()
+        mensagem = nil
+        conferindoAdicionar = true
+        let troca = troca
+        conferenciaDoAdicionar = Task { [weak self] in
+            let titulos = await Task.detached { troca.conversasEmTurno() }.value
+            guard !Task.isCancelled, let self, self.conferindoAdicionar else { return }
+            self.conferindoAdicionar = false
+            self.pedidoDeAdicionar = ConfirmacaoDeAdicionar(
+                voltarPara: ativa.nome, conversasEmTurno: titulos, abertaEm: Date())
+        }
+    }
+
+    func cancelarPedidoDeAdicionar() {
+        conferenciaDoAdicionar?.cancel()
+        conferindoAdicionar = false
+        pedidoDeAdicionar = nil
+    }
+
+    /// Ignora o clique dentro da trava de 0,5 s. Roda fora do `MainActor`; só a espera pela outra conta se cancela.
+    func confirmarAdicionar(agora: Date) {
+        guard !ocupado, pedido == nil, let confirmacao = pedidoDeAdicionar, confirmacao.aceitaConfirmar(agora: agora)
+        else { return }
+        pedidoDeAdicionar = nil
+        editandoNome = nil
+        mensagem = nil
+        voltarPara = confirmacao.voltarPara
+        faseDoAdicionar = .fechando
+        cancelarEspera.valor = false
+        let troca = troca
+        let cancelar = cancelarEspera
+        let fase: @Sendable (FaseDoAdicionar) -> Void = { [weak self] nova in
+            Task { @MainActor in
+                guard let self, self.faseDoAdicionar != nil else { return } // fase que chega depois do fim é descartada
+                self.faseDoAdicionar = nova
+            }
+        }
+        Task { [weak self] in
+            let desfecho = await Task.detached { () -> Result<ResultadoDoAdicionar, ErroDeTroca> in
+                do throws(ErroDeTroca) {
+                    return .success(try await troca.adicionar(cancelado: { cancelar.valor }, fase: fase))
+                } catch { return .failure(error) }
+            }.value
+            self?.terminouAdicionar(desfecho, nomeDeAntes: confirmacao.voltarPara)
+        }
+    }
+
+    /// "Cancelar" durante a espera pela outra conta: o Claude volta para a conta de antes.
+    func cancelarAdicionar() {
+        guard case .esperando = faseDoAdicionar else { return }
+        cancelarEspera.valor = true
+    }
+
+    private func terminouAdicionar(_ desfecho: Result<ResultadoDoAdicionar, ErroDeTroca>, nomeDeAntes: String) {
+        switch desfecho {
+        case .success(let r):
+            mensagem = textoDoFimDoAdicionar(r, nomeDeAntes: nomeDeAntes)
+            if !r.igualAAnterior {
+                editandoNome = r.conta
+                erroDoNome = nil
+            }
+        case .failure(let erro):
+            mensagem = erro.mensagem
+        }
+        faseDoAdicionar = nil
+        atualizarLista()
+    }
+
+    // MARK: Dar nome
+
+    func editarNome(_ id: String) {
+        guard !ocupado, linhas.contains(where: { $0.id == id }) else { return }
+        editandoNome = id
+        erroDoNome = nil
+    }
+
+    func cancelarNome() {
+        editandoNome = nil
+        erroDoNome = nil
+    }
+
+    /// Grava no `estado.json` (arquivo pequeno: no `MainActor` mesmo).
+    func salvarNome(_ nome: String) {
+        guard let id = editandoNome, faseDoAdicionar == nil, !trocando else { return }
+        do throws(ErroDeNome) {
+            _ = try loja.nomear(id, nome: nome)
+            editandoNome = nil
+            erroDoNome = nil
+            if mensagem?.hasPrefix("Conta adicionada.") == true { mensagem = nil } // o pedido de nome foi atendido
+            atualizarLista()
+        } catch {
+            erroDoNome = error.mensagem
+        }
+    }
+
     /// Monta as linhas de novo, sem ler a rede.
     func atualizarLista() {
         montagem?.cancel()
@@ -166,7 +288,7 @@ final class ModeloDeContas {
     }
 
     private func reler() async {
-        guard !lendo, !trocando, pedido == nil, await leitor.estadoDaChave == .pronta, !lendo, !trocando, pedido == nil else { return } // o gesto pode ter começado no await
+        guard !ocupado, pedido == nil, await leitor.estadoDaChave == .pronta, !ocupado, pedido == nil else { return } // o gesto pode ter começado no await
         lendo = true
         let desfecho = await leitor.reler()
         await concluir(desfecho)
@@ -222,5 +344,14 @@ final class ModeloDeContas {
     private func acimaDoLimiar(_ cota: Cota?) -> Bool {
         guard let cota, cota.erro == nil else { return false }
         return [cota.cincoHoras, cota.semana].contains { ($0?.uso ?? 0) >= VigiaDeCotas.limiar }
+    }
+}
+
+/// Um `Bool` lido e gravado de qualquer thread (o "Cancelar" da espera do adicionar).
+final class Bandeira: Sendable {
+    private let trava = Mutex(false)
+    var valor: Bool {
+        get { trava.withLock { $0 } }
+        set { trava.withLock { $0 = newValue } }
     }
 }

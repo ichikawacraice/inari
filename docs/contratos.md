@@ -206,18 +206,48 @@ Tudo é gravado por arquivo temporário e `rename`, com permissão 0600 (pastas 
 
 A troca varre o acervo de conversas 2 ou 3 vezes (~29 s cada no acervo real): pode levar 1 a 2 min. A confirmação confere antes as conversas no meio de um turno (~3 s) e só aceita o clique 0,5 s depois de pronta.
 
+### Adicionar conta
+
+Botão **Adicionar conta** na aba Contas. É o "adicionar e voltar" da página de contas: o Claude termina na conta em que estava.
+
+1. Confere o formato do `config.json` e que há uma conta aberta no Claude (sem conta aberta não há para onde voltar: recusa sem fechar nada). Pega o `troca.lock` e só solta no fim.
+2. Fecha o Claude, faz o backup, guarda o login da conta atual e tira o login do app (as 3 chaves do `config.json` e os cookies). No `estado.json`, `ativa` vira `""` enquanto espera. Abre o Claude, que mostra a tela de entrada. Se ele não abrir sozinho, a espera segue e a aba pede para abri-lo à mão.
+3. Espera até 15 min alguém entrar (olha o `config.json` a cada 2 s). **Cancelar** na aba interrompe a espera.
+4. Quando a conta entra, espera 8 s (o app termina de gravar o login), fecha o Claude de novo, faz outro backup, guarda o login dela em `contas/<uuid>/` e anota a conta no `estado.json` (nome = começo do uuid até alguém dar nome). Se o login novo não grava, a volta acontece mesmo assim.
+5. Põe de volta o login da conta de antes, marca `ativa` com ela, marca a retomada das conversas que o 1º fechamento cortou e abre o Claude.
+6. Prazo ou Cancelar sem ninguém entrar: os passos 4 e 5 rodam sem guardar conta nova, e o Claude volta para a conta de antes.
+
+Se o Claude não reabre na volta, a mensagem do desfecho pede para abri-lo à mão; se o login de antes não volta, a mensagem diz que ele continua guardado e que dá para trocar para ele na aba.
+
+Ao fim, a aba diz `Conta adicionada. Agora dê um nome a ela.` e abre a caixa de nome na linha nova; se a pessoa entrou com a mesma conta, o login dela é atualizado e a aba diz isso.
+
+O Inari não grava o `adicionar.json` da página: enquanto o Inari adiciona, a página vê só a trava presa ("outra troca em andamento"), e o Cancelar dela não age sobre o Inari.
+
+### Dar nome
+
+Clique no nome da conta (ou menu de contexto → **Dar nome**). Grava `nome` na conta do `estado.json`, mantendo `salvoEm` e os campos desconhecidos; conta que ainda não está lá entra com `salvoEm: null`, como na página.
+
+- Até 40 letras depois de tirar os espaços das pontas; vazio recusa.
+- Nome igual ao de outra conta (sem diferenciar maiúscula, incluindo o começo do uuid das contas sem nome) recusa.
+- `estado.json` torto recusa sem gravar.
+- Com o `troca.lock` de pid vivo (troca ou adicionar em andamento, do Inari ou da página) recusa, como a página: a troca regrava o `estado.json` que leu antes e apagaria o nome.
+
 ### Cotas
 
 - Cache `~/Library/Application Support/Inari/cotas.json` (0600): por conta, uso e renovação da janela de 5 h e da semana, hora da leitura, e-mail da conta, erro e "tentar depois". Nunca guarda token nem senha.
 - API lida: `GET https://api.anthropic.com/api/oauth/usage` (e `/api/oauth/profile`), só leitura, com `Authorization: Bearer` e o cabeçalho `anthropic-beta: oauth-2025-04-20`. Não envia prompt nem gasta cota.
 - A senha do Keychain ("Claude Safe Storage") só é pedida por gesto do operador (botão Ler cotas), vem pelo comando `security` e fica só em memória.
 
-### Mensagens de erro da troca
+### Mensagens de erro da troca e do adicionar
 
 | Erro | Mensagem |
 |---|---|
 | `contaDesconhecida` | Essa conta não existe na lista. |
-| `semLogin` | Essa conta não tem login guardado. Adicione-a pela página de contas. |
+| `semLogin` | Essa conta não tem login guardado. Use Adicionar conta, aqui na aba Contas, e entre com ela no Claude. |
+| `semAtiva` | O Claude não está com nenhuma conta aberta, então não há para onde voltar. Entre no Claude com a sua conta e tente de novo. |
+| `prazo` | A outra conta não entrou em N min; o Claude voltou para a conta de antes. |
+| `cancelado` | Cancelado; o Claude voltou para a conta de antes. |
+| `naoGuardou` | Não consegui guardar o login da conta que entrou; o Claude voltou para a conta de antes. |
 | `formato` | O config.json do Claude está num formato que o Inari não conhece; nada foi gravado. |
 | `ocupado` | Outra troca está em andamento (processo N); espere ela terminar. |
 | `naoFechou` | O Claude não fechou; nada foi gravado. |

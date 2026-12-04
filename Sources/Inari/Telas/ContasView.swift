@@ -12,7 +12,17 @@ struct ContasView: View {
             if let aviso = modelo.aviso {
                 Text(aviso).font(.system(size: 12)).foregroundStyle(Paleta.laranja)
             }
-            if modelo.trocando {
+            if let fase = modelo.faseDoAdicionar {
+                HStack(alignment: .top, spacing: 8) {
+                    Text(textoDaFaseDoAdicionar(fase, voltarPara: modelo.voltarPara))
+                        .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if case .esperando = fase {
+                        Button("Cancelar") { modelo.cancelarAdicionar() }
+                            .buttonStyle(BotaoContorno(altura: 26))
+                    }
+                }
+            } else if modelo.trocando {
                 Text("Trocando… o Claude fecha e abre de novo (pode levar 1 a 2 min). Não abra o Claude até terminar.")
                     .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
             } else if let mensagem = modelo.mensagem {
@@ -32,13 +42,44 @@ struct ContasView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
-            botao
+            if modelo.conferindoAdicionar || modelo.pedidoDeAdicionar != nil {
+                caixaDeAdicionar
+            }
+            HStack(spacing: 8) {
+                botao
+                Button("Adicionar conta") { modelo.pedirAdicionar() }
+                    .buttonStyle(BotaoContorno(altura: 26))
+                    .disabled(modelo.ocupado || modelo.pedido != nil || modelo.pedidoDeAdicionar != nil
+                        || modelo.conferindoAdicionar)
+            }
         }
-        .onDisappear { modelo.cancelarTroca() }
+        .onDisappear {
+            modelo.cancelarTroca()
+            modelo.cancelarPedidoDeAdicionar()
+            modelo.cancelarNome()
+        }
+    }
+
+    private var caixaDeAdicionar: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(modelo.pedidoDeAdicionar?.texto ?? "Conferindo as conversas…")
+                .font(.system(size: 12)).foregroundStyle(Paleta.texto)
+            HStack {
+                Button("Cancelar") { modelo.cancelarPedidoDeAdicionar() }
+                    .buttonStyle(BotaoContorno(altura: 26))
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button("Fechar o Claude e adicionar") { modelo.confirmarAdicionar(agora: Date()) }
+                    .buttonStyle(BotaoCheio(altura: 26, fundo: Paleta.vermelho))
+                    .disabled(modelo.pedidoDeAdicionar == nil || modelo.ocupado)
+            }
+        }
+        .padding(10)
+        .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 8))
     }
 
     @ViewBuilder private var botao: some View {
-        if modelo.trocando {
+        if modelo.trocando || modelo.faseDoAdicionar != nil {
             botaoPequeno(modelo.estadoDaChave == .pronta ? "Ler agora" : "Ler cotas", desligado: true) {}
         } else if modelo.lendo || modelo.estadoDaChave == .lendo {
             botaoPequeno(modelo.estadoDaChave == .pronta ? "Lendo…" : "Esperando o Keychain…", desligado: true) {}
@@ -68,12 +109,22 @@ private struct LinhaDeContaView: View {
         VStack(alignment: .leading, spacing: 0) {
             Grid(alignment: .center, horizontalSpacing: 12) {
                 GridRow {
-                    Text(linha.nome)
-                        .font(.system(size: 13, weight: linha.ativa ? .bold : .semibold))
-                        .foregroundStyle(linha.semLeitura ? Paleta.laranja : Paleta.texto)
-                        .lineLimit(1)
-                        .gridColumnAlignment(.leading)
-                        .frame(width: 82, alignment: .leading)
+                    Button { modelo.editarNome(linha.id) } label: {
+                        Text(linha.nome)
+                            .font(.system(size: 13, weight: linha.ativa ? .bold : .semibold))
+                            .foregroundStyle(linha.semLeitura ? Paleta.laranja : Paleta.texto)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(modelo.ocupado)
+                    .help("Dar nome")
+                    .contextMenu {
+                        Button("Dar nome") { modelo.editarNome(linha.id) }.disabled(modelo.ocupado)
+                    }
+                    .accessibilityLabel("Dar nome à conta \(linha.nome)")
+                    .gridColumnAlignment(.leading)
+                    .frame(width: 82, alignment: .leading)
                     barra(
                         rotulo: compacto ? "5 h" : "5 h · \(linha.renovaCincoHoras ?? "—")",
                         uso: linha.usoCincoHoras,
@@ -88,6 +139,10 @@ private struct LinhaDeContaView: View {
             .frame(height: medidas.linhaDeConta)
             if let pedido = modelo.pedido, pedido.id == linha.id {
                 caixa(pedido).padding(.horizontal, 14).padding(.bottom, 12)
+            }
+            if modelo.editandoNome == linha.id {
+                CaixaDeNome(nomeAtual: linha.nome, modelo: modelo)
+                    .padding(.horizontal, 14).padding(.bottom, 12)
             }
         }
         .help(linha.leitura)
@@ -127,7 +182,7 @@ private struct LinhaDeContaView: View {
         } else if linha.podeTrocar {
             Button("Trocar") { modelo.pedirTroca(linha.id) }
                 .buttonStyle(BotaoContorno(altura: 26, borda: Paleta.laranja))
-                .disabled(modelo.trocando || modelo.lendo || modelo.pedido != nil)
+                .disabled(modelo.ocupado || modelo.pedido != nil)
                 .accessibilityLabel("Trocar para \(linha.nome)")
         }
     }
@@ -148,5 +203,41 @@ private struct LinhaDeContaView: View {
         }
         .padding(10)
         .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+/// "Dar nome": campo com o nome atual, Cancelar e Salvar (Enter salva).
+private struct CaixaDeNome: View {
+    let nomeAtual: String
+    let modelo: ModeloDeContas
+    @State private var nome = ""
+    @FocusState private var focado: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Nome da conta", text: $nome)
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 12))
+                .focused($focado)
+                .onSubmit { modelo.salvarNome(nome) }
+            if let erro = modelo.erroDoNome {
+                Text(erro).font(.system(size: 12)).foregroundStyle(Paleta.laranja)
+            }
+            HStack {
+                Button("Cancelar") { modelo.cancelarNome() }
+                    .buttonStyle(BotaoContorno(altura: 26))
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button("Salvar") { modelo.salvarNome(nome) }
+                    .buttonStyle(BotaoCheio(altura: 26))
+                    .disabled(nome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modelo.ocupado)
+            }
+        }
+        .padding(10)
+        .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 8))
+        .onAppear {
+            nome = nomeAtual
+            focado = true
+        }
     }
 }

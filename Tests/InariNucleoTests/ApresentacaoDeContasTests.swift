@@ -330,3 +330,52 @@ import Testing
         #expect(cotaDaBarra([]) == nil)
     }
 }
+
+@Suite struct TextosDoAdicionarTests {
+    private let agora = Date(timeIntervalSince1970: 1_800_000_000)
+    private let sp = TimeZone(identifier: "America/Sao_Paulo")!
+
+    private func resultado(conta: String = "c", igual: Bool = false, cortadas: Int = 0) -> ResultadoDoAdicionar {
+        let c = ConversaCortada(caminho: URL(fileURLWithPath: "/x"), titulo: "t", pasta: "p")
+        return ResultadoDoAdicionar(conta: conta, igualAAnterior: igual, voltouPara: "a",
+                                    cortadas: Array(repeating: c, count: cortadas))
+    }
+
+    @Test func confirmacaoAceitaSoDepoisDeMeioSegundo() {
+        let c = ConfirmacaoDeAdicionar(voltarPara: "Casa", conversasEmTurno: [], abertaEm: agora)
+        #expect(!c.aceitaConfirmar(agora: agora.addingTimeInterval(0.4)))
+        #expect(c.aceitaConfirmar(agora: agora.addingTimeInterval(0.5)))
+    }
+
+    @Test func textoDaConfirmacao() {
+        let base = "O Claude vai fechar e abrir na tela de entrada. Entre com a outra conta em até 15 min; depois ele volta sozinho para Casa."
+        let nenhuma = ConfirmacaoDeAdicionar(voltarPara: "Casa", conversasEmTurno: [], abertaEm: agora)
+        #expect(nenhuma.texto == base + " Nenhuma conversa está no meio de um turno.")
+        let uma = ConfirmacaoDeAdicionar(voltarPara: "Casa", conversasEmTurno: ["Uma"], abertaEm: agora)
+        #expect(uma.texto == base + " 1 conversa no meio de um turno será retomada: Uma.")
+        let duas = ConfirmacaoDeAdicionar(voltarPara: "Casa", conversasEmTurno: ["Uma", "Duas"], abertaEm: agora)
+        #expect(duas.texto == base + " 2 conversas no meio de um turno serão retomadas: Uma, Duas.")
+    }
+
+    @Test func textoDasFases() {
+        // 1_800_000_000 = 15/01/2027 08:00 UTC = 05:00 em São Paulo; prazo 15 min depois.
+        let prazo = agora.addingTimeInterval(900)
+        #expect(textoDaFaseDoAdicionar(.fechando, voltarPara: "Casa", fuso: sp) == "Fechando o Claude… (pode levar até 30 s)")
+        #expect(textoDaFaseDoAdicionar(.esperando(prazo: prazo, abriuSozinho: true), voltarPara: "Casa", fuso: sp)
+            == "Entre com a outra conta no Claude até 05:15. Depois ele volta sozinho para Casa.")
+        #expect(textoDaFaseDoAdicionar(.esperando(prazo: prazo, abriuSozinho: false), voltarPara: "Casa", fuso: sp)
+            == "O Claude não abriu sozinho: abra-o e entre com a outra conta até 05:15. Depois ele volta sozinho para Casa.")
+        #expect(textoDaFaseDoAdicionar(.voltando, voltarPara: "Casa", fuso: sp)
+            == "Guardando o login e voltando para Casa… (pode levar 1 a 2 min)")
+    }
+
+    @Test func textoDoFim() {
+        #expect(textoDoFimDoAdicionar(resultado(), nomeDeAntes: "Casa") == "Conta adicionada. Agora dê um nome a ela.")
+        #expect(textoDoFimDoAdicionar(resultado(cortadas: 1), nomeDeAntes: "Casa")
+            == "Conta adicionada. Agora dê um nome a ela. 1 conversa retomada.")
+        #expect(textoDoFimDoAdicionar(resultado(cortadas: 2), nomeDeAntes: "Casa")
+            == "Conta adicionada. Agora dê um nome a ela. 2 conversas retomadas.")
+        #expect(textoDoFimDoAdicionar(resultado(igual: true), nomeDeAntes: "Casa")
+            == "Você entrou com a mesma conta (Casa); o login dela foi atualizado.")
+    }
+}
