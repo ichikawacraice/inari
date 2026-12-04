@@ -68,3 +68,9 @@ Desenho: dispensado — a INA-Q37 (operador) fixa o comportamento: um clique no 
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2 · Onda 3: Tarefa 3
 
 ## Andamento
+- Tarefas 1 e 2 (núcleo e app): feitas no commit 095c2ad. Gate verde: 496 testes, `swift build` e `scripts/montar-app.sh`.
+- Tarefa 3 (prova real), 04/12 em SP, com o build da branch copiado para `build/Inari.app` do checkout principal (os hooks continuam apontando para lá):
+  - Bloqueio: cada build com assinatura ad hoc perde a Acessibilidade. A chave seguia ligada em Ajustes, mas presa ao build antigo, e o cartão caía no formato de dois cliques. Resolvido com `tccutil reset Accessibility dev.ichikawa.inari` (INA-Q40) e nova concessão pelo Inari (INA-Q41). A correção definitiva é a INA-F21.
+  - **Criar sessão** (12:18): o operador deu um clique no Inari e a sessão `local_701f446b…` nasceu e respondeu "ok prova 1".
+  - **Fazer aqui** (12:20): o operador deu um clique e a tarefa chegou à sessão dona como "Faça esta tarefa aqui". A 1ª tentativa caiu porque o Inari foi reaberto por fora às 12:19:28, no meio do pedido.
+  - **Descartar** (12:21): o operador deu um clique e o `start_session` voltou negado com "O operador descartou esta sugestão de sessão no Inari; não a proponha de novo." Nenhum cartão nasceu no app.
