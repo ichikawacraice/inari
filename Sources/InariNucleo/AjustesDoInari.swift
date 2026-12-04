@@ -12,13 +12,15 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// Cartão "troca sugerida" quando a conta em uso passa de `limiteDeTroca`% na janela de 5 h.
     public var sugerirTroca = true
     public var limiteDeTroca = 85
+    /// Avisos do GitHub lidos pelo `gh` do Mac.
+    public var github = true
 
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github
     }
 
     public init(from decoder: Decoder) throws {
@@ -34,6 +36,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         sugerirTroca = try c.decodeIfPresent(Bool.self, forKey: .sugerirTroca) ?? p.sugerirTroca
         let limite = try c.decodeIfPresent(Int.self, forKey: .limiteDeTroca) ?? p.limiteDeTroca
         limiteDeTroca = min(max(limite, Self.limitesDeTroca.lowerBound), Self.limitesDeTroca.upperBound)
+        github = try c.decodeIfPresent(Bool.self, forKey: .github) ?? p.github
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -47,5 +50,6 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(lembretes, forKey: .lembretes)
         try c.encode(sugerirTroca, forKey: .sugerirTroca)
         try c.encode(limiteDeTroca, forKey: .limiteDeTroca)
+        try c.encode(github, forKey: .github)
     }
 }

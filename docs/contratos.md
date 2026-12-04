@@ -95,6 +95,7 @@ O hook sempre sai com código 0 e nunca escreve em stderr. Qualquer falha (app f
 | `~/.claude/settings.json.bak-inari-AAAAMMDD-HHMMSS` | cópia do arquivo antes de cada mudança |
 | `~/Library/Application Support/Inari/caixa/entrada/` e `saida/` (0700) | criadas se faltarem; ver "Caixa de cartões" |
 | `~/Library/Application Support/Inari/caixa/saida/<id>.json` (0600) | a resposta do operador a um cartão da caixa |
+| `UserDefaults`: `inari.github.vistos` | chaves dos avisos do GitHub dispensados; ver "GitHub" |
 | Itens de login do macOS | só se o operador liga "Abrir no login" (`SMAppService`) |
 
 Os cartões de hook ficam só na memória: reiniciar o app os perde. Os da caixa por arquivo voltam, porque moram na `entrada/`.
@@ -256,6 +257,17 @@ Clique no nome da conta (ou menu de contexto → **Dar nome**). Grava `nome` na 
 | `falhou` | Texto próprio, sem config nem token: config.json ausente, backup que falhou, login que não gravou, conta que mudou durante a troca, volta do backup que também falhou (com o caminho do backup) |
 
 Ao fim, a aba mostra `Agora na conta <nome>.` (mais ` N conversas retomadas.` quando houver) ou `Essa conta já está ativa.`
+
+## GitHub
+
+- Comando: `gh api -i 'notifications?participating=true&per_page=50'` (só leitura, uma página), rodado sem shell e com prazo de 20 s; o stderr vai para `/dev/null`. O `gh` é procurado em `/opt/homebrew/bin`, `/usr/local/bin` e no `PATH`, a cada leitura que parte de "Ler agora" ou da abertura do app.
+- Intervalo: `max(X-Poll-Interval, 60 s)`, com `If-None-Match` e `If-Modified-Since`. A resposta 304 (o `gh` sai com código 1) é "sem mudança".
+- Recorte: só não lidas, com motivo `mention`, `team_mention`, `review_requested` ou `author`. Só github.com.
+- O token fica com o `gh`: o Inari não o lê, não o grava e não o mostra. Os erros na tela são textos fixos (`gh` ausente, `gh` sem login, falha de leitura).
+- O Inari grava só `inari.github.vistos` em `UserDefaults` (chaves `id@updated_at` dos avisos dispensados; ficam as que vieram na última leitura e as de atividade dos últimos 30 dias) e o ajuste `github` dentro de `inari.ajustes` (ligado por padrão).
+- Sem `gh` ou sem login, os cartões somem; falha passageira (rede, 403) mantém os que estavam.
+- Dispensar só esconde no Inari; a notificação continua como estava no GitHub. Aviso dispensado que ganha atividade nova (`updated_at` maior) volta.
+- "Abrir" usa um link `https://github.com/<dono>/<repo>[/pull|issues/<n>]` montado pelo Inari a partir de campos validados, nunca a URL da resposta.
 
 ## O que desinstalar garante
 
