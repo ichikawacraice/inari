@@ -176,7 +176,7 @@ struct IlhaView: View {
         }
     }
 
-    /// Troca sugerida primeiro, depois lembretes, depois a caixa por arquivo, depois os cartões de hook. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
+    /// Troca sugerida primeiro, depois lembretes, depois a caixa por arquivo, depois os cartões de hook, por último os do GitHub. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
     @ViewBuilder private var avisos: some View {
         let sugestao = modelo.contas.sugestao
         let antes = sugestao == nil ? 0 : 1
@@ -191,7 +191,7 @@ struct IlhaView: View {
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         let daCaixa = modelo.cartoesDaCaixa
-        if sugestao == nil && lembretes.isEmpty && modelo.semCartoes {
+        if sugestao == nil && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
             Text("Tudo seguindo").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
@@ -228,6 +228,13 @@ struct IlhaView: View {
                 modelo.agir(acao, em: item.pendencia, escolhas: escolhas, mudouEm: modelo.ultimaMudancaNaLista)
             }
             .entrada(2 + antes + lembretes.count + daCaixa.count + i, aberta: aberta, reduzir: reduzirMovimento)
+        }
+        ForEach(Array(modelo.github.avisos.enumerated()), id: \.element.id) { i, aviso in
+            CartaoDoGitHubView(
+                aviso: aviso, modo: modo, mudouEm: modelo.ultimaMudancaNaLista,
+                aoAbrir: { modelo.github.abrir(aviso) }, aoDispensar: { modelo.github.dispensar(aviso) }
+            )
+            .entrada(2 + antes + lembretes.count + daCaixa.count + itens.count + i, aberta: aberta, reduzir: reduzirMovimento)
         }
     }
 
