@@ -6,8 +6,13 @@ import Foundation
 let lado: CGFloat = 1024
 let corpo: CGFloat = 824 // grade de ícone do macOS: 100 pt de margem em volta
 let raio: CGFloat = 185
-let escalaDaArte: CGFloat = 0.86 // fração do corpo ocupada pela raposinha
-let deslocamentoDaArte: CGFloat = -18 // um pouco abaixo do centro: ela "espia" da borda
+// A raposinha ocupa ~87% da largura do corpo e a base dela encosta na borda de baixo.
+// Medidas da arte (1024 × 1024): pixels opacos de x 123 a 851 e de y 116 a 814 (a partir do topo).
+let esquerdaDaArte: CGFloat = 123
+let direitaDaArte: CGFloat = 851
+let baseDaArte: CGFloat = 815 // primeira linha abaixo da raposinha, a partir do topo
+let larguraDesejada: CGFloat = corpo * 0.87
+let escalaDaArte: CGFloat = larguraDesejada / (direitaDaArte - esquerdaDaArte + 1)
 
 let argumentos = CommandLine.arguments
 guard argumentos.count == 3, let arte = NSImage(contentsOfFile: argumentos[1]) else {
@@ -49,9 +54,10 @@ func desenhar(em tamanho: Int) -> Data {
 
     NSGraphicsContext.saveGraphicsState()
     forma.addClip()
-    let ladoDaArte = corpo * escalaDaArte
+    let ladoDaArte = lado * escalaDaArte
+    let centroDaArteX = (esquerdaDaArte + direitaDaArte + 1) / 2 * escalaDaArte
     let destino = NSRect(
-        x: (lado - ladoDaArte) / 2, y: (lado - ladoDaArte) / 2 + deslocamentoDaArte,
+        x: lado / 2 - centroDaArteX, y: margem - (lado - baseDaArte) * escalaDaArte,
         width: ladoDaArte, height: ladoDaArte)
     arte.draw(in: destino, from: .zero, operation: .sourceOver, fraction: 1)
     NSGraphicsContext.restoreGraphicsState()
