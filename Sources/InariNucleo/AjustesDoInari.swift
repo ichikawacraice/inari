@@ -14,13 +14,15 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public var limiteDeTroca = 85
     /// Avisos do GitHub lidos pelo `gh` do Mac.
     public var github = true
+    /// Atalho global que abre e fecha a ilha.
+    public var atalho: AtalhoDaIlha = .controleOpcaoI
 
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho
     }
 
     public init(from decoder: Decoder) throws {
@@ -37,6 +39,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         let limite = try c.decodeIfPresent(Int.self, forKey: .limiteDeTroca) ?? p.limiteDeTroca
         limiteDeTroca = min(max(limite, Self.limitesDeTroca.lowerBound), Self.limitesDeTroca.upperBound)
         github = try c.decodeIfPresent(Bool.self, forKey: .github) ?? p.github
+        atalho = (try? c.decodeIfPresent(AtalhoDaIlha.self, forKey: .atalho)) ?? p.atalho
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -51,5 +54,6 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(sugerirTroca, forKey: .sugerirTroca)
         try c.encode(limiteDeTroca, forKey: .limiteDeTroca)
         try c.encode(github, forKey: .github)
+        try c.encode(atalho, forKey: .atalho)
     }
 }

@@ -51,4 +51,21 @@ import Testing
         let dados = try JSONEncoder().encode(a)
         #expect(try JSONDecoder().decode(AjustesDoInari.self, from: dados) == a)
     }
+
+    @Test func atalhoPadrao() {
+        #expect(AjustesDoInari().atalho == .controleOpcaoI)
+    }
+
+    @Test func atalhoDesconhecidoViraPadrao() throws {
+        let a = try decodificar(#"{"atalho":"xyz","som":false}"#)
+        #expect(a.atalho == AjustesDoInari().atalho)
+        #expect(a.som == false)
+    }
+
+    @Test func atalhoDesligadoIdaEVolta() throws {
+        var a = AjustesDoInari()
+        a.atalho = .desligado
+        let dados = try JSONEncoder().encode(a)
+        #expect(try JSONDecoder().decode(AjustesDoInari.self, from: dados).atalho == .desligado)
+    }
 }
