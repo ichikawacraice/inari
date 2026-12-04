@@ -106,7 +106,7 @@ public actor LeitorDoGitHub {
   - `executavelInexistente`: `RodadorDeGhReal(executavel: URL(fileURLWithPath: "/nao/existe/gh")).rodar(["--version"])` → `nil` (não trava, não lança).
   - `localizaNoPath`: `localizarGh(caminhos: [], path: "/x:<pasta temporária com arquivo executável gh>")` → essa URL; `path: "/x"` → nil.
 - [ ] **Passo 2: ver falhar** — `swift test --filter LeitorDoGitHubTests` → FAIL.
-- [ ] **Passo 3: implementar** — `RodadorDeGhReal` no molde de `Cofre.lerSenha` (`Sources/InariNucleo/Cofre.swift:184-232`: Process + prazo com `TaskGroup` + `terminate` no prazo + leitura do pipe fora do pool); `standardError = FileHandle.nullDevice`, `standardInput = nullDevice`; ambiente herdado + `GH_PROMPT_DISABLED=1`, `GH_NO_UPDATE_NOTIFIER=1`, `NO_COLOR=1`. Nada é impresso. ETag/Last-Modified só atualizam numa resposta 200. Status 401/403 → `.deslogado`; exit 4 sem linha HTTP → `.deslogado`.
+- [ ] **Passo 3: implementar** — `RodadorDeGhReal` no molde de `Cofre.lerSenha` (`Sources/InariNucleo/Cofre.swift:184-232`: Process + prazo com `TaskGroup` + `terminate` no prazo + leitura do pipe fora do pool); `standardError = FileHandle.nullDevice`, `standardInput = nullDevice`; ambiente herdado + `GH_PROMPT_DISABLED=1`, `GH_NO_UPDATE_NOTIFIER=1`, `NO_COLOR=1`. Nada é impresso. ETag/Last-Modified só atualizam numa resposta 200. Status 401 → `.deslogado` (403 é limite ou SSO → `.falhou`); exit 4 sem linha HTTP → `.deslogado`.
 - [ ] **Passo 4: ver passar** — `swift test --filter GitHub` + `swift build` → PASS.
 - [ ] **Passo 5: commit** — `feat: leitor do GitHub pelo gh`
 
@@ -159,3 +159,9 @@ Botão "Ler agora" (`lerAgora()`), desligado com o ajuste desligado. Texto de ap
 - Onda 2: Tarefa 2
 - Onda 3: Tarefa 3
 - Onda 4: Tarefa 4
+
+## Andamento
+- Decisão: Tarefas 1 e 2 numa só executora (sequenciais, arquivos disjuntos) — economiza uma rodada — custo nenhum.
+- Decisão: HTTP 403 vira `.falhou`, não `.deslogado` — 403 no GitHub é limite de uso ou SSO; mandar "gh auth login" enganaria — custo se errado: token revogado com 403 mostra "tento de novo".
+- Tarefa 1: feita (onda 1, commit 23878b0, `swift test --filter GitHub` → 23 passando)
+- Tarefa 2: feita (onda 1, commit dc7ee05, `swift test --filter GitHub` + `swift build` → 23 passando, build ok; revisão no fim da branch)
