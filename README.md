@@ -22,7 +22,13 @@ O botão fica desabilitado fora de um `.app` (por exemplo, com `swift run`), por
 O macOS guarda a permissão de Acessibilidade presa à assinatura do app. Ad hoc, cada build tem assinatura nova e a permissão some. Com uma identidade local fixa, os builds seguintes ficam com o mesmo requisito de assinatura e a permissão fica.
 
 - **Criar (uma vez):** `scripts/criar-identidade.sh` no Terminal. Gera o certificado autoassinado "Inari Dev Local" (só para assinar código, 10 anos), põe no chaveiro de login e confia nele só para assinar código; o macOS pede a sua senha. Faça o primeiro build você mesmo, no Terminal: se o macOS perguntar se o `codesign` pode usar a chave, escolha **Permitir sempre** (num build de agente o diálogo ficaria esperando).
-- **Depois:** `scripts/montar-app.sh`, abra o app e ligue a Acessibilidade uma última vez (Ajustes do Sistema › Privacidade e Segurança › Acessibilidade; se o Inari já estiver na lista, tire e ponha de novo).
+- **Depois:** `scripts/montar-app.sh` e abra o app. Apague os registros que o Inari ad hoc deixou na Acessibilidade: ligar a chave de um registro velho mantém a assinatura antiga, e o macOS segue recusando o app novo.
+
+  ```bash
+  tccutil reset Accessibility dev.ichikawa.inari
+  ```
+
+  Em Ajustes do Sistema › Privacidade e Segurança › Acessibilidade, **+**, escolha o `Inari.app` e ligue a chave. É a última vez.
 - **Conferir:** `scripts/conferir-acessibilidade.sh [caminho do .app]` imprime `AXIsProcessTrusted=true|false` sem fechar o Inari aberto. Sem caminho, confere `build/Inari.app`; a cópia em `/Applications` só dá o mesmo resultado se foi assinada pela mesma identidade.
 - **Outro nome:** `INARI_IDENTIDADE="Meu nome"` nos dois scripts. `INARI_IDENTIDADE=- scripts/montar-app.sh` força o ad hoc.
 - **Cuidado:** com a identidade criada, qualquer programa rodando com o seu usuário consegue, pelo `codesign`, assinar código que o macOS trata como o Inari e que já tem a Acessibilidade. Num Mac pessoal é aceitável; em máquina compartilhada, não crie.
