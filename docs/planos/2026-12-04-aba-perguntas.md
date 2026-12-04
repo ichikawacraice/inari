@@ -35,6 +35,7 @@ Desenho: dispensado — o brief aprovado na INA-Q55 (`~/.claude/ichikawa/briefs/
 - *assumida, a confirmar* (do brief) — mostrar o aviso uma vez ao abrir o app se houver abertas.
 - *assumida, a confirmar* — com o aviso visível, subir recomeça os 5 s; descer troca o N sem renovar; 0 esconde.
 - *assumida, a confirmar* — vigia recursiva por FSEvents sobre a **raiz do kit**, filtrando caminhos com `/perguntas/`, mais releitura de segurança a cada 60 s (cobre o kit instalado depois do Inari). Não reaproveita `VigiaDePasta`: ela é de um nível só e cria a pasta.
+- *assumida, a confirmar* (pela orquestradora, 04/12) — **sem a pasta `perguntas/`, a aba Perguntas e o aviso não aparecem**; quando a pasta passa a existir, a aba aparece sem reiniciar o app (vigia na raiz do kit, ou a releitura de 60 s quando nem a raiz existia). O Inari funciona inteiro sem o ichikawa-plugins.
 - *assumida, a confirmar* — `estado` desconhecido deixa o arquivo fora da lista; `estado` faltando conta como `aberta`. O arquivo regravado mantém as permissões do original.
 
 ## Mapa de arquivos
@@ -91,7 +92,7 @@ public let respostaPadraoDoKit = "Sim, siga a recomendação."
 public func dataISOdoKit(_ d: Date) -> String   // "2026-12-04T20:25:13.188Z"
 ```
 
-- [ ] **Passo 1: testes que falham** (`@Suite struct PerguntasDoKitTests`, raiz em pasta temporária como `CaixaDeCartoesTests`):
+- [x] **Passo 1: testes que falham** (`@Suite struct PerguntasDoKitTests`, raiz em pasta temporária como `CaixaDeCartoesTests`):
   - `leTolerante`: em `perguntas/inari/` grava `Q1.json` completo + `"extra": {"a": [1]}`, `Q2.json` sem `caso` e com `titulo: 5`, `Q3.json` = `{`, `Q4.json.123.tmp`, `arquivo/Q9.json`, `notas.txt`, `Q5.json` com `estado: "outro"`; `ler()` devolve exatamente Q1 e Q2 (Q2 com `caso == ""` e `titulo == ""`), `Q1.rotulo == "INA-Q1"`.
   - `siglaComoOKit`: sem configuradas: `inari`→`INA`, `Izanagi`→`IZA`, `ab`→`ABX`, `site-editor-wake`→`SIT`; com `["inari": "INF", "x": "zz"]`: `inari`→`INF`, `x`→`XXX` (`"zz"` é inválida). E `PastaDePerguntas` lê `<raiz>/siglas.json`: com `{"inari":"INF"}` gravado, `Q1.rotulo == "INF-Q1"`.
   - `raizInexistente`: `PastaDePerguntas(raiz: <tmp>/nao-existe).ler() == []` e `<tmp>/nao-existe` continua sem existir.
@@ -99,10 +100,10 @@ public func dataISOdoKit(_ d: Date) -> String   // "2026-12-04T20:25:13.188Z"
   - `responderPreservaCampos`: arquivo com chaves na ordem `id, extra, titulo, estado, resposta, criadoEm, atualizadoEm, lida` → `responder(p, com: "Faça B", agora: <2026-12-04T20:25:13.188Z>)` == `.gravada`; o arquivo relido por `JSONOrdenado.ler` tem `estado:"respondida"`, `resposta:"Faça B"`, `respondidaEm` e `atualizadoEm` = `"2026-12-04T20:25:13.188Z"`, `lida:false`, `extra` igual; as chaves originais na mesma ordem e `respondidaEm` no fim; o texto termina em `"\n}\n"` e usa recuo de 2 espaços; nenhum `*.tmp` sobra na pasta.
   - `naoGravaSeJaRespondida`: lê a pergunta aberta, depois reescreve o arquivo com `estado:"respondida"` → `responder` == `.jaNaoEstaAberta` e os bytes ficam iguais; arquivo apagado → `.sumiu`.
   - `dispensar`: grava `estado:"descartada"` e `atualizadoEm`, sem tocar em `resposta` nem `lida`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter PerguntasDoKitTests` → FAIL (não compila).
-- [ ] **Passo 3: implementar** em `Sources/InariNucleo/PerguntasDoKit.swift`. Leitura com `JSONOrdenado.ler`, campo a campo; gravação: reler, conferir `estado` `aberta` ou faltando, `definir` cada campo, `texto(recuo: .espacos(2)) + "\n"`, temp `"\(arquivo.path).\(getpid()).tmp"`, copiar `posixPermissions` do original, `rename`. Datas: `ISO8601DateFormatter` `[.withInternetDateTime, .withFractionalSeconds]` em UTC; ao ler `criadoEm`, aceitar com e sem milissegundos.
-- [ ] **Passo 4: ver passar** — `swift test --filter PerguntasDoKitTests` + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: núcleo que lê e responde as perguntas do kit (INA-F36)`
+- [x] **Passo 2: ver falhar** — `swift test --filter PerguntasDoKitTests` → FAIL (não compila).
+- [x] **Passo 3: implementar** em `Sources/InariNucleo/PerguntasDoKit.swift`. Leitura com `JSONOrdenado.ler`, campo a campo; gravação: reler, conferir `estado` `aberta` ou faltando, `definir` cada campo, `texto(recuo: .espacos(2)) + "\n"`, temp `"\(arquivo.path).\(getpid()).tmp"`, copiar `posixPermissions` do original, `rename`. Datas: `ISO8601DateFormatter` `[.withInternetDateTime, .withFractionalSeconds]` em UTC; ao ler `criadoEm`, aceitar com e sem milissegundos.
+- [x] **Passo 4: ver passar** — `swift test --filter PerguntasDoKitTests` + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: núcleo que lê e responde as perguntas do kit (INA-F36)`
 
 ### Tarefa 2: regra do aviso "N perguntas pendentes"
 
@@ -123,17 +124,19 @@ public struct RegraDoAvisoDePerguntas: Sendable {
     public mutating func tempo(_ agora: Date)   // esconde se agora >= ateQuando
 }
 public func textoDoAvisoDePerguntas(_ n: Int) -> String
+extension PastaDePerguntas { public var existe: Bool { get } }   // `perguntas/` existe e é pasta
 ```
-- [ ] **Passo 1: testes que falham**:
+  Teste extra: `existeSoComAPasta` — raiz temporária sem `perguntas/` → `false`; criada → `true`.
+- [x] **Passo 1: testes que falham**:
   - `primeiraLeituraMostra`: `contagem(2, t0)` → `aviso == AvisoDePerguntas(quantidade: 2, ateQuando: t0+5)`; numa regra nova, `contagem(0, t0)` → `nil`.
   - `subirMostraEDescerNao`: `contagem(2,t0)`, `tempo(t0+5)` → `nil`; `contagem(1,t0+6)` → `nil`; `contagem(3,t0+7)` → `(3, t0+12)`.
   - `visivelTrocaON`: `contagem(1,t0)`, `contagem(2,t0+2)` → `(2, t0+7)`; `contagem(1,t0+3)` → `(1, t0+7)`; `contagem(0,t0+4)` → `nil`.
   - `tempoAntesDoPrazoNaoEsconde`: `contagem(1,t0)`, `tempo(t0+4.9)` → visível.
   - `texto`: `textoDoAvisoDePerguntas(1) == "1 pergunta pendente"`, `(4) == "4 perguntas pendentes"`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter AvisoDePerguntasTests` → FAIL.
-- [ ] **Passo 3: implementar** (guarda a última contagem; antes da primeira chamada não há base).
-- [ ] **Passo 4: ver passar** — `swift test --filter AvisoDePerguntasTests` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: regra do aviso de perguntas pendentes (INA-F36)`
+- [x] **Passo 2: ver falhar** — `swift test --filter AvisoDePerguntasTests` → FAIL.
+- [x] **Passo 3: implementar** (guarda a última contagem; antes da primeira chamada não há base).
+- [x] **Passo 4: ver passar** — `swift test --filter AvisoDePerguntasTests` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: regra do aviso de perguntas pendentes (INA-F36)`
 
 ### Tarefa 3: vigia recursiva
 
@@ -154,14 +157,14 @@ public final class VigiaRecursiva: @unchecked Sendable {
 }
 ```
 Flags `FileEvents | NoDefer | UseCFTypes`; `aoMudar` uma vez por lote quando algum caminho passa no `filtro`; `FSEventStreamSetDispatchQueue(fila)`.
-- [ ] **Passo 1: testes que falham** (`@Suite struct VigiaRecursivaTests`; espera por evento com continuação e prazo de 5 s — nunca dormir fixo esperando o evento):
+- [x] **Passo 1: testes que falham** (`@Suite struct VigiaRecursivaTests`; espera por evento com continuação e prazo de 5 s — nunca dormir fixo esperando o evento):
   - `avisaEmSubpasta`: pasta temporária com `perguntas/inari/`; filtro `{ $0.contains("/perguntas/") }`; gravar `perguntas/inari/Q1.json` → `aoMudar` chega.
   - `filtroBarra`: só grava `outra/coisa.json`, depois `perguntas/x/Q1.json`; quando o primeiro `aoMudar` chega, o segundo arquivo já existe (o lote do primeiro não chamou).
   - `pastaAusente`: `iniciar()` em pasta inexistente == `false` e ela segue inexistente.
-- [ ] **Passo 2: ver falhar** — `swift test --filter VigiaRecursivaTests` → FAIL.
-- [ ] **Passo 3: implementar** com `import CoreServices`; contexto por `Unmanaged.passUnretained(self)`; `parar()` = `Stop/Invalidate/Release`; `deinit` chama `parar()`.
-- [ ] **Passo 4: ver passar** — `swift test --filter VigiaRecursivaTests` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: vigia recursiva por FSEvents (INA-F36)`
+- [x] **Passo 2: ver falhar** — `swift test --filter VigiaRecursivaTests` → FAIL.
+- [x] **Passo 3: implementar** com `import CoreServices`; contexto por `Unmanaged.passUnretained(self)`; `parar()` = `Stop/Invalidate/Release`; `deinit` chama `parar()`.
+- [x] **Passo 4: ver passar** — `swift test --filter VigiaRecursivaTests` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: vigia recursiva por FSEvents (INA-F36)`
 
 ### Tarefa 4: modelo e aba Perguntas no app
 
@@ -176,6 +179,7 @@ Flags `FileEvents | NoDefer | UseCFTypes`; `aoMudar` uma vez por lote quando alg
 ```swift
 @MainActor @Observable final class ModeloDePerguntas {
     private(set) var grupos: [GrupoDePerguntas]
+    private(set) var disponivel: Bool             // pasta.existe na última releitura
     var abertas: Int { get }                      // sem as recém-respondidas
     private(set) var aviso: AvisoDePerguntas?
     var textoDoAviso: String? { get }
@@ -189,12 +193,13 @@ Flags `FileEvents | NoDefer | UseCFTypes`; `aoMudar` uma vez por lote quando alg
 }
 enum Aba: Hashable { case precisaDeVoce, perguntas, contas, ajustes }
 ```
-- [ ] **Passo 1: `ModeloDePerguntas`** — `iniciar()`: `recarregar()`; `VigiaRecursiva(pasta: pasta.raiz, filtro: { $0.contains("/perguntas/") })` → `Task { @MainActor in recarregar() }`; releitura a cada 60 s. `recarregar()`: `agruparPorSigla(pasta.abertas())`, mantendo as recém-decididas por `Caixa.permanencia` (padrão de `recarregarCaixa`, `ModeloDoApp.swift:406`); `regra.contagem(abertas, agora:)`; aviso visível → `Task.sleep` até `ateQuando`, depois `regra.tempo(Date())`. Gravação: trava `aceitaClique(agora:ultimaMudanca:)` com a última mudança da lista; `.gravada` → desfecho; `.jaNaoEstaAberta`/`.sumiu` → `recarregar()` sem erro; `throw` → `erro = "Não consegui gravar a resposta de \(p.rotulo): \(error.localizedDescription)"`.
-- [ ] **Passo 2: `PerguntasView`** — por grupo, cabeçalho da sigla (11 pt semibold, `Paleta.secundario`); cartão no estilo de `CartaoDaCaixaView`: `rotulo` (13 bold) + título (12, secundário, 2 linhas); `caso`; bloco "Se ninguém decidir" (secundário); bloco "Recomendação" (laranja); "Item \(sigla)-\(item)" quando há item; botões "Aceitar recomendação" (`BotaoCheio`, só com recomendação não vazia), campo "Ou escreva a sua resposta" + "Responder" (`BotaoContorno`, desabilitado vazio, `aoPedirTeclado` como na caixa), "Dispensar" (`BotaoContorno`). Com desfecho, o rótulo no lugar dos botões. Vazio: "Nenhuma pergunta aberta" (13, secundário). `erro` em laranja no topo.
-- [ ] **Passo 3: ilha** — `Aba.perguntas`; ícone `questionmark.bubble`, rótulo "Perguntas", entre o sino e Contas, com distintivo do número de abertas (10 pt bold) quando > 0; `textoDoEstado`: `"1 aberta"` / `"\(n) abertas"` / `"nenhuma aberta"`; `blocos` desenha `PerguntasView`. `ModeloDoApp`: `let perguntas = ModeloDePerguntas()`, `iniciar()`/`parar()` junto dos outros; `tituloDaPilula` devolve `perguntas.textoDoAviso` quando não nulo (vence o título normal); `larguraDaPilula` usa esse título; `direitaDaPilula` aparece também com aviso. `JanelaDaIlha.alternar()`: fechada e com `modelo.perguntas.aviso != nil` → `abrir(sozinha: false, aba: .perguntas)`.
-- [ ] **Passo 4: ver passar** — `swift build` + `swift test --filter "PerguntasDoKitTests|AvisoDePerguntasTests|VigiaRecursivaTests|PilulaFechadaTests"` → PASS, 0 erros.
-- [ ] **Passo 5: doc** — seção "Perguntas do kit": fonte, o que o Inari grava, o que não faz (criar, numerar, entregar), o aviso.
-- [ ] **Passo 6: commit** — `feat: aba Perguntas lista e responde as perguntas do kit (INA-F36)`
+- [x] **Passo 1: `ModeloDePerguntas`** — `iniciar()`: `recarregar()`; `VigiaRecursiva(pasta: pasta.raiz, filtro: { $0.contains("/perguntas/") })` → `Task { @MainActor in recarregar() }`; releitura a cada 60 s. `recarregar()`: `agruparPorSigla(pasta.abertas())`, mantendo as recém-decididas por `Caixa.permanencia` (padrão de `recarregarCaixa`, `ModeloDoApp.swift:406`); `regra.contagem(abertas, agora:)`; aviso visível → `Task.sleep` até `ateQuando`, depois `regra.tempo(Date())`. Gravação: trava `aceitaClique(agora:ultimaMudanca:)` com a última mudança da lista; `.gravada` → desfecho; `.jaNaoEstaAberta`/`.sumiu` → `recarregar()` sem erro; `throw` → `erro = "Não consegui gravar a resposta de \(p.rotulo): \(error.localizedDescription)"`.
+- [x] **Passo 2: `PerguntasView`** — por grupo, cabeçalho da sigla (11 pt semibold, `Paleta.secundario`); cartão no estilo de `CartaoDaCaixaView`: `rotulo` (13 bold) + título (12, secundário, 2 linhas); `caso`; bloco "Se ninguém decidir" (secundário); bloco "Recomendação" (laranja); "Item \(sigla)-\(item)" quando há item; botões "Aceitar recomendação" (`BotaoCheio`, só com recomendação não vazia), campo "Ou escreva a sua resposta" + "Responder" (`BotaoContorno`, desabilitado vazio, `aoPedirTeclado` como na caixa), "Dispensar" (`BotaoContorno`). Com desfecho, o rótulo no lugar dos botões. Vazio: "Nenhuma pergunta aberta" (13, secundário). `erro` em laranja no topo.
+- [x] **Passo 1b: sem kit** — `recarregar()` grava `disponivel = pasta.existe`; indisponível → `grupos = []`, a regra não recebe contagem e o aviso some. Se a vigia não iniciou (raiz ausente), a releitura de 60 s tenta `iniciar()` de novo quando a raiz aparecer. Na ilha: `modelo.perguntas.disponivel == false` esconde o ícone da aba e, se `estado.aba == .perguntas`, volta para `.precisaDeVoce`.
+- [x] **Passo 3: ilha** — `Aba.perguntas`; ícone `questionmark.bubble`, rótulo "Perguntas", entre o sino e Contas, com distintivo do número de abertas (10 pt bold) quando > 0; `textoDoEstado`: `"1 aberta"` / `"\(n) abertas"` / `"nenhuma aberta"`; `blocos` desenha `PerguntasView`. `ModeloDoApp`: `let perguntas = ModeloDePerguntas()`, `iniciar()`/`parar()` junto dos outros; `tituloDaPilula` devolve `perguntas.textoDoAviso` quando não nulo (vence o título normal); `larguraDaPilula` usa esse título; `direitaDaPilula` aparece também com aviso. `JanelaDaIlha.alternar()`: fechada e com `modelo.perguntas.aviso != nil` → `abrir(sozinha: false, aba: .perguntas)`.
+- [x] **Passo 4: ver passar** — `swift build` + `swift test --filter "PerguntasDoKitTests|AvisoDePerguntasTests|VigiaRecursivaTests|PilulaFechadaTests"` → PASS, 0 erros.
+- [x] **Passo 5: doc** — seção "Perguntas do kit": fonte, o que o Inari grava, o que não faz (criar, numerar, entregar), o aviso.
+- [x] **Passo 6: commit** — `feat: aba Perguntas lista e responde as perguntas do kit (INA-F36)`
 
 ## Ondas
 
@@ -208,3 +213,15 @@ enum Aba: Hashable { case precisaDeVoce, perguntas, contas, ajustes }
 - `perguntas nova` num projeto de teste → aparece na aba; aviso "1 pergunta pendente" na pílula some em 5 s.
 - Aceitar pelo Inari → conferir o JSON (`estado`, `resposta`, `respondidaEm`, `lida:false`, campos preservados). Segunda pergunta → Dispensar → `descartada`.
 - Descartar/limpar as perguntas de teste; `scripts/voltar-para-develop.sh`.
+
+## Andamento
+
+- Pré-voo: Tarefa 4 consome 1–3 pelas interfaces; batem.
+- Decisão: arquivo que vira inválido ou sem `id` entre leitura e gravação → `.sumiu` — deixou de ser pergunta — custo baixo.
+- Decisão (orquestradora, 04/12): sem `perguntas/`, aba e aviso escondidos; acrescentado `PastaDePerguntas.existe` (Tarefa 2) e Passo 1b (Tarefa 4).
+- Tarefa 1: feita (onda 1, commit 0f0d261, swift test --filter PerguntasDoKitTests → 12 passed)
+- Tarefa 3: feita (onda 1, commit 24354c3, swift test --filter VigiaRecursivaTests → 3 passed)
+- Menor (adiado): `filtroBarra` não prova a exclusão quando os dois arquivos caem no mesmo lote.
+- Tarefa 2: feita (onda 2, commit 569eb7f, swift test --filter AvisoDePerguntasTests|PerguntasDoKitTests → 18 passed; feita pela dona)
+- Tarefa 4: feita (onda 3, commit 1f8579f, swift test → 622 passed, swift build ok)
+- Decisão (executor): filtro da vigia também casa `/perguntas` no fim — a criação da pasta dispara a releitura sem esperar 60 s.
