@@ -200,4 +200,43 @@ private func pendencia(
     @Test func multiplaEscolhaJunta() {
         #expect(respostas(de: ["Q": ["A", "B"]]) == ["Q": "A, B"])
     }
+
+    private func sugerida(initiation: String, nome: String, resposta: ValorJSON?) -> Pendencia {
+        Pendencia(
+            id: UUID(), tipo: .sessaoSugerida, sessao: "s1", sessaoDoApp: "local_abc123", pasta: "/Users/x/proj",
+            evento: EventoDeHook(
+                nome: nome, sessao: "s1", pasta: "/Users/x/proj", ferramenta: "mcp__ccd_session__start_session",
+                entrada: .objeto(["title": .texto("Migrar o cofre"), "initiation": .texto(initiation)]),
+                resposta: resposta),
+            criadaEm: Date(), expiraEm: nil)
+    }
+
+    private var respostaComTarefa: ValorJSON {
+        .lista([.objeto(["type": .texto("text"), "text": .texto("Proposed \"x\" (task_id: task_ab12). Waits 7 days.")])])
+    }
+
+    @Test func ownInitiativeComAcessibilidadeGanhaBotoesDoApp() {
+        let p = sugerida(initiation: "own_initiative", nome: "PostToolUse", resposta: respostaComTarefa)
+        let c = cartao(de: p, apertaNoClaude: true)
+        #expect(c.acoes == [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude])
+    }
+
+    @Test func semAcessibilidadeFicaComoHoje() {
+        let p = sugerida(initiation: "own_initiative", nome: "PostToolUse", resposta: respostaComTarefa)
+        #expect(cartao(de: p).acoes == [.abrirNoClaude, .dispensar])
+    }
+
+    @Test func ofertaNaoGanhaBotoesDoApp() {
+        let p = sugerida(initiation: "offer", nome: "PreToolUse", resposta: nil)
+        #expect(cartao(de: p, apertaNoClaude: true).acoes == [.abrirNoClaude, .dispensar])
+    }
+
+    @Test func acoesDoAppNaoDecidemETemDesfecho() {
+        let p = sugerida(initiation: "own_initiative", nome: "PostToolUse", resposta: respostaComTarefa)
+        for a in [Acao.criarSessao, .fazerAqui, .descartarSugestao] { #expect(decisao(para: a, em: p) == .semDecisao) }
+        #expect(Desfecho(.criarSessao).rotulo == "Sessão criada")
+        #expect(Desfecho(.fazerAqui).rotulo == "Feito aqui")
+        #expect(Desfecho(.descartarSugestao).rotulo == "Descartada")
+        #expect(Desfecho.naoAchouNoApp.rotulo == "Não achei o botão; abri a sessão")
+    }
 }

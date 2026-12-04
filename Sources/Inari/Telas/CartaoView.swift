@@ -201,6 +201,9 @@ struct CartaoView: View {
         case .responder: "Responder"
         case .abrirNoClaude: "Abrir no Claude"
         case .dispensar: "Dispensar"
+        case .criarSessao: "Criar sessão"
+        case .fazerAqui: "Fazer aqui"
+        case .descartarSugestao: "Descartar"
         }
     }
 }

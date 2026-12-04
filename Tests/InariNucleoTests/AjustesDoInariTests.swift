@@ -7,6 +7,14 @@ import Testing
         try JSONDecoder().decode(AjustesDoInari.self, from: Data(json.utf8))
     }
 
+    @Test func pediuAcessibilidadeAusenteEhFalso() throws {
+        #expect(try decodificar("{}").pediuAcessibilidade == false)
+        var a = AjustesDoInari()
+        a.pediuAcessibilidade = true
+        let volta = try JSONDecoder().decode(AjustesDoInari.self, from: JSONEncoder().encode(a))
+        #expect(volta.pediuAcessibilidade)
+    }
+
     @Test func padroes() {
         let a = AjustesDoInari()
         #expect(a.modo == .normal)
