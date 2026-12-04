@@ -93,3 +93,25 @@ Laço igual ao do `RaposinhaView`, fora do app (harness em Swift -O, um processo
 - App montado: 14,0 MB → 35,1 MB (recursos 9,1 → 30,1 MB).
 - Leitor velho já tocava a comemoração antiga 2,7× mais devagar que o desenhado; o novo toca no tempo.
 - Não medido: CPU dentro do app rodando (outro Inari de teste estava aberto noutro worktree; o laço medido é o mesmo da view).
+
+## Compressão (04/12, autorizada pelo operador: "pode comprimir os arquivos ou algo assim pra ficarem mais leves")
+
+- O maior tamanho em que a raposinha aparece é 80 pt (ilha aberta, `GeometriaDaIlha`), ou seja, 160 px em tela Retina. Os quadros compostos foram reduzidos para 160 px e reencodados **sem perda** com `img2webp -lossless -m 6 -exact -d 50`, que funde os quadros repetidos (200 → 48–146 por arquivo; duração total continua 10 s).
+- Os originais de 360 px ficam no histórico do git (commit 3c8859f, PR #10) e na pasta entregue pelo operador.
+- *Assumida, a confirmar:* sem perda em vez de com perda q85 (2,1 MB no total). A diferença de peso é pequena e a versão sem perda não tem nenhum defeito de compressão.
+
+| arquivo | original 360 px | sem perda 160 px | com perda q85 160 px |
+|---|---|---|---|
+| 01-piscada | 2,62 MB | 506 KB | 150 KB |
+| 02-comemoracao | 2,77 MB | 697 KB | 251 KB |
+| 03-ouvindo | 4,65 MB | 490 KB | 154 KB |
+| 04-triste | 2,54 MB | 648 KB | 206 KB |
+| 05-falando | 2,61 MB | 1,56 MB | 499 KB |
+| 06-carinho | 2,60 MB | 487 KB | 155 KB |
+| 07-resmungo | 2,47 MB | 597 KB | 194 KB |
+| 09-beber-agua | 2,78 MB | 783 KB | 263 KB |
+| 10-levantar-e-alongar | 6,40 MB | 602 KB | 162 KB |
+| **total** | **29,4 MB** | **6,25 MB** | **1,99 MB** |
+
+- Tocando (mesmo laço da view): 10,0 s, CPU 0,3–0,7% de um núcleo, footprint 5–7 MB.
+- App montado: 35,1 MB → 12,5 MB (antes do item: 14,0 MB).

@@ -22,16 +22,19 @@ import Testing
         return b
     }
 
-    @Test(arguments: ["10-levantar-e-alongar.webp", "02-comemoracao.webp"])
+    @Test(arguments: ["10-levantar-e-alongar.webp", "02-comemoracao.webp", "05-falando.webp"])
     func quadrosIguaisAoImageIO(_ nome: String) throws {
         let url = Self.pasta.appendingPathComponent(nome)
         let animacao = try #require(AnimacaoWebP(url: url))
         let fonte = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
-        #expect(animacao.quantidade == 200)
-        let conferidos: Set = [0, 57, 120, 199]
+        #expect(animacao.quantidade == CGImageSourceGetCount(fonte))
+        #expect(animacao.quantidade > 1)
+        let ultimo = animacao.quantidade - 1
+        let conferidos: Set = [0, ultimo / 3, 2 * ultimo / 3, ultimo]
+        var total: TimeInterval = 0
         for i in 0..<animacao.quantidade {
             let quadro = try #require(animacao.proximo(), "quadro \(i)")
-            #expect(abs(quadro.duracao - 0.05) < 0.0001)
+            total += quadro.duracao
             guard conferidos.contains(i) else { continue }
             let esperado = bytes(try #require(CGImageSourceCreateImageAtIndex(fonte, i, nil)))
             let obtido = bytes(quadro.imagem)
@@ -39,6 +42,7 @@ import Testing
             let maior = zip(obtido, esperado).map { abs(Int($0) - Int($1)) }.max() ?? 0
             #expect(maior <= Self.toleranciaPorCanal, "quadro \(i) difere em \(maior)")
         }
+        #expect(abs(total - 10) < 0.001)
         #expect(animacao.proximo() == nil)
     }
 
