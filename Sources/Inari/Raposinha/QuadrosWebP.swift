@@ -7,15 +7,25 @@ struct QuadroWebP {
     let duracao: TimeInterval
 }
 
-enum QuadrosWebP {
+/// Toca quadro a quadro, decodificando só o quadro da vez (memória de 1 quadro, não da animação inteira).
+struct AnimacaoWebP {
     private static let duracaoPadrao: TimeInterval = 0.1
+    private let fonte: CGImageSource
 
-    static func carregar(_ url: URL) -> [QuadroWebP] {
-        guard let fonte = CGImageSourceCreateWithURL(url as CFURL, nil) else { return [] }
-        return (0..<CGImageSourceGetCount(fonte)).compactMap { i in
-            guard let imagem = CGImageSourceCreateImageAtIndex(fonte, i, nil) else { return nil }
-            return QuadroWebP(imagem: imagem, duracao: duracao(fonte, i))
-        }
+    init?(url: URL) {
+        let opcoes = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let fonte = CGImageSourceCreateWithURL(url as CFURL, opcoes) else { return nil }
+        self.fonte = fonte
+    }
+
+    var quantidade: Int { CGImageSourceGetCount(fonte) }
+
+    func quadro(_ i: Int) -> QuadroWebP? {
+        let opcoes = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard i >= 0, i < quantidade,
+              let imagem = CGImageSourceCreateImageAtIndex(fonte, i, opcoes)
+        else { return nil }
+        return QuadroWebP(imagem: imagem, duracao: Self.duracao(fonte, i))
     }
 
     private static func duracao(_ fonte: CGImageSource, _ indice: Int) -> TimeInterval {

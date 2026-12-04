@@ -1,28 +1,36 @@
 import Foundation
 
 public enum Reacao: String, Sendable, CaseIterable {
-    case repouso, piscada, comemoracao, ouvindo, triste, falando, carinho, resmungo
+    case repouso, piscada, comemoracao, ouvindo, triste, falando, carinho, resmungo, beberAgua, alongar
 
-    private var numero: String {
+    /// Segundos que a pose parada fica na tela antes de voltar à base.
+    public static let duracaoDaPose: TimeInterval = 3
+
+    private var nomeBase: String {
         switch self {
-        case .repouso: "00"
-        case .piscada: "01"
-        case .comemoracao: "02"
-        case .ouvindo: "03"
-        case .triste: "04"
-        case .falando: "05"
-        case .carinho: "06"
-        case .resmungo: "07"
+        case .repouso: "00-repouso"
+        case .piscada: "01-piscada"
+        case .comemoracao: "02-comemoracao"
+        case .ouvindo: "03-ouvindo"
+        case .triste: "04-triste"
+        case .falando: "05-falando"
+        case .carinho: "06-carinho"
+        case .resmungo: "07-resmungo"
+        case .beberAgua: "09-beber-agua"
+        case .alongar: "10-levantar-e-alongar"
         }
     }
 
-    /// Animação (WebP); o repouso é só o PNG.
+    /// Só imagem parada, segurada por `duracaoDaPose` (a animação do alongar será refeita).
+    public var soPose: Bool { self == .alongar }
+
+    /// Animação (WebP); repouso e pose são só o PNG.
     public var arquivo: String {
-        self == .repouso ? "00-repouso.png" : "\(numero)-\(rawValue).webp"
+        (self == .repouso || soPose) ? "\(nomeBase).png" : "\(nomeBase).webp"
     }
 
     /// Imagem parada (PNG) para "Reduzir movimento".
-    public var imagemParada: String { "\(numero)-\(rawValue).png" }
+    public var imagemParada: String { "\(nomeBase).png" }
 }
 
 public struct HumorDaRaposinha: Sendable {
@@ -65,6 +73,16 @@ public struct HumorDaRaposinha: Sendable {
         } else {
             atual = .carinho
         }
+    }
+
+    /// Chegou um lembrete: bebe água ou alonga, e depois volta à base.
+    public mutating func lembreteChegou(_ tipo: TipoDeLembrete) {
+        atual = tipo == .agua ? .beberAgua : .alongar
+    }
+
+    /// "Bebi" / "Alonguei".
+    public mutating func lembreteConfirmado() {
+        atual = .comemoracao
     }
 
     public mutating func animacaoTerminou() {
