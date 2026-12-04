@@ -80,7 +80,7 @@ extension EventoDeHook {
 
 extension Pendencia {
     /// Pergunta que o hook não espera: o cartão só lembra e leva ao app.
-    var ehPerguntaNoApp: Bool { tipo == .pergunta && evento.ehPerguntaDoCodex }
+    public var ehPerguntaNoApp: Bool { tipo == .pergunta && evento.ehPerguntaDoCodex }
 }
 
 /// Evento mais identificação, o que vai pelo socket entre `inari-hook` e o app.
