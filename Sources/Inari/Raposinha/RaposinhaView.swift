@@ -15,6 +15,8 @@ struct RaposinhaView: View {
     @State private var ancora: AncoraDaCabeca?
     /// Quadros seguidos em que a medida falhou e a âncora anterior foi mantida.
     @State private var faltasDeAncora = 0
+    /// Vista do quadro mostrado; escolhe a arte do acessório (frente fora das vistas).
+    @State private var vistaAtual: Vista = .frente
     /// Passo lateral das vistas; separado de `deslocamento`, que `tocar` zera ao fim.
     @State private var passoDaVista: CGFloat = 0
     @State private var largura: CGFloat = 0
@@ -82,8 +84,13 @@ struct RaposinhaView: View {
         .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
     }
 
-    private var acessorioDaCena: CGImage? {
-        humor.acessorioVisivel.flatMap { imagens.imagem("\(Self.pastaDosAcessorios)/\($0.arquivo)", url: url) }
+    /// A arte do acessório na vista atual. Sem arte nela, entrega a da frente (parada, escondida pela âncora nula),
+    /// para a troca de vista não contar como trocar de acessório.
+    private var acessorioDaCena: (imagem: CGImage, tipo: Acessorio)? {
+        guard let tipo = humor.acessorioVisivel else { return nil }
+        let arquivo = tipo.arquivo(em: vistaAtual) ?? tipo.arquivo
+        guard let imagem = imagens.imagem("\(Self.pastaDosAcessorios)/\(arquivo)", url: url) else { return nil }
+        return (imagem, tipo)
     }
 
     private var efeitoDaCena: (imagem: CGImage, tipo: Efeito, numero: Int)? {
@@ -111,8 +118,9 @@ struct RaposinhaView: View {
 
     /// Mostra o quadro e mede a cabeça dele; vista sem acessório (perfil, costas) deixa a âncora nula.
     /// Sem acessório na cena não mede. Um quadro solto sem âncora segura a anterior por poucos quadros.
-    private func mostrar(_ imagem: CGImage, comAcessorio: Bool = true) {
+    private func mostrar(_ imagem: CGImage, comAcessorio: Bool = true, vista: Vista = .frente) {
         quadro = imagem
+        vistaAtual = vista
         guard comAcessorio, humor.acessorioVisivel != nil, let referencia = Self.referencia else {
             ancora = nil
             faltasDeAncora = 0
@@ -196,7 +204,7 @@ struct RaposinhaView: View {
             if let imagem = imagemDoModelo(o.arquivo) { mostrar(imagem) }
         case .vista(let v, let s, let passo):
             segundos = s
-            if let imagem = imagemDoModelo(v.arquivo) { mostrar(imagem) }
+            if let imagem = imagemDoModelo(v.arquivo) { mostrarVista(imagem, v) }
             if !reduzirMovimento {
                 withAnimation(Self.molaDaVista) { passoDaVista = CGFloat(passo) * largura }
             }
@@ -207,6 +215,18 @@ struct RaposinhaView: View {
         }
         try? await Task.sleep(for: .seconds(segundos))
         if !Task.isCancelled { humor.animacaoTerminou() }
+    }
+
+    /// Frente e três-quartos medem a âncora; perfil e costas com arte do acessório usam a âncora neutra
+    /// (a arte já vem desenhada na vista); sem arte, o acessório some com fade.
+    private func mostrarVista(_ imagem: CGImage, _ vista: Vista) {
+        switch vista {
+        case .frente, .tresQuartosEsq, .tresQuartosDir:
+            mostrar(imagem, vista: vista)
+        case .perfilEsq, .perfilDir, .costas:
+            mostrar(imagem, comAcessorio: false, vista: vista)
+            if let tipo = humor.acessorioVisivel, tipo.arquivo(em: vista) != nil { ancora = .neutra }
+        }
     }
 
     private func imagemDoModelo(_ arquivo: String) -> CGImage? {
