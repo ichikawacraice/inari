@@ -567,7 +567,7 @@ final class ModeloDeContas {
 
     private func recalcularPermissao() {
         let precisa = PedidoDePermissao.precisa(
-            estado: estadoDaChave, temContas: !linhas.isEmpty, retomadaTentada: retomadaTentada)
+            estado: estadoDaChave, temContas: linhas.contains { $0.produto == .claude }, retomadaTentada: retomadaTentada)
         if precisa != precisaPermitir { precisaPermitir = precisa }
     }
 
