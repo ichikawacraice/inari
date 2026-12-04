@@ -7,7 +7,7 @@ import Observation
 final class ModeloDoApp {
     var pendencias: [Pendencia] = [] {
         didSet {
-            humor.pendenciasMudaram(para: pendencias.count)
+            atualizarHumor()
             if chegada.chegou(pendencias.map(\.id)) {
                 pedirParaAbrir()
                 if ajustes.som { NSSound(named: "Tink")?.play() }
@@ -38,6 +38,16 @@ final class ModeloDoApp {
     var humor = HumorDaRaposinha()
     /// Preenchido quando o servidor do socket não sobe.
     var erroDeCanal: String?
+    /// Cartões da caixa por arquivo na tela, mais os recém-respondidos que ficam `Caixa.permanencia` no lugar.
+    private(set) var cartoesDaCaixa: [CartaoDaCaixa] = []
+    /// Id → rótulo ("Respondido", "Ciente") dos cartões da caixa já respondidos.
+    private(set) var respondidosDaCaixa: [String: String] = [:]
+    /// Última mudança dos cartões da caixa: entra na trava de clique.
+    private(set) var caixaDeArquivosMudouEm = Date.distantPast
+    /// Falha ao gravar uma resposta da caixa.
+    var erroDaCaixa: String?
+    /// Sobe 1 quando um cartão pede o teclado (campo de texto); a janela da ilha vira janela-chave.
+    private(set) var pedidosDeTeclado = 0
     let contas = ModeloDeContas()
 
     @ObservationIgnored private let coordenador = Coordenador()
@@ -47,6 +57,12 @@ final class ModeloDoApp {
     @ObservationIgnored private var relogio: RelogioDeLembretes?
     @ObservationIgnored private var avisoDeCotaVisto: String?
     @ObservationIgnored private var sugestaoVista: SugestaoDeTroca?
+    @ObservationIgnored private let caixaDeArquivos = CaixaDeCartoes(raiz: Caminhos.caixa)
+    @ObservationIgnored private var vigiaDaCaixa: VigiaDePasta?
+    @ObservationIgnored private var releituraDaCaixa: Task<Void, Never>?
+    @ObservationIgnored private var cartoesConhecidos: Set<String> = []
+    /// Quanto tempo entre releituras da caixa sem evento de pasta (só para o `expiraEm` vencer sozinho).
+    private static let releituraDaCaixaSemEvento: Duration = .seconds(60)
 
     private static let chaveDosAjustes = "inari.ajustes"
 
@@ -65,12 +81,20 @@ final class ModeloDoApp {
     /// Quantos avisos a pílula conta: pendências mais lembretes.
     /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
     var ultimaMudancaNaLista: Date? {
-        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm)
+        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm)
     }
     /// Última vez que o cartão da troca sugerida entrou ou saiu: entra na trava de clique.
     private(set) var sugestaoMudouEm = Date.distantPast
 
-    var avisosNaTela: Int { pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) }
+    var avisosNaTela: Int {
+        pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) + cartoesDaCaixaAbertos
+    }
+
+    /// Cartões da caixa ainda sem resposta.
+    private var cartoesDaCaixaAbertos: Int { cartoesDaCaixa.filter { respondidosDaCaixa[$0.id] == nil }.count }
+
+    /// Nada na lista de cartões (hook e caixa por arquivo), nem os recém-decididos.
+    var semCartoes: Bool { caixa.itens.isEmpty && cartoesDaCaixa.isEmpty }
 
     /// A cota da conta em uso, na pílula; `nil` com o ajuste desligado ou sem conta nenhuma.
     var cotaNaBarra: CotaDaBarra? { ajustes.mostrarCota ? cotaDaBarra(contas.linhas) : nil }
@@ -136,6 +160,7 @@ final class ModeloDoApp {
         } catch {
             erroDeCanal = "Não consegui abrir o canal com o Claude: \(error.localizedDescription)"
         }
+        iniciarCaixaDeArquivos()
         espelho = Task { [weak self] in
             for await lista in await coordenador.observar() {
                 guard let self else { return }
@@ -146,6 +171,8 @@ final class ModeloDoApp {
     }
 
     func parar() {
+        vigiaDaCaixa?.parar()
+        releituraDaCaixa?.cancel()
         contas.parar()
         relogio?.parar()
         espelho?.cancel()
@@ -170,6 +197,87 @@ final class ModeloDoApp {
         let coordenador = coordenador
         Task { await coordenador.decidir(p.id, decisao) }
         return true
+    }
+
+    // MARK: - Caixa por arquivo
+
+    private func iniciarCaixaDeArquivos() {
+        let vigia = VigiaDePasta(pasta: caixaDeArquivos.entrada, fila: DispatchQueue(label: "inari.caixa")) {
+            [weak self] in
+            Task { @MainActor in self?.recarregarCaixa() }
+        }
+        vigia.iniciar()
+        vigiaDaCaixa = vigia
+        recarregarCaixa()
+        releituraDaCaixa = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.releituraDaCaixaSemEvento)
+                self?.recarregarCaixa()
+            }
+        }
+    }
+
+    /// Relê `entrada/`. Mantém a ordem dos que já estão na tela (nada pula sob o cursor) e os recém-respondidos.
+    private func recarregarCaixa() {
+        let lidos = caixaDeArquivos.ler(agora: Date())
+        let porId = Dictionary(lidos.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var nova = cartoesDaCaixa.compactMap { c in respondidosDaCaixa[c.id] != nil ? c : porId[c.id] }
+        let presentes = Set(nova.map(\.id))
+        nova += lidos.filter { !presentes.contains($0.id) }
+        respondidosDaCaixa = respondidosDaCaixa.filter { id, _ in nova.contains { $0.id == id } }
+        guard nova != cartoesDaCaixa else { return }
+        cartoesDaCaixa = nova
+        caixaDeArquivosMudouEm = Date()
+        atualizarHumor()
+        let novos = Set(lidos.map(\.id)).subtracting(cartoesConhecidos)
+        cartoesConhecidos.formUnion(novos)
+        if !novos.isEmpty {
+            pedirParaAbrir()
+            if ajustes.som { NSSound(named: "Tink")?.play() }
+        }
+    }
+
+    /// Grava `saida/<id>.json` com `resposta`. Dentro da trava, já respondido ou sumido: nada, devolve `false`.
+    @discardableResult
+    func responderCartao(_ id: String, com resposta: String, mudouEm: Date?) -> Bool {
+        let agora = Date()
+        guard aceitaClique(agora: agora, ultimaMudanca: mudouEm), respondidosDaCaixa[id] == nil,
+            let cartao = cartoesDaCaixa.first(where: { $0.id == id })
+        else { return false }
+        do {
+            try caixaDeArquivos.responder(cartao, com: resposta, agora: agora)
+        } catch {
+            erroDaCaixa = "Não consegui gravar a resposta de \(id): \(error.localizedDescription)"
+            return false
+        }
+        erroDaCaixa = nil
+        respondidosDaCaixa[id] = cartao.resposta == .aviso ? "Ciente" : "Respondido"
+        caixaDeArquivosMudouEm = agora
+        atualizarHumor()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Caixa.permanencia))
+            self?.respondidosDaCaixa[id] = nil
+            self?.recarregarCaixa()
+        }
+        return true
+    }
+
+    /// A resposta da recomendação (`respostaDaRecomendacao`). O atalho de teclado (INA-F6) chama esta.
+    @discardableResult
+    func aceitarRecomendacao(_ id: String, mudouEm: Date?) -> Bool {
+        guard let cartao = cartoesDaCaixa.first(where: { $0.id == id }),
+            let resposta = respostaDaRecomendacao(cartao)
+        else { return false }
+        return responderCartao(id, com: resposta, mudouEm: mudouEm)
+    }
+
+    /// A raposinha escuta enquanto houver pedido sem resposta (hook ou caixa por arquivo).
+    private func atualizarHumor() {
+        humor.pendenciasMudaram(para: pendencias.count + cartoesDaCaixaAbertos)
+    }
+
+    func pedirTeclado() {
+        pedidosDeTeclado += 1
     }
 
     /// O cartão decidido sai depois de `Caixa.permanencia`.
