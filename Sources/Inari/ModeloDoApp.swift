@@ -230,7 +230,8 @@ final class ModeloDoApp {
         caixaDeArquivosMudouEm = Date()
         atualizarHumor()
         let novos = Set(lidos.map(\.id)).subtracting(cartoesConhecidos)
-        cartoesConhecidos.formUnion(novos)
+        // Esquece quem saiu: a mesma pergunta gravada de novo volta a abrir a ilha.
+        cartoesConhecidos = Set(nova.map(\.id))
         if !novos.isEmpty {
             pedirParaAbrir()
             if ajustes.som { NSSound(named: "Tink")?.play() }
