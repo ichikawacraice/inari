@@ -5,6 +5,8 @@ struct CartaoView: View {
     let pendencia: Pendencia
     /// Já decidido: mostra o desfecho no lugar dos botões.
     var desfecho: Desfecho? = nil
+    /// Provisório: a Tarefa 7 passa a desenhar a linha compacta.
+    var modo: ModoDaIlha = .normal
     /// Balão: quantas pendências mais esperam no painel.
     var outras: Int = 0
     let aoAgir: (Acao, [String: [String]]) -> Void

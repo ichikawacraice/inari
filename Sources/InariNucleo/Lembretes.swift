@@ -106,6 +106,8 @@ public struct AgendaDeLembretes: Sendable {
         var base: Date
         var proximo: Date?
         var naTela = false
+        /// Adiamento pedido pelo operador: `mudar` não o apaga; `confirmar` sim.
+        var adiadoAte: Date?
     }
 
     private var config: ConfigDeLembretes
@@ -130,7 +132,7 @@ public struct AgendaDeLembretes: Sendable {
         self.config = config.normalizada()
         for tipo in TipoDeLembrete.allCases {
             guard var e = estados[tipo] else { continue }
-            if !e.naTela { e.proximo = agendar(tipo, desde: e.base) }
+            if !e.naTela, e.adiadoAte == nil { e.proximo = agendar(tipo, desde: e.base) }
             estados[tipo] = e
         }
     }
@@ -150,7 +152,10 @@ public struct AgendaDeLembretes: Sendable {
         let ordem = vencidos.sorted { a, b in
             a.1 != b.1 ? a.1 < b.1 : TipoDeLembrete.allCases.firstIndex(of: a.0)! < TipoDeLembrete.allCases.firstIndex(of: b.0)!
         }
-        for (tipo, _) in ordem { estados[tipo]?.naTela = true }
+        for (tipo, _) in ordem {
+            estados[tipo]?.naTela = true
+            estados[tipo]?.adiadoAte = nil
+        }
         return ordem.map(\.0)
     }
 
@@ -163,6 +168,7 @@ public struct AgendaDeLembretes: Sendable {
     public mutating func adiar(_ tipo: TipoDeLembrete, agora: Date) {
         guard var e = estados[tipo] else { return }
         e.proximo = agora.addingTimeInterval(Self.adiamento)
+        e.adiadoAte = e.proximo
         e.naTela = false
         estados[tipo] = e
     }

@@ -78,6 +78,24 @@ private func agenda(_ agora: Date, _ ajuste: (inout ConfigDeLembretes) -> Void =
         #expect(a.vencidos(agora: data(2, 11, 15)) == [.agua])
     }
 
+    @Test func mudarComConfigIgualRespeitaOAdiamento() {
+        var a = agenda(data(2, 10))
+        #expect(a.vencidos(agora: data(2, 11)) == [.alongar, .agua])
+        a.adiar(.agua, agora: data(2, 11, 30))
+        a.mudar(ConfigDeLembretes())
+        #expect(a.proximo(.agua) == data(2, 11, 40))
+        #expect(a.vencidos(agora: data(2, 11, 35)).isEmpty)
+        #expect(a.vencidos(agora: data(2, 11, 40)) == [.agua])
+    }
+
+    @Test func confirmarLimpaOAdiamento() {
+        var a = agenda(data(2, 10))
+        a.adiar(.agua, agora: data(2, 11, 30))
+        a.confirmar(.agua, agora: data(2, 11, 31))
+        a.mudar(ConfigDeLembretes())
+        #expect(a.proximo(.agua) == data(2, 12, 31))
+    }
+
     @Test func adiarForaDoHorarioContaDezMinutos() {
         var a = agenda(data(2, 10))
         _ = a.vencidos(agora: data(2, 11))

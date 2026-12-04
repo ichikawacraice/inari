@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ContasView: View {
     let modelo: ModeloDeContas
+    var modo: ModoDaIlha = .normal
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -15,17 +16,16 @@ struct ContasView: View {
             } else if let mensagem = modelo.mensagem {
                 Text(mensagem).font(.callout).foregroundStyle(.orange)
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    if modelo.linhas.isEmpty {
-                        Text("Nenhuma conta encontrada").foregroundStyle(.secondary)
-                    }
-                    ForEach(modelo.linhas) { linha in
-                        LinhaDeContaView(linha: linha, modelo: modelo)
-                    }
+            // Sem `ScrollView` própria: a ilha rola e mede o conteúdo inteiro.
+            VStack(alignment: .leading, spacing: 10) {
+                if modelo.linhas.isEmpty {
+                    Text("Nenhuma conta encontrada").foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(modelo.linhas) { linha in
+                    LinhaDeContaView(linha: linha, modelo: modelo)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             botao
         }
         .onDisappear { modelo.cancelarTroca() }

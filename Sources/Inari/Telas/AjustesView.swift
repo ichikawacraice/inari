@@ -11,28 +11,31 @@ struct AjustesView: View {
 
     private let instalador: InstaladorDeHooks?
 
-    let contas: ModeloDeContas
+    let modelo: ModeloDoApp
+    var modo: ModoDaIlha = .normal
 
-    init(contas: ModeloDeContas) {
-        self.contas = contas
+    private var contas: ModeloDeContas { modelo.contas }
+
+    init(modelo: ModeloDoApp, modo: ModoDaIlha) {
+        self.modelo = modelo
+        self.modo = modo
         instalador = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL)
             .map { InstaladorDeHooks(caminhoDoHook: $0) }
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                hooks
-                Divider()
-                Toggle("Abrir no login", isOn: Binding(get: { abreNoLogin }, set: { mudarLogin($0) }))
-                Divider()
-                Button("Sair do Inari") { NSApplication.shared.terminate(nil) }
-                    .disabled(contas.trocando)
-                if let aviso { Text(aviso).font(.callout).foregroundStyle(.green) }
-                if let erro { Text(erro).font(.callout).foregroundStyle(.orange) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        // Sem `ScrollView` própria: a ilha rola e mede o conteúdo inteiro.
+        VStack(alignment: .leading, spacing: 12) {
+            hooks
+            Divider()
+            Toggle("Abrir no login", isOn: Binding(get: { abreNoLogin }, set: { mudarLogin($0) }))
+            Divider()
+            Button("Sair do Inari") { NSApplication.shared.terminate(nil) }
+                .disabled(contas.trocando)
+            if let aviso { Text(aviso).font(.callout).foregroundStyle(.green) }
+            if let erro { Text(erro).font(.callout).foregroundStyle(.orange) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear(perform: atualizar)
     }
 

@@ -14,11 +14,12 @@ struct AppInari {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let modelo = ModeloDoApp()
-    private var item: ItemDaBarra?
+    private var ilha: JanelaDaIlha?
 
     func applicationDidFinishLaunching(_ notificacao: Notification) {
         modelo.iniciar()
-        item = ItemDaBarra(modelo: modelo)
+        ilha = JanelaDaIlha(modelo: modelo)
+        ilha?.mostrar()
     }
 
     /// Sair no meio de uma troca a interromperia (o Claude ficaria fechado ou com o login pela metade): espera ela acabar.

@@ -3,16 +3,35 @@ import Foundation
 import InariNucleo
 import Observation
 
-enum Aba { case precisaDeVoce, contas, ajustes }
-
 @MainActor @Observable
 final class ModeloDoApp {
     var pendencias: [Pendencia] = [] {
-        didSet { humor.pendenciasMudaram(para: pendencias.count) }
+        didSet {
+            humor.pendenciasMudaram(para: pendencias.count)
+            if chegada.chegou(pendencias.map(\.id)) {
+                pedirParaAbrir()
+                if ajustes.som { NSSound(named: "Tink")?.play() }
+            }
+        }
     }
-    /// O que o painel desenha: pendências mais os cartões recém-decididos, e a trava de clique.
+    /// O que a ilha desenha: pendências mais os cartões recém-decididos, e a trava de clique.
     private(set) var caixa = Caixa()
-    var aba: Aba = .precisaDeVoce
+    /// Ajustes do operador; cada mudança é gravada em `UserDefaults`.
+    var ajustes: AjustesDoInari = ModeloDoApp.carregarAjustes() {
+        didSet { Self.gravar(ajustes) }
+    }
+    /// Lembretes na tela, na ordem do vencimento.
+    var lembretes: [TipoDeLembrete] = [] {
+        didSet { if lembretes != oldValue { lembretesMudaramEm = Date() } }
+    }
+    /// Última mudança da lista de lembretes: entra na trava de clique dos cartões.
+    private(set) var lembretesMudaramEm = Date.distantPast
+    /// Sobe 1 a cada aviso novo, lembrete novo ou aviso de cota; a janela da ilha observa.
+    private(set) var pedidosDeAbrir = 0
+    /// `.contas` quando o pedido é de cota; `nil` nos outros.
+    private(set) var abaPedida: Aba?
+    /// A janela de configurações liga aqui (Tarefa 10).
+    @ObservationIgnored var abrirConfiguracoes: () -> Void = {}
     var humor = HumorDaRaposinha()
     /// Preenchido quando o servidor do socket não sobe.
     var erroDeCanal: String?
@@ -21,10 +40,70 @@ final class ModeloDoApp {
     @ObservationIgnored private let coordenador = Coordenador()
     @ObservationIgnored private var servidor: ServidorDeSocket?
     @ObservationIgnored private var espelho: Task<Void, Never>?
+    @ObservationIgnored private var chegada = ChegadaDeAvisos()
+    @ObservationIgnored private var relogio: RelogioDeLembretes?
+    @ObservationIgnored private var avisoDeCotaVisto: String?
+
+    private static let chaveDosAjustes = "inari.ajustes"
+
+    private static func carregarAjustes() -> AjustesDoInari {
+        guard let dados = UserDefaults.standard.data(forKey: chaveDosAjustes),
+            let ajustes = try? JSONDecoder().decode(AjustesDoInari.self, from: dados)
+        else { return AjustesDoInari() }
+        return ajustes
+    }
+
+    private static func gravar(_ ajustes: AjustesDoInari) {
+        guard let dados = try? JSONEncoder().encode(ajustes) else { return }
+        UserDefaults.standard.set(dados, forKey: chaveDosAjustes)
+    }
+
+    /// Quantos avisos a pílula conta: pendências mais lembretes.
+    /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
+    var ultimaMudancaNaLista: Date? { max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm) }
+
+    var avisosNaTela: Int { pendencias.count + lembretes.count }
+
+    /// A cota da conta em uso, na pílula; `nil` com o ajuste desligado ou sem conta nenhuma.
+    var cotaNaBarra: CotaDaBarra? { ajustes.mostrarCota ? cotaDaBarra(contas.linhas) : nil }
+
+    var larguraDaPilula: CGFloat { larguraFechada(comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil) }
+
+    func pedirParaAbrir(aba: Aba? = nil) {
+        abaPedida = aba
+        pedidosDeAbrir += 1
+    }
+
+    func confirmarLembrete(_ tipo: TipoDeLembrete) {
+        relogio?.confirmar(tipo)
+        lembretes.removeAll { $0 == tipo }
+        humor.lembreteConfirmado()
+    }
+
+    func adiarLembrete(_ tipo: TipoDeLembrete) {
+        relogio?.adiar(tipo)
+        lembretes.removeAll { $0 == tipo }
+    }
+
+    /// Reage a cada aviso de cota novo (texto novo ou diferente) e se rearma.
+    private func observarAvisoDeCota() {
+        let aviso = withObservationTracking {
+            contas.aviso
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observarAvisoDeCota() }
+        }
+        guard aviso != avisoDeCotaVisto else { return }
+        avisoDeCotaVisto = aviso
+        if aviso != nil { pedirParaAbrir(aba: .contas) }
+    }
 
     func iniciar() {
         contas.aoAtualizar = { [weak self] in self?.atualizarTristeza() }
         contas.iniciar()
+        observarAvisoDeCota()
+        let relogio = RelogioDeLembretes(modelo: self)
+        self.relogio = relogio
+        relogio.iniciar()
         let coordenador = coordenador
         let servidor = ServidorDeSocket(
             caminho: Caminhos.socket,
@@ -47,6 +126,7 @@ final class ModeloDoApp {
 
     func parar() {
         contas.parar()
+        relogio?.parar()
         espelho?.cancel()
         servidor?.parar()
     }
