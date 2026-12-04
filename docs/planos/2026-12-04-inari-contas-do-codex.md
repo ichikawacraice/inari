@@ -252,3 +252,15 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 - Tarefa 5: feita (onda 3, commit 332e5c8, `swift test --filter EntradaNoCodexTests` → 7 passando em 1 s; vermelho só de compilação)
 - Decisão: conta parada que recebe 401 sem ter renovado renova uma vez e repete; espera do `codex login` confere a cada 0,2 s e usa `exec` nos scripts de teste — custo: nenhum.
 - Conferência da onda 3: `swift build` ok; 8 suítes afetadas → 141 passando.
+- Tarefa 6: feita (onda 4, commit 57db228, `swift build` ok; `swift test --filter "ApresentacaoDeContasTests|TrocaSugeridaTests|PilulaFechadaTests"` → 66 passando). A dica da pílula ganha a linha do Codex sem mexer em `ModeloDoApp.swift` (ele já passa todas as linhas à `cotaDaBarra`).
+- Gate antes da revisão: `swift test` → 650 passando; `swift build` e `scripts/montar-app.sh` ok.
+- Prova real: build aberto leu a conta atual do Codex — `cotas-codex.json` (0600, sem token) com 5 h 11% e semana 18%. A tela não foi vista por automação (o Inari não aparece para o controle de apps).
+- Revisão (`orquestracao:revisor`, Tarefas 1–5): corrigir antes — Importante 1 (corrida renovação × troca podia queimar o refresh_token da conta que entra em uso) e Importante 2 (troca sem `auth.json` gravava; modo `auto` passava).
+- Decisão: `cli_auth_credentials_store` medido no binário 0.167 (padrão `"file"`, existe `"auto"`); só `file`/ausente no nível de cima conta como modo arquivo; troca sem `auth.json` recusa com `semLogin` (o foco de revisão 4 vence a linha da Tarefa 3) — custo: quem deu `codex logout` entra uma vez pelo Codex antes de trocar.
+- Decisão: junto da correção entram os Menores 1 (401 depois de renovar não renova de novo; espera 1 h) e 4 (guardado relido dentro da trava), por estarem nas mesmas linhas — custo: nenhum.
+- Menor (adiado): `codex login` sem SIGKILL nem checagem de `Task.isCancelled`; `tmp/login-*` não limpo na abertura.
+- Menor (adiado): `estado.json` gravado sem trava; temporário de nome fixo em `escreverAtomico`.
+- Menor (adiado): sessão HTTP sem `httpCookieStorage = nil`; conjunto ASCII explícito no percent-encoding.
+- Menor (adiado): `LoginDoCodex` sem `customMirror` (dump mostra tokens).
+- Menor (adiado): `CODEX_HOME` do shell não chega ao app gráfico; `ler()` logo após a troca pode ser descartado pela trava `lendo` (acerta na volta seguinte, até 60 s).
+- Correção da revisão: commit c31ba35; `swift test` → 655 passando, `swift build` ok. `atualizarGuardado` virou `renovarGuardado` (trava presa durante a rede, espera de 20 s).
