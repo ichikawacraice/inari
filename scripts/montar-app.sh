@@ -15,6 +15,7 @@ cp "$produtos/Inari" "$app/Contents/MacOS/Inari"
 cp "$produtos/inari-hook" "$app/Contents/Helpers/inari-hook"
 cp -R "$produtos/Inari_Inari.bundle" "$app/Contents/Resources/"
 cp "$raiz/scripts/Info.plist" "$app/Contents/Info.plist"
+cp "$raiz/scripts/icone/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
 
 # Identidade estável (scripts/criar-identidade.sh) mantém a Acessibilidade entre builds; sem ela, ad hoc.
 identidade="${INARI_IDENTIDADE:-Inari Dev Local}"
