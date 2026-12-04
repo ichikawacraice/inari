@@ -17,10 +17,13 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
     public var criadaEm: Date
     /// Só para quem espera resposta do operador (`permissao`, `pergunta`).
     public var expiraEm: Date?
+    /// O hook já foi solto (prazo vencido ou "Abrir no Claude"): o pedido segue aberto no app do Claude
+    /// e o cartão fica só como lembrete, sem Permitir/Negar.
+    public var soltoNoApp: Bool
 
     public init(
         id: UUID, tipo: Tipo, sessao: String, sessaoDoApp: String?, pasta: String,
-        evento: EventoDeHook, criadaEm: Date, expiraEm: Date?
+        evento: EventoDeHook, criadaEm: Date, expiraEm: Date?, soltoNoApp: Bool = false
     ) {
         self.id = id
         self.tipo = tipo
@@ -31,5 +34,6 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
         self.evento = evento
         self.criadaEm = criadaEm
         self.expiraEm = expiraEm
+        self.soltoNoApp = soltoNoApp
     }
 }

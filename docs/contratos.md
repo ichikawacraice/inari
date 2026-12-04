@@ -37,9 +37,9 @@ Quando um evento que espera resposta chega, o aviso de "sessão parada" da mesma
 - Cabeçalho: pasta (último componente) e os 6 primeiros caracteres da sessão (`sessaoDoApp` sem `local_`; fora do app desktop, `session_id`). A dica e o "Ver tudo" trazem a pasta inteira e o id completo.
 - Resumo: corta acima de 240 caracteres ou de 6 linhas, termina em `…`, e então aparece "Ver tudo". A tela não corta o resumo por conta própria.
 - `Edit`/`MultiEdit`/`Write`: o resumo é o caminho; o "Ver tudo" traz o conteúdo (`content`, ou cada `old_string` → `new_string`).
-- Botão → decisão (`decisao(para:em:)`): Permitir → `allow`; Negar → `deny` com "Negado pelo operador no Inari"; Responder → as escolhas; Dispensar → sem decisão; Abrir no Claude → sem decisão só para pedido que espera resposta (o aviso nativo assume), nada para aviso.
+- Botão → decisão (`decisao(para:em:)`): Permitir → `allow`; Negar → `deny` com "Negado pelo operador no Inari"; Responder → as escolhas; Dispensar → sem decisão; Abrir no Claude → sem decisão só para pedido que espera resposta (o aviso nativo assume; o cartão fica como "esperando você no app"), nada para aviso.
 - Trava de clique: até 500 ms depois de qualquer mudança no que o painel ou o balão mostram, o clique é ignorado (o segundo clique de um clique duplo não cai no cartão que subiu).
-- Cartão decidido fica 1 s no lugar, sem botões, com "Permitido", "Negado", "Respondido", "Dispensado" ou "Aberto no Claude", e só então sai.
+- Cartão decidido fica 1 s no lugar, sem botões, com "Permitido", "Negado", "Respondido" ou "Dispensado", e só então sai. "Abrir no Claude" não decide: o cartão do pedido fica, solto no app.
 - Balão: pedido aberto (permissão, pergunta) não é trocado por outro que chega; o balão mostra "+N no painel". Aviso (sessão parada, turno falhou) dá lugar ao pedido novo.
 
 ## Socket
@@ -75,7 +75,7 @@ Eventos que não esperam resposta recebem `semDecisao` logo após a confirmaçã
 ### Prazos
 
 - Conectar: 100 ms. Confirmação `{"recebido":true}`: 300 ms depois de enviar; sem ela o hook desiste (um socket que aceita e não lê não segura o Claude Code).
-- Evento que espera resposta: o cliente espera até **120 s** no total. O coordenador desiste antes, em **115 s**, para o cartão sair antes de o hook cair sozinho.
+- Evento que espera resposta: o cliente espera até **120 s** no total. O coordenador solta o hook antes, em **115 s** (`.semDecisao`, o aviso nativo do app assume), mas o cartão fica na ilha como "esperando você no app do Claude" (só Abrir no Claude e Dispensar). Ele sai por `PostToolBatch` do mesmo agente, `Stop`/`StopFailure`, `UserPromptSubmit` ou `SessionEnd` da sessão, ou por Dispensar.
 - Evento que não espera: o cliente desiste em 200 ms no total.
 - O `timeout` gravado no `settings.json` é 130 s para os dois eventos que esperam e 5 s para os demais.
 

@@ -57,4 +57,21 @@ import Testing
         #expect(larguraFechada(comAviso: false, comCota: true) == 300)
         #expect(larguraFechada(comAviso: false, comCota: false) == 300)
     }
+
+    @Test func larguraFechadaComTitulo() {
+        for notch: CGFloat in [0, 200] {
+            #expect(larguraFechada(comAviso: true, comCota: false, caracteresDoTitulo: 0, notch: notch) == 300)
+            #expect(larguraFechada(comAviso: true, comCota: true, caracteresDoTitulo: 0, notch: notch) == 340)
+        }
+        #expect(larguraFechada(comAviso: true, comCota: false, caracteresDoTitulo: 40, notch: 0) == 354)
+        #expect(larguraFechada(comAviso: true, comCota: false, caracteresDoTitulo: 10, notch: 0) == 300)
+        #expect(larguraFechada(comAviso: true, comCota: false, caracteresDoTitulo: 20, notch: 200) == 572)
+        #expect(larguraFechada(comAviso: true, comCota: false, caracteresDoTitulo: 40, notch: 200) == 640)
+        #expect(MedidasDaIlha.larguraFechadaMaxima == 640)
+    }
+
+    @Test func inicioDoTituloFechado() {
+        #expect(InariNucleo.inicioDoTituloFechado(largura: 572, notch: 0) == 46)
+        #expect(InariNucleo.inicioDoTituloFechado(largura: 572, notch: 200) == 394)
+    }
 }

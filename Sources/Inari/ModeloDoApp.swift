@@ -105,7 +105,22 @@ final class ModeloDoApp {
     /// A cota da conta em uso, na pílula; `nil` com o ajuste desligado ou sem conta nenhuma.
     var cotaNaBarra: CotaDaBarra? { ajustes.mostrarCota ? cotaDaBarra(contas.linhas) : nil }
 
-    var larguraDaPilula: CGFloat { larguraFechada(comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil) }
+    /// Largura do notch da tela da ilha (0 sem notch); a janela atualiza ao trocar de tela.
+    var larguraDoNotch: CGFloat = 0
+
+    /// O que a pílula recolhida diz: o cartão em que o Enter age (`cartaoDoTopo`).
+    var tituloDaPilula: String? {
+        InariNucleo.tituloDaPilula(
+            temSugestao: contas.sugestao != nil, lembretes: lembretes, caixa: cartoesDaCaixa,
+            respondidos: Set(respondidosDaCaixa.keys), itens: caixa.itens, github: github.avisos,
+            tituloDaSessao: { TitulosDeSessao.compartilhado.titulo(de: $0.sessaoDoApp) })
+    }
+
+    var larguraDaPilula: CGFloat {
+        larguraFechada(
+            comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil,
+            caracteresDoTitulo: tituloDaPilula?.count ?? 0, notch: larguraDoNotch)
+    }
 
     func pedirParaAbrir(aba: Aba? = nil) {
         abaPedida = aba
@@ -239,6 +254,12 @@ final class ModeloDoApp {
         guard aceitaClique(agora: agora, ultimaMudanca: mudouEm) else { return false }
         if acao == .abrirNoClaude { abrirNoClaude(linkDaSessao(p.sessaoDoApp)) }
         guard let decisao = decisao(para: acao, em: p, escolhas: escolhas) else { return true }
+        if acao == .abrirNoClaude {
+            // O pedido segue aberto no app: solta o hook (o aviso nativo assume) e o cartão fica (INA-F15).
+            let coordenador = coordenador
+            Task { await coordenador.soltar(p.id) }
+            return true
+        }
         caixa.decidido(p.id, Desfecho(acao), agora: agora)
         agendarLimpeza()
         let coordenador = coordenador

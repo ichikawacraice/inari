@@ -29,6 +29,8 @@ public struct ModeloDeCartao: Sendable, Equatable {
     public var link: URL?
     /// Dica do cabeçalho: pasta inteira e id completo da sessão.
     public var dica: String = ""
+    /// Linha de estado do cartão (ex.: pedido que já está no app do Claude); `nil` quando não há.
+    public var nota: String? = nil
 
     public init(
         cabecalho: String, titulo: String, corpo: String, corpoCompleto: String,
@@ -59,13 +61,16 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil) -> ModeloDeCa
             cabecalho: cabecalho, titulo: titulo, corpo: encurtar(resumo ?? completo), corpoCompleto: completo,
             perguntas: perguntas, acoes: acoes, link: link)
         m.dica = dica
+        if p.soltoNoApp { m.nota = "Esperando você no app do Claude" }
         return m
     }
+    let soltas: [Acao] = [.abrirNoClaude, .dispensar]
     switch p.tipo {
     case .permissao:
         let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
-        return montar(titulo, completo, resumo: resumo, [.permitir, .negar, .abrirNoClaude])
+        return montar(titulo, completo, resumo: resumo, p.soltoNoApp ? soltas : [.permitir, .negar, .abrirNoClaude])
     case .pergunta:
+        if p.soltoNoApp { return montar("Pergunta", "", soltas) }
         return montar("Pergunta", "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
     case .sessaoParada:
         let completo = p.evento.ultimaMensagem.flatMap { $0.isEmpty ? nil : $0 } ?? "A sessão terminou o turno."

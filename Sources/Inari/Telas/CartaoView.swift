@@ -33,7 +33,8 @@ struct CartaoView: View {
             Circle().fill(Paleta.laranja).frame(width: 6, height: 6)
             Text(m.cabecalho).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
                 .lineLimit(1).layoutPriority(1)
-            Text(m.corpo).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+            Text(m.nota ?? m.corpo).font(.system(size: 12))
+                .foregroundStyle(m.nota == nil ? Paleta.secundario : Paleta.laranja)
                 .lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 8)
             if let desfecho {
@@ -65,6 +66,9 @@ struct CartaoView: View {
             if !m.corpo.isEmpty { corpo(m) }
             ForEach(m.perguntas, id: \.texto) { pergunta in
                 perguntaView(pergunta)
+            }
+            if let nota = m.nota {
+                Text(nota).font(.system(size: 12, weight: .semibold)).foregroundStyle(Paleta.laranja)
             }
             HStack(spacing: 8) {
                 if let desfecho {

@@ -38,6 +38,7 @@ public struct MedidasDaIlha: Sendable, Equatable {
 
     public static let larguraFechada: CGFloat = 300
     public static let larguraFechadaComAvisoECota: CGFloat = 340
+    public static let larguraFechadaMaxima: CGFloat = 640
     public static let alturaFechadaMinima: CGFloat = 32
     public static let alturaMaxima: CGFloat = 560
     public static let topo: CGFloat = 40
@@ -59,4 +60,32 @@ public func alturaFechada(notch: CGFloat) -> CGFloat {
 /// 340 quando a pílula mostra aviso e cota ao mesmo tempo; 300 nos outros casos.
 public func larguraFechada(comAviso: Bool, comCota: Bool) -> CGFloat {
     comAviso && comCota ? MedidasDaIlha.larguraFechadaComAvisoECota : MedidasDaIlha.larguraFechada
+}
+
+private enum MedidasDoTitulo {
+    static let porCaractere: CGFloat = 6.5
+    static let inicioSemNotch: CGFloat = 46
+    static let folgaDoNotch: CGFloat = 8
+    static let direitaBase: CGFloat = 14
+    static let direitaDoAviso: CGFloat = 34
+    static let direitaDaCota: CGFloat = 66
+}
+
+/// Largura da pílula com o título: cresce com os caracteres, nunca abaixo da largura sem título nem acima de 640.
+/// Com notch, o título fica à direita dele e a pílula cresce simétrica.
+public func larguraFechada(comAviso: Bool, comCota: Bool, caracteresDoTitulo: Int, notch: CGFloat) -> CGFloat {
+    let base = larguraFechada(comAviso: comAviso, comCota: comCota)
+    guard caracteresDoTitulo > 0 else { return base }
+    let texto = CGFloat(caracteresDoTitulo) * MedidasDoTitulo.porCaractere
+    let direita = MedidasDoTitulo.direitaBase + (comAviso ? MedidasDoTitulo.direitaDoAviso : 0)
+        + (comCota ? MedidasDoTitulo.direitaDaCota : 0)
+    let bruta = notch > 0
+        ? 2 * (notch / 2 + MedidasDoTitulo.folgaDoNotch + texto + direita)
+        : MedidasDoTitulo.inicioSemNotch + texto + direita
+    return min(max(base, bruta.rounded(.up)), MedidasDaIlha.larguraFechadaMaxima)
+}
+
+/// Onde o título começa, da borda esquerda da pílula: 46 sem notch; logo à direita do notch com ele.
+public func inicioDoTituloFechado(largura: CGFloat, notch: CGFloat) -> CGFloat {
+    notch > 0 ? largura / 2 + notch / 2 + MedidasDoTitulo.folgaDoNotch : MedidasDoTitulo.inicioSemNotch
 }

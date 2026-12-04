@@ -5,14 +5,14 @@ import Testing
 private func pendencia(
     _ tipo: Pendencia.Tipo, nome: String = "PermissionRequest", ferramenta: String? = nil,
     entrada: ValorJSON? = nil, ultimaMensagem: String? = nil, sessaoDoApp: String? = nil,
-    sessao: String = "s1"
+    sessao: String = "s1", soltoNoApp: Bool = false
 ) -> Pendencia {
     Pendencia(
         id: UUID(), tipo: tipo, sessao: sessao, sessaoDoApp: sessaoDoApp, pasta: "/Users/x/proj",
         evento: EventoDeHook(
             nome: nome, sessao: sessao, pasta: "/Users/x/proj", ferramenta: ferramenta,
             entrada: entrada, ultimaMensagem: ultimaMensagem),
-        criadaEm: Date(), expiraEm: nil)
+        criadaEm: Date(), expiraEm: nil, soltoNoApp: soltoNoApp)
 }
 
 @Suite struct ModeloDeCartaoTests {
@@ -23,6 +23,21 @@ private func pendencia(
         #expect(c.corpo == "git push")
         #expect(c.corpoCompleto == "git push")
         #expect(c.acoes == [.permitir, .negar, .abrirNoClaude])
+    }
+
+    @Test func pedidoSoltoSoAbreOuDispensa() {
+        let entrada: ValorJSON = .objeto(["command": .texto("git push")])
+        let vivo = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: entrada))
+        let solto = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: entrada, soltoNoApp: true))
+        #expect(solto.acoes == [.abrirNoClaude, .dispensar])
+        #expect(solto.nota == "Esperando você no app do Claude")
+        #expect(solto.titulo == vivo.titulo)
+        #expect(vivo.nota == nil)
+        let pergunta = cartao(de: pendencia(
+            .pergunta, nome: "PreToolUse", ferramenta: "AskUserQuestion",
+            entrada: .objeto(["questions": .lista([.objeto(["question": .texto("Qual?")])])]), soltoNoApp: true))
+        #expect(pergunta.acoes == [.abrirNoClaude, .dispensar])
+        #expect(pergunta.perguntas.isEmpty)
     }
 
     @Test func comandoLongoNaoSePerde() {
