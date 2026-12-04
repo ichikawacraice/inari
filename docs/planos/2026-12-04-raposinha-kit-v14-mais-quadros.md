@@ -84,5 +84,9 @@ Onda 1: Tarefas 1–3 (um executor, em ordem) · Onda 2: Tarefa 4.
 
 ## Andamento
 
-- [ ] Tarefas 1–3
-- [ ] Tarefa 4 / gate
+- [x] Tarefas 1–3
+Tarefa 1–3: feitas (onda 1, commit e1743f4, filtro → 49 ok, swift build ok, suíte do executor → 530 ok)
+Decisão: `Reacao.paradas` das reações com sequência fica só com o PNG antigo (a pose do kit vem do catálogo) — repouso v13 não é pose de reação — custo se errado: uma linha.
+Decisão: com `acao` de um quadro só, o quadro estica até 1,4 s — o kit v1.4 não tem esse caso nas 7 — custo se errado: nenhum hoje.
+- [x] Tarefa 4 / gate
+Tarefa 4: feita (README, prévia em kit14/, bancada → carinho 28 quadros em 2,24 s, q1 = repouso; gate → 530 ok, build ok, montar-app ok)
