@@ -243,6 +243,7 @@ final class ModeloDoApp {
             if self.ajustes.som { NSSound(named: "Tink")?.play() }
         }
         github.iniciar(ligado: ajustes.github)
+        perguntas.aoMudarDisponivel = { [weak self] _ in self?.recarregarCaixa() }
         perguntas.iniciar()
         sinais = Task { [weak self] in
             for await sinal in coordenador.sinais {
@@ -410,7 +411,7 @@ final class ModeloDoApp {
 
     /// Relê `entrada/`. Mantém a ordem dos que já estão na tela (nada pula sob o cursor) e os recém-respondidos.
     private func recarregarCaixa() {
-        let lidos = caixaDeArquivos.ler(agora: Date())
+        let lidos = cartoesDaCaixaVisiveis(caixaDeArquivos.ler(agora: Date()), abaDePerguntas: perguntas.disponivel)
         let porId = Dictionary(lidos.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var nova = cartoesDaCaixa.compactMap { c in respondidosDaCaixa[c.id] != nil ? c : porId[c.id] }
         let presentes = Set(nova.map(\.id))

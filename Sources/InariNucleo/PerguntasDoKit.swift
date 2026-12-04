@@ -61,11 +61,50 @@ private func lerDataDoKit(_ s: String) -> Date? {
 
 public enum ResultadoDaGravacao: Sendable, Equatable { case gravada, jaNaoEstaAberta, sumiu }
 
+/// Origem dos cartões que o kit grava na caixa a cada `perguntas nova` (lib/caixa.mjs).
+public let origemDoKitNaCaixa = "kit-orquestracao"
+
+/// Com a aba Perguntas no ar, o cartão do kit na caixa é a mesma pergunta duas vezes (e duas respostas
+/// possíveis): fica fora. Sem a aba, a caixa é o único caminho e ele fica.
+public func cartoesDaCaixaVisiveis(_ cartoes: [CartaoDaCaixa], abaDePerguntas: Bool) -> [CartaoDaCaixa] {
+    abaDePerguntas ? cartoes.filter { $0.origem != origemDoKitNaCaixa } : cartoes
+}
+
+/// Leitura já feita por caminho, valendo enquanto data de modificação e tamanho não mudam.
+final class CacheDeLeitura: @unchecked Sendable {
+    private struct Entrada {
+        let data: Date
+        let tamanho: Int
+        let pergunta: PerguntaDoKit?
+    }
+
+    private let trava = NSLock()
+    private var entradas: [String: Entrada] = [:]
+
+    /// `nil` quando o arquivo não está no cache ou mudou desde a última leitura.
+    func procurar(_ caminho: String, data: Date, tamanho: Int) -> PerguntaDoKit?? {
+        trava.withLock {
+            guard let e = entradas[caminho], e.data == data, e.tamanho == tamanho else { return nil }
+            return .some(e.pergunta)
+        }
+    }
+
+    func guardar(_ caminho: String, data: Date, tamanho: Int, pergunta: PerguntaDoKit?) {
+        trava.withLock { entradas[caminho] = Entrada(data: data, tamanho: tamanho, pergunta: pergunta) }
+    }
+
+    /// Esquece os caminhos que não apareceram na última varredura.
+    func manter(_ caminhos: Set<String>) {
+        trava.withLock { entradas = entradas.filter { caminhos.contains($0.key) } }
+    }
+}
+
 public struct PastaDePerguntas: Sendable {
     public let raiz: URL
     public var perguntas: URL { raiz.appending(path: "perguntas", directoryHint: .isDirectory) }
 
     private static let limiteDeBytes = 256 * 1024
+    private let cache = CacheDeLeitura()
 
     public init(raiz: URL) { self.raiz = raiz }
 
@@ -98,6 +137,7 @@ public struct PastaDePerguntas: Sendable {
         guard let projetos = try? fm.contentsOfDirectory(atPath: perguntas.path) else { return [] }
         let siglas = siglasConfiguradas()
         var saida: [PerguntaDoKit] = []
+        var vistos: Set<String> = []
         for projeto in projetos.sorted() where Self.nomeDePastaValido(projeto) {
             let pasta = perguntas.appending(path: projeto, directoryHint: .isDirectory)
             var ehPasta: ObjCBool = false
@@ -106,10 +146,25 @@ public struct PastaDePerguntas: Sendable {
             let sigla = siglaDoProjeto(projeto, configuradas: siglas)
             for nome in nomes.sorted() where Self.ehArquivoDePergunta(nome) {
                 let url = pasta.appending(path: nome, directoryHint: .notDirectory)
-                if let p = Self.lerArquivo(url, projeto: projeto, sigla: sigla) { saida.append(p) }
+                vistos.insert("\(sigla)|\(url.path)")
+                if let p = lerComCache(url, projeto: projeto, sigla: sigla) { saida.append(p) }
             }
         }
+        cache.manter(vistos)
         return saida
+    }
+
+    /// Só lê e interpreta o arquivo se a data ou o tamanho mudou desde a última vez (a sigla entra na chave
+    /// porque `siglas.json` pode mudar sem o arquivo da pergunta mudar).
+    private func lerComCache(_ url: URL, projeto: String, sigla: String) -> PerguntaDoKit? {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let data = attrs[.modificationDate] as? Date else { return nil }
+        let tamanho = attrs[.size] as? Int ?? 0
+        let chave = "\(sigla)|\(url.path)"
+        if let achada = cache.procurar(chave, data: data, tamanho: tamanho) { return achada }
+        let p = Self.lerArquivo(url, projeto: projeto, sigla: sigla)
+        cache.guardar(chave, data: data, tamanho: tamanho, pergunta: p)
+        return p
     }
 
     private static func lerJSON(_ url: URL) -> JSONOrdenado? {

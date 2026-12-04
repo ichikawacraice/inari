@@ -31,20 +31,27 @@ final class ModeloDePerguntas {
     @ObservationIgnored private var vigia: VigiaRecursiva?
     @ObservationIgnored private var releitura: Task<Void, Never>?
     @ObservationIgnored private var fimDoAviso: Task<Void, Never>?
+    @ObservationIgnored private var geracao = 0
+    @ObservationIgnored private var parado = false
+    /// Chamado quando a aba passa a existir ou deixa de existir (a caixa esconde os cartões do kit com ela).
+    @ObservationIgnored var aoMudarDisponivel: ((Bool) -> Void)?
     /// Sem evento de pasta: cobre o kit instalado depois do Inari, o `siglas.json` e a vigia que não subiu.
     private static let releituraSemEvento: Duration = .seconds(60)
 
     init(pasta: PastaDePerguntas = PastaDePerguntas(raiz: raizDoKit())) {
         self.pasta = pasta
+        // Já no init (um `stat`): a caixa lê antes da primeira releitura e precisa saber se esconde os do kit.
+        self.disponivel = pasta.existe
     }
 
     func iniciar() {
+        parado = false
         iniciarVigia()
         recarregar()
         releitura = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.releituraSemEvento)
-                guard let self else { return }
+                guard !Task.isCancelled, let self else { return }
                 self.iniciarVigia()
                 self.recarregar()
             }
@@ -52,6 +59,7 @@ final class ModeloDePerguntas {
     }
 
     func parar() {
+        parado = true
         vigia?.parar()
         vigia = nil
         releitura?.cancel()
@@ -70,12 +78,26 @@ final class ModeloDePerguntas {
         if nova.iniciar() { vigia = nova }
     }
 
+    /// Lê o disco fora da thread principal (a pasta só cresce) e aplica o resultado aqui. Uma leitura mais
+    /// nova que termina antes de uma velha vence: a velha é descartada pela geração.
     private func recarregar() {
-        let existe = pasta.existe
-        disponivel = existe
-        var lidas: [PerguntaDoKit] = []
+        geracao += 1
+        let minha = geracao
+        let pasta = pasta
+        Task.detached(priority: .utility) { [weak self] in
+            let existe = pasta.existe
+            let lidas = existe ? pasta.abertas() : []
+            await self?.aplicar(existe: existe, lidas: lidas, geracao: minha)
+        }
+    }
+
+    private func aplicar(existe: Bool, lidas: [PerguntaDoKit], geracao g: Int) {
+        guard g == geracao, !parado else { return }
+        if disponivel != existe {
+            disponivel = existe
+            aoMudarDisponivel?(existe)
+        }
         if existe {
-            lidas = pasta.abertas()
             regra.contagem(lidas.count, agora: Date())
         } else {
             // Kit sumiu: aviso fora e regra zerada, para o aviso voltar quando ele reaparecer.

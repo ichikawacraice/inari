@@ -265,3 +265,44 @@ import Testing
         #expect(pasta.existe)
     }
 }
+
+/// Revisão INA-F36: reler só o arquivo que mudou (o kit nunca apaga pergunta; a pasta cresce sem parar).
+@Suite struct CacheDePerguntasTests {
+    @Test func naoRelemArquivoQueNaoMudou() throws {
+        let raiz = FileManager.default.temporaryDirectory
+            .appending(path: "inari-cache-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        let pasta = raiz.appending(path: "perguntas/inari", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: true)
+        let url = pasta.appending(path: "Q1.json", directoryHint: .notDirectory)
+        let data = Date(timeIntervalSince1970: 1_796_000_000)
+        try Data(#"{"id":"Q1","titulo":"A","estado":"aberta"}"#.utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: data], ofItemAtPath: url.path)
+
+        let leitor = PastaDePerguntas(raiz: raiz)
+        #expect(leitor.ler().map(\.titulo) == ["A"])
+
+        // Mesmo tamanho e mesma data: a leitura vem do cache, não do disco.
+        try Data(#"{"id":"Q1","titulo":"B","estado":"aberta"}"#.utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: data], ofItemAtPath: url.path)
+        #expect(leitor.ler().map(\.titulo) == ["A"])
+
+        // Data nova: relê.
+        try FileManager.default.setAttributes([.modificationDate: data.addingTimeInterval(1)], ofItemAtPath: url.path)
+        #expect(leitor.ler().map(\.titulo) == ["B"])
+    }
+}
+
+/// Revisão INA-F36: com a aba Perguntas, o cartão que o kit grava na caixa seria a mesma pergunta duas vezes.
+@Suite struct CartoesDoKitTests {
+    private func cartao(_ id: String, origem: String) -> CartaoDaCaixa {
+        CartaoDaCaixa(id: id, origem: origem, titulo: "T", corpo: "", seNaoDecidir: nil, recomendacao: nil,
+                      projeto: nil, resposta: .texto(padrao: nil), criadoEm: nil, expiraEm: nil)
+    }
+
+    @Test func escondeOsDoKitSoComAAba() {
+        let lista = [cartao("INA-Q1", origem: origemDoKitNaCaixa), cartao("x", origem: "outro")]
+        #expect(cartoesDaCaixaVisiveis(lista, abaDePerguntas: true).map(\.id) == ["x"])
+        #expect(cartoesDaCaixaVisiveis(lista, abaDePerguntas: false).map(\.id) == ["INA-Q1", "x"])
+    }
+}

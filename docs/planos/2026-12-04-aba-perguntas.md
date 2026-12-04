@@ -225,3 +225,15 @@ enum Aba: Hashable { case precisaDeVoce, perguntas, contas, ajustes }
 - Tarefa 2: feita (onda 2, commit 569eb7f, swift test --filter AvisoDePerguntasTests|PerguntasDoKitTests → 18 passed; feita pela dona)
 - Tarefa 4: feita (onda 3, commit 1f8579f, swift test → 622 passed, swift build ok)
 - Decisão (executor): filtro da vigia também casa `/perguntas` no fim — a criação da pasta dispara a releitura sem esperar 60 s.
+- Revisão final (orquestracao:revisor, branch inteira): 0 Crítico, 2 Importantes, ambos corrigidos com teste.
+  - Importante 1: o kit grava cartão na caixa a cada `perguntas nova` → mesma pergunta em duas abas e duas respostas possíveis. Corrigido: `cartoesDaCaixaVisiveis` esconde `origem == "kit-orquestracao"` com a aba no ar (teste `CartoesDoKitTests`); `disponivel` já no init e `aoMudarDisponivel` relê a caixa.
+  - Importante 2: releitura lia os ~1.260 arquivos na thread principal. Corrigido: leitura em `Task.detached` com geração, cache por caminho + data + tamanho (teste `CacheDePerguntasTests`). `swift test` → 625 passed.
+- Menor (adiado): retorno do FSEvents pode usar a vigia já liberada se `parar()` cruzar um retorno em andamento (só ao sair do app).
+- Menor (adiado, parcial): `parar()` agora marca `parado` e o laço testa o cancelamento depois do sleep; a gravação enfileirada ainda pode reagendar o fim do aviso.
+- Menor (adiado): resposta digitada some sem aviso quando outra fonte respondeu antes (`.jaNaoEstaAberta`).
+- Menor (adiado): falha do `rename` perde o `errno` (`CocoaError(.fileWriteUnknown)`).
+- Menor (adiado): a regra do aviso conta números, não ids — troca 1-por-1 na mesma leitura não avisa.
+- Menor (adiado): siglas calculadas colidem (`wicomm-atelie` e `wicomm-design` → WIC); mostrar o projeto quando colidir.
+- Menor (adiado): por 5 s o aviso de perguntas vence o título de um pedido de permissão na pílula; tocar abre Perguntas.
+- Menor (adiado): `perguntas.mudouEm` na trava de clique de "Precisa de você"; `erro` sem como dispensar; surrogate isolado faz a pergunta sumir; pastas temporárias dos testes não são apagadas.
+- Pendência fora do Inari: o kit deveria parar de gravar o cartão na caixa quando o Inari lê `perguntas/` (os cartões ficam em `entrada/` escondidos).
