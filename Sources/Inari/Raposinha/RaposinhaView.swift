@@ -43,24 +43,26 @@ struct RaposinhaView: View {
 
     private func tocar(_ reacao: Reacao) async {
         if reduzirMovimento {
-            if let u = url(reacao.imagemParada) { quadro = AnimacaoWebP(url: u)?.quadro(0)?.imagem }
+            if let u = url(reacao.imagemParada) { quadro = AnimacaoWebP(url: u)?.proximo()?.imagem }
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
-        let animacao = url(reacao.arquivo).flatMap { AnimacaoWebP(url: $0) }
-        if reacao.soPose || (animacao?.quantidade ?? 0) <= 1 {
-            let u = animacao != nil ? url(reacao.arquivo) : url(reacao.imagemParada)
-            if let u { quadro = AnimacaoWebP(url: u)?.quadro(0)?.imagem }
-            if reacao.soPose {
-                try? await Task.sleep(for: .seconds(Reacao.duracaoDaPose))
-                if Task.isCancelled { return }
-            }
-        } else if let animacao {
-            for i in 0..<animacao.quantidade {
-                guard let q = animacao.quadro(i) else { continue }
+        guard let u = url(reacao.arquivo) ?? url(reacao.imagemParada),
+              let animacao = AnimacaoWebP(url: u)
+        else {
+            humor.animacaoTerminou()
+            return
+        }
+        if animacao.quantidade <= 1 {
+            quadro = animacao.proximo()?.imagem
+        } else {
+            // Desconta da espera o tempo gasto compondo, para 10 s durarem 10 s.
+            var prazo = ContinuousClock.now
+            while let q = animacao.proximo() {
                 quadro = q.imagem
-                try? await Task.sleep(for: .seconds(q.duracao))
+                prazo += .seconds(q.duracao)
+                try? await Task.sleep(until: prazo, clock: .continuous)
                 if Task.isCancelled { return }
             }
         }

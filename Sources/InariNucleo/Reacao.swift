@@ -3,9 +3,6 @@ import Foundation
 public enum Reacao: String, Sendable, CaseIterable {
     case repouso, piscada, comemoracao, ouvindo, triste, falando, carinho, resmungo, beberAgua, alongar
 
-    /// Segundos que a pose parada fica na tela antes de voltar à base.
-    public static let duracaoDaPose: TimeInterval = 3
-
     private var nomeBase: String {
         switch self {
         case .repouso: "00-repouso"
@@ -21,12 +18,9 @@ public enum Reacao: String, Sendable, CaseIterable {
         }
     }
 
-    /// Só imagem parada, segurada por `duracaoDaPose` (a animação do alongar será refeita).
-    public var soPose: Bool { self == .alongar }
-
-    /// Animação (WebP); repouso e pose são só o PNG.
+    /// Animação (WebP); o repouso é só o PNG.
     public var arquivo: String {
-        (self == .repouso || soPose) ? "\(nomeBase).png" : "\(nomeBase).webp"
+        self == .repouso ? "\(nomeBase).png" : "\(nomeBase).webp"
     }
 
     /// Imagem parada (PNG) para "Reduzir movimento".
