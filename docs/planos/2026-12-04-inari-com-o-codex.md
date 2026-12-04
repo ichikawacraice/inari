@@ -162,11 +162,11 @@ Regras, só para envelope `.codex` (Claude não muda):
 **Interfaces:**
 - Consome: `InstaladorDeHooks(caminhoDoHook:produto:)`, `eventosGravados(para:)`, `PastaDoCodex.hooks`, `PastaDoCodex.indiceDeSessoes`, `tituloDaSessaoDoCodex`, `linkDaSessao(de:)`, `ModeloDeCartao.produto`.
 
-- [ ] **Passo 1:** `HooksView(produto: Produto)`: título "Hooks do Claude Code" / "Hooks do Codex", arquivo `~/.claude/settings.json` / `~/.codex/hooks.json`, mensagens de erro com o nome do arquivo certo. No Codex, depois de instalado: "Falta um passo no Codex: abra o Codex, digite /hooks e confie nos hooks do Inari (no app: Ajustes > Hooks). Sem isso o Codex não os roda." `SecaoGeral` mostra as duas (`HooksView(produto: .claude)` e `.codex`).
-- [ ] **Passo 2:** `CartaoView`: selo pequeno com `m.produto.nome` no cabeçalho (cartão normal e linha compacta); rótulo do `.abrirNoClaude` = `"Abrir no \(m.produto.nome)"`. `TitulosDeSessao.titulo(de p: Pendencia)`: codex → `tituloDaSessaoDoCodex(p.sessao, indice: PastaDoCodex.indiceDeSessoes)`; claude → o de hoje.
-- [ ] **Passo 3:** `ModeloDoApp`: troca `linkDaSessao(p.sessaoDoApp)` por `linkDaSessao(de: p)`; `abrirNoClaude(_:)` recebe o produto e, sem link, ativa o app certo (Codex: `localizedName == "ChatGPT"` ou `"Codex"`).
-- [ ] **Passo 4:** `swift build` + `swift test --filter ModeloDeCartaoTests` → PASS.
-- [ ] **Passo 5: commit** — `feat: ajustes instalam os hooks do Codex e o cartão mostra o produto (INA-F41)`
+- [x] **Passo 1:** `HooksView(produto: Produto)`: título "Hooks do Claude Code" / "Hooks do Codex", arquivo `~/.claude/settings.json` / `~/.codex/hooks.json`, mensagens de erro com o nome do arquivo certo. No Codex, depois de instalado: "Falta um passo no Codex: abra o Codex, digite /hooks e confie nos hooks do Inari (no app: Ajustes > Hooks). Sem isso o Codex não os roda." `SecaoGeral` mostra as duas (`HooksView(produto: .claude)` e `.codex`).
+- [x] **Passo 2:** `CartaoView`: selo pequeno com `m.produto.nome` no cabeçalho (cartão normal e linha compacta); rótulo do `.abrirNoClaude` = `"Abrir no \(m.produto.nome)"`. `TitulosDeSessao.titulo(de p: Pendencia)`: codex → `tituloDaSessaoDoCodex(p.sessao, indice: PastaDoCodex.indiceDeSessoes)`; claude → o de hoje.
+- [x] **Passo 3:** `ModeloDoApp`: troca `linkDaSessao(p.sessaoDoApp)` por `linkDaSessao(de: p)`; `abrirNoClaude(_:)` recebe o produto e, sem link, ativa o app certo (Codex: `localizedName == "ChatGPT"` ou `"Codex"`).
+- [x] **Passo 4:** `swift build` + `swift test --filter ModeloDeCartaoTests` → PASS.
+- [x] **Passo 5: commit** — `feat: ajustes instalam os hooks do Codex e o cartão mostra o produto (INA-F41)`
 
 ### Tarefa 6: docs, prova real
 
@@ -176,8 +176,8 @@ Regras, só para envelope `.codex` (Claude não muda):
 - Mudar: `docs/contratos.md` (seção "Codex": eventos, regras, o que grava)
 - Criar: `docs/adr/2026-12-04-hooks-do-codex.md`
 
-- [ ] **Passo 1:** contratos + ADR (hooks.json em vez de `notify`; produto por argumento; confiança pelo operador; "esperando você" emulado).
-- [ ] **Passo 2:** gate: `swift test` + `swift build` + `scripts/montar-app.sh`.
+- [x] **Passo 1:** contratos + ADR (hooks.json em vez de `notify`; produto por argumento; confiança pelo operador; "esperando você" emulado).
+- [x] **Passo 2:** gate: `swift test` + `swift build` + `scripts/montar-app.sh`.
 - [ ] **Passo 3: prova real** — abrir o build, instalar os hooks do Codex; operador confia em `/hooks` e roda o roteiro de prova (repassado pela orquestradora): pedido de aprovação chega na ilha e Permitir/Negar valem; "Esperando você" aparece ~60 s depois do fim do turno; pergunta do `request_user_input` (medir se gera algum evento).
 - [ ] **Passo 4:** `scripts/voltar-para-develop.sh`.
 
@@ -197,3 +197,5 @@ Regras, só para envelope `.codex` (Claude não muda):
 - Tarefa 3: feita (onda 2, commit b97d6e2, `ModeloDeCartaoTests|TituloDaSessaoTests` → verde)
 - Tarefa 4: feita (onda 2, commit fe9277d, `InstaladorDeHooksTests` → 26/26)
 - Onda 2 conferida: filtros das quatro suítes → 127/127, `swift build` → ok.
+- Tarefa 5: feita (onda 3, commit 66a6331, `swift build` → 0 avisos, `ModeloDeCartaoTests` → 28/28)
+- Tarefa 6, passos 1–2: ADR e contrato (commit d4ee356); gate `swift test` → 648/648, `swift build` ok, `scripts/montar-app.sh` ok. Prova real com o operador em curso (roteiro repassado pela orquestradora às 18:14).
