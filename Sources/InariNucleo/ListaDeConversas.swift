@@ -112,47 +112,6 @@ public struct ListaDeConversas: Sendable {
 
     // MARK: Gravação
 
-    private static func criarPasta(_ dir: URL) {
-        try? FileManager.default.createDirectory(
-            at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-    }
-
-    /// Temporário + `rename`; o arquivo fica 0600.
-    private static func escreverAtomico(_ caminho: URL, _ dados: String) throws {
-        criarPasta(caminho.deletingLastPathComponent())
-        let tmp = URL(fileURLWithPath: caminho.path + ".troca-tmp")
-        try Data(dados.utf8).write(to: tmp)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: tmp.path)
-        try renomear(tmp, caminho)
-    }
-
-    private static func renomear(_ de: URL, _ para: URL) throws {
-        if rename(de.path, para.path) != 0 {
-            let codigo = errno
-            try? FileManager.default.removeItem(at: de)
-            throw NSError(domain: NSPOSIXErrorDomain, code: Int(codigo))
-        }
-    }
-
-    /// Origem ausente apaga o destino; senão copia para temporário (0600, mesma data de modificação) e renomeia.
-    private static func copiarArquivo(_ origem: URL, _ destino: URL) throws {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: origem.path) else {
-            try? fm.removeItem(at: destino)
-            return
-        }
-        criarPasta(destino.deletingLastPathComponent())
-        let tmp = URL(fileURLWithPath: destino.path + ".troca-tmp")
-        try? fm.removeItem(at: tmp)
-        try fm.copyItem(at: origem, to: tmp)
-        var atributos: [FileAttributeKey: Any] = [.posixPermissions: 0o600]
-        if let d = try? fm.attributesOfItem(atPath: origem.path)[.modificationDate] as? Date {
-            atributos[.modificationDate] = d
-        }
-        try fm.setAttributes(atributos, ofItemAtPath: tmp.path)
-        try renomear(tmp, destino)
-    }
-
     /// Grava a entrada no recuo em que ela veio; sem pista, tabulação.
     private static func gravarEntrada(_ caminho: URL, _ obj: JSONOrdenado, textoOriginal: String) throws {
         let recuo = JSONOrdenado.detectarRecuo(textoOriginal)
@@ -183,7 +142,7 @@ public struct ListaDeConversas: Sendable {
 
     /// Move o arquivo para `dir/<nome>`; nome já usado ganha sufixo (`local_x.1.json`), nunca se sobrescreve.
     private static func guardarNaReserva(_ caminho: URL, _ dir: URL, _ nome: String) throws {
-        criarPasta(dir)
+        criarPastaPrivada(dir)
         let fm = FileManager.default
         var base = nome
         var ext = ""
@@ -266,7 +225,7 @@ public struct ListaDeConversas: Sendable {
             return a ?? b
         }
 
-        Self.criarPasta(alvo)
+        criarPastaPrivada(alvo)
         var removidas = 0
         for nome in alvos.keys.sorted() {
             guard let e = alvos[nome], let m = marcaDe(e) else { continue }
@@ -275,7 +234,7 @@ public struct ListaDeConversas: Sendable {
             guard let reserva else { continue } // sem pasta de reserva, fica na lista
             do {
                 try Self.guardarNaReserva(e.caminho, reserva.appendingPathComponent(conta).appendingPathComponent(org), nome)
-                try Self.escreverAtomico(
+                try escreverAtomico(
                     alvo.appendingPathComponent("deleted_\(e.idLocal)"),
                     m.texto.isEmpty ? String(Int64(agora)) : m.texto)
             } catch { continue }
@@ -316,7 +275,7 @@ public struct ListaDeConversas: Sendable {
                         caminhoAlvo, Self.comSessionId(cheios.fonte.obj, de: cheios.destino.obj),
                         textoOriginal: cheios.destino.texto)
                 } else {
-                    try Self.copiarArquivo(s.caminho, caminhoAlvo)
+                    try copiarArquivo(de: s.caminho, para: caminhoAlvo)
                 }
                 // O destino fica com a data da origem: sem isso a cópia pareceria mais nova e cada troca a reescreveria.
                 if let d = try? FileManager.default.attributesOfItem(atPath: s.caminho.path)[.modificationDate] as? Date {
@@ -390,8 +349,8 @@ public struct ListaDeConversas: Sendable {
             ("residuo", .numero(String(residuo))),
             ("em", .texto(Self.iso(agora))),
         ]))
-        Self.criarPasta(dados)
-        try Self.escreverAtomico(arquivoDaLista, r.texto(recuo: .espacos(2)))
+        criarPastaPrivada(dados)
+        try escreverAtomico(arquivoDaLista, r.texto(recuo: .espacos(2)))
     }
 
     /// Igual ao `Date.toISOString()` do JS: `1970-01-01T00:00:00.000Z`.

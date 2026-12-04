@@ -6,7 +6,7 @@ public enum ErroDaPasta: Error, Equatable {
     case idInseguro
 }
 
-/// A pasta de dados do app desktop do Claude. Só leitura.
+/// A pasta de dados do app desktop do Claude. Só a troca de conta grava (`gravarConfig`).
 public struct PastaDoApp: Sendable {
     public static let padrao: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Claude")
@@ -32,6 +32,11 @@ public struct PastaDoApp: Sendable {
 
     public func lerConfig() throws(ErroDaPasta) -> [(String, JSONOrdenado)] {
         try Self.lerConferido(config)
+    }
+
+    /// Grava o `config.json` em tabulação, sem `\n` final (temporário + `rename`, `0600`).
+    public func gravarConfig(_ objeto: [(String, JSONOrdenado)]) throws {
+        try escreverAtomico(config, JSONOrdenado.objeto(objeto).texto(recuo: .tabulacao))
     }
 
     /// A conta logada, ou `nil` sem login.

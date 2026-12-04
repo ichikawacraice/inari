@@ -14,7 +14,7 @@ public struct ContaGuardada: Sendable, Equatable, Identifiable {
     }
 }
 
-/// A pasta de logins guardados (formato do Claude Account Switcher). Só leitura.
+/// A pasta de logins guardados (formato do Claude Account Switcher).
 public struct LojaDeContas: Sendable {
     public static let padrao: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".claude-account-switcher")
@@ -74,5 +74,55 @@ public struct LojaDeContas: Sendable {
             guard Self.idSeguro(id), case .objeto = valor else { return nil }
             return (id, valor["nome"]?.comoTexto)
         }
+    }
+
+    // MARK: Gravar o estado
+
+    private var arquivoDoEstado: URL { raiz.appendingPathComponent("estado.json") }
+
+    /// Lê o `estado.json` para reescrever: ausente = objeto vazio; torto = recusa (não apaga o que não entende).
+    private func estadoParaGravar() throws -> JSONOrdenado {
+        guard FileManager.default.fileExists(atPath: arquivoDoEstado.path) else { return .objeto([]) }
+        guard let dados = try? Data(contentsOf: arquivoDoEstado),
+              let texto = String(data: dados, encoding: .utf8),
+              let estado = try? JSONOrdenado.ler(texto),
+              case .objeto = estado
+        else { throw ErroDaPasta.formato }
+        return estado
+    }
+
+    private func gravarEstado(_ estado: JSONOrdenado) throws {
+        try escreverAtomico(arquivoDoEstado, estado.texto(recuo: .espacos(2)))
+    }
+
+    /// Anota a conta em `contas` (mantém o nome; `salvoEm` em ISO 8601 com milissegundos, como o `toISOString` do JS).
+    /// Campos que o Inari não conhece, no estado e na conta, ficam como estavam.
+    public func registrar(_ id: String, agora: Date) throws {
+        guard Self.idSeguro(id) else { throw ErroDaPasta.idInseguro }
+        var estado = try estadoParaGravar()
+        var contas = estado["contas"] ?? .objeto([])
+        if case .objeto = contas {} else { contas = .objeto([]) }
+        var conta = contas[id] ?? .objeto([])
+        if case .objeto = conta {} else { conta = .objeto([]) }
+        let nome = conta["nome"]?.comoTexto ?? ""
+        conta.definir("nome", .texto(nome.isEmpty ? String(id.prefix(8)) : nome))
+        conta.definir("salvoEm", .texto(Self.iso(agora)))
+        contas.definir(id, conta)
+        estado.definir("contas", contas)
+        try gravarEstado(estado)
+    }
+
+    /// Marca a conta ativa no `estado.json`.
+    public func marcarAtiva(_ id: String) throws {
+        guard Self.idSeguro(id) else { throw ErroDaPasta.idInseguro }
+        var estado = try estadoParaGravar()
+        estado.definir("ativa", .texto(id))
+        try gravarEstado(estado)
+    }
+
+    private static func iso(_ data: Date) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.string(from: data)
     }
 }
