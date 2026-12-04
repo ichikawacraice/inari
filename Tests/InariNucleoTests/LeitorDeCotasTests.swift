@@ -578,4 +578,34 @@ private func duasContas() throws -> Cenario {
             #expect(await leitor.reler() == .semChave)
         }
     }
+
+    @Test func chaveGuardadaQueNaoAbreNadaEApagadaMesmoComContaSemLogin() async throws {
+        let c = try Cenario(logins: [("aaa", true, "TOKEN-A", nil), ("bbb", false, nil, nil)]); defer { c.apagar() }
+        let cofre = CofreFalso(derivar("outra"))
+        let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: ClienteFalso(), cofre: cofre)
+        #expect(await leitor.retomar())
+        #expect(await leitor.reler() == .chaveNaoServe)
+        #expect(await cofre.bytes == nil)
+    }
+
+    @Test func gestoPedeASenhaDeNovoQuandoAChaveNaoAbreAContaEmUso() async throws {
+        // A senha do Claude mudou: o login da conta em uso já usa a nova; o guardado no switcher, a velha.
+        let c = try Cenario(logins: [
+            ("aaa", true, nil, cifrar(login(conta: "aaa", token: "TOKEN-A"), senha: "peanuts")),
+            ("bbb", false, nil, cifrar(login(conta: "bbb", token: "TOKEN-B"), senha: "velha")),
+        ]); defer { c.apagar() }
+        let http = ClienteFalso()
+        await http.definirUso("TOKEN-A", .ok(200, corpo(corpoBom)))
+        await http.definirUso("TOKEN-B", .ok(200, corpo(corpoBom)))
+        let cofre = CofreFalso(derivar("velha"))
+        let senha = SenhaFalsa(.success("peanuts"))
+        let leitor = c.leitor(senha: senha, http: http, cofre: cofre)
+        #expect(await leitor.retomar())
+        #expect(await leitor.reler() == .lidas)
+        #expect(await leitor.cotas()["aaa"]?.erro == .venceu)
+        #expect(await leitor.lerComGesto() == .lidas)
+        #expect(await senha.chamadas == 1)
+        #expect(await leitor.cotas()["aaa"]?.semana?.uso == 10)
+        #expect(await cofre.bytes == derivar("peanuts"))
+    }
 }

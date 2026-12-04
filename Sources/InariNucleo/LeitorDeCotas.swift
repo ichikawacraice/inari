@@ -67,6 +67,8 @@ public actor LeitorDeCotas {
     private var chaveNoCofre = false
     /// Alguma conta da leitura em curso decifrou o login com a chave.
     private var decifrouAlgum = false
+    /// Na última vez em que foi lida, a conta em uso não abriu com a chave: o gesto pede a senha de novo.
+    private var ativaNaoAbriu = false
     private var lendo = false
     private var tentarDepois: [String: Date] = [:]
     /// A última ida à rede de cada conta (o intervalo das contas que não estão em uso conta daqui).
@@ -104,6 +106,12 @@ public actor LeitorDeCotas {
         defer { lendo = false }
         // Sem lista de contas não vale pedir a senha.
         guard (try? loja.contas()) != nil else { return .semContas }
+        if ativaNaoAbriu, let velha = chave { // senha do Claude trocada: a chave (talvez do cofre) é a antiga
+            velha.descartar()
+            chave = nil
+            chaveNoCofre = false
+            ativaNaoAbriu = false
+        }
         if chave == nil {
             estadoDaChave = .lendo
             let texto: String
@@ -157,6 +165,7 @@ public actor LeitorDeCotas {
         chave?.descartar()
         chave = nil
         chaveNoCofre = false
+        ativaNaoAbriu = false
         estadoDaChave = .sem
         await cofre?.apagar()
     }
@@ -197,6 +206,7 @@ public actor LeitorDeCotas {
             let leitura = await lerConta(conta, chave: chave, velho: velho)
             tentadas += 1
             if leitura.chaveRuim { ruins += 1 }
+            if conta.ativa { ativaNaoAbriu = leitura.chaveRuim }
             var nova = leitura.cota ?? velho // o erro não apaga o último uso bom
             nova.erro = leitura.erro
             nova.email = leitura.email ?? velho.email
@@ -204,7 +214,8 @@ public actor LeitorDeCotas {
             depois[conta.id] = nova
         }
         // Só com todas tentadas: a conta em uso sozinha com login torto não prova que a chave não serve.
-        if tentadas > 0, ruins == tentadas, puladas == 0 {
+        // Conta sem login não conta a favor da chave: basta nenhuma ter decifrado.
+        if ruins > 0, !decifrouAlgum, puladas == 0 {
             await esquecerChave()
             return .chaveNaoServe
         }

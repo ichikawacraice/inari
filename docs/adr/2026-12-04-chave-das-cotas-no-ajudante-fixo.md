@@ -41,7 +41,12 @@ Ajudante fixo, aprovado na INA-Q52:
 ## Consequências
 
 - O contrato "segredo só em memória" muda: a chave derivada (não a senha) fica no Keychain do usuário até não servir mais.
-- A garantia é a mesma da identidade local: um programa do usuário que assine código com "Inari Dev Local" (o `codesign` tem a chave liberada, ver ADR da assinatura) consegue se passar pelo Inari e pedir a chave ao ajudante. Em Mac compartilhado, não crie a identidade.
+- A conferência do pai segura leitura casual (outro programa rodando o ajudante direto é recusado), não um programa malicioso rodando com o usuário. Formas baratas de enganá-la, sem precisar do `codesign`:
+  - assinar código com "Inari Dev Local" (o `codesign` tem a chave liberada, ver ADR da assinatura);
+  - criar o ajudante como neto e trocar a imagem do filho pelo Inari verdadeiro, mantendo o pid que o ajudante confere (`getppid()`);
+  - abrir o Inari verdadeiro com `DYLD_INSERT_LIBRARIES` (o app não usa o runtime reforçado);
+  - trocar o ajudante instalado depois que o Inari o conferiu, ao abrir, e receber a chave no próximo `guardar`.
+  Uma defesa de verdade pediria XPC com conferência pelo audit token e o runtime reforçado no Inari (follow-up). Esse programa já poderia ler os logins cifrados e esperar o próximo "Ler cotas"; em Mac compartilhado, não crie a identidade.
 - Mudou o código do `inari-cofre`? Suba `AjudanteDoCofre.versao`. O ajudante novo não lê o item do velho: a primeira leitura volta a pedir o clique em "Ler cotas", uma vez. Esquecer de subir não quebra nada (o ajudante instalado continua o velho).
 - O ajudante usa `SecKeychainSetUserInteractionAllowed` (obsoleto desde 10.10, ainda funciona): o build mostra um aviso de obsolescência.
 - Itens de versões velhas são apagados quando o Keychain deixa; os que ele não deixa apagar sem aviso ficam órfãos e inofensivos.
