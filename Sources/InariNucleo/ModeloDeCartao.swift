@@ -184,11 +184,11 @@ private func tituloECorpo(ferramenta: String?, entrada: ValorJSON?) -> (String, 
     case "WebFetch":
         if let c = campo("url") { return ("Abrir página", nil, c) }
     case "mcp__ccd_session__start_session":
-        // Mesma frase do app do Claude, mais o modelo; o JSON fica só no "Ver tudo" (INA-F13).
+        // O título do cartão já diz "Iniciar sessão": o corpo é só o nome da sessão e o modelo; o JSON fica no "Ver tudo" (INA-F13, INA-F30).
         if let t = campo("title") {
-            var modelo = campo("model") ?? "modelo padrão"
-            if let esforco = campo("effort") { modelo += " · esforço \(esforco)" }
-            let frase = "Permitir que o Claude inicie a sessão \"\(t)\"?\nModelo: \(modelo)"
+            var modelo = campo("model").map(nomeLegivelDoModelo) ?? "modelo padrão"
+            if let esforco = campo("effort") { modelo += " · esforço \(nomeLegivelDoEsforco(esforco))" }
+            let frase = "\(t)\n\(modelo)"
             return ("Iniciar sessão", frase, "\(frase)\n\n\(jsonLegivel(entrada))")
         }
     default:
@@ -197,6 +197,19 @@ private func tituloECorpo(ferramenta: String?, entrada: ValorJSON?) -> (String, 
     let titulos = ["Bash": "Rodar comando", "Edit": "Editar arquivo", "MultiEdit": "Editar arquivo",
                    "Write": "Criar arquivo", "Read": "Ler arquivo", "WebFetch": "Abrir página"]
     return (titulos[nome] ?? nome, nil, jsonLegivel(entrada))
+}
+
+/// "claude-sonnet-5-5" vira "Sonnet 5.5"; id fora do padrão volta como veio.
+func nomeLegivelDoModelo(_ id: String) -> String {
+    let partes = id.split(separator: "-").map(String.init)
+    guard partes.count >= 3, partes[0] == "claude", let familia = partes[1].first, partes[1].allSatisfy(\.isLetter) else { return id }
+    let versao = partes.dropFirst(2).prefix { $0.count <= 2 && $0.allSatisfy(\.isNumber) }
+    guard !versao.isEmpty else { return id }
+    return "\(familia.uppercased())\(partes[1].dropFirst()) \(versao.joined(separator: "."))"
+}
+
+func nomeLegivelDoEsforco(_ esforco: String) -> String {
+    ["low": "baixo", "medium": "médio", "high": "alto", "xhigh": "muito alto", "max": "máximo"][esforco] ?? esforco
 }
 
 private func jsonLegivel(_ valor: ValorJSON?) -> String {

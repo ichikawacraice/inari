@@ -32,13 +32,16 @@ private func pendencia(
             "background": .texto("contexto longo"),
         ])))
         #expect(com.titulo == "Iniciar sessão")
-        #expect(com.corpo == "Permitir que o Claude inicie a sessão \"\(titulo)\"?\nModelo: claude-opus-5-5 · esforço medium")
+        #expect(com.corpo == "\(titulo)\nOpus 5.5 · esforço médio")
         #expect(com.corpoCompleto.hasPrefix(com.corpo + "\n\n"))
         #expect(com.corpoCompleto.contains("contexto longo"))
         let sem = cartao(de: pendencia(.permissao, ferramenta: "mcp__ccd_session__start_session", entrada: .objeto([
             "title": .texto("X"),
         ])))
-        #expect(sem.corpo == "Permitir que o Claude inicie a sessão \"X\"?\nModelo: modelo padrão")
+        #expect(sem.corpo == "X\nmodelo padrão")
+        #expect(nomeLegivelDoModelo("claude-fable-5-2") == "Fable 5.2")
+        #expect(nomeLegivelDoModelo("claude-sonnet-4-5-20250929") == "Sonnet 4.5")
+        #expect(nomeLegivelDoModelo("gpt-x") == "gpt-x")
     }
 
     @Test func pedidoSoltoSoAbreOuDispensa() {
@@ -257,7 +260,7 @@ private func pendencia(
         #expect(c.titulo == "Sessão sugerida")
         #expect(c.corpo == "Migrar o cofre")
         // O "Ver tudo" mostra o que a sessão vai rodar antes do clique que já a cria (revisão INA-F20).
-        #expect(c.corpoCompleto.contains("Modelo:"))
+        #expect(c.corpoCompleto.contains("modelo padrão"))
         #expect(c.corpoCompleto.contains("own_initiative"))
         #expect(c.acoes == [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude])
     }
