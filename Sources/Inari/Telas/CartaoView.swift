@@ -15,7 +15,7 @@ struct CartaoView: View {
     @State private var escolhas: [String: [String]] = [:]
 
     private var modelo: ModeloDeCartao {
-        cartao(de: pendencia, tituloDaSessao: TitulosDeSessao.compartilhado.titulo(de: pendencia.sessaoDoApp),
+        cartao(de: pendencia, tituloDaSessao: TitulosDeSessao.compartilhado.titulo(de: pendencia),
             apertaNoClaude: apertaNoClaude)
     }
     private var medidas: MedidasDaIlha { MedidasDaIlha.de(modo) }
@@ -34,6 +34,7 @@ struct CartaoView: View {
     private func linha(_ m: ModeloDeCartao) -> some View {
         HStack(spacing: 8) {
             Circle().fill(Paleta.laranja).frame(width: 6, height: 6)
+            selo(m.produto)
             Text(m.cabecalho).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
                 .lineLimit(1).layoutPriority(1)
             Text(m.nota ?? m.corpo).font(.system(size: 12))
@@ -58,6 +59,7 @@ struct CartaoView: View {
     private func cartaoNormal(_ m: ModeloDeCartao) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
+                selo(m.produto)
                 Text(m.cabecalho).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
                     .lineLimit(1)
                 Text(m.titulo).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
@@ -197,12 +199,20 @@ struct CartaoView: View {
         !m.perguntas.isEmpty && m.perguntas.allSatisfy { !escolhas[$0.texto, default: []].isEmpty }
     }
 
+    /// De qual ferramenta veio o aviso (INA-F41).
+    private func selo(_ produto: Produto) -> some View {
+        Text(produto.nome).font(.system(size: 10, weight: .semibold)).foregroundStyle(Paleta.secundario)
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .overlay(Capsule().stroke(Paleta.secundario.opacity(0.5), lineWidth: 0.5))
+            .fixedSize()
+    }
+
     private func rotulo(_ acao: Acao) -> String {
         switch acao {
         case .permitir: "Permitir"
         case .negar: "Negar"
         case .responder: "Responder"
-        case .abrirNoClaude: "Abrir no Claude"
+        case .abrirNoClaude: "Abrir no \(pendencia.produto.nome)"
         case .dispensar: "Dispensar"
         case .criarSessao: "Criar sessão"
         case .fazerAqui: "Fazer aqui"

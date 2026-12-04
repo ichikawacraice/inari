@@ -321,10 +321,11 @@ final class ModeloDoApp {
             // Um clique só (INA-F20): aprova o pedido; o aperto sai quando o `PostToolUse` trouxer a tarefa.
             // Hook já solto: o coordenador recusa e o cartão segue como está.
             let coordenador = coordenador
-            let link = linkDaSessao(p.sessaoDoApp)
+            let link = linkDaSessao(de: p)
+            let produto = p.produto
             Task { @MainActor [weak self] in
                 // Hook vencido entre o clique e a vez do coordenador: o pedido está no app, abre a sessão.
-                if await !coordenador.encomendar(p.id, botao) { self?.abrirNoClaude(link) }
+                if await !coordenador.encomendar(p.id, botao) { self?.abrirNoClaude(link, produto: produto) }
             }
             return true
         }
@@ -332,7 +333,7 @@ final class ModeloDoApp {
             apertarNoApp(botao, acao: acao, em: p)
             return true
         }
-        if acao == .abrirNoClaude { abrirNoClaude(linkDaSessao(p.sessaoDoApp)) }
+        if acao == .abrirNoClaude { abrirNoClaude(linkDaSessao(de: p), produto: p.produto) }
         guard let decisao = decisao(para: acao, em: p, escolhas: escolhas) else { return true }
         if acao == .abrirNoClaude, p.expiraEm != nil {
             // O pedido segue aberto no app: solta o hook (o aviso nativo assume) e o cartão fica (INA-F15).
@@ -364,7 +365,7 @@ final class ModeloDoApp {
 
     /// Abre a sessão pelo deep link e aperta o botão do cartão nativo; sem permissão ou sem achar, o desfecho é o recuo.
     private func apertarNoApp(_ botao: BotaoDoApp, acao: Acao, em p: Pendencia) {
-        abrirNoClaude(linkDaSessao(p.sessaoDoApp))
+        abrirNoClaude(linkDaSessao(de: p), produto: p.produto)
         let titulo = propostaDeSessao(p.evento)?.titulo ?? ""
         Task { @MainActor [weak self] in
             let resultado: ResultadoDoAperto = titulo.isEmpty ? .naoAchou : await ApertadorDoClaude.apertar(botao, titulo: titulo)
@@ -503,11 +504,13 @@ final class ModeloDoApp {
         }
     }
 
-    private func abrirNoClaude(_ link: URL?) {
+    /// Abre a sessão pelo link; sem link, traz o app do produto (o Codex mora no ChatGPT.app ou no Codex.app).
+    private func abrirNoClaude(_ link: URL?, produto: Produto) {
         if let link, NSWorkspace.shared.open(link) { return }
-        if let app = NSWorkspace.shared.runningApplications.first(where: { $0.localizedName == "Claude" }) {
+        let nomes: Set<String> = produto == .codex ? ["ChatGPT", "Codex"] : ["Claude"]
+        if let app = NSWorkspace.shared.runningApplications.first(where: { nomes.contains($0.localizedName ?? "") }) {
             app.activate()
-        } else {
+        } else if produto == .claude {
             NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Claude.app"))
         }
     }

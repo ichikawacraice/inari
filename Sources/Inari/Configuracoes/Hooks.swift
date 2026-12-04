@@ -3,39 +3,67 @@ import InariNucleo
 import ServiceManagement
 import SwiftUI
 
-/// Hooks do Claude Code: estado, eventos, Instalar/Remover, backup e erro.
+/// Hooks do Claude Code ou do Codex (INA-F41): estado, eventos, Instalar/Remover, backup e erro.
 struct HooksView: View {
+    let produto: Produto
+
     @State private var instalado = false
     @State private var aviso: String?
     @State private var erro: String?
 
     private let instalador: InstaladorDeHooks?
 
-    init() {
+    init(produto: Produto) {
+        self.produto = produto
         instalador = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL)
-            .map { InstaladorDeHooks(caminhoDoHook: $0) }
+            .map { InstaladorDeHooks(caminhoDoHook: $0, produto: produto) }
+    }
+
+    private var arquivo: URL {
+        switch produto {
+        case .claude: Caminhos.ajustesDoClaude
+        case .codex: PastaDoCodex.hooks
+        }
+    }
+
+    /// Caminho como o operador o reconhece (`~/…`).
+    private var nomeDoArquivo: String {
+        let casa = FileManager.default.homeDirectoryForCurrentUser.path
+        let caminho = arquivo.path
+        return caminho.hasPrefix(casa) ? "~" + caminho.dropFirst(casa.count) : caminho
+    }
+
+    private var titulo: String {
+        switch produto {
+        case .claude: "Hooks do Claude Code"
+        case .codex: "Hooks do Codex"
+        }
     }
 
     var body: some View {
         Section {
-            Text("Hooks do Claude Code").fontWeight(.semibold)
-            Text(instalado ? "Instalados em ~/.claude/settings.json." : "Não instalados.")
+            Text(titulo).fontWeight(.semibold)
+            Text(instalado ? "Instalados em \(nomeDoArquivo)." : "Não instalados.")
                 .foregroundStyle(.secondary)
             if instalador == nil {
                 Text("Só dá para instalar a partir do Inari.app (scripts/montar-app.sh). Este processo não está dentro de um .app.")
                     .font(.callout).foregroundStyle(.orange)
             }
+            if instalado && produto == .codex {
+                Text("Falta um passo no Codex: abra o Codex, digite /hooks e confie nos hooks do Inari (no app: Ajustes > Hooks). Sem isso o Codex não os roda.")
+                    .font(.callout).foregroundStyle(.orange)
+            }
             if !instalado {
-                Text("Serão gravados em ~/.claude/settings.json (com backup antes):")
+                Text("Serão gravados em \(nomeDoArquivo) (com backup antes):")
                     .font(.callout).foregroundStyle(.secondary)
-                ForEach(InstaladorDeHooks.eventosGravados, id: \.self) { evento in
+                ForEach(InstaladorDeHooks.eventosGravados(para: produto), id: \.self) { evento in
                     Text("• \(descricao(evento))").font(.caption).foregroundStyle(.secondary)
                 }
             }
             HStack {
-                Button("Instalar hooks") { executar { try $0.instalar(em: Caminhos.ajustesDoClaude) } }
+                Button("Instalar hooks") { executar { [arquivo] in try $0.instalar(em: arquivo) } }
                     .disabled(instalador == nil || instalado)
-                Button("Remover hooks") { executar { try $0.desinstalar(de: Caminhos.ajustesDoClaude) } }
+                Button("Remover hooks") { executar { [arquivo] in try $0.desinstalar(de: arquivo) } }
                     .disabled(instalador == nil || !instalado)
             }
             if let aviso { Text(aviso).font(.callout).foregroundStyle(.green) }
@@ -51,7 +79,7 @@ struct HooksView: View {
     }
 
     private func atualizar() {
-        let dados = try? Data(contentsOf: Caminhos.ajustesDoClaude)
+        let dados = try? Data(contentsOf: arquivo)
         instalado = instalador?.estaInstalado(dados) ?? false
     }
 
@@ -66,9 +94,9 @@ struct HooksView: View {
                 aviso = "Feito. Não havia arquivo anterior para copiar (ou nada mudou), então não há backup."
             }
         } catch ErroDoInstalador.jsonInvalido {
-            erro = "O ~/.claude/settings.json não é um JSON válido (ou a chave hooks tem formato inesperado). Nada foi alterado."
+            erro = "O \(nomeDoArquivo) não é um JSON válido (ou a chave hooks tem formato inesperado). Nada foi alterado."
         } catch {
-            erro = "Não consegui alterar o settings.json: \(error.localizedDescription)"
+            erro = "Não consegui alterar o \(nomeDoArquivo): \(error.localizedDescription)"
         }
         atualizar()
     }
