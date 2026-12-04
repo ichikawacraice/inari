@@ -33,7 +33,7 @@ import Testing
         var h = HumorDaRaposinha()
         var gestos: [Reacao] = []
         for s in 0..<40 {
-            h.clique(em: base.addingTimeInterval(Double(s)), usando: &gerador)
+            h.clique(em: base.addingTimeInterval(Double(s) * 13), usando: &gerador)
             gestos.append(h.reacao)
             h.animacaoTerminou()
         }
@@ -42,16 +42,33 @@ import Testing
         #expect(Set(gestos) == Set(Reacao.gestosDeCarinho))
     }
 
-    @Test func tresCliquesRapidosResmunga() {
+    @Test func seisCliquesNoMinutoResmunga() {
         var h = HumorDaRaposinha()
-        for ms in [0, 200, 400] { h.clique(em: base.addingTimeInterval(Double(ms) / 1000)) }
+        for s in [0.0, 10, 20, 30, 40, 50] { h.clique(em: base.addingTimeInterval(s)) }
         #expect(h.reacao == .resmungo)
     }
 
-    @Test func tresCliquesLentosNaoResmunga() {
+    @Test func cliquesForaDoMinutoNaoResmungam() {
         var h = HumorDaRaposinha()
-        for ms in [0, 500, 1000] { h.clique(em: base.addingTimeInterval(Double(ms) / 1000)) }
+        for s in [0.0, 1, 2, 3, 4, 70, 71] {
+            h.clique(em: base.addingTimeInterval(s))
+            #expect(h.reacao != .resmungo)
+            #expect(h.fimDaBirra == nil)
+        }
+    }
+
+    @Test func tresCliquesRapidosNaoResmungam() {
+        var h = HumorDaRaposinha()
+        for ms in [0, 200, 400] { h.clique(em: base.addingTimeInterval(Double(ms) / 1000)) }
         #expect(Reacao.gestosDeCarinho.contains(h.reacao))
+    }
+
+    /// Ouvindo música (gesto do repouso), um pedido enviado põe ela para digitar na hora.
+    @Test func gestoDoRepousoCedeABaseNova() {
+        var h = HumorDaRaposinha()
+        h.gesto(.ouvirMusica)
+        h.sinal(.pedidoEnviado(sessao: "a"), em: base)
+        #expect(h.reacao == .digitando)
     }
 
     @Test func terminaEVoltaABase() {
@@ -65,10 +82,10 @@ import Testing
 
     // MARK: birra (INA-F28)
 
-    /// Três cliques rápidos a partir de `inicio`; devolve o instante do último.
+    /// Seis cliques rápidos a partir de `inicio`; devolve o instante do último.
     private func cliquesDemais(_ h: inout HumorDaRaposinha, inicio: Date) -> Date {
-        for ms in [0, 200, 400] { h.clique(em: inicio.addingTimeInterval(Double(ms) / 1000)) }
-        return inicio.addingTimeInterval(0.4)
+        for ms in [0, 200, 400, 600, 800, 1000] { h.clique(em: inicio.addingTimeInterval(Double(ms) / 1000)) }
+        return inicio.addingTimeInterval(1.0)
     }
 
     @Test func cliquesDemaisResmungaEFicaBrava() {

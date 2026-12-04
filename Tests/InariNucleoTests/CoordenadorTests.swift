@@ -5,13 +5,13 @@ import Testing
 private func envelope(
     _ nome: String, sessao: String = "s1", pasta: String = "/tmp/projeto",
     ferramenta: String? = nil, entrada: ValorJSON? = nil, agente: String? = nil,
-    tipoDeAviso: String? = nil, motivo: String? = nil, resposta: ValorJSON? = nil
+    tipoDeAviso: String? = nil, motivo: String? = nil, origem: String? = nil, resposta: ValorJSON? = nil
 ) -> Envelope {
     Envelope(
         id: UUID(),
         evento: EventoDeHook(
             nome: nome, sessao: sessao, pasta: pasta, ferramenta: ferramenta, entrada: entrada,
-            tipoDeAviso: tipoDeAviso, motivo: motivo, agente: agente, resposta: resposta))
+            tipoDeAviso: tipoDeAviso, motivo: motivo, origem: origem, agente: agente, resposta: resposta))
 }
 
 private func comando(_ texto: String) -> ValorJSON { .objeto(["command": .texto(texto)]) }
@@ -73,7 +73,7 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
         _ = await c.receber(envelope("UserPromptSubmit", sessao: "a"))
         _ = await c.receber(envelope("Stop", sessao: "a"))
         _ = await c.receber(envelope("StopFailure", sessao: "b"))
-        _ = await c.receber(envelope("SessionEnd", sessao: "a", motivo: "clear"))
+        _ = await c.receber(envelope("SessionEnd", sessao: "a", motivo: "logout"))
         let sinais = await proximosSinais(c, 5)
         #expect(sinais == [
             .sessaoComecou(sessao: "a"), .pedidoEnviado(sessao: "a"), .respondeu(sessao: "a"),
@@ -87,6 +87,17 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
         _ = await c.receber(envelope("Notification", sessao: "a", tipoDeAviso: "idle_prompt"))
         let sinais = await proximosSinais(c, 1)
         #expect(sinais == [.ficouParada(sessao: "a")])
+    }
+
+    /// /clear e a compactação trocam de sessão na mesma janela: a raposinha não acena tchau nem oi.
+    @Test func clearECompactNaoAcenam() async {
+        let c = Coordenador()
+        _ = await c.receber(envelope("SessionEnd", sessao: "a", motivo: "clear"))
+        _ = await c.receber(envelope("SessionStart", sessao: "b", origem: "clear"))
+        _ = await c.receber(envelope("SessionStart", sessao: "b", origem: "compact"))
+        _ = await c.receber(envelope("SessionStart", sessao: "c", origem: "startup"))
+        let sinais = await proximosSinais(c, 1)
+        #expect(sinais == [.sessaoComecou(sessao: "c")])
     }
 
     @Test func sessionEndPorOciosidadeNaoEmiteSinal() async {

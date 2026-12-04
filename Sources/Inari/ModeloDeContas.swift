@@ -206,7 +206,10 @@ final class ModeloDeContas {
             }
         case .failure(let erro):
             mensagem = erro.mensagem
-            if erro == .abriuNao { aviso = nil } // a conta mudou, só o app não abriu
+            if erro == .abriuNao { // a conta mudou, só o app não abriu
+                aviso = nil
+                aoTrocarDeConta?()
+            }
         }
         trocando = false
         atualizarLista()

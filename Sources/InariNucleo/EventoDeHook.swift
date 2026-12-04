@@ -13,6 +13,8 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
     public var mensagem: String?
     /// `reason` do `SessionEnd`. No app desktop, `other` = o app encerrou o processo ocioso (a sessão continua).
     public var motivo: String?
+    /// `source` do `SessionStart`: startup, resume, clear ou compact.
+    public var origem: String?
     /// `last_assistant_message` do `Stop`.
     public var ultimaMensagem: String?
     /// `agent_id`: presente quando quem chama a ferramenta é um subagente.
@@ -24,7 +26,7 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         nome: String, sessao: String, pasta: String, transcricao: String? = nil,
         modoDePermissao: String? = nil, ferramenta: String? = nil, entrada: ValorJSON? = nil,
         tipoDeAviso: String? = nil, mensagem: String? = nil,
-        motivo: String? = nil, ultimaMensagem: String? = nil, agente: String? = nil,
+        motivo: String? = nil, origem: String? = nil, ultimaMensagem: String? = nil, agente: String? = nil,
         resposta: ValorJSON? = nil
     ) {
         self.nome = nome
@@ -37,6 +39,7 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         self.tipoDeAviso = tipoDeAviso
         self.mensagem = mensagem
         self.motivo = motivo
+        self.origem = origem
         self.ultimaMensagem = ultimaMensagem
         self.agente = agente
         self.resposta = resposta
@@ -53,6 +56,7 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         case tipoDeAviso = "notification_type"
         case mensagem = "message"
         case motivo = "reason"
+        case origem = "source"
         case ultimaMensagem = "last_assistant_message"
         case agente = "agent_id"
         case resposta = "tool_response"

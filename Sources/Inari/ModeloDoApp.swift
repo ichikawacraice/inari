@@ -248,7 +248,8 @@ final class ModeloDoApp {
         relogioDoSono = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Self.passoDoSono))
-                self?.humor.tempoPassou(em: Date())
+                guard let self else { return }
+                self.humor.tempoPassou(em: Date())
             }
         }
         espelho = Task { [weak self] in
