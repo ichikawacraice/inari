@@ -22,4 +22,9 @@ public enum Caminhos {
     public static var cacheDeCotas: URL {
         pastaDeDados.appending(path: "cotas.json", directoryHint: .notDirectory)
     }
+
+    /// `~/Library/Application Support/Inari/caixa/`
+    public static var caixa: URL {
+        pastaDeDados.appending(path: "caixa", directoryHint: .isDirectory)
+    }
 }

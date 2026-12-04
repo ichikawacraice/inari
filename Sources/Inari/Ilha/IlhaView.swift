@@ -176,17 +176,22 @@ struct IlhaView: View {
         }
     }
 
-    /// Troca sugerida primeiro, depois lembretes, depois a caixa. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
+    /// Troca sugerida primeiro, depois lembretes, depois a caixa por arquivo, depois os cartões de hook. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
     @ViewBuilder private var avisos: some View {
         let sugestao = modelo.contas.sugestao
         let antes = sugestao == nil ? 0 : 1
         let lembretes = modelo.lembretes
         let itens = modelo.caixa.itens
+        if let erro = modelo.erroDaCaixa {
+            Text(erro).font(.system(size: 13)).foregroundStyle(Paleta.laranja)
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        }
         if let erro = modelo.erroDeCanal {
             Text(erro).font(.system(size: 13)).foregroundStyle(Paleta.laranja)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
-        if sugestao == nil && lembretes.isEmpty && itens.isEmpty {
+        let daCaixa = modelo.cartoesDaCaixa
+        if sugestao == nil && lembretes.isEmpty && modelo.semCartoes {
             Text("Tudo seguindo").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
@@ -208,12 +213,21 @@ struct IlhaView: View {
             )
             .entrada(2 + antes + i, aberta: aberta, reduzir: reduzirMovimento)
         }
+        ForEach(Array(daCaixa.enumerated()), id: \.element.id) { i, c in
+            CartaoDaCaixaView(
+                cartao: c, desfecho: modelo.respondidosDaCaixa[c.id], modo: modo,
+                aoAceitarRecomendacao: { modelo.aceitarRecomendacao(c.id, mudouEm: modelo.ultimaMudancaNaLista) },
+                aoResponder: { modelo.responderCartao(c.id, com: $0, mudouEm: modelo.ultimaMudancaNaLista) },
+                aoPedirTeclado: { modelo.pedirTeclado() }
+            )
+            .entrada(2 + antes + lembretes.count + i, aberta: aberta, reduzir: reduzirMovimento)
+        }
         ForEach(Array(itens.enumerated()), id: \.element.id) { i, item in
             CartaoView(pendencia: item.pendencia, desfecho: item.desfecho, modo: modoDoCartao(item.pendencia)) {
                 acao, escolhas in
                 modelo.agir(acao, em: item.pendencia, escolhas: escolhas, mudouEm: modelo.ultimaMudancaNaLista)
             }
-            .entrada(2 + antes + lembretes.count + i, aberta: aberta, reduzir: reduzirMovimento)
+            .entrada(2 + antes + lembretes.count + daCaixa.count + i, aberta: aberta, reduzir: reduzirMovimento)
         }
     }
 

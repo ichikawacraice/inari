@@ -25,6 +25,7 @@ final class JanelaDaIlha: NSPanel {
     /// O que a janela observa; a diferença entre dois retratos diz o que fazer.
     private struct Retrato: Equatable {
         var pedidos: Int
+        var teclado: Int
         var abaPedida: Aba?
         var tela: PreferenciaDeTela
         var modo: ModoDaIlha
@@ -106,6 +107,14 @@ final class JanelaDaIlha: NSPanel {
             Task { @MainActor in self?.fechar(devolverTeclado: false) }
         }
         estado.aberta = true
+    }
+
+    /// Um cartão pediu o teclado (campo de texto): a ilha aberta sozinha passa a aceitar foco.
+    private func pegarTeclado() {
+        guard estado.aberta, !isKeyWindow else { return }
+        podeSerChave = true
+        if appAnterior == nil { appAnterior = NSWorkspace.shared.frontmostApplication }
+        makeKey()
     }
 
     /// Fecha se estiver aberta (a janela de configurações chama antes de abrir).
@@ -204,11 +213,11 @@ final class JanelaDaIlha: NSPanel {
     private func observar() {
         let retrato = withObservationTracking {
             Retrato(
-                pedidos: modelo.pedidosDeAbrir, abaPedida: modelo.abaPedida, tela: modelo.ajustes.tela,
+                pedidos: modelo.pedidosDeAbrir, teclado: modelo.pedidosDeTeclado, abaPedida: modelo.abaPedida, tela: modelo.ajustes.tela,
                 modo: modelo.ajustes.modo, larguraDaPilula: modelo.larguraDaPilula,
                 alturaFechada: estado.alturaFechada, alturaDoConteudo: estado.alturaDoConteudo,
                 aberta: estado.aberta, abertaSozinha: estado.abertaSozinha, aba: estado.aba,
-                avisos: modelo.avisosNaTela, caixaVazia: modelo.caixa.itens.isEmpty,
+                avisos: modelo.avisosNaTela, caixaVazia: modelo.semCartoes,
                 abrirSozinha: modelo.ajustes.abrirSozinha, fecharSozinha: modelo.ajustes.fecharSozinha)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observar() }
@@ -222,6 +231,7 @@ final class JanelaDaIlha: NSPanel {
         guard let antigo else { return }
         if novo.tela != antigo.tela { atualizarTela(seguirMouse: true) }
         if novo.pedidos != antigo.pedidos { aoPedirParaAbrir(novo) }
+        if novo.teclado != antigo.teclado { pegarTeclado() }
         // Altura do conteúdo ou largura da pílula mudou: cresce antes, encolhe depois da animação.
         if novo.modo != antigo.modo || novo.larguraDaPilula != antigo.larguraDaPilula
             || novo.alturaFechada != antigo.alturaFechada || novo.alturaDoConteudo != antigo.alturaDoConteudo
