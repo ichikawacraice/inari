@@ -245,3 +245,5 @@ Desenho: dispensado — o brief da INA-F40 decide o que construir (adicionar, le
 - Tarefa 1: feita (onda 1, commit 4082594, `swift test --filter "ApresentacaoDeContasTests|TrocaSugeridaTests|ProdutoNasLinhasTests"` → 77 passando com a T2)
 - Tarefa 2: feita (onda 1, commit ec95238, `swift test --filter AutenticacaoDoCodexTests` → 12 passando; `swift build` ok)
 - Decisão: não tocar em `Caminhos.swift` (INA-F38) nem em `LeitorDeCotas.swift` (INA-F39), que entraram na área de outros itens — caminhos em `LojaDoCodex` e delegado sem redirecionamento próprio no `LeitorDoCodex` — custo: ~10 linhas repetidas.
+- Tarefa 3: feita (onda 2, commit 743c1f6, `swift test --filter LojaDoCodexTests` → 12 passando; `swift build` ok)
+- Decisão: a conta guardada só aparece em `contas()` se estiver no `estado.json`; `atualizarGuardado` exige guardado existente — consistente com a `LojaDeContas` — custo: nenhum aparente.
