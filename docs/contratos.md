@@ -185,6 +185,41 @@ Campos desconhecidos são ignorados. Arquivo inválido, maior que 64 KiB, oculto
 - A trava de clique de 500 ms vale também aqui.
 - Para o atalho de teclado: `ModeloDoApp.aceitarRecomendacao(_:mudouEm:)` responde com a resposta da recomendação; em `opcoes` sem `padrao` válido não faz nada.
 
+## Perguntas do kit
+
+A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36). O Inari **só lê e responde**.
+
+### Fonte
+
+- Raiz do kit: `ICHIKAWA_HOME` se definido e não vazio; senão `~/.claude/ichikawa`. Perguntas em `<raiz>/perguntas/<projeto>/Q<n>.json`.
+- Ignorados: subpasta `arquivo/`, arquivos `*.tmp`, nomes fora de `^Q\d+\.json$`, pasta de projeto fora de `^[\w.-]+$` ou começada por `.`, arquivo acima de 256 KiB, JSON inválido ou sem `id`.
+- Campos lidos: `id`, `titulo`, `caso`, `seNaoDecidir`, `recomendacao`, `item`, `sessao`, `estado`, `criadoEm`. Campo ausente vira texto vazio; `estado` ausente conta como `aberta`; `estado` desconhecido tira o arquivo da lista. Só as `aberta` aparecem.
+- Sigla (`INA-Q24`): a de `<raiz>/siglas.json` (`{projeto: "SIG"}`, só vale `^[A-Z0-9]{3}$`); sem ela, as 3 primeiras letras/dígitos do nome em maiúsculas, completadas com `X` (a regra de `sigla()` do kit). Grupos por sigla, pela pergunta mais antiga de cada um.
+- Vigia por FSEvents na raiz do kit (filtra caminhos de `perguntas/`), mais releitura a cada 60 s (cobre o kit instalado depois do Inari e o `siglas.json`).
+
+### O que o Inari grava
+
+| Gesto | Campos alterados |
+|---|---|
+| Aceitar recomendação | `estado: "respondida"`, `resposta: "Sim, siga a recomendação."`, `respondidaEm`, `atualizadoEm`, `lida: false` |
+| Responder | o mesmo, com o texto escrito em `resposta` |
+| Dispensar | `estado: "descartada"`, `atualizadoEm` |
+
+- Relê o arquivo antes de gravar: se já não estiver `aberta` (respondida pela página ou pela CLI), não grava e o cartão some na releitura, sem erro.
+- Grava como o kit: arquivo temporário `<arquivo>.<pid>.tmp` + `rename`, JSON com 2 espaços e `\n` no fim, campos desconhecidos e a ordem das chaves preservados, permissões do original mantidas. Datas em ISO com milissegundos e `Z`.
+- Depois de decidir, o cartão fica 1 s com "Respondida" ou "Dispensada". A trava de clique de 500 ms vale aqui também.
+
+### O que o Inari não faz
+
+- Não cria a pasta `perguntas/` nem a raiz do kit, não cria nem numera perguntas.
+- Não entrega a resposta à sessão: ler `resposta` e seguir adiante é do kit.
+
+### Aviso e aba
+
+- Perguntas abertas na primeira leitura, ou o número subindo, mostram por 5 s "N perguntas pendentes" (ou "1 pergunta pendente") no lugar do título da pílula fechada. Visível, o N troca sem renovar o prazo; subir recomeça os 5 s; zero esconde.
+- Tocar na pílula com o aviso na tela abre a ilha na aba Perguntas. O aviso não conta nos avisos da pílula, não acende o ponto, não abre a ilha sozinho e não toca som.
+- Sem a pasta `perguntas/` (kit não instalado) a aba e o aviso não aparecem; se ela passa a existir, a aba aparece sem reiniciar o app.
+
 ## Contas
 
 A aba Contas lê e grava os logins do app do Claude. Durante o período em paralelo com o plugin, a pasta de logins é a do Claude Account Switcher (`~/.claude-account-switcher/`), para a página de contas do plugin e o Inari enxergarem as mesmas contas.

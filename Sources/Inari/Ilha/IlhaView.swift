@@ -45,6 +45,10 @@ struct IlhaView: View {
             .contentShape(Rectangle())
             .onTapGesture { if !aberta { aoAlternar() } }
             .onChange(of: aberta) { _, agora in if agora { modelo.relerPermissaoDeAcessibilidade() } }
+            // Sem `perguntas/` a aba some; se era a aberta, volta para "Precisa de você".
+            .onChange(of: modelo.perguntas.disponivel) { _, disponivel in
+                if !disponivel && estado.aba == .perguntas { estado.aba = .precisaDeVoce }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .preferredColorScheme(.dark)
     }
@@ -66,9 +70,10 @@ struct IlhaView: View {
     @ViewBuilder private var direitaDaPilula: some View {
         let avisos = modelo.avisosNaTela
         let cota = modelo.cotaNaBarra
-        if avisos > 0 || cota != nil {
+        let avisoDePerguntas = modelo.perguntas.textoDoAviso
+        if avisos > 0 || cota != nil || avisoDePerguntas != nil {
             DireitaDaPilula(
-                titulo: avisos > 0 ? modelo.tituloDaPilula : nil, avisos: avisos, cota: cota,
+                titulo: avisos > 0 || avisoDePerguntas != nil ? modelo.tituloDaPilula : nil, avisos: avisos, cota: cota,
                 largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
                 gatilho: modelo.pedidosDeAbrir, reduzirMovimento: reduzirMovimento,
                 aoTocarNaCota: aoAbrirContas)
@@ -99,6 +104,9 @@ struct IlhaView: View {
     private var topo: some View {
         HStack(spacing: 4) {
             iconeDaAba("bell", .precisaDeVoce, "Precisa de você", ponto: modelo.avisosNaTela > 0)
+            if modelo.perguntas.disponivel {
+                iconeDaAba("questionmark.bubble", .perguntas, "Perguntas", numero: modelo.perguntas.abertas)
+            }
             iconeDaAba("person", .contas, "Contas")
             Spacer(minLength: 0)
             iconeDaAba("gearshape", .ajustes, "Ajustes")
@@ -121,15 +129,21 @@ struct IlhaView: View {
             .contentShape(Capsule())
     }
 
-    private func iconeDaAba(_ nome: String, _ aba: Aba, _ rotulo: String, ponto: Bool = false) -> some View {
+    private func iconeDaAba(
+        _ nome: String, _ aba: Aba, _ rotulo: String, ponto: Bool = false, numero: Int = 0
+    ) -> some View {
         Button { estado.aba = aba } label: {
             icone(nome, ativo: estado.aba == aba)
                 .overlay(alignment: .topTrailing) {
                     if ponto { Circle().fill(Paleta.laranja).frame(width: 7, height: 7).offset(x: -8, y: 5) }
+                    if numero > 0 {
+                        Text("\(numero)").font(.system(size: 10, weight: .bold)).foregroundStyle(Paleta.laranja)
+                            .offset(x: -3, y: 1)
+                    }
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(rotulo)
+        .accessibilityLabel(numero > 0 ? "\(rotulo), \(numero) abertas" : rotulo)
     }
 
     private var nomeEEstado: some View {
@@ -145,6 +159,12 @@ struct IlhaView: View {
         switch estado.aba {
         case .precisaDeVoce:
             modelo.avisosNaTela > 0 ? "\(modelo.avisosNaTela) esperando" : "tudo seguindo"
+        case .perguntas:
+            switch modelo.perguntas.abertas {
+            case 0: "nenhuma aberta"
+            case 1: "1 aberta"
+            case let n: "\(n) abertas"
+            }
         case .contas: "\(modelo.contas.linhas.count) contas"
         case .ajustes: "ajustes"
         }
@@ -167,6 +187,9 @@ struct IlhaView: View {
     @ViewBuilder private var blocos: some View {
         switch estado.aba {
         case .precisaDeVoce: avisos
+        case .perguntas:
+            PerguntasView(modelo: modelo.perguntas, modo: modo, aoPedirTeclado: { modelo.pedirTeclado() })
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         case .contas:
             ContasView(modelo: modelo.contas, modo: modo)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)

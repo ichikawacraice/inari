@@ -65,6 +65,8 @@ final class ModeloDoApp {
     /// Sobe 1 quando um cartão pede o teclado (campo de texto); a janela da ilha vira janela-chave.
     private(set) var pedidosDeTeclado = 0
     let contas = ModeloDeContas()
+    /// Perguntas do kit `orquestracao` (INA-F36): aba Perguntas e o aviso na pílula.
+    let perguntas = ModeloDePerguntas()
     let github = ModeloDoGitHub()
 
     @ObservationIgnored private let coordenador = Coordenador()
@@ -102,7 +104,7 @@ final class ModeloDoApp {
     /// Quantos avisos a pílula conta: pendências mais lembretes.
     /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
     var ultimaMudancaNaLista: Date? {
-        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm)
+        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm)
     }
     /// Última vez que o cartão da troca sugerida entrou ou saiu: entra na trava de clique.
     private(set) var sugestaoMudouEm = Date.distantPast
@@ -126,7 +128,9 @@ final class ModeloDoApp {
 
     /// O que a pílula recolhida diz: o cartão em que o Enter age (`cartaoDoTopo`).
     var tituloDaPilula: String? {
-        InariNucleo.tituloDaPilula(
+        // O aviso "N perguntas pendentes" (5 s) vence o título normal.
+        if let aviso = perguntas.textoDoAviso { return aviso }
+        return InariNucleo.tituloDaPilula(
             temSugestao: contas.sugestao != nil, lembretes: lembretes, caixa: cartoesDaCaixa,
             respondidos: Set(respondidosDaCaixa.keys), itens: caixa.itens, github: github.avisos,
             tituloDaSessao: { TitulosDeSessao.compartilhado.titulo(de: $0.sessaoDoApp) })
@@ -239,6 +243,7 @@ final class ModeloDoApp {
             if self.ajustes.som { NSSound(named: "Tink")?.play() }
         }
         github.iniciar(ligado: ajustes.github)
+        perguntas.iniciar()
         sinais = Task { [weak self] in
             for await sinal in coordenador.sinais {
                 guard let self else { return }
@@ -264,6 +269,7 @@ final class ModeloDoApp {
 
     func parar() {
         github.parar()
+        perguntas.parar()
         vigiaDaCaixa?.parar()
         releituraDaCaixa?.cancel()
         contas.parar()

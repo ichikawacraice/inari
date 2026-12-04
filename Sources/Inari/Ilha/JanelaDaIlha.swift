@@ -87,7 +87,12 @@ final class JanelaDaIlha: NSPanel {
     }
 
     func alternar() {
-        if estado.aberta { fechar() } else { abrir(sozinha: false, aba: nil) }
+        if estado.aberta {
+            fechar()
+        } else {
+            // Com o aviso "N perguntas pendentes" na pílula, o toque leva à aba Perguntas.
+            abrir(sozinha: false, aba: modelo.perguntas.aviso != nil ? .perguntas : nil)
+        }
     }
 
     /// Toque na cota da pílula fechada: abre com foco já na aba Contas.
