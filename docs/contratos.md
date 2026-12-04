@@ -279,6 +279,15 @@ Ao fim, a aba mostra `Agora na conta <nome>.` (mais ` N conversas retomadas.` qu
 - Dispensar só esconde no Inari; a notificação continua como estava no GitHub. Aviso dispensado que ganha atividade nova (`updated_at` maior) volta.
 - "Abrir" usa um link `https://github.com/<dono>/<repo>[/pull|issues/<n>]` montado pelo Inari a partir de campos validados, nunca a URL da resposta.
 
+## Botões do app do Claude (Acessibilidade)
+
+- Só para a proposta `own_initiative` (com `task_…`); a `offer` continua com "Abrir sessão" e Dispensar. Exige a permissão de Acessibilidade do Inari; sem ela, o cartão é o de antes.
+- Liga a árvore web do Electron com `AXManualAccessibility` (1ª leitura ~3 s, depois ~0,2 s). O cartão só existe na árvore com a sessão de origem aberta (o Inari abre o deep link antes).
+- Grupo: `AXGroup` com título `^\d+ tarefas? sugeridas?$`. Filhos diretos, por cartão pendente: `AXPopUpButton` (título da proposta) → `AXButton` `Descartar sugestão <título>` → `AXPopUpButton` `Opções` → `AXButton` `Fazer aqui` → `AXButton` `Criar sessão`. Cartão resolvido não tem botões.
+- Regra: soma os alvos de todos os grupos e só aperta (`AXPress`) com exatamente 1; zero ou 2+ (título repetido) não aperta nada. Tentativas a cada 150 ms por até 4 s.
+- Nunca `AXRaise`, foco, posição ou tamanho de janela.
+- Não achou, conversa virtualizada ou sem permissão: o cartão mostra "Não achei o botão; abri a sessão". Só os textos PT-BR do app.
+
 ## O que desinstalar garante
 
 - Remove só os itens cujo comando, sem aspas, termina em `inari-hook` (`inari-hook-log.sh` não conta). Hook de terceiros no mesmo bloco ou no mesmo evento fica; bloco que ficou vazio some; `hooks` vazio some.

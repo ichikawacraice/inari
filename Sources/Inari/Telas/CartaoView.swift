@@ -7,13 +7,16 @@ struct CartaoView: View {
     var desfecho: Desfecho? = nil
     /// Compacto sem perguntas vira linha de 38 pt; o resto é cartão.
     var modo: ModoDaIlha = .normal
+    /// O Inari tem a permissão de Acessibilidade: o cartão de sessão sugerida ganha os botões do app.
+    var apertaNoClaude = false
     let aoAgir: (Acao, [String: [String]]) -> Void
 
     @State private var expandido = false
     @State private var escolhas: [String: [String]] = [:]
 
     private var modelo: ModeloDeCartao {
-        cartao(de: pendencia, tituloDaSessao: TitulosDeSessao.compartilhado.titulo(de: pendencia.sessaoDoApp))
+        cartao(de: pendencia, tituloDaSessao: TitulosDeSessao.compartilhado.titulo(de: pendencia.sessaoDoApp),
+            apertaNoClaude: apertaNoClaude)
     }
     private var medidas: MedidasDaIlha { MedidasDaIlha.de(modo) }
 

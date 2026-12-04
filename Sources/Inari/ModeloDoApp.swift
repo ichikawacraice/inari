@@ -8,7 +8,9 @@ final class ModeloDoApp {
     var pendencias: [Pendencia] = [] {
         didSet {
             atualizarHumor()
+            apertaNoClaude = ApertadorDoClaude.temPermissao
             if chegada.chegou(pendencias.map(\.id)) {
+                pedirPermissaoDeAcessibilidadeSePrecisar()
                 pedirParaAbrir()
                 if ajustes.som { NSSound(named: "Tink")?.play() }
             }
@@ -25,6 +27,9 @@ final class ModeloDoApp {
             github.ligado = ajustes.github
         }
     }
+    /// O app tem a permissão de Acessibilidade: o cartão de sessão sugerida ganha os botões do app (INA-F19).
+    /// Relido ao abrir a ilha e a cada lista nova de pendências.
+    private(set) var apertaNoClaude = ApertadorDoClaude.temPermissao
     /// Lembretes na tela, na ordem do vencimento.
     var lembretes: [TipoDeLembrete] = [] {
         didSet { if lembretes != oldValue { lembretesMudaramEm = Date() } }
@@ -252,6 +257,10 @@ final class ModeloDoApp {
     func agir(_ acao: Acao, em p: Pendencia, escolhas: [String: [String]] = [:], mudouEm: Date?) -> Bool {
         let agora = Date()
         guard aceitaClique(agora: agora, ultimaMudanca: mudouEm) else { return false }
+        if let botao = BotaoDoApp(acao) {
+            apertarNoApp(botao, acao: acao, em: p)
+            return true
+        }
         if acao == .abrirNoClaude { abrirNoClaude(linkDaSessao(p.sessaoDoApp)) }
         guard let decisao = decisao(para: acao, em: p, escolhas: escolhas) else { return true }
         if acao == .abrirNoClaude {
@@ -265,6 +274,44 @@ final class ModeloDoApp {
         let coordenador = coordenador
         Task { await coordenador.decidir(p.id, decisao) }
         return true
+    }
+
+    /// Abre a sessão pelo deep link e aperta o botão do cartão nativo; sem permissão ou sem achar, o desfecho é o recuo.
+    private func apertarNoApp(_ botao: BotaoDoApp, acao: Acao, em p: Pendencia) {
+        abrirNoClaude(linkDaSessao(p.sessaoDoApp))
+        let titulo = propostaDeSessao(p.evento)?.titulo ?? ""
+        Task { @MainActor [weak self] in
+            let resultado: ResultadoDoAperto = titulo.isEmpty ? .naoAchou : await ApertadorDoClaude.apertar(botao, titulo: titulo)
+            guard let self else { return }
+            let desfecho: Desfecho = resultado == .apertou ? Desfecho(acao) : .naoAchouNoApp
+            self.caixa.decidido(p.id, desfecho, agora: Date())
+            self.agendarLimpeza()
+            await self.coordenador.decidir(p.id, .semDecisao)
+        }
+    }
+
+    /// Primeiro cartão de iniciativa própria sem permissão: explica uma vez e leva aos Ajustes do Sistema.
+    private func pedirPermissaoDeAcessibilidadeSePrecisar() {
+        guard !ApertadorDoClaude.temPermissao, !ajustes.pediuAcessibilidade,
+            pendencias.contains(where: { propostaDeSessao($0.evento)?.tarefa != nil })
+        else { return }
+        ajustes.pediuAcessibilidade = true
+        let alerta = NSAlert()
+        alerta.messageText = "Criar sessões pelo Inari"
+        alerta.informativeText =
+            "Para apertar Criar sessão, Fazer aqui e Descartar no app do Claude, o Inari precisa da permissão de Acessibilidade. Sem ela, o cartão só abre a sessão."
+        alerta.addButton(withTitle: "Abrir Ajustes do Sistema")
+        alerta.addButton(withTitle: "Agora não")
+        // Fora do `didSet`: o `runModal` gira o run loop e a lista pode mudar de novo enquanto o alerta está aberto.
+        Task { @MainActor in
+            NSApp.activate()
+            if alerta.runModal() == .alertFirstButtonReturn { ApertadorDoClaude.pedirPermissao() }
+        }
+    }
+
+    /// Relê a permissão de Acessibilidade (a ilha chama ao abrir).
+    func relerPermissaoDeAcessibilidade() {
+        apertaNoClaude = ApertadorDoClaude.temPermissao
     }
 
     // MARK: - Caixa por arquivo

@@ -22,6 +22,18 @@ private struct SecaoGeralView: View {
             } footer: {
                 Text("Com a ilha aberta pelo atalho ou por clique, Enter faz a ação principal do primeiro cartão e Esc a recusa.")
             }
+            Section {
+                LabeledContent("Botões do app do Claude") {
+                    if modelo.apertaNoClaude {
+                        Text("Permitido").foregroundStyle(.secondary)
+                    } else {
+                        Button("Permitir na Acessibilidade") { ApertadorDoClaude.pedirPermissao() }
+                    }
+                }
+            } footer: {
+                Text("Deixa o cartão de sessão sugerida criar a sessão, fazer aqui ou descartar sem abrir o app.")
+            }
+            .onAppear { modelo.relerPermissaoDeAcessibilidade() }
             HooksView()
             Section {
                 Button("Sair do Inari") { NSApplication.shared.terminate(nil) }
