@@ -21,7 +21,8 @@ final class ItemDaBarra {
         balao = JanelaBalao(
             modelo: modelo,
             painelVisivel: { [weak self] in self?.painel.isVisible ?? false },
-            ancora: { [weak self] in self?.item.button?.window?.frame })
+            ancora: { [weak self] in self?.item.button?.window?.frame },
+            abrirPainel: { [weak self] in self?.abrirPainel() })
     }
 
     private static func icone() -> NSImage? {
@@ -44,6 +45,12 @@ final class ItemDaBarra {
             Task { @MainActor in self?.atualizar() }
         }
         item.button?.title = n > 0 ? " \(n)" : ""
+    }
+
+    /// Abre o painel (sem fechar se já está aberto); usado pelo clique no balão de aviso.
+    private func abrirPainel() {
+        guard !painel.isVisible, let janelaDoBotao = item.button?.window else { return }
+        painel.alternar(ancoradaEm: janelaDoBotao.frame)
     }
 
     @objc private func alternar() {

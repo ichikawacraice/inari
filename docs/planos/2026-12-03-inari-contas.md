@@ -199,9 +199,9 @@ Vem do desenho aprovado da v1 (INA-Q1), em `docs/planos/2026-12-03-inari-v1.md` 
   - `JanelaBalao.mostrarAviso(_ texto: String)` — mostra um balão de uma linha só se não há pendência no balão e o painel está fechado; some em 8 s; clique abre o painel na aba Contas.
   - `ModeloDoApp`: `humor.cotaMudou(perto: contas.aviso != nil || <ativa com semLeitura>)`.
 
-- [ ] **Passo 1: implementar** (sem teste novo: a regra mora na Tarefa 5; aqui só a casca).
-- [ ] **Passo 2: verificar** — `swift build` → 0 erros; `swift test` → todos passam; `scripts/montar-app.sh` → `build/Inari.app`.
-- [ ] **Passo 3: commit** — `feat: aba Contas mostra as cotas e avisa no balão`
+- [x] **Passo 1: implementar** (sem teste novo: a regra mora na Tarefa 5; aqui só a casca).
+- [x] **Passo 2: verificar** — `swift build` → 0 erros; `swift test` → todos passam; `scripts/montar-app.sh` → `build/Inari.app`.
+- [x] **Passo 3: commit** — `feat: aba Contas mostra as cotas e avisa no balão`
 - [ ] **Passo 4 (sessão que coordena): conferir contra a página** — abrir o app, clicar "Ler cotas", Permitir no aviso do Keychain; comparar cada conta com a página de contas do plugin (`http://127.0.0.1:4791`, "Ler cota" lá também) lidas no mesmo minuto; anotar no Andamento conta a conta (5 h, semana, renova) e o que divergiu.
 
 ### Tarefa 7: lista de conversas (cópia e retomada)
@@ -316,5 +316,8 @@ Vem do desenho aprovado da v1 (INA-Q1), em `docs/planos/2026-12-03-inari-v1.md` 
 - Decisão: `loja.contas()` que lança (config do app ilegível) vira o novo `DesfechoDaLeitura.semContas`, e `lerComGesto` confere a lista antes de pedir a senha — não pede a senha à toa nem diz "lidas" sem ler — custo se errado: um caso a mais na tela.
 - Tarefa 4: feita (onda 3, commit a356282, `swift test --filter LeitorDeCotasTests` → 23 passaram, `swift build` → ok, revisada). Revisão: 0 Crítico; I1 corrigido com teste vermelho→verde — gravação do cache que falhava deixava `cotas()` com o disco velho; agora a última leitura fica em memória (`ultimas`) e `guardouNoDisco` diz se foi ao disco.
 - Menor (adiado, T4): `esquecerChave()` no meio de uma leitura zera a chave compartilhada e grava "login vencido" falso nas contas restantes, e durante o pedido de senha não impede guardar a chave (a T6 não deve chamar `esquecerChave` enquanto `lendo`); uma entrada torta no `cotas.json` descarta o cache inteiro; a `URLSession` efêmera guarda cookies entre contas; `uso` acima de 100 ou negativo passa; a `String` da senha vive até o fim de `lerComGesto`; lista de contas encolhida apaga o cache das ausentes; faltam testes de `reler()` com `.semContas`/`.chaveNaoServe`, todas as contas em 429, `Retry-After` com data futura, estado `.lendo` e `ClienteURLSession`.
-- Tarefa 5: feita (onda 4, commit PENDENTE5, `swift test --filter "ApresentacaoDeContasTests|ReacaoTests"` → 31 passaram, `swift build` → ok).
+- Tarefa 5: feita (onda 4, commit c0b88a0, `swift test --filter "ApresentacaoDeContasTests|ReacaoTests"` → 31 passaram, `swift build` → ok).
 - Decisão (T5): 5 h e semana cruzando 90% juntas dão um aviso só (o da 5 h) e as duas ficam marcadas; "hoje" = mesmo dia de calendário no fuso; `erro == nil` sem `lidaEm` = "nunca lida"; ordem em três grupos (ativa · semana com `renovaEm` futuro · resto), empate pelo nome; confirmação no singular com 1 conversa ("será retomada"); sem `tentarDepois`, o motivo do 429 sai só " (limite da API)" — custo se errado: texto.
+- Tarefa 6: feita, passos 1–3 (onda 5, commit PENDENTE6, `swift test` → 218 passaram, `swift build` → ok, `scripts/montar-app.sh` → `build/Inari.app`). Passo 4 (conferência contra a página) pendente.
+- Decisão (T6): o clique no balão de aviso abre o painel por um closure `abrirPainel` que o `ItemDaBarra` passa ao `JanelaBalao` (a executora tinha simulado o clique no ícone procurando a janela pelo frame; frágil) — `ItemDaBarra.swift` entrou na tarefa; o aviso some quando a ativa volta abaixo de 90% numa leitura boa; `.negada(.naoDecifrou)` usa o texto de `.negou`; `reler()` do laço confere `lendo` de novo depois do `await` — custo se errado: nenhum.
+- Menor (adiado, T6): a raposinha fica triste ao abrir o app se a conta ativa nunca foi lida (regra "ativa com semLeitura" do plano).

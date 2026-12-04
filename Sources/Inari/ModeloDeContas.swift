@@ -1,0 +1,130 @@
+import Foundation
+import InariNucleo
+import Observation
+
+/// O que a aba Contas mostra: as linhas, o estado da chave e os avisos. A lógica mora no `InariNucleo`.
+@MainActor @Observable
+final class ModeloDeContas {
+    private(set) var linhas: [LinhaDeConta] = []
+    private(set) var estadoDaChave: EstadoDaChave = .sem
+    private(set) var lendo = false
+    private(set) var mensagem: String?
+    private(set) var aviso: String?
+
+    /// Chamado depois de cada recálculo das linhas (a raposinha reage a ele).
+    @ObservationIgnored var aoAtualizar: (() -> Void)?
+
+    @ObservationIgnored private let loja: LojaDeContas
+    @ObservationIgnored private let leitor: LeitorDeCotas
+    @ObservationIgnored private var vigia = VigiaDeCotas()
+    @ObservationIgnored private var laco: Task<Void, Never>?
+    @ObservationIgnored private var montagem: Task<Void, Never>?
+
+    init() {
+        let loja = LojaDeContas(raiz: LojaDeContas.padrao, app: PastaDoApp(raiz: PastaDoApp.padrao))
+        self.loja = loja
+        self.leitor = LeitorDeCotas(
+            loja: loja, cache: Caminhos.cacheDeCotas, senha: SenhaPorSecurity(), http: ClienteURLSession())
+    }
+
+    /// A conta ativa está com cota perto do fim, ou sem leitura.
+    var cotaPerto: Bool {
+        aviso != nil || linhas.first(where: \.ativa)?.semLeitura == true
+    }
+
+    /// Monta as linhas do cache (sem pedir senha) e liga a releitura a cada 5 min enquanto a chave estiver pronta.
+    func iniciar() {
+        guard laco == nil else { return }
+        atualizarLista()
+        laco = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(300))
+                if Task.isCancelled { return }
+                guard let self else { return }
+                await self.reler()
+            }
+        }
+    }
+
+    func parar() {
+        laco?.cancel()
+        laco = nil
+        montagem?.cancel()
+    }
+
+    /// Gesto do operador: pede a senha do Keychain (uma vez por execução) e lê as cotas.
+    func lerCotas() {
+        guard !lendo else { return }
+        lendo = true
+        mensagem = nil
+        if estadoDaChave != .pronta { estadoDaChave = .lendo }
+        Task { [weak self] in
+            guard let self else { return }
+            let desfecho = await leitor.lerComGesto()
+            await concluir(desfecho)
+        }
+    }
+
+    /// Monta as linhas de novo, sem ler a rede.
+    func atualizarLista() {
+        montagem?.cancel()
+        montagem = Task { [weak self] in
+            await self?.montarLinhas(avaliar: false)
+        }
+    }
+
+    private func reler() async {
+        guard !lendo, await leitor.estadoDaChave == .pronta, !lendo else { return } // o gesto pode ter começado no await
+        lendo = true
+        let desfecho = await leitor.reler()
+        await concluir(desfecho)
+    }
+
+    private func concluir(_ desfecho: DesfechoDaLeitura) async {
+        switch desfecho {
+        case .lidas:
+            mensagem = await leitor.guardouNoDisco ? nil : "Cotas lidas, mas não consegui guardar no disco."
+        case .ocupado, .semChave:
+            mensagem = nil
+        case .semContas:
+            mensagem = "Não consegui ler o config do app do Claude."
+        case .chaveNaoServe:
+            mensagem = "A senha do Keychain não abriu nenhum login. Leia de novo."
+        case .negada(let erro):
+            switch erro {
+            case .negou, .naoDecifrou:
+                mensagem = "O macOS não deu a senha do Keychain. Clique em Ler cotas e escolha Permitir."
+            case .semResposta: mensagem = "O aviso do Keychain não foi respondido em 60 s."
+            case .semSecurity: mensagem = "Este Mac não tem o comando security."
+            }
+        }
+        estadoDaChave = await leitor.estadoDaChave
+        lendo = false
+        await montarLinhas(avaliar: desfecho == .lidas)
+    }
+
+    private func montarLinhas(avaliar: Bool) async {
+        let cotas = await leitor.cotas()
+        guard let contas = try? loja.contas() else {
+            if linhas.isEmpty { aoAtualizar?() }
+            return
+        }
+        let agora = Date()
+        linhas = linhasDeConta(contas, cotas: cotas, agora: agora)
+        if estadoDaChave == .sem { estadoDaChave = await leitor.estadoDaChave }
+        if avaliar, let ativa = contas.first(where: \.ativa) {
+            let nome = linhas.first(where: \.ativa)?.nome ?? ativa.nome
+            if let novo = vigia.avaliar(conta: ativa.id, cota: cotas[ativa.id]) {
+                aviso = textoDoAviso(novo, nome: nome, agora: agora)
+            } else if !acimaDoLimiar(cotas[ativa.id]) {
+                aviso = nil
+            }
+        }
+        aoAtualizar?()
+    }
+
+    private func acimaDoLimiar(_ cota: Cota?) -> Bool {
+        guard let cota, cota.erro == nil else { return false }
+        return [cota.cincoHoras, cota.semana].contains { ($0?.uso ?? 0) >= VigiaDeCotas.limiar }
+    }
+}

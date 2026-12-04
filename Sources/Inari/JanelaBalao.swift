@@ -11,13 +11,20 @@ final class JanelaBalao: NSPanel {
     private let modelo: ModeloDoApp
     private let painelVisivel: () -> Bool
     private let ancora: () -> NSRect?
+    private let abrirPainel: () -> Void
     private var estado: EstadoDoBalao
     private var temporizador: Task<Void, Never>?
+    private var avisoMostrado: String?
+    private var avisoNaTela = false
 
-    init(modelo: ModeloDoApp, painelVisivel: @escaping () -> Bool, ancora: @escaping () -> NSRect?) {
+    init(
+        modelo: ModeloDoApp, painelVisivel: @escaping () -> Bool, ancora: @escaping () -> NSRect?,
+        abrirPainel: @escaping () -> Void
+    ) {
         self.modelo = modelo
         self.painelVisivel = painelVisivel
         self.ancora = ancora
+        self.abrirPainel = abrirPainel
         self.estado = EstadoDoBalao(conhecidas: Set(modelo.pendencias.map(\.id)))
         super.init(
             contentRect: NSRect(x: 0, y: 0, width: Self.largura, height: 120),
@@ -30,12 +37,14 @@ final class JanelaBalao: NSPanel {
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         observar()
+        observarAviso()
     }
 
     override var canBecomeKey: Bool { false }
 
     func esconder() {
         temporizador?.cancel()
+        avisoNaTela = false
         estado.esconder()
         orderOut(nil)
     }
@@ -48,6 +57,39 @@ final class JanelaBalao: NSPanel {
             Task { @MainActor in self?.observar() }
         }
         reagir(a: lista)
+    }
+
+    /// Reage a cada aviso de cota novo e se rearma.
+    private func observarAviso() {
+        let aviso = withObservationTracking {
+            modelo.contas.aviso
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observarAviso() }
+        }
+        guard aviso != avisoMostrado else { return }
+        avisoMostrado = aviso
+        if let aviso { mostrarAviso(aviso) }
+    }
+
+    /// Balão de uma linha, só sem pendência no balão e com o painel fechado; some em 8 s; o clique abre a aba Contas.
+    func mostrarAviso(_ texto: String) {
+        guard estado.mostrado == nil, !painelVisivel() else { return }
+        let vista = AvisoVista(texto: texto, largura: Self.largura) { [weak self] in
+            guard let self else { return }
+            modelo.aba = .contas
+            esconder()
+            abrirPainel()
+        }
+        let hospedeiro = NSHostingView(rootView: vista)
+        hospedeiro.wantsLayer = true
+        hospedeiro.layer?.cornerRadius = 14
+        hospedeiro.layer?.masksToBounds = true
+        let tamanho = hospedeiro.fittingSize
+        hospedeiro.frame = NSRect(origin: .zero, size: tamanho)
+        contentView = hospedeiro
+        posicionar(tamanho)
+        avisoNaTela = true
+        aparecer()
     }
 
     private func reagir(a lista: [Pendencia]) {
@@ -81,6 +123,11 @@ final class JanelaBalao: NSPanel {
         hospedeiro.frame = NSRect(origin: .zero, size: tamanho)
         contentView = hospedeiro
 
+        posicionar(tamanho)
+        aparecer()
+    }
+
+    private func posicionar(_ tamanho: NSSize) {
         var origem = NSPoint(x: 100, y: 100)
         if let icone = ancora() {
             origem = NSPoint(x: icone.midX - tamanho.width / 2, y: icone.minY - tamanho.height - 6)
@@ -91,6 +138,9 @@ final class JanelaBalao: NSPanel {
             }
         }
         setFrame(NSRect(origin: origem, size: tamanho), display: true)
+    }
+
+    private func aparecer() {
         let semAnimacao = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         if semAnimacao {
             alphaValue = 1
@@ -122,5 +172,26 @@ private struct BalaoVista: View {
             .padding(6)
             .background(Color.black)
             .preferredColorScheme(.dark)
+    }
+}
+
+private struct AvisoVista: View {
+    let texto: String
+    let largura: CGFloat
+    let aoClicar: () -> Void
+
+    var body: some View {
+        Button(action: aoClicar) {
+            Text(texto)
+                .font(.callout)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .padding(12)
+        .frame(width: largura)
+        .background(Color.black)
+        .preferredColorScheme(.dark)
     }
 }

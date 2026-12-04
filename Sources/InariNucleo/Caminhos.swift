@@ -17,4 +17,9 @@ public enum Caminhos {
         FileManager.default.homeDirectoryForCurrentUser
             .appending(path: ".claude/settings.json", directoryHint: .notDirectory)
     }
+
+    /// `~/Library/Application Support/Inari/cotas.json`
+    public static var cacheDeCotas: URL {
+        pastaDeDados.appending(path: "cotas.json", directoryHint: .notDirectory)
+    }
 }
