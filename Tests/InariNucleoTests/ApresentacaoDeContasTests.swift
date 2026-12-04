@@ -286,10 +286,10 @@ import Testing
         return linhasDeConta([ContaGuardada(id: "a", nome: "Conta A", salva: true, ativa: ativa)], cotas: cotas, agora: agora, fuso: sp)
     }
 
-    private func cota(cinco: Double) -> Cota {
+    private func cota(cinco: Double, semana: Double = 38) -> Cota {
         Cota(
             cincoHoras: Janela(uso: cinco, renovaEm: ISO8601DateFormatter().date(from: "2026-12-03T23:40:00Z")),
-            semana: Janela(uso: 38, renovaEm: ISO8601DateFormatter().date(from: "2026-12-07T15:00:00Z")),
+            semana: Janela(uso: semana, renovaEm: ISO8601DateFormatter().date(from: "2026-12-07T15:00:00Z")),
             lidaEm: agora)
     }
 
@@ -298,11 +298,32 @@ import Testing
         #expect(b?.uso == 61.6)
         #expect(b?.texto == "62%")
         #expect(b?.noLimite == false)
-        #expect(b?.dica == "Conta A\n5 h 62% · renova 20:40\nSemana 38% · renova seg 12:00")
+        #expect(b?.dica == "Conta A\nMostrando: 5 h\n5 h 62% · renova 20:40\nSemana 38% · renova seg 12:00")
     }
 
-    @Test func noLimite() {
-        #expect(cotaDaBarra(linhas(cota(cinco: 85)))?.noLimite == true)
+    @Test func mostraASemanaQuandoElaEhAMaior() {
+        let b = cotaDaBarra(linhas(cota(cinco: 5, semana: 98)))
+        #expect(b?.uso == 98)
+        #expect(b?.texto == "98%")
+        #expect(b?.noLimite == true)
+        #expect(b?.dica.hasPrefix("Conta A\nMostrando: semana\n") == true)
+    }
+
+    @Test func vermelhoAPartirDeNoventa() {
+        #expect(cotaDaBarra(linhas(cota(cinco: 90)))?.noLimite == true)
+        #expect(cotaDaBarra(linhas(cota(cinco: 10, semana: 90)))?.noLimite == true)
+        #expect(cotaDaBarra(linhas(cota(cinco: 89.9, semana: 89.9)))?.noLimite == false)
+    }
+
+    @Test func empateMostraCincoHoras() {
+        #expect(cotaDaBarra(linhas(cota(cinco: 40, semana: 40)))?.dica.contains("Mostrando: 5 h") == true)
+    }
+
+    @Test func semJanelaDeCincoHorasMostraASemana() {
+        let b = cotaDaBarra(linhas(Cota(semana: Janela(uso: 20), lidaEm: agora)))
+        #expect(b?.uso == 20)
+        #expect(b?.texto == "20%")
+        #expect(b?.dica.contains("Mostrando: semana") == true)
     }
 
     @Test func ativaSemLeitura() {

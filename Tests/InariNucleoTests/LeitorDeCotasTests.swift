@@ -292,6 +292,41 @@ private func duasContas() throws -> Cenario {
         #expect(await leitor.cotas()["aaa"]?.erro == nil)
     }
 
+    @Test func relerComIntervaloLeSoAAtivaAteVencerOIntervalo() async throws {
+        let c = try duasContas(); defer { c.apagar() }
+        let http = ClienteFalso()
+        await http.definirUso("TOKEN-A", .ok(200, corpo(corpoBom)))
+        await http.definirUso("TOKEN-B", .ok(200, corpo(#"{"five_hour":{"utilization":5},"seven_day":{"utilization":70}}"#)))
+        let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: http)
+        #expect(await leitor.lerComGesto() == .lidas)
+        #expect(await http.chamadasDeUso == ["TOKEN-A", "TOKEN-B"])
+        c.relogio.definir(t0.addingTimeInterval(60))
+        #expect(await leitor.reler(outrasACada: 300) == .lidas)
+        #expect(await http.chamadasDeUso == ["TOKEN-A", "TOKEN-B", "TOKEN-A"])
+        let cotas = await leitor.cotas()
+        #expect(cotas["aaa"]?.lidaEm == t0.addingTimeInterval(60))
+        #expect(cotas["bbb"]?.semana?.uso == 70)
+        #expect(cotas["bbb"]?.lidaEm == t0)
+        c.relogio.definir(t0.addingTimeInterval(300))
+        _ = await leitor.reler(outrasACada: 300)
+        #expect(await http.chamadasDeUso.suffix(2) == ["TOKEN-A", "TOKEN-B"])
+    }
+
+    @Test func ativaComChaveRuimNaoDescartaAChaveQuandoOutrasForamPuladas() async throws {
+        let c = try duasContas(); defer { c.apagar() }
+        let http = ClienteFalso()
+        await http.definirUso("TOKEN-A", .ok(200, corpo(corpoBom)))
+        await http.definirUso("TOKEN-B", .ok(200, corpo(corpoBom)))
+        let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: http)
+        _ = await leitor.lerComGesto()
+        // o login da ativa passa a não decifrar com a chave
+        let configDaAtiva = c.raiz.appendingPathComponent("app/config.json")
+        try escrever(config([("oauth:tokenCacheV2", .texto(cifrar("x", senha: "outra"))), ("lastKnownAccountUuid", .texto("aaa"))]), em: configDaAtiva)
+        c.relogio.definir(t0.addingTimeInterval(60))
+        #expect(await leitor.reler(outrasACada: 300) == .lidas)
+        #expect(await leitor.estadoDaChave == .pronta)
+    }
+
     @Test func retryAfterSemCabecalhoEForaDosLimites() async throws {
         let casos: [(String?, TimeInterval)] = [(nil, 300), ("0", 1), ("99999", 3600), ("lixo", 300)]
         for (cabecalho, esperado) in casos {

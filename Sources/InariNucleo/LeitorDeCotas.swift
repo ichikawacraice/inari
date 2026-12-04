@@ -62,6 +62,8 @@ public actor LeitorDeCotas {
     private var chave: ChaveDoApp?
     private var lendo = false
     private var tentarDepois: [String: Date] = [:]
+    /// A última ida à rede de cada conta (o intervalo das contas que não estão em uso conta daqui).
+    private var tentadaEm: [String: Date] = [:]
     public private(set) var estadoDaChave: EstadoDaChave = .sem
     /// Falso quando a última leitura não conseguiu ir ao disco (vale só na memória).
     public private(set) var guardouNoDisco = true
@@ -113,12 +115,14 @@ public actor LeitorDeCotas {
         return await relerTodas()
     }
 
-    public func reler() async -> DesfechoDaLeitura {
+    /// Relê com a chave já pronta. `outrasACada`: a conta em uso é lida sempre e as outras só quando a última
+    /// ida à rede delas tem pelo menos esse tanto de segundos; `nil` lê todas.
+    public func reler(outrasACada: TimeInterval? = nil) async -> DesfechoDaLeitura {
         if lendo { return .ocupado }
         guard chave != nil else { return .semChave }
         lendo = true
         defer { lendo = false }
-        return await relerTodas()
+        return await relerTodas(outrasACada: outrasACada)
     }
 
     public func esquecerChave() {
@@ -136,21 +140,29 @@ public actor LeitorDeCotas {
         var email: String?
     }
 
-    private func relerTodas() async -> DesfechoDaLeitura {
+    private func relerTodas(outrasACada: TimeInterval? = nil) async -> DesfechoDaLeitura {
         guard let chave else { return .semChave }
         guard let contas = try? loja.contas().filter({ $0.salva || $0.ativa }) else { return .semContas }
         let antes = ultimas ?? lerCache()
         var depois: [String: Cota] = [:]
         var tentadas = 0
         var ruins = 0
+        var puladas = 0
         for conta in contas {
             let velho = antes[conta.id] ?? Cota()
+            if let intervalo = outrasACada, !conta.ativa, let ultima = tentadaEm[conta.id],
+               relogio().timeIntervalSince(ultima) < intervalo {
+                depois[conta.id] = velho
+                puladas += 1
+                continue
+            }
             if let ate = tentarDepois[conta.id], ate > relogio() {
                 var parada = velho
                 parada.erro = .limite
                 depois[conta.id] = parada
                 continue
             }
+            tentadaEm[conta.id] = relogio()
             let leitura = await lerConta(conta, chave: chave, velho: velho)
             tentadas += 1
             if leitura.chaveRuim { ruins += 1 }
@@ -160,7 +172,8 @@ public actor LeitorDeCotas {
             nova.tentarDepois = nil
             depois[conta.id] = nova
         }
-        if tentadas > 0, ruins == tentadas {
+        // Só com todas tentadas: a conta em uso sozinha com login torto não prova que a chave não serve.
+        if tentadas > 0, ruins == tentadas, puladas == 0 {
             esquecerChave()
             return .chaveNaoServe
         }

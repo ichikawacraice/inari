@@ -297,7 +297,7 @@ private struct PontoQuePulsa: View {
     }
 }
 
-/// Anel de 14 pt com o % da janela de 5 h da conta em uso; sem leitura, só o trilho cinza.
+/// Anel de 14 pt com o % da maior janela (5 h ou semana) da conta em uso, vermelho a partir de 90%; sem leitura, só o trilho cinza.
 private struct AnelDeCota: View {
     let cota: CotaDaBarra
 
