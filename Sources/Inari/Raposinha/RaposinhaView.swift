@@ -22,10 +22,8 @@ struct RaposinhaView: View {
     var body: some View {
         Group {
             if let quadro {
-                Image(decorative: quadro, scale: 1)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
+                // Corpo vivo por baixo; os gestos (INA-F17) se somam por cima.
+                CorpoVivoView(quadro: quadro, reduzirMovimento: reduzirMovimento)
                     .scaleEffect(escala, anchor: .bottom)
                     .rotationEffect(inclinacao, anchor: .bottom)
                     .offset(deslocamento)
