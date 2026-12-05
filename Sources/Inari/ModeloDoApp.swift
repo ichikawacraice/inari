@@ -178,19 +178,19 @@ final class ModeloDoApp {
     var musicaNaPilula: MusicaNaPilula? {
         let situacao = musica.situacao
         guard situacao.tocando, let faixa = situacao.faixa else { return nil }
-        let texto = faixa.artista.isEmpty ? faixa.titulo : "\(faixa.titulo) · \(faixa.artista)"
+        let texto = faixa.artista.isEmpty ? faixa.titulo : "\(faixa.titulo) - \(faixa.artista)"
         return MusicaNaPilula(
-            texto: texto, capa: musica.capa, soBarrinhas: tituloVisivelNaPilula != nil || reuniao != nil)
+            texto: texto, capa: musica.capa, soBarrinhas: reuniao != nil)
     }
 
     var larguraDaPilula: CGFloat {
         let daMusica = musicaNaPilula
-        let comCapa = daMusica.map { !$0.soBarrinhas } ?? false
-        let caracteres = comCapa ? (daMusica?.texto.count ?? 0) + 3 : (tituloVisivelNaPilula?.count ?? 0)
+        let letreiro = daMusica.map { !$0.soBarrinhas } ?? false
         return larguraFechada(
             comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil, comSelo: seloDePerguntas != nil,
-            comMusica: daMusica != nil, direitaDaMusica: comCapa ? 0 : 26,
-            caracteresDoTitulo: caracteres, notch: larguraDoNotch)
+            comMusica: daMusica != nil,
+            direitaDaMusica: letreiro ? MedidasDoLetreiro.naFaixa : MedidasDoLetreiro.barrinhasNaFaixa,
+            caracteresDoTitulo: tituloVisivelNaPilula?.count ?? 0, notch: larguraDoNotch)
     }
 
     func pedirParaAbrir(aba: Aba? = nil) {

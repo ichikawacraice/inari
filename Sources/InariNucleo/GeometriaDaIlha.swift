@@ -84,15 +84,27 @@ private enum MedidasDoTitulo {
     static let direitaDoSelo: CGFloat = 34
 }
 
+/// Espaço fixo do letreiro da música na pílula fechada: capa mini, folga e a janela do texto que rola.
+public enum MedidasDoLetreiro {
+    public static let capa: CGFloat = 16
+    public static let folga: CGFloat = 6
+    public static let janela: CGFloat = 118
+    public static var largura: CGFloat { capa + folga + janela }
+    /// O que o letreiro soma à faixa direita (largura + o espaçamento da faixa).
+    public static var naFaixa: CGFloat { largura + 10 }
+    /// O que as barrinhas (modo reunião) somam à faixa direita.
+    public static let barrinhasNaFaixa: CGFloat = 26
+}
+
 /// Largura da pílula com o título: cresce com os caracteres, nunca abaixo da largura sem título nem acima de 640.
-/// Com notch, o título fica à direita dele e a pílula cresce simétrica. `direitaDaMusica` é o que as barrinhas
-/// da música ocupam à direita do título (0 quando a música é o próprio título).
+/// Com notch, o título fica à direita dele e a pílula cresce simétrica. `direitaDaMusica` é o que a música
+/// ocupa na faixa direita: o letreiro (`MedidasDoLetreiro.naFaixa`) ou as barrinhas.
 public func larguraFechada(
     comAviso: Bool, comCota: Bool, comSelo: Bool = false, comMusica: Bool = false,
-    direitaDaMusica: CGFloat = 26, caracteresDoTitulo: Int, notch: CGFloat
+    direitaDaMusica: CGFloat = MedidasDoLetreiro.barrinhasNaFaixa, caracteresDoTitulo: Int, notch: CGFloat
 ) -> CGFloat {
     let base = larguraFechada(comAviso: comAviso, comCota: comCota, comSelo: comSelo, comMusica: comMusica)
-    guard caracteresDoTitulo > 0 else { return base }
+    guard caracteresDoTitulo > 0 || comMusica else { return base }
     let texto = CGFloat(caracteresDoTitulo) * MedidasDoTitulo.porCaractere
     let direita = MedidasDoTitulo.direitaBase + (comAviso ? MedidasDoTitulo.direitaDoAviso : 0)
         + (comCota ? MedidasDoTitulo.direitaDaCota : 0)

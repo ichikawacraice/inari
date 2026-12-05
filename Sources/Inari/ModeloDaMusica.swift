@@ -11,8 +11,13 @@ final class ModeloDaMusica {
     /// Chamado só quando `dancando` muda.
     @ObservationIgnored var aoMudarDanca: (Bool) -> Void = { _ in }
 
-    /// Capa da faixa; `nil` sem capa.
-    var capa: NSImage? { situacao.faixa?.capa.flatMap { NSImage(data: $0) } }
+    /// Capa da faixa; `nil` sem capa. Decodificada uma vez por capa nova.
+    var capa: NSImage? {
+        guard let dados = situacao.faixa?.capa else { return nil }
+        if dados != capaDecodificada?.dados { capaDecodificada = (dados, NSImage(data: dados)) }
+        return capaDecodificada?.imagem
+    }
+    @ObservationIgnored private var capaDecodificada: (dados: Data, imagem: NSImage?)?
     /// O app que toca; `nil` sem pid.
     var app: NSRunningApplication? {
         guard let pid = situacao.faixa?.pid, pid > 0 else { return nil }

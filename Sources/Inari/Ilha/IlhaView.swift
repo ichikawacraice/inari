@@ -346,17 +346,14 @@ struct DireitaDaPilula: View {
     var aoTocarNosAlertas: () -> Void = {}
     var aoTocarNaMusica: () -> Void = {}
 
-    /// A música que toma o lugar do título (capa mini e texto).
-    private var musicaNoLugarDoTitulo: MusicaNaPilula? {
-        guard titulo == nil, let musica, !musica.soBarrinhas else { return nil }
+    /// O letreiro da música (fora do modo reunião, que mostra só as barrinhas).
+    private var letreiro: MusicaNaPilula? {
+        guard let musica, !musica.soBarrinhas else { return nil }
         return musica
     }
 
     var body: some View {
         HStack(spacing: 10) {
-            if let musica = musicaNoLugarDoTitulo {
-                MusicaNaPilulaView(musica: musica, notch: notch, aoTocar: aoTocarNaMusica)
-            }
             if let titulo {
                 Text(titulo)
                     .font(.system(size: 12, weight: .semibold))
@@ -365,7 +362,10 @@ struct DireitaDaPilula: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)
             }
-            if let musica, musica.soBarrinhas || titulo != nil {
+            if let musica = letreiro {
+                LetreiroDeMusica(musica: musica, reduzirMovimento: reduzirMovimento, aoTocar: aoTocarNaMusica)
+                if titulo == nil { Spacer(minLength: 0) }
+            } else if let musica {
                 BarrinhasDeMusica(texto: musica.texto, reduzirMovimento: reduzirMovimento, aoTocar: aoTocarNaMusica)
             }
             if avisos > 0 {
@@ -398,7 +398,7 @@ struct DireitaDaPilula: View {
                     .accessibilityHint("Abre a aba Contas")
             }
         }
-        .padding(.leading, titulo == nil && musicaNoLugarDoTitulo == nil ? 0 : inicioDoTituloFechado(largura: largura, notch: notch))
+        .padding(.leading, titulo == nil && letreiro == nil ? 0 : inicioDoTituloFechado(largura: largura, notch: notch))
         .padding(.trailing, 14)
         // A largura da pílula, não `.infinity`: o `ZStack` da forma segue largo como a ilha aberta e
         // jogava o anel para fora da parte visível (INA-F26).
