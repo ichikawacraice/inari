@@ -9,10 +9,18 @@ struct CartaoView: View {
     var modo: ModoDaIlha = .normal
     /// O Inari tem a permissão de Acessibilidade: o cartão de sessão sugerida ganha os botões do app.
     var apertaNoClaude = false
+    /// Motivo da última resposta pela ilha que não chegou à sessão (INA-F56).
+    var falhaDoEnvio: String? = nil
+    /// Manda a resposta à sessão (INA-F56); só o cartão que aceita resposta chama.
+    var aoResponder: (String) -> Void = { _ in }
+    /// O campo de texto precisa do teclado: a ilha aberta sozinha ainda não é janela-chave.
+    var aoPedirTeclado: () -> Void = {}
     let aoAgir: (Acao, [String: [String]]) -> Void
 
     @State private var expandido = false
     @State private var escolhas: [String: [String]] = [:]
+    @State private var resposta = ""
+    @FocusState private var campoComFoco: Bool
 
     private var modelo: ModeloDeCartao {
         cartao(de: pendencia, tituloDaSessao: TitulosDeSessao.compartilhado.titulo(de: pendencia),
@@ -82,6 +90,7 @@ struct CartaoView: View {
             if let nota = m.nota {
                 Text(nota).font(.system(size: 12, weight: .semibold)).foregroundStyle(Paleta.laranja)
             }
+            if m.aceitaResposta && desfecho == nil { responder(m, altura: medidas.botao) }
             if desfecho == nil, let regra = m.regraSempre {
                 Text(regra).font(.system(size: 11))
                     .foregroundStyle(m.regraSempreArriscada ? Paleta.laranja : Paleta.secundario)
@@ -132,6 +141,57 @@ struct CartaoView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(Paleta.secundario)
         }
+    }
+
+    // MARK: - Responder pela ilha (INA-F56)
+
+    /// Botões rápidos e o campo "Responder…". O campo só pega o teclado no clique: a ilha não rouba o foco.
+    /// Enter envia; Esc limpa e solta o campo (outro Esc fecha a ilha, como sempre).
+    @ViewBuilder private func responder(_ m: ModeloDeCartao, altura: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if !m.respostasRapidas.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(m.respostasRapidas, id: \.self) { opcao in
+                        Button(opcao) { aoResponder(opcao) }
+                            .buttonStyle(BotaoContorno(altura: altura))
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                TextField("Responder…", text: $resposta, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Paleta.texto)
+                    .lineLimit(1...4)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 7))
+                    .focused($campoComFoco)
+                    .onTapGesture {
+                        aoPedirTeclado()
+                        campoComFoco = true
+                    }
+                    .onSubmit(enviarResposta)
+                    .onExitCommand {
+                        resposta = ""
+                        campoComFoco = false
+                    }
+                Button("Enviar", action: enviarResposta)
+                    .buttonStyle(BotaoContorno(altura: altura))
+                    .disabled(respostaLimpa.isEmpty)
+            }
+            if let falhaDoEnvio {
+                Text(falhaDoEnvio).font(.system(size: 12, weight: .semibold)).foregroundStyle(Paleta.laranja)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var respostaLimpa: String { resposta.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func enviarResposta() {
+        guard !respostaLimpa.isEmpty else { return }
+        aoResponder(respostaLimpa)
     }
 
     private func quando(_ data: Date) -> String {

@@ -124,6 +124,34 @@ private func p(_ tipo: Pendencia.Tipo = .permissao, sessao: String = "s1", expir
         #expect(!caixa.aceitaClique(agora: some.addingTimeInterval(0.1)))
     }
 
+    /// INA-F56: a resposta pela ilha dispara o `UserPromptSubmit`, que tira o cartão da lista antes do envio terminar.
+    @Test func cartaoSeguradoFicaAteSoltarEDepoisSaiEmUmSegundo() {
+        var caixa = Caixa()
+        let a = p(.sessaoParada), b = p(.sessaoParada)
+        caixa.receber([a, b], agora: t0)
+        caixa.segurar(a.id, .enviando, agora: t0)
+        #expect(caixa.aceitaClique(agora: t0.addingTimeInterval(1)))
+        caixa.receber([b], agora: t0.addingTimeInterval(0.2))
+        caixa.limpar(agora: t0.addingTimeInterval(30))
+        #expect(caixa.itens.map(\.id) == [a.id, b.id])
+        #expect(caixa.itens[0].desfecho == .enviando)
+        let fim = t0.addingTimeInterval(31)
+        caixa.soltar(a.id, .enviado, agora: fim)
+        #expect(caixa.itens[0].desfecho == .enviado)
+        caixa.limpar(agora: fim.addingTimeInterval(Caixa.permanencia))
+        #expect(caixa.itens.map(\.id) == [b.id])
+    }
+
+    @Test func soltarSemDesfechoDevolveOsBotoes() {
+        var caixa = Caixa()
+        let a = p(.sessaoParada)
+        caixa.receber([a], agora: t0)
+        caixa.segurar(a.id, .enviando, agora: t0)
+        caixa.soltar(a.id, nil, agora: t0.addingTimeInterval(2))
+        #expect(caixa.itens.map(\.id) == [a.id])
+        #expect(caixa.itens[0].desfecho == nil)
+    }
+
     @Test func novoVaiParaOFim() {
         var caixa = Caixa()
         let a = p(), b = p(), c = p()

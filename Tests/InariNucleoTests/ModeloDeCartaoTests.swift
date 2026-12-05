@@ -197,6 +197,23 @@ private func pendencia(
         #expect(c.corpoCompleto == "Corrigi o **corte** da sombra em `IlhaView`. O gate passou.\n\nswift test\n\nPosso abrir o PR?")
     }
 
+    /// INA-F56: só a sessão do Claude com id de app válido aceita resposta; as rápidas vêm da fala.
+    @Test func sessaoParadaAceitaRespostaSoNoClaudeComIdValido() {
+        let id = "local_0a1b2c3d-4e5f-6789-abcd-ef0123456789"
+        let fala = "Terminei.\n\nPosso mergear?"
+        let c = cartao(de: pendencia(.sessaoParada, nome: "Stop", ultimaMensagem: fala, sessaoDoApp: id))
+        #expect(c.aceitaResposta)
+        #expect(c.respostasRapidas == ["Sim", "Não"])
+        let semFala = cartao(de: pendencia(.sessaoParada, nome: "Stop", sessaoDoApp: id))
+        #expect(semFala.aceitaResposta && semFala.respostasRapidas.isEmpty)
+        let codex = cartao(de: pendencia(
+            .sessaoParada, nome: "Stop", ultimaMensagem: fala, sessaoDoApp: "local_abc", produto: .codex))
+        #expect(!codex.aceitaResposta && codex.respostasRapidas.isEmpty)
+        let semApp = cartao(de: pendencia(.sessaoParada, nome: "Stop", ultimaMensagem: fala))
+        #expect(!semApp.aceitaResposta && semApp.respostasRapidas.isEmpty)
+        #expect(Desfecho.enviado.rotulo == "Enviado")
+    }
+
     @Test func cartaoDeSessaoSugerida() {
         let entrada: ValorJSON = .objeto(["title": .texto("Migrar o cofre"), "initiation": .texto("offer")])
         let c = cartao(de: pendencia(

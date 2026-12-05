@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Como terminou a tentativa de mandar uma mensagem a uma sessão do app do Claude.
 /// `ocupado`: o operador estava digitando no Claude e não parou a tempo.
@@ -41,4 +42,40 @@ public func linkDeVolta(urlDaTela: String) -> URL? {
     let prefixo = "/epitaxy/"
     guard url.path.hasPrefix(prefixo) else { return nil }
     return linkSeguroDaSessao(String(url.path.dropFirst(prefixo.count)))
+}
+
+/// Envia um de cada vez, na ordem de chegada: o segundo só começa quando o primeiro termina.
+public final class EnvioEmSerie: EnviaMensagem {
+    private let base: any EnviaMensagem
+    private let anterior = Mutex<Task<Void, Never>?>(nil)
+
+    public init(_ base: any EnviaMensagem) {
+        self.base = base
+    }
+
+    public func enviar(_ texto: String, para sessaoDoApp: String) async -> ResultadoDoEnvio {
+        let base = base
+        let tarefa: Task<ResultadoDoEnvio, Never> = anterior.withLock { ultima in
+            let espera = ultima
+            let nova = Task {
+                await espera?.value
+                return await base.enviar(texto, para: sessaoDoApp)
+            }
+            ultima = Task { _ = await nova.value }
+            return nova
+        }
+        return await tarefa.value
+    }
+}
+
+/// Motivo da falha para mostrar no cartão; `nil` quando enviou.
+public func mensagemDoEnvio(_ r: ResultadoDoEnvio) -> String? {
+    switch r {
+    case .enviou: nil
+    case .semPermissao: "Sem permissão de Acessibilidade: responda no app."
+    case .rascunho: "Há um rascunho na sessão: responda no app."
+    case .ocupado: "Você estava digitando no Claude: tente de novo."
+    case .naoAchou: "Não achei a sessão no app: responda por lá."
+    case .sessaoInvalida: "Esta sessão não aceita resposta pela ilha."
+    }
 }
