@@ -267,6 +267,8 @@ Tarefa 4: feita (onda 3, commit 02f8b66, swift test --filter AjustesDoInariTests
 Decisão: o perl que desiste não religa sozinho; a reserva assume e desligar/religar o ajuste tenta de novo — custo: até religar, sem capa nem navegador.
 Decisão: `ModeloDaMusica` ganhou `anterior()` (botão da aba) e `encerrar` do app desliga a música — custo: nenhum.
 Tarefa 7: feita (adiantada, commit a3e2cae)
-- [ ] Onda 4
+- [x] Onda 4
+Tarefa 5: feita (onda 4, commit 2f12b8b, swift test --filter "GeometriaDaIlhaTests|PilulaFechadaTests" → 13/13; swift build ok)
+Decisão: `soBarrinhas` e a largura usam `tituloVisivelNaPilula` (o título que a pílula mostra de fato: só com aviso na tela ou aviso de perguntas), não `tituloDaPilula` — senão um lembrete sem aviso escondia a música atrás de barrinhas — custo: nenhum.
 - [ ] Onda 5
 - [ ] Onda 6
