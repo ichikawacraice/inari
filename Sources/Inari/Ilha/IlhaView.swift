@@ -249,7 +249,7 @@ struct IlhaView: View {
             if let motivo = modelo.reuniao, !estado.revelarNaReuniao {
                 veu(motivo, avisos: modelo.sessoes.painel.emAndamento)
             } else {
-                SessoesView(modelo: modelo.sessoes, modo: modo)
+                SessoesView(modelo: modelo.sessoes, modo: modo, aberta: aberta)
                     .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
             }
         case .musica:

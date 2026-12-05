@@ -198,6 +198,14 @@ import Testing
         #expect(p.grupos[0].sigla == "INA")
     }
 
+    @Test func outraSoRodaComStatusFresco() {
+        let sessoes = [sessao("O1", rodando: true)]
+        let velha = montarPainel(leitura(itens: [], sessoes: sessoes, lidoEm: antes(3600)), agora: agora)
+        #expect(velha.grupos[0].outras.map(\.rodando) == [false])
+        let fresca = montarPainel(leitura(itens: [], sessoes: sessoes, lidoEm: antes(1)), agora: agora)
+        #expect(fresca.grupos[0].outras.map(\.rodando) == [true])
+    }
+
     @Test func prEstadoSoQuandoOPRDaSessaoEOMesmo() {
         let s = sessao(pr: 5, prEstado: "OPEN")
         let a = montarPainel(leitura(itens: [item(pr: 5)], sessoes: [s], lidoEm: antes(1)), agora: agora)

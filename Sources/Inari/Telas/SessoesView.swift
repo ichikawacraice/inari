@@ -4,15 +4,29 @@ import SwiftUI
 
 private let fusoDeSaoPaulo = TimeZone(identifier: "America/Sao_Paulo") ?? .current
 
+/// Formatadores feitos uma vez: a lista de entregues chama a hora em cada cartão a cada redesenho.
+@MainActor private enum FormatosDeHora {
+    static let calendario: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = fusoDeSaoPaulo
+        return c
+    }()
+    static let doDia = formatador("HH:mm")
+    static let deOutroDia = formatador("dd/MM HH:mm")
+
+    private static func formatador(_ molde: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "pt_BR")
+        f.timeZone = fusoDeSaoPaulo
+        f.dateFormat = molde
+        return f
+    }
+}
+
 /// `HH:mm` no mesmo dia, `dd/MM HH:mm` em outro, sempre em São Paulo.
-private func horaLegivel(_ data: Date, agora: Date = Date()) -> String {
-    var calendario = Calendar(identifier: .gregorian)
-    calendario.timeZone = fusoDeSaoPaulo
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "pt_BR")
-    f.timeZone = fusoDeSaoPaulo
-    f.dateFormat = calendario.isDate(data, inSameDayAs: agora) ? "HH:mm" : "dd/MM HH:mm"
-    return f.string(from: data)
+@MainActor private func horaLegivel(_ data: Date, agora: Date = Date()) -> String {
+    let mesmoDia = FormatosDeHora.calendario.isDate(data, inSameDayAs: agora)
+    return (mesmoDia ? FormatosDeHora.doDia : FormatosDeHora.deOutroDia).string(from: data)
 }
 
 private func textoDoPR(_ pr: Int?, _ estado: String?) -> String? {
@@ -31,11 +45,14 @@ private func textoDoPR(_ pr: Int?, _ estado: String?) -> String? {
 struct SessoesView: View {
     let modelo: ModeloDeSessoes
     let modo: ModoDaIlha
+    /// A ilha fechada não desmonta a coluna (só some na opacidade): a coleta do uso segue este valor.
+    let aberta: Bool
 
     @State private var abertos: Set<String> = []
-    @State private var verTodasAsEntregues = false
+    @State private var entreguesVisiveis = SessoesView.blocoDeEntregues
     @State private var filasAbertas: Set<String> = []
 
+    private static let blocoDeEntregues = 10
     private var painel: PainelDeSessoes { modelo.painel }
     private var medidas: MedidasDaIlha { .de(modo == .compacto ? .normal : modo) }
 
@@ -50,7 +67,8 @@ struct SessoesView: View {
             if !painel.entregues.isEmpty { entregues }
             UsoDoComputadorView(modelo: modelo)
         }
-        .onAppear { modelo.coletarUso(visivel: true) }
+        .onAppear { modelo.coletarUso(visivel: aberta) }
+        .onChange(of: aberta) { _, agora in modelo.coletarUso(visivel: agora) }
         .onDisappear { modelo.coletarUso(visivel: false) }
     }
 
@@ -223,12 +241,14 @@ struct SessoesView: View {
 
     private var entregues: some View {
         let todas = painel.entregues
-        let visiveis = verTodasAsEntregues ? todas : Array(todas.prefix(10))
+        let visiveis = Array(todas.prefix(entreguesVisiveis))
+        let faltam = todas.count - visiveis.count
         return VStack(alignment: .leading, spacing: 6) {
             Text("Entregues").font(.system(size: 11, weight: .semibold)).foregroundStyle(Paleta.secundario)
             ForEach(visiveis) { i in cartaoDeEntrega(i) }
-            if !verTodasAsEntregues && todas.count > 10 {
-                Button("Ver mais (\(todas.count - 10))") { verTodasAsEntregues = true }
+            if faltam > 0 {
+                // Em blocos: são mais de mil entregues em 30 dias, e o VStack monta todas de uma vez.
+                Button("Ver mais (\(faltam))") { entreguesVisiveis += Self.blocoDeEntregues }
                     .buttonStyle(BotaoContorno(altura: medidas.botao))
             }
         }

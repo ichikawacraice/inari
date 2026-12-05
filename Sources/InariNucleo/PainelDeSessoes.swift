@@ -234,7 +234,10 @@ public func montarPainel(_ leitura: LeituraDoKit, agora: Date) -> PainelDeSessoe
     let conhecidos = Set(leitura.projetos)
     for s in app.sessoes {
         guard !s.arquivada, !donas.contains(s.id), let p = s.projeto, conhecidos.contains(p) else { continue }
-        porProjeto[p, default: Parcial()].outras.append(s)
+        // Como nos cartões: "rodando" só vale com o status do app fresco.
+        porProjeto[p, default: Parcial()].outras.append(SessaoDoApp(
+            id: s.id, titulo: s.titulo, projeto: s.projeto, arquivada: s.arquivada, rodando: fresca && s.rodando,
+            pr: s.pr, prEstado: s.prEstado, ultimaAtividade: s.ultimaAtividade, link: s.link))
     }
 
     func maisUrgente(_ g: GrupoDeSessoes) -> Int { g.sessoes.first?.estado.urgencia ?? EstadoDaSessao.allCases.count }
