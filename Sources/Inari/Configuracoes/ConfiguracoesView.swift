@@ -4,6 +4,9 @@ import SwiftUI
 /// Seção aberta na janela; `JanelaDeConfiguracoes.abrir(secao:)` muda daqui de fora.
 @MainActor @Observable
 final class SelecaoDeConfiguracao {
+    /// A da janela: uma seção ou a ilha mudam daqui o que ela mostra.
+    static let compartilhada = SelecaoDeConfiguracao()
+
     var secao: String = Catalogo.secoes.first?.id ?? "geral"
 }
 
