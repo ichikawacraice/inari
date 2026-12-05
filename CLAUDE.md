@@ -13,7 +13,8 @@ App macOS (Swift 6, SwiftPM, macOS 15+) com avisos do Claude Code. Plano: `docs/
 
 - O Inari que o operador usa é o da `develop`, em `~/Applications/Inari.app` (montado por `scripts/voltar-para-develop.sh`).
 - Qualquer sessão pode fechar o Inari aberto e abrir o seu build para testar o que quiser, sem pedir. Ao terminar a prova, rode `scripts/voltar-para-develop.sh`.
-- Depois de todo merge na `develop`, quem mergeou roda `scripts/voltar-para-develop.sh`: o operador vê sempre o mais recente.
+- Depois de todo merge na `develop`, quem mergeou roda `scripts/voltar-para-develop.sh`: o operador vê sempre o mais recente. Ele não derruba prova de outra dona: com o build de outro worktree aberto, só atualiza o app fixo, que abre quando ela rodar o script.
+- Rode o script do **seu** worktree: ele só fecha o app fixo e o `build/Inari.app` do worktree de onde foi chamado.
 
 ## Comandos
 
