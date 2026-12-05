@@ -18,12 +18,17 @@ struct AgendaView: View {
     @State private var destino = ""
     @State private var opcao: Opcao = .hora
     @State private var hora = Date()
+    /// A hora exata de um atalho; mexer no relógio limpa e volta a `proximaOcorrencia(de: hora)`.
+    @State private var escolhido: Date?
+    @State private var mostraRelogio = false
     @State private var recusa: String?
     @FocusState private var campoComFoco: Bool
 
     private var medidas: MedidasDaIlha { .de(modo == .compacto ? .normal : modo) }
     private var textoLimpo: String { texto.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var pastas: [String] { pastasRecentes(sessoes) }
+    private var cotaAtiva: Bool { opcao == .cota && renovacaoDaCota != nil }
+    private var alvoDaHora: Date { escolhido ?? proximaOcorrencia(de: hora) }
 
     var body: some View {
         formulario
@@ -34,6 +39,8 @@ struct AgendaView: View {
 
     private var formulario: some View {
         VStack(alignment: .leading, spacing: 8) {
+            Text(tr("NOVO PEDIDO", "NEW REQUEST"))
+                .font(.system(size: 11, weight: .semibold)).foregroundStyle(Paleta.secundario)
             TextField(tr("O que pedir", "What to ask"), text: $texto, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
@@ -41,50 +48,35 @@ struct AgendaView: View {
                 .lineLimit(3...6)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 7))
+                .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Paleta.trilho, lineWidth: 1))
                 .focused($campoComFoco)
                 .onTapGesture {
                     aoPedirTeclado()
                     campoComFoco = true
                 }
             HStack(spacing: 8) {
-                Text(tr("Para", "To")).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
-                Picker(tr("Para", "To"), selection: $destino) {
-                    Text(tr("Escolha", "Choose")).tag("")
-                    Section(tr("Sessões", "Sessions")) {
-                        ForEach(sessoes) { s in Text(s.titulo).tag("s:" + s.sessaoDoApp) }
-                    }
-                    Section(tr("Sessão nova em", "New session in")) {
-                        ForEach(pastas, id: \.self) { p in
-                            Text(URL(fileURLWithPath: p).lastPathComponent).tag("p:" + p)
-                        }
-                    }
+                pilulaPara
+                pilulaQuando
+                Spacer(minLength: 4)
+                if let recusa {
+                    Text(recusa).font(.system(size: 11)).foregroundStyle(Paleta.laranja)
+                        .lineLimit(1).truncationMode(.tail)
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-            }
-            Picker(tr("Quando", "When"), selection: $opcao) {
-                Text(tr("Hora", "Time")).tag(Opcao.hora)
-                Text(rotuloDaCota).tag(Opcao.cota).disabled(renovacaoDaCota == nil)
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            if opcao == .hora || renovacaoDaCota == nil {
-                HStack(spacing: 8) {
-                    DatePicker(tr("Hora", "Time"), selection: $hora, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                    Text(Calendar.current.isDateInToday(proximaOcorrencia(de: hora)) ? tr("hoje", "today") : tr("amanhã", "tomorrow"))
-                        .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
-                }
-            }
-            HStack(spacing: 8) {
                 Button(tr("Agendar", "Schedule"), action: agendar)
                     .buttonStyle(BotaoCheio(altura: medidas.botao))
                     .disabled(textoLimpo.isEmpty)
-                if let recusa {
-                    Text(recusa).font(.system(size: 11)).foregroundStyle(Paleta.laranja)
-                }
+                    .layoutPriority(1)
             }
+            if mostraRelogio && opcao == .hora {
+                DatePicker(
+                    tr("Hora", "Time"),
+                    selection: Binding(get: { hora }, set: { hora = $0; escolhido = nil }),
+                    displayedComponents: .hourAndMinute
+                )
+                .labelsHidden()
+            }
+            atalhos
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,9 +84,132 @@ struct AgendaView: View {
         .task { await carregarSessoes() }
     }
 
-    private var rotuloDaCota: String {
-        guard let renovacaoDaCota else { return tr("Quando a cota renovar", "When the quota resets") }
-        return tr("Quando a cota renovar (\(Self.horaDoPedido(.hora(renovacaoDaCota))))", "When the quota resets (\(Self.horaDoPedido(.hora(renovacaoDaCota))))")
+    private func pilula(_ rotulo: String, prefixo: String? = nil) -> some View {
+        HStack(spacing: 4) {
+            if let prefixo { Text(prefixo).foregroundStyle(Paleta.secundario) }
+            Text(rotulo).foregroundStyle(Paleta.texto).lineLimit(1).truncationMode(.tail)
+            Text("▾").foregroundStyle(Paleta.secundario)
+        }
+        .font(.system(size: 12))
+        .padding(.horizontal, 10)
+        .frame(height: 28)
+        .background(Paleta.elevada, in: Capsule())
+        .overlay(Capsule().strokeBorder(Paleta.bordaElevada, lineWidth: 1))
+        .contentShape(Capsule())
+    }
+
+    private var nomeDoDestino: String {
+        if destino.hasPrefix("s:") {
+            let id = String(destino.dropFirst(2))
+            return sessoes.first(where: { $0.sessaoDoApp == id })?.titulo ?? tr("Escolha", "Choose")
+        }
+        if destino.hasPrefix("p:") { return URL(fileURLWithPath: String(destino.dropFirst(2))).lastPathComponent }
+        return tr("Escolha", "Choose")
+    }
+
+    private var pilulaPara: some View {
+        Menu {
+            Section(tr("Sessões", "Sessions")) {
+                ForEach(sessoes) { s in
+                    Button(s.titulo) { destino = "s:" + s.sessaoDoApp }
+                }
+            }
+            Section(tr("Sessão nova em", "New session in")) {
+                ForEach(pastas, id: \.self) { p in
+                    Button(URL(fileURLWithPath: p).lastPathComponent) { destino = "p:" + p }
+                }
+            }
+        } label: {
+            pilula(nomeDoDestino, prefixo: tr("Para", "To"))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(maxWidth: 200)
+    }
+
+    private var pilulaQuando: some View {
+        Menu {
+            Button(tr("Escolher hora", "Pick a time")) {
+                opcao = .hora
+                mostraRelogio = true
+            }
+            Button(tr("Quando a cota renovar", "When the quota resets")) { opcao = .cota }
+                .disabled(renovacaoDaCota == nil)
+        } label: {
+            pilula(
+                cotaAtiva
+                    ? tr("quando a cota renovar", "when the quota resets")
+                    : textoDaHoraDoPedido(.hora(alvoDaHora)),
+                prefixo: tr("Quando", "When"))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+    }
+
+    // MARK: - Atalhos
+
+    private func chip(_ rotulo: String, escolhido: Bool, cota: Bool = false, acao: @escaping () -> Void) -> some View {
+        Button(action: acao) {
+            Text(rotulo)
+                .font(.system(size: 11))
+                .foregroundStyle(cota ? Paleta.laranjaClaro : Paleta.textoSuave)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(cota ? Color.clear : Paleta.elevada, in: Capsule())
+                .overlay {
+                    if escolhido {
+                        Capsule().strokeBorder(Paleta.laranja, lineWidth: 1)
+                    } else if cota {
+                        Capsule().strokeBorder(Paleta.bordaBrasa, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    }
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var chips: some View {
+        HStack(spacing: 6) {
+            if let renovacaoDaCota {
+                chip(
+                    tr(
+                        "Quando a cota renovar · \(Self.hhmm(renovacaoDaCota))",
+                        "When the quota resets · \(Self.hhmm(renovacaoDaCota))"),
+                    escolhido: cotaAtiva, cota: true
+                ) { opcao = .cota }
+            }
+            ForEach(Array(atalhosDeHora(agora: Date(), calendario: .current).enumerated()), id: \.offset) { _, atalho in
+                let data = Self.data(do: atalho)
+                chip(Self.rotulo(de: atalho), escolhido: opcao == .hora && escolhido == data) {
+                    opcao = .hora
+                    escolhido = data
+                }
+            }
+        }
+    }
+
+    private var atalhos: some View {
+        ViewThatFits(in: .horizontal) {
+            chips
+            ScrollView(.horizontal, showsIndicators: false) { chips }
+        }
+    }
+
+    private static func data(do atalho: AtalhoDeHora) -> Date {
+        switch atalho {
+        case .emUmaHora(let d), .hojeAs22(let d), .amanhaAs9(let d): d
+        }
+    }
+
+    private static func rotulo(de atalho: AtalhoDeHora) -> String {
+        switch atalho {
+        case .emUmaHora: tr("em 1 h", "in 1 h")
+        case .hojeAs22(let d): tr("hoje \(hhmm(d))", "today \(hhmm(d))")
+        case .amanhaAs9(let d): tr("amanhã \(hhmm(d))", "tomorrow \(hhmm(d))")
+        }
     }
 
     private func carregarSessoes() async {
@@ -128,7 +243,7 @@ struct AgendaView: View {
         if opcao == .cota, let renovacaoDaCota {
             quando = .cotaRenovar(renovacaoDaCota)
         } else {
-            quando = .hora(proximaOcorrencia(de: hora))
+            quando = .hora(alvoDaHora)
         }
         if let erro = modelo.agendar(texto: textoLimpo, destino: alvo, quando: quando) {
             recusa = Self.frase(erro)
@@ -150,29 +265,81 @@ struct AgendaView: View {
     // MARK: - Lista
 
     @ViewBuilder private var lista: some View {
-        Text(tr("Agendados", "Scheduled")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Paleta.secundario)
-        if modelo.pedidos.isEmpty {
+        let linhas = linhasDaAgenda(
+            modelo.pedidos, renovacaoDaCota: renovacaoDaCota, agora: Date(), calendario: .current)
+        if linhas.isEmpty {
             Text(tr("Nada agendado.", "Nothing scheduled.")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
         }
-        ForEach(modelo.pedidos) { p in
-            HStack(alignment: .top, spacing: 8) {
+        ForEach(linhas) { linha in
+            switch linha {
+            case .dia(let d):
+                Text(Self.rotuloDoDia(d))
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Paleta.secundario)
+            case .marcoDaCota(let d):
+                marco(d)
+            case .pedido(let p):
+                linhaDoPedido(p)
+            }
+        }
+    }
+
+    private static func rotuloDoDia(_ d: DiaDaAgenda) -> String {
+        switch d {
+        case .hoje: return tr("Hoje", "Today")
+        case .amanha: return tr("Amanhã", "Tomorrow")
+        case .outro(let data):
+            let c = Calendar.current.dateComponents([.day, .month], from: data)
+            return "\(diaDaSemana(data)) " + String(format: "%02d/%02d", c.day ?? 0, c.month ?? 0)
+        }
+    }
+
+    private func marco(_ d: Date) -> some View {
+        HStack(spacing: 8) {
+            Text(Self.hhmm(d)).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.laranja)
+                .frame(width: 44, alignment: .trailing)
+            Circle().strokeBorder(Paleta.laranja, lineWidth: 2).frame(width: 9, height: 9)
+            Path { $0.move(to: CGPoint(x: 0, y: 0.5)); $0.addLine(to: CGPoint(x: 24, y: 0.5)) }
+                .stroke(Paleta.bordaBrasa, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                .frame(width: 24, height: 1)
+            Text(tr("a cota renova", "quota resets")).font(.system(size: 11)).foregroundStyle(Paleta.laranjaClaro)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func linhaDoPedido(_ p: PedidoAgendado) -> some View {
+        HStack(spacing: 8) {
+            Text(Self.hhmm(p.quando.alvo)).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+                .frame(width: 44, alignment: .trailing)
+            ZStack {
+                Rectangle().fill(Paleta.trilho).frame(width: 1)
+                Circle().fill(Paleta.texto).frame(width: 9, height: 9)
+            }
+            .frame(width: 9)
+            HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Self.horaDoPedido(p.quando)).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
-                    Text(p.destino.nome).font(.system(size: 12)).foregroundStyle(Paleta.secundario).lineLimit(1)
                     Text(String(p.texto.split(separator: "\n", omittingEmptySubsequences: true).first ?? ""))
                         .font(.system(size: 12)).foregroundStyle(Paleta.texto).lineLimit(1).truncationMode(.tail)
+                    Text("→ " + p.destino.nome)
+                        .font(.system(size: 11)).foregroundStyle(Paleta.secundario).lineLimit(1).truncationMode(.tail)
                 }
-                Spacer(minLength: 8)
-                Button(tr("Cancelar", "Cancel")) {
+                Spacer(minLength: 4)
+                Button {
                     guard aceitaClique(agora: Date(), ultimaMudanca: modelo.mudouEm) else { return }
                     modelo.cancelar(p.id)
+                } label: {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Paleta.secundario)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(BotaoContorno(altura: medidas.botao))
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr("Cancelar pedido", "Cancel request"))
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.leading, 12)
+            .padding(.trailing, 4)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
+            .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 10))
         }
     }
 
@@ -181,18 +348,27 @@ struct AgendaView: View {
         return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 
-    /// `hoje 02:00`, `amanhã 02:00`, `sex 02:00` ou `quando a cota renovar · hoje 02:01`.
-    private static func horaDoPedido(_ q: QuandoDoPedido) -> String {
-        let cal = Calendar.current
-        switch q {
-        case .cotaRenovar(let d):
-            return tr("quando a cota renovar · \(horaDoPedido(.hora(d)))", "when the quota resets · \(horaDoPedido(.hora(d)))")
-        case .hora(let d):
-            if cal.isDateInToday(d) { return tr("hoje \(hhmm(d))", "today \(hhmm(d))") }
-            if cal.isDateInTomorrow(d) { return tr("amanhã \(hhmm(d))", "tomorrow \(hhmm(d))") }
-            let dias = [tr("dom", "Sun"), tr("seg", "Mon"), tr("ter", "Tue"), tr("qua", "Wed"), tr("qui", "Thu"), tr("sex", "Fri"), tr("sáb", "Sat")]
-            let dia = dias[(cal.component(.weekday, from: d) - 1) % 7]
-            return "\(dia) \(hhmm(d))"
-        }
+}
+
+/// Dia da semana abreviado (`sex`).
+private func diaDaSemana(_ d: Date) -> String {
+    let dias = [tr("dom", "Sun"), tr("seg", "Mon"), tr("ter", "Tue"), tr("qua", "Wed"), tr("qui", "Thu"), tr("sex", "Fri"), tr("sáb", "Sat")]
+    return dias[(Calendar.current.component(.weekday, from: d) - 1) % 7]
+}
+
+/// `hoje 02:00`, `amanhã 02:00`, `sex 02:00` ou `quando a cota renovar · hoje 02:01`.
+func textoDaHoraDoPedido(_ q: QuandoDoPedido) -> String {
+    let cal = Calendar.current
+    func hhmm(_ d: Date) -> String {
+        let c = cal.dateComponents([.hour, .minute], from: d)
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+    }
+    switch q {
+    case .cotaRenovar(let d):
+        return tr("quando a cota renovar · \(textoDaHoraDoPedido(.hora(d)))", "when the quota resets · \(textoDaHoraDoPedido(.hora(d)))")
+    case .hora(let d):
+        if cal.isDateInToday(d) { return tr("hoje \(hhmm(d))", "today \(hhmm(d))") }
+        if cal.isDateInTomorrow(d) { return tr("amanhã \(hhmm(d))", "tomorrow \(hhmm(d))") }
+        return "\(diaDaSemana(d)) \(hhmm(d))"
     }
 }
