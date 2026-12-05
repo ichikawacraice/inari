@@ -13,6 +13,18 @@ enum Paleta {
     static let vermelho = Color(hex: 0xF87171)
     /// Cápsula da aba ativa no topo da ilha.
     static let capsulaDaAba = Color(hex: 0x262422)
+    // Redesenho (INA-F71): laranja só para atenção e ação; brasa é o fundo do que espera você.
+    /// Superfície acima do cartão: pílulas, chips, cartão em uso.
+    static let elevada = Color(hex: 0x211F1D)
+    static let bordaElevada = Color(hex: 0x3A3633)
+    static let brasa = Color(hex: 0x2A1A0D)
+    static let bordaBrasa = Color(hex: 0x5C3412)
+    static let laranjaClaro = Color(hex: 0xFDBA74)
+    /// Entregue.
+    static let salvia = Color(hex: 0x86EFAC)
+    static let textoSuave = Color(hex: 0xD6D3D1)
+    /// Disco atrás da raposinha no palco.
+    static let discoDoPalco = Color(hex: 0x141210)
 }
 
 extension Color {

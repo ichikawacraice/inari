@@ -27,11 +27,11 @@ public struct MedidasDaIlha: Sendable, Equatable {
         switch modo {
         case .normal:
             MedidasDaIlha(
-                largura: 700, alturaMinima: 190, raposinha: 100, inicioDoConteudo: 148, botao: 28,
+                largura: 700, alturaMinima: 236, raposinha: 100, inicioDoConteudo: 148, botao: 28,
                 linhaDeAviso: 0, linhaDeConta: 46, linhaDeAjuste: 42, espacoEntreAvisos: 8)
         case .compacto:
             MedidasDaIlha(
-                largura: 620, alturaMinima: 152, raposinha: 68, inicioDoConteudo: 112, botao: 26,
+                largura: 620, alturaMinima: 184, raposinha: 68, inicioDoConteudo: 112, botao: 26,
                 linhaDeAviso: 38, linhaDeConta: 34, linhaDeAjuste: 34, espacoEntreAvisos: 6)
         }
     }
