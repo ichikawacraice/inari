@@ -186,3 +186,8 @@ Detalhe e scripts: `docs/medicoes/2026-12-04-sessao-travada.md`.
 - Onda 1: Tarefas 1, 2
 - Onda 2: Tarefa 3
 - Onda 3: Tarefa 4 (a sessão que coordena)
+
+## Andamento
+- Decisão: ondas em série (Tarefa 2 antes da 1) — as duas compilam no módulo InariNucleo e uma pela metade quebra o build da outra — custo: alguns minutos a mais.
+- Decisão: sem teste novo `codexGanhaPreToolUse`/`cadaEventoDoClaudeTemUmaEntradaSo` — `codexInstalaOitoEventosComArgumento` e `instalaEmArquivoAusente` (PreToolUse == [uma entrada sem matcher]) já provam — custo: nenhum.
+- Tarefa 2: feita (onda 1, commit 0d71100, `swift test --filter InstaladorDeHooksTests` → 26 passaram, `swift build` → ok)
