@@ -429,6 +429,26 @@ Decisão e alternativas: `docs/adr/2026-12-04-modo-reuniao-so-com-tela-compartil
 - **Exceção:** pedido de permissão ou pergunta esperando há 5 min ou mais faz o ponto da pílula pulsar a cada 30 s, sem som.
 - **Ao sair:** com aviso na tela, a ilha abre uma vez (se "abrir sozinha" estiver ligado), sem som.
 
+## Tocando agora (INA-F53)
+
+Decisão, medições e alternativas: `docs/adr/2026-12-04-tocando-agora-pelo-perl.md`.
+
+- **Leitor:** `/usr/bin/perl -e <ScriptDaMidia.codigo> <caminho absoluto de Contents/Helpers/libInariMidia.dylib>`. O perl carrega a dylib por `DynaLoader` e chama `inari_midia_rodar`, que lê o "tocando agora" do sistema (MediaRemote) a cada 1 s. O filho sai quando o stdin fecha (EOF), isto é, quando o Inari fecha ou desliga o ajuste.
+- **Linha no stdout** (JSON, uma por mudança; o tempo andando sozinho não gera linha):
+  `{"titulo","artista","album","tocando":bool,"pid":int,"id","duracao"?,"decorrido"?,"instante"?,"capa"?}`
+  - Sem título e sem artista = nada tocando.
+  - `id` é o `ContentItemIdentifier`; sem ele, `titulo|artista|album`.
+  - `instante` (segundos desde 1970) é quando o `decorrido` foi medido; o progresso anda a partir dele enquanto `tocando`.
+  - `capa` (JPEG/PNG em base64) vai uma vez por `id`; acima de 1 MB não vai. Linha sem capa herda a da linha anterior de mesmo `id`.
+  - Linha que não decodifica é ignorada.
+- **Supervisão:** o perl que sai sobe de novo depois de 5 s. Três saídas seguidas sem nenhuma linha válida: o Inari desiste do perl e passa à reserva.
+- **Reserva:** as notificações distribuídas `com.apple.Music.playerInfo` e `com.spotify.client.PlaybackStateChanged` (`Player State` Playing/Paused, `Name`, `Artist`, `Album`). Sem capa e sem navegador.
+- **Comandos:** `MRMediaRemoteSendCommand` direto do Inari, no tocador que o sistema considera o atual: 2 tocar/pausar, 4 próxima, 5 anterior. Não pede permissão.
+- **Spotify Web:** com o app Spotify aberto, a web toca pelo Spotify Connect e o "tocando agora" vem do app (pid do Spotify), com faixa e capa da web; sem o app, vem do navegador (`mediaSession`). Os comandos chegam nos dois casos.
+- **Histerese:** a raposinha põe o fone tocando e tira 10 s depois da última vez tocando; a faixa pausada fica no cartão por 5 min.
+- **Ajuste** `musica` (padrão ligado): "Música tocando" na ilha e "Mostrar a música tocando" nas configurações. Desligado, nenhum perl roda e a ilha não mostra música.
+- **Volume:** fora. O do Spotify só sai por AppleScript (permissão de Automação) e a aba do navegador não tem.
+
 ## O que desinstalar garante
 
 - Remove só os itens cujo comando, sem aspas, termina em `inari-hook` (`inari-hook-log.sh` não conta). Hook de terceiros no mesmo bloco ou no mesmo evento fica; bloco que ficou vazio some; `hooks` vazio some.
