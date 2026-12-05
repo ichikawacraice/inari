@@ -364,7 +364,6 @@ struct DireitaDaPilula: View {
             }
             if let musica = letreiro {
                 LetreiroDeMusica(musica: musica, reduzirMovimento: reduzirMovimento, aoTocar: aoTocarNaMusica)
-                if titulo == nil { Spacer(minLength: 0) }
             } else if let musica {
                 BarrinhasDeMusica(texto: musica.texto, reduzirMovimento: reduzirMovimento, aoTocar: aoTocarNaMusica)
             }

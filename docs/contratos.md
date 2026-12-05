@@ -465,6 +465,7 @@ Decisão, medições e alternativas: `docs/adr/2026-12-04-tocando-agora-pelo-per
 - **Reserva:** as notificações distribuídas `com.apple.Music.playerInfo` e `com.spotify.client.PlaybackStateChanged` (`Player State` Playing/Paused, `Name`, `Artist`, `Album`). Sem capa e sem navegador.
 - **Comandos:** `MRMediaRemoteSendCommand` direto do Inari, no tocador que o sistema considera o atual: 2 tocar/pausar, 4 próxima, 5 anterior. Não pede permissão.
 - **Spotify Web:** com o app Spotify aberto, a web toca pelo Spotify Connect e o "tocando agora" vem do app (pid do Spotify), com faixa e capa da web; sem o app, vem do navegador (`mediaSession`). Os comandos chegam nos dois casos.
+- **Pílula fechada:** o letreiro "Título - Artista" fica à direita, logo antes dos selos e do anel de cota (sem eles, no canto direito), e nunca sob o notch. O espaço reservado é fixo (`MedidasDoLetreiro`); nome curto encosta à direita, nome longo rola nele (INA-F61).
 - **Histerese:** a raposinha põe o fone tocando e tira 10 s depois da última vez tocando; a faixa pausada fica no cartão por 5 min.
 - **Ajuste** `musica` (padrão ligado): "Música tocando" na ilha e "Mostrar a música tocando" nas configurações. Desligado, nenhum perl roda e a ilha não mostra música.
 - **Volume:** fora. O do Spotify só sai por AppleScript (permissão de Automação) e a aba do navegador não tem.
