@@ -134,7 +134,7 @@ extension TrocaDeConta {
     private func sairDeAntes(_ antes: String) throws(ErroDeTroca) {
         do { try salvarPerfil(antes) } catch { throw .falhou(tr("Não consegui guardar o login da conta atual.", "Could not save the current account's login.")) }
         do { try loja.registrar(antes, agora: relogio()) } catch {
-            throw .falhou(tr("Não consegui anotar a conta salva na lista.", "Could not note the saved account in the list."))
+            throw .falhou(tr("Não consegui anotar a conta salva na lista.", "Could not record the saved account in the list."))
         }
         do { try limparLogin() } catch { throw .falhou(tr("Não consegui deixar o Claude sem login.", "Could not leave Claude signed out.")) }
         try? loja.desmarcarAtiva()

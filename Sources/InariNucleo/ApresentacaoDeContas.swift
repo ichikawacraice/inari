@@ -31,9 +31,9 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
 
     public static let limiarVermelho = 85.0
 
-    /// A maior das duas janelas lidas; no empate, a de 5 h (renova antes). `nil` sem nenhuma.
+    /// A maior das duas janelas lidas (rótulo é chave, `"5 h"` ou `"semana"`: mostre por `rotuloDaJanela`); no empate, a de 5 h (renova antes). `nil` sem nenhuma.
     public var maiorCota: (rotulo: String, uso: Double)? {
-        [("5 h", usoCincoHoras), (tr("semana", "week"), usoSemana)]
+        [("5 h", usoCincoHoras), ("semana", usoSemana)]
             .compactMap { rotulo, uso in uso.map { (rotulo: rotulo, uso: $0) } }
             .max(by: { $0.uso < $1.uso })
     }
@@ -76,7 +76,7 @@ private func diaDaRenovacao(_ d: Date, agora: Date, fuso: TimeZone) -> String {
 private func textoDaJanela(_ rotulo: String, _ janela: Janela?, agora: Date, fuso: TimeZone) -> String {
     guard let janela else { return "\(rotulo) —" }
     var texto = "\(rotulo) \(Int(janela.uso.rounded()))%"
-    if let r = janela.renovaEm { texto += " · \(tr("renova", "renews")) \(renovacao(r, agora: agora, fuso: fuso))" }
+    if let r = janela.renovaEm { texto += " · \(tr("renova", "resets")) \(renovacao(r, agora: agora, fuso: fuso))" }
     return texto
 }
 
@@ -208,9 +208,9 @@ public func cotaDaBarra(_ todas: [LinhaDeConta], agora: Date, fuso: TimeZone = .
         }
         aviso = tr("Leitura parada desde \(desde) · abra Contas e clique em Ler cotas\n", "Reading stalled since \(desde) · open Accounts and click Read quotas\n")
     }
-    var dica = "\(ativa.nome)\n\(aviso)\(tr("Mostrando", "Showing")): \(maior.rotulo)\n\(ativa.cincoHoras)\n\(ativa.semana)"
+    var dica = "\(ativa.nome)\n\(aviso)\(tr("Mostrando", "Showing")): \(rotuloDaJanela(maior.rotulo))\n\(ativa.cincoHoras)\n\(ativa.semana)"
     if let codex = todas.first(where: { $0.produto == .codex && $0.ativa }), let uso = codex.maiorCota {
-        dica += "\nCodex · \(codex.nome) · \(uso.rotulo) \(Int(uso.uso.rounded()))%"
+        dica += "\nCodex · \(codex.nome) · \(rotuloDaJanela(uso.rotulo)) \(Int(uso.uso.rounded()))%"
     }
     return CotaDaBarra(
         uso: maior.uso, noLimite: maior.uso >= CotaDaBarra.limiar, texto: "\(Int(maior.uso.rounded()))%",
@@ -266,7 +266,7 @@ public func textoDoAviso(_ a: AvisoDeCota, nome: String, agora: Date, fuso: Time
     let janela = a.janela == "semana" ? tr("semana", "week") : a.janela
     let uso = Int(a.uso.rounded())
     var texto = tr("Cota de \(janela) da conta \(nome) em \(uso)%", "\(janela) quota for account \(nome) at \(uso)%")
-    if let r = a.renovaEm { texto += " · \(tr("renova", "renews")) \(renovacao(r, agora: agora, fuso: fuso))" }
+    if let r = a.renovaEm { texto += " · \(tr("renova", "resets")) \(renovacao(r, agora: agora, fuso: fuso))" }
     return texto
 }
 

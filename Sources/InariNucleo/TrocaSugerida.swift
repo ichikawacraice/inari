@@ -87,7 +87,7 @@ public struct SugestaoDeTroca: Sendable, Equatable {
 }
 
 /// A janela vem como `"5 h"` ou `"semana"` (rótulo da cota); só a segunda muda de idioma.
-private func rotuloDaJanela(_ janela: String) -> String {
+public func rotuloDaJanela(_ janela: String) -> String {
     janela == "semana" ? tr("semana", "week") : janela
 }
 
