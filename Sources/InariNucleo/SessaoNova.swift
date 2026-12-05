@@ -56,22 +56,42 @@ public struct SessaoRecente: Sendable, Equatable, Identifiable {
 /// As sessões não arquivadas do app, lidas (só leitura) de `raiz/<conta>/<org>/local_*.json`, da mais recente
 /// para a mais antiga. A troca de conta copia a entrada: a de `lastActivityAt` maior vale.
 public func sessoesRecentes(em raiz: URL, limite: Int = 20) -> [SessaoRecente] {
-    var porId: [String: SessaoRecente] = [:]
+    sessoesRecentes(em: raiz, limite: limite, ler: lerSessaoRecente)
+}
+
+/// Lê da data de arquivo mais nova para a mais velha e para quando o arquivo seguinte não pode mais entrar:
+/// o app grava o arquivo quando a sessão tem atividade, então a data dele nunca é anterior a `lastActivityAt`.
+/// Sem isso, a lista lia os milhares de arquivos do app (4,3 GB, 40 s na máquina do operador, INA-F74).
+func sessoesRecentes(em raiz: URL, limite: Int, ler: (URL) -> SessaoRecente?) -> [SessaoRecente] {
+    guard limite > 0 else { return [] }
+    var candidatos: [(arquivo: URL, data: Date)] = []
     for conta in subpastasDe(raiz) {
         for org in subpastasDe(conta) {
             let arquivos = (try? FileManager.default.contentsOfDirectory(
-                at: org, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+                at: org, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])) ?? []
             for arquivo in arquivos where arquivo.pathExtension == "json" && arquivo.lastPathComponent.hasPrefix("local_") {
-                guard let lida = lerSessaoRecente(arquivo) else { continue }
-                if let atual = porId[lida.sessaoDoApp], atual.ultimaAtividade >= lida.ultimaAtividade { continue }
-                porId[lida.sessaoDoApp] = lida
+                let data = (try? arquivo.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantFuture
+                candidatos.append((arquivo, data))
             }
         }
     }
-    let ordenadas = porId.values.sorted {
+    candidatos.sort { $0.data > $1.data }
+    var porId: [String: SessaoRecente] = [:]
+    for (arquivo, data) in candidatos {
+        if porId.count >= limite, let corte = ordenadas(porId).dropFirst(limite - 1).first?.ultimaAtividade, data < corte {
+            break
+        }
+        guard let lida = ler(arquivo) else { continue }
+        if let atual = porId[lida.sessaoDoApp], atual.ultimaAtividade >= lida.ultimaAtividade { continue }
+        porId[lida.sessaoDoApp] = lida
+    }
+    return Array(ordenadas(porId).prefix(limite))
+}
+
+private func ordenadas(_ porId: [String: SessaoRecente]) -> [SessaoRecente] {
+    porId.values.sorted {
         $0.ultimaAtividade != $1.ultimaAtividade ? $0.ultimaAtividade > $1.ultimaAtividade : $0.sessaoDoApp < $1.sessaoDoApp
     }
-    return Array(ordenadas.prefix(max(0, limite)))
 }
 
 /// As pastas das sessões, sem repetir, na ordem.
@@ -86,7 +106,7 @@ private func subpastasDe(_ dir: URL) -> [URL] {
     return itens.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
 }
 
-private func lerSessaoRecente(_ caminho: URL) -> SessaoRecente? {
+func lerSessaoRecente(_ caminho: URL) -> SessaoRecente? {
     guard let dados = try? Data(contentsOf: caminho),
         let obj = try? JSONSerialization.jsonObject(with: dados) as? [String: Any],
         (obj["isArchived"] as? Bool) != true,
