@@ -94,3 +94,12 @@ Desenho: dispensado — o pedido e o brief fixam o que se constrói (aba própri
 ## Ondas
 Onda 1: Tarefas 1, 2
 Onda 2: Tarefa 3
+
+## Andamento
+- Tarefa 1: feita (onda 1, commit e88c572, `swift test --filter "CargaDoSistemaTests|AjustesDoInariTests"` → 22 passando)
+- Decisão: `LeitorDeCarga` guarda um `mach_host_self()` só — cada chamada soma um direito de porta que ninguém devolve — custo se errado: nenhum.
+- Tarefa 2: feita (onda 1, commit 66c9b51, `swift test --filter GeometriaDaIlhaTests` → 13 passando)
+- Tarefa 3: feita (onda 2, commit 48c9e18, afetados → 68 passando, `swift build` ok)
+- Decisão: texto do uso na pílula em `Paleta.secundario` (informativo, não alerta), não `Paleta.texto` — custo se errado: trocar a cor.
+- Decisão: `ModeloDeUso` cria um `LeitorDeCarga` novo a cada vez que a barra liga, para a 1ª CPU não ser a média desde a última ligada — custo se errado: nenhum.
+- Gate: `swift test` 1109/1110 (falha de tempo em `SocketTests.semServidorVoltaRapido`, pré-existente; isolada passa 3/3), `scripts/montar-app.sh` ok.
