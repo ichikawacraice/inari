@@ -17,6 +17,8 @@ public let mensagemDeDescarte = "O operador descartou esta sugestão de sessão 
 public func decisao(para acao: Acao, em p: Pendencia, escolhas: [String: [String]] = [:]) -> Decisao? {
     switch acao {
     case .permitir: .permitir
+    case .permitirSempre:
+        regraParaSempre(de: p.evento, produto: p.produto).map { .permitirSempre(regras: $0.regras) } ?? .permitir
     case .negar: .negar(mensagem: "Negado pelo operador no Inari")
     case .responder: .responder(respostas: respostas(de: escolhas))
     // Quem espera resposta é solto e o aviso nativo assume; aviso (sessão parada) fica na caixa.
@@ -43,6 +45,7 @@ public struct Desfecho: Sendable, Equatable {
     public init(_ acao: Acao) {
         rotulo = switch acao {
         case .permitir: "Permitido"
+        case .permitirSempre: "Sempre permitido"
         case .negar: "Negado"
         case .responder: "Respondido"
         case .abrirNoClaude: "Aberto no Claude"

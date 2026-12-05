@@ -16,6 +16,41 @@ private func pendencia(
 }
 
 @Suite struct ModeloDeCartaoTests {
+    private func comSugestao(_ comando: String, regra: String?, soltoNoApp: Bool = false) -> Pendencia {
+        var p = pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto(comando)]), soltoNoApp: soltoNoApp)
+        p.evento.sugestoes = regra.map {
+            .lista([.objeto([
+                "type": .texto("addRules"),
+                "rules": .lista([.objeto(["toolName": .texto("Bash"), "ruleContent": .texto($0)])]),
+                "behavior": .texto("allow"),
+                "destination": .texto("localSettings"),
+            ])])
+        }
+        return p
+    }
+
+    @Test func permissaoComSempre() {
+        let c = cartao(de: comSugestao("swift test --help", regra: "swift test *"))
+        #expect(c.acoes == [.permitir, .permitirSempre, .negar, .abrirNoClaude])
+        #expect(c.regraSempre == "Sempre permitir grava Bash(swift test *) em .claude/settings.local.json — vale no projeto inteiro, em todos os worktrees")
+        #expect(c.regraSempreArriscada == false)
+    }
+
+    @Test func permissaoComSempreArriscado() {
+        let c = cartao(de: comSugestao("git push origin x", regra: "git push *"))
+        #expect(c.acoes.contains(.permitirSempre))
+        #expect(c.regraSempreArriscada == true)
+    }
+
+    @Test func permissaoSemSempre() {
+        let c = cartao(de: comSugestao("swift test", regra: nil))
+        #expect(c.acoes == [.permitir, .negar, .abrirNoClaude])
+        #expect(c.regraSempre == nil)
+        let solto = cartao(de: comSugestao("swift test --help", regra: "swift test *", soltoNoApp: true))
+        #expect(!solto.acoes.contains(.permitirSempre))
+        #expect(solto.regraSempre == nil)
+    }
+
     @Test func cartaoDoCodexTemLinkEProduto() {
         let c = cartao(de: pendencia(.permissao, ferramenta: "Bash", entrada: .objeto(["command": .texto("ls")]), sessao: "019e1c44-0d65-7162-9a1b-3c4d5e6f7a8b", produto: .codex))
         #expect(c.produto == .codex)
@@ -295,14 +330,15 @@ private func pendencia(
     }
 
     @Test func permissaoPropriaSemAcessibilidadeOuSoltaFicaComoHoje() {
-        #expect(cartao(de: pedidoProprio()).acoes == [.permitir, .negar, .abrirNoClaude])
+        // Ferramenta MCP ganha "Sempre permitir" com aviso (INA-F48).
+        #expect(cartao(de: pedidoProprio()).acoes == [.permitir, .permitirSempre, .negar, .abrirNoClaude])
         #expect(cartao(de: pedidoProprio(solto: true), apertaNoClaude: true).acoes == [.abrirNoClaude, .dispensar])
     }
 
     @Test func permissaoDeOfferFicaComoHoje() {
         let c = cartao(de: pedidoProprio(initiation: "offer"), apertaNoClaude: true)
         #expect(c.titulo == "Iniciar sessão")
-        #expect(c.acoes == [.permitir, .negar, .abrirNoClaude])
+        #expect(c.acoes == [.permitir, .permitirSempre, .negar, .abrirNoClaude])
     }
 
     @Test func encomendaEsperandoATarefaSoDispensa() {

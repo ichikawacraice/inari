@@ -13,7 +13,7 @@ public struct Pergunta: Sendable, Equatable {
 }
 
 public enum Acao: Sendable, Equatable {
-    case permitir, negar, responder, abrirNoClaude, dispensar
+    case permitir, permitirSempre, negar, responder, abrirNoClaude, dispensar
     /// Botões do cartão nativo no app do Claude, apertados pela Acessibilidade.
     case criarSessao, fazerAqui, descartarSugestao
 }
@@ -34,6 +34,10 @@ public struct ModeloDeCartao: Sendable, Equatable {
     /// Linha de estado do cartão (ex.: pedido que já está no app do Claude); `nil` quando não há.
     public var nota: String? = nil
     public var produto: Produto = .claude
+    /// Frase da regra que o "Sempre permitir" grava; `nil` quando o cartão não oferece o botão.
+    public var regraSempre: String? = nil
+    /// A regra pede atenção (comando destrutivo ou de rede): a tela a destaca.
+    public var regraSempreArriscada: Bool = false
 
     public init(
         cabecalho: String, titulo: String, corpo: String, corpoCompleto: String,
@@ -82,6 +86,13 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
                 "Sessão sugerida", completo, resumo: proposta, [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude])
         }
         let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
+        if !p.soltoNoApp, let sempre = regraParaSempre(de: p.evento, produto: p.produto) {
+            var m = montar(titulo, completo, resumo: resumo, [.permitir, .permitirSempre, .negar, .abrirNoClaude])
+            let textos = sempre.regras.map(\.texto).joined(separator: ", ")
+            m.regraSempre = "Sempre permitir grava \(textos) em \(arquivoDaRegraSempre) — vale no projeto inteiro, em todos os worktrees"
+            m.regraSempreArriscada = sempre.arriscada
+            return m
+        }
         return montar(titulo, completo, resumo: resumo, p.soltoNoApp ? soltas : [.permitir, .negar, .abrirNoClaude])
     case .pergunta:
         if p.ehPerguntaNoApp {

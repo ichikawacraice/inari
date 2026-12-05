@@ -443,7 +443,7 @@ final class ModeloDoApp {
     /// Como o humor enxerga o botão; abrir no Claude não decide nada.
     private func acaoDoOperador(_ acao: Acao) -> AcaoDoOperador? {
         switch acao {
-        case .permitir, .responder, .criarSessao, .fazerAqui: .aprovou
+        case .permitir, .permitirSempre, .responder, .criarSessao, .fazerAqui: .aprovou
         case .negar: .negou
         case .dispensar, .descartarSugestao: .dispensou
         case .abrirNoClaude: nil
