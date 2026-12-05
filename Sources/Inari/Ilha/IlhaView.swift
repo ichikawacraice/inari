@@ -113,7 +113,8 @@ struct IlhaView: View {
 
     private var topo: some View {
         HStack(spacing: 4) {
-            iconeDaAba("bell", .precisaDeVoce, "Precisa de você", ponto: modelo.avisosNaTela > 0)
+            // O número de alertas no sino, como o de perguntas (INA-F46).
+            iconeDaAba("bell", .precisaDeVoce, "Precisa de você", numero: modelo.avisosNaTela, sufixo: "esperando")
             if modelo.perguntas.disponivel {
                 iconeDaAba("questionmark.bubble", .perguntas, "Perguntas", numero: modelo.perguntas.abertas)
             }
@@ -144,12 +145,11 @@ struct IlhaView: View {
     }
 
     private func iconeDaAba(
-        _ nome: String, _ aba: Aba, _ rotulo: String, ponto: Bool = false, numero: Int = 0
+        _ nome: String, _ aba: Aba, _ rotulo: String, numero: Int = 0, sufixo: String = "abertas"
     ) -> some View {
         Button { estado.aba = aba } label: {
             icone(nome, ativo: estado.aba == aba)
                 .overlay(alignment: .topTrailing) {
-                    if ponto { Circle().fill(Paleta.laranja).frame(width: 7, height: 7).offset(x: -8, y: 5) }
                     if numero > 0 {
                         Text("\(numero)").font(.system(size: 10, weight: .bold)).foregroundStyle(Paleta.laranja)
                             .offset(x: -3, y: 1)
@@ -157,7 +157,7 @@ struct IlhaView: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(numero > 0 ? "\(rotulo), \(numero) abertas" : rotulo)
+        .accessibilityLabel(numero > 0 ? "\(rotulo), \(numero) \(sufixo)" : rotulo)
     }
 
     private var nomeEEstado: some View {
@@ -378,8 +378,8 @@ private struct SeloDePerguntas: View {
     }
 }
 
-/// Sino branco com o número de cartões em "Precisa de você" (INA-F46); branco para não se confundir com o
-/// balão laranja das perguntas. O sino cresce e volta (0,35 s) a cada aviso novo; parado com "Reduzir movimento".
+/// Sino laranja com o número de cartões em "Precisa de você" (INA-F46), na cor do balão das perguntas
+/// (pedido do operador, 04/12). O sino cresce e volta (0,35 s) a cada aviso novo; parado com "Reduzir movimento".
 private struct SeloDeAlertas: View {
     let quantidade: Int
     let gatilho: Int
@@ -391,7 +391,7 @@ private struct SeloDeAlertas: View {
         HStack(spacing: 4) {
             Image(systemName: "bell.fill")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Paleta.texto)
+                .foregroundStyle(Paleta.laranja)
                 .keyframeAnimator(initialValue: CGFloat(1), trigger: gatilho) { sino, escala in
                     sino.scaleEffect(reduzirMovimento ? 1 : escala)
                 } keyframes: { _ in
