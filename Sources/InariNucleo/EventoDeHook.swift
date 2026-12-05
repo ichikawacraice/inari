@@ -23,17 +23,22 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
     public var resposta: ValorJSON?
     /// `permission_suggestions` do `PermissionRequest`: o que o Claude Code gravaria no "não perguntar de novo".
     public var sugestoes: ValorJSON?
-    /// `error` do `StopFailure`: `rate_limit` = cota acabada (INA-F47).
+    /// `error` do `StopFailure` (`rate_limit` = cota acabada, INA-F47) e do `PostToolUseFailure` (INA-F51).
     public var erro: String?
     /// `error_details` do `StopFailure`.
     public var detalhesDoErro: String?
+    /// `tool_use_id`: identifica a chamada de ferramenta entre o `PreToolUse` e o `PostToolUse`.
+    public var idDaFerramenta: String?
+    /// `is_interrupt` do `PostToolUseFailure`: o operador interrompeu a ferramenta.
+    public var interrompido: Bool?
 
     public init(
         nome: String, sessao: String, pasta: String, transcricao: String? = nil,
         modoDePermissao: String? = nil, ferramenta: String? = nil, entrada: ValorJSON? = nil,
         tipoDeAviso: String? = nil, mensagem: String? = nil,
         motivo: String? = nil, origem: String? = nil, ultimaMensagem: String? = nil, agente: String? = nil,
-        resposta: ValorJSON? = nil, sugestoes: ValorJSON? = nil, erro: String? = nil, detalhesDoErro: String? = nil
+        resposta: ValorJSON? = nil, sugestoes: ValorJSON? = nil, erro: String? = nil, detalhesDoErro: String? = nil,
+        idDaFerramenta: String? = nil, interrompido: Bool? = nil
     ) {
         self.nome = nome
         self.sessao = sessao
@@ -52,6 +57,8 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         self.sugestoes = sugestoes
         self.erro = erro
         self.detalhesDoErro = detalhesDoErro
+        self.idDaFerramenta = idDaFerramenta
+        self.interrompido = interrompido
     }
 
     enum CodingKeys: String, CodingKey {
@@ -72,6 +79,8 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         case sugestoes = "permission_suggestions"
         case erro = "error"
         case detalhesDoErro = "error_details"
+        case idDaFerramenta = "tool_use_id"
+        case interrompido = "is_interrupt"
     }
 
     /// Verdadeiro só quando o Claude Code fica esperando uma decisão do hook.
