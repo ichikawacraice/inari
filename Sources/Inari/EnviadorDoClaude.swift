@@ -50,10 +50,17 @@ struct EnviadorDoClaude: EnviaMensagem {
         var voltar = linkDeVolta(urlDaTela: urlAntes)
         if mostraSessao(urlDaTela: urlAntes, sessaoDoApp: sessaoDoApp) { voltar = nil }
 
-        NSWorkspace.shared.open(link)
+        abrirSemTrazerParaFrente(link)
         let resultado = escrever(texto, em: app, sessaoDoApp: sessaoDoApp)
-        if let voltar { NSWorkspace.shared.open(voltar) }
+        if let voltar { abrirSemTrazerParaFrente(voltar) }
         return resultado
+    }
+
+    /// `NSWorkspace.open(_:)` ativa o app por padrão; o envio não pode tirar o foco do operador.
+    private nonisolated static func abrirSemTrazerParaFrente(_ url: URL) {
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = false
+        NSWorkspace.shared.open(url, configuration: config, completionHandler: nil)
     }
 
     private nonisolated static func escrever(_ texto: String, em app: AXUIElement, sessaoDoApp: String) -> ResultadoDoEnvio {

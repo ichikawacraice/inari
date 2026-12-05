@@ -11,7 +11,7 @@ Em 04/12 a cota acabou e o operador teve de abrir cada sessão parada e mandar c
 Medição (04/12/2026, app do Claude com Claude Code 2.1.335):
 
 - A árvore web do app, ligada com `AXManualAccessibility` (como no INA-F19), expõe a conversa na tela em `AXWebArea.AXURL = https://claude.ai/epitaxy/local_<uuid>` e o campo de mensagem como `AXTextArea` de título `Prompt` (vazio = `"\n"`).
-- `claude://claude.ai/epitaxy/<id>` mostra a conversa em ~0,5 s sem trazer o Claude para a frente.
+- `claude://claude.ai/epitaxy/<id>` mostra a conversa em ~0,5 s sem trazer o Claude para a frente (aberto com `activates = false`).
 - Pôr o texto no `AXValue` do campo atualiza o estado da página: aparece o `AXButton` `Enviar`. `AXPress` nele mandou a mensagem, que chegou à sessão (~0,9 s no total), e o campo voltou a vazio.
 
 ## Decisão

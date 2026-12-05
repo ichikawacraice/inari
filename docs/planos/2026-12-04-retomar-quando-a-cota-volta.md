@@ -174,3 +174,5 @@ Desenho: dispensado — o brief fixa o que fazer (detectar, cartão com contagem
 - Menor (adiado): voltar à conversa de antes uma vez por lote, não por sessão (a tela passa por cada conversa).
 - Menor (adiado): conferir a permissão de Acessibilidade antes de abrir a contagem.
 - Menor (adiado): log em disco das falhas de envio; carga da varredura AX em árvores grandes; medir `/api/oauth/usage` numa parada real.
+- Prova no app (04/12 23:15–23:18, build 17896f8 + injeção de `StopFailure` falso com transcrição de prova e `resets 11:17pm`): parada gravada com transcrição; às 23:18:00 a ilha abriu "A cota voltou · Retomando 1 sessão em 30 s · Cancelar"; às 23:18:30 a mensagem chegou à sessão da dona e `retomadas` foi gravado.
+- Decisão: deep link aberto com `OpenConfiguration.activates = false` — `open(_:)` ativa o app por padrão, e a captura do fim da prova mostrava o Claude na frente — custo se errado: nenhum (sem a ativação o link ainda abre a conversa). Não medido com outro app na frente, para não tirar o foco do operador.

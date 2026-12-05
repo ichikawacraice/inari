@@ -361,7 +361,7 @@ Peça reaproveitável: `EnviaMensagem` (núcleo, `EnvioDeMensagem.swift`) e `Env
 - O operador digitando no Claude (Claude na frente e tecla há menos de 5 s): espera até 30 s ele parar; senão `ocupado`, sem abrir nada. Confere de novo logo antes de escrever.
 - Passos: guarda a conversa que está na tela (`AXWebArea.AXURL`); abre `claude://claude.ai/epitaxy/<id>`; a cada 150 ms, por até 8 s, espera haver exatamente uma `AXWebArea` com `AXURL` = `https://claude.ai/epitaxy/<id>` e, dentro dela, exatamente um `AXTextArea` de título `Prompt` (senão `naoAchou`); campo com texto além de espaços e quebras de linha → `rascunho`, sem escrever; põe o texto no `AXValue`; por até 2 s procura o `AXButton` `Enviar` (ou `Send`, por título ou descrição) até 6 níveis acima do campo, sem sair dessa `AXWebArea`, e dá `AXPress`; por até 2 s espera o campo esvaziar → `enviou` (senão `naoAchou`, e o campo é limpo se ainda tiver só o texto do Inari).
 - Depois de abrir o link, em qualquer desfecho, reabre a conversa que estava na tela, se era outra `/epitaxy/…`.
-- Nunca `AXRaise`, foco, posição ou tamanho de janela. Medido no app 04/12: o Claude não vem para a frente; ~0,5 s até a conversa, ~0,9 s no total.
+- Nunca `AXRaise`, foco, posição ou tamanho de janela. O link abre com `OpenConfiguration.activates = false` (o Claude não vem para a frente); ~0,5 s até a conversa, ~0,9 s no total.
 - Um envio por vez. Só os textos do app em PT-BR ou inglês (`Prompt`, `Enviar`/`Send`).
 
 ## Retomar quando a cota volta (INA-F47)
