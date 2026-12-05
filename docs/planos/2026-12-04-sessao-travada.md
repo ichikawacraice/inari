@@ -191,3 +191,6 @@ Detalhe e scripts: `docs/medicoes/2026-12-04-sessao-travada.md`.
 - Decisão: ondas em série (Tarefa 2 antes da 1) — as duas compilam no módulo InariNucleo e uma pela metade quebra o build da outra — custo: alguns minutos a mais.
 - Decisão: sem teste novo `codexGanhaPreToolUse`/`cadaEventoDoClaudeTemUmaEntradaSo` — `codexInstalaOitoEventosComArgumento` e `instalaEmArquivoAusente` (PreToolUse == [uma entrada sem matcher]) já provam — custo: nenhum.
 - Tarefa 2: feita (onda 1, commit 0d71100, `swift test --filter InstaladorDeHooksTests` → 26 passaram, `swift build` → ok)
+- Decisão: a janela da mesma ação desliza com as últimas 5 rodadas iguais (a executora fixara no início da 1ª) — um laço que começa devagar e acelera tem de alarmar — custo: nenhum; teste `lacoQueAceleraAlarma`.
+- Decisão (executora): com vários erros/ações no conjunto, a frase mostra o menor em ordem alfabética; alarme da sessão vem do primeiro agente em ordem alfabética — custo: frase menos exata em lote misto.
+- Tarefa 1: feita (onda 1, commit da3aac5, `swift test --filter "VigiaDeTravamentoTests|EventoDeHookTests"` → 31 passaram, `swift build` → ok)
