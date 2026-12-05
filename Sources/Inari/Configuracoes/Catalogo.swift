@@ -3,11 +3,24 @@ import SwiftUI
 /// Uma seção da janela de configurações.
 struct SecaoDeConfiguracao: Identifiable {
     let id: String
-    let titulo: String
+    /// Computado: a lista lateral muda na troca de idioma.
+    var titulo: String { tituloNoIdioma() }
+    private let tituloNoIdioma: @Sendable () -> String
     /// SF Symbol.
     let icone: String
     let ordem: Int
     let conteudo: @MainActor (ModeloDoApp) -> AnyView
+
+    init(
+        id: String, titulo: @autoclosure @escaping @Sendable () -> String, icone: String, ordem: Int,
+        conteudo: @escaping @MainActor (ModeloDoApp) -> AnyView
+    ) {
+        self.id = id
+        self.tituloNoIdioma = titulo
+        self.icone = icone
+        self.ordem = ordem
+        self.conteudo = conteudo
+    }
 }
 
 enum Catalogo {
