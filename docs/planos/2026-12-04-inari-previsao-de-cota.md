@@ -1,6 +1,6 @@
 # Previsão de cota: aviso antes de acabar (INA-F55) — plano
 
-> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [ ]`).
+> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [x]`).
 
 Desenho: dispensado — o brief do item (INA-F55, 04/12/2026) fixa o gatilho (~20 min antes), o texto, a regra de não repetir e a linha na aba Contas.
 
@@ -62,7 +62,7 @@ Desenho: dispensado — o brief do item (INA-F55, 04/12/2026) fixa o gatilho (~2
 - `public func sugestaoPorPrevisao(_ linhas: [LinhaDeConta], previsao: PrevisaoDeFim, produto: Produto) -> SugestaoDeTroca?` — conta ativa do produto; destino = `contaComMaisFolga` das linhas do produto; `uso`/`janela` = 5 h da ativa.
 - `LinhaDeConta.cincoHorasRenovaEm: Date? = nil` (preenchido em `linhasDeConta` a partir de `cinco?.renovaEm`) e `LinhaDeConta.previsaoDeFim: String? = nil` (o modelo preenche).
 
-- [ ] **Passo 1: testes que falham** (fuso fixo `America/Sao_Paulo` nos testes):
+- [x] **Passo 1: testes que falham** (fuso fixo `America/Sao_Paulo` nos testes):
   - `rampaFirmePreve`: 11 leituras, 1 por min, 60→80 (2%/min), renova em +90 min → `acabaEm == última + 10 min`.
   - `poucasLeiturasNaoPreve` (3 leituras) e `espacoCurtoNaoPreve` (4 leituras em 6 min) → `nil`.
   - `ritmoInstavelNaoPreve`: 40, 70, 41, 72, 42, 75 → `nil` (R² baixo).
@@ -75,10 +75,10 @@ Desenho: dispensado — o brief do item (INA-F55, 04/12/2026) fixa o gatilho (~2
   - `textoDoCartaoComPrevisao`: `"No ritmo atual, a cota de Casa acaba às 21:40 (renova às 22:10). A conta Outra tem 12% (5 h)."` e título `"A cota vai acabar"`; sem destino termina em `" Nenhuma outra conta tem folga agora."`.
   - `linhaDiscreta`: `"acaba ~21:40 no ritmo atual"`.
   - `serieForcadaLe`: `"60,64"` → 2 leituras em `agora-1min`, `agora`; `"x"` → `nil`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter PrevisaoDeCotaTests` → erro de compilação (símbolos inexistentes).
-- [ ] **Passo 3: implementar** nos arquivos acima.
-- [ ] **Passo 4: ver passar** — `swift test --filter "PrevisaoDeCotaTests|TrocaSugeridaTests|ApresentacaoDeContasTests"` + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: previsão do fim da cota de 5 h no núcleo`.
+- [x] **Passo 2: ver falhar** — `swift test --filter PrevisaoDeCotaTests` → erro de compilação (símbolos inexistentes).
+- [x] **Passo 3: implementar** nos arquivos acima.
+- [x] **Passo 4: ver passar** — `swift test --filter "PrevisaoDeCotaTests|TrocaSugeridaTests|ApresentacaoDeContasTests"` + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: previsão do fim da cota de 5 h no núcleo`.
 
 ### Tarefa 2: ligar no app, linha na aba Contas e contrato
 
@@ -87,14 +87,17 @@ Desenho: dispensado — o brief do item (INA-F55, 04/12/2026) fixa o gatilho (~2
 **Arquivos:**
 - Mudar: `Sources/Inari/ModeloDeContas.swift`, `Sources/Inari/Telas/CartaoDeTrocaView.swift`, `Sources/Inari/Telas/ContasView.swift`, `docs/contratos.md`
 
-- [ ] `ModeloDeContas`: `@ObservationIgnored private var historico = HistoricoDeUso()`, `vigiaDePrevisao = VigiaDePrevisao()`; `serieForcada` lida uma vez de `INARI_SERIE_DA_COTA`. Em `montarLinhas`, depois de montar as linhas: para cada linha ativa com `usoCincoHoras`, `lidaEm`, registra `LeituraDeUso(em: lidaEm, uso:, renovaEm: cincoHorasRenovaEm)` (com a série forçada, `substituir` a da conta Claude ativa); `preverFim(historico.leituras(conta:), agora:)` → `linhas[i].previsaoDeFim = textoDaPrevisaoNaLinha(p)`. Com `avaliar && limiteDaSugestao != nil`, depois do vigia de troca: `vigiaDePrevisao.avaliar(conta:previsao:agora:)` (um vigia por produto) → `sugestao = sugestaoPorPrevisao(...)`.
-- [ ] `CartaoDeTrocaView`: título vem de `sugestao.titulo`.
-- [ ] `ContasView`: na linha com `previsaoDeFim`, um `Text` 11 pt `Paleta.secundario` abaixo da grade da linha ("acaba ~21:40 no ritmo atual"), sem mudar a altura das linhas sem previsão.
-- [ ] `docs/contratos.md`: subseção "Previsão do fim da cota (INA-F55)" sob Cotas, com as constantes, o texto e a variável da prova.
-- [ ] `swift build` + `swift test --filter "PrevisaoDeCotaTests|TrocaSugeridaTests"`; commit `feat: aviso de cota que vai acabar no ritmo atual`.
+- [x] `ModeloDeContas`: `@ObservationIgnored private var historico = HistoricoDeUso()`, `vigiaDePrevisao = VigiaDePrevisao()`; `serieForcada` lida uma vez de `INARI_SERIE_DA_COTA`. Em `montarLinhas`, depois de montar as linhas: para cada linha ativa com `usoCincoHoras`, `lidaEm`, registra `LeituraDeUso(em: lidaEm, uso:, renovaEm: cincoHorasRenovaEm)` (com a série forçada, `substituir` a da conta Claude ativa); `preverFim(historico.leituras(conta:), agora:)` → `linhas[i].previsaoDeFim = textoDaPrevisaoNaLinha(p)`. Com `avaliar && limiteDaSugestao != nil`, depois do vigia de troca: `vigiaDePrevisao.avaliar(conta:previsao:agora:)` (um vigia por produto) → `sugestao = sugestaoPorPrevisao(...)`.
+- [x] `CartaoDeTrocaView`: título vem de `sugestao.titulo`.
+- [x] `ContasView`: na linha com `previsaoDeFim`, um `Text` 11 pt `Paleta.secundario` abaixo da grade da linha ("acaba ~21:40 no ritmo atual"), sem mudar a altura das linhas sem previsão.
+- [x] `docs/contratos.md`: subseção "Previsão do fim da cota (INA-F55)" sob Cotas, com as constantes, o texto e a variável da prova.
+- [x] `swift build` + `swift test --filter "PrevisaoDeCotaTests|TrocaSugeridaTests"`; commit `feat: aviso de cota que vai acabar no ritmo atual`.
 
 ## Andamento
 - Decisão: `espacoMinimo` fica 10 min; a rampa do teste e a série da prova ganham 11 leituras — com 1 leitura/min, 10 min de série é o mínimo para não avisar por um pico — custo se errado: o aviso sai ~5 min mais tarde numa janela que começa a correr.
+- Tarefa 1: feita (onda 1, commit 58853e0, filtro Previsao|Troca|Apresentacao → 81 passando)
+- Decisão: a série da prova fica no lugar das leituras reais enquanto o app roda (não só uma vez) — senão a primeira leitura real (uso menor) zera a série antes do aviso — custo se errado: nenhum fora da prova.
+- Tarefa 2: feita (onda 2, feita pela coordenadora, swift build + filtro Previsao|Troca → 33 passando)
 
 ## Ondas
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2

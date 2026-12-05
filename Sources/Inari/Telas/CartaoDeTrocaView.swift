@@ -20,7 +20,7 @@ struct CartaoDeTrocaView: View {
     private var cartao: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Cota perto do limite").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+                Text(sugestao.titulo).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
                 Text(sugestao.texto).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
                     .fixedSize(horizontal: false, vertical: true)
             }
