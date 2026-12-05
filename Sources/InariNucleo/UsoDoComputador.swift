@@ -219,7 +219,7 @@ public struct AmostraDeUso: Sendable, Equatable {
 }
 
 private func nomeDoExecutavel(_ args: String) -> String {
-    if maquinaVirtual.casa(args) { return "máquina virtual" }
+    if maquinaVirtual.casa(args) { return tr("máquina virtual", "virtual machine") }
     if let nome = app.grupos(args)?.first.flatMap({ $0 }) { return nome }
     let primeiro = args.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
     let ultimo = primeiro.split(separator: "/").last.map(String.init) ?? primeiro
@@ -282,16 +282,16 @@ public func agruparUso(
         } else if docker.casa(r.args) || (docker.casa(p.args) && ambiente[r.pid] == nil) {
             chave = simples("docker", .docker, "Docker")
         } else if maquinaVirtual.casa(r.args) {
-            chave = haDocker ? simples("docker", .docker, "Docker") : simples("vm", .app, "Máquina virtual")
+            chave = haDocker ? simples("docker", .docker, "Docker") : simples("vm", .app, tr("Máquina virtual", "Virtual machine"))
         } else if let id = ambiente[r.pid] {
             let titulo = titulos[id]
-            let nome = titulo ?? "sessão \(String(id.dropFirst(6).prefix(8)))…"
+            let nome = titulo ?? tr("sessão \(String(id.dropFirst(6).prefix(8)))…", "session \(String(id.dropFirst(6).prefix(8)))…")
             chave = entrada(
                 GrupoEmMontagem(
                     id: "sessao:\(id)", tipo: .sessao, nome: nome, sessao: id,
                     codigo: titulo.flatMap { codigoNoTitulo.grupos($0)?.first.flatMap { $0 } }))
         } else if sistema.casa(r.args) {
-            chave = simples("sistema", .sistema, "Sistema (macOS)")
+            chave = simples("sistema", .sistema, tr("Sistema (macOS)", "System (macOS)"))
         } else if let nome = app.grupos(r.args)?.first.flatMap({ $0 }) {
             chave = simples("app:\(nome)", .app, nome)
         } else {
@@ -332,16 +332,21 @@ public func agruparUso(
 
 // MARK: - Textos
 
+/// O número formatado com ponto (`%.1f`) passa a usar a vírgula só em português.
+private func separadorDecimal(_ n: String) -> String {
+    IdiomaDoApp.vigente == .portugues ? n.replacingOccurrences(of: ".", with: ",") : n
+}
+
 /// "21,3 GB" a partir de 1 GB; abaixo, "512 MB".
 public func textoDeBytes(_ b: Int64) -> String {
     let gb = Double(b) / 1_073_741_824
-    if gb >= 1 { return String(format: "%.1f", gb).replacingOccurrences(of: ".", with: ",") + " GB" }
+    if gb >= 1 { return separadorDecimal(String(format: "%.1f", gb)) + " GB" }
     return "\(Int((Double(b) / 1_048_576).rounded())) MB"
 }
 
 /// "4,2%" abaixo de 10, senão inteiro.
 public func textoDePorcento(_ v: Double) -> String {
-    if v < 10 { return String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") + "%" }
+    if v < 10 { return separadorDecimal(String(format: "%.1f", v)) + "%" }
     return "\(Int(v.rounded()))%"
 }
 
@@ -395,7 +400,7 @@ public actor ColetaDeUso {
         guard let saida = await rodarPS(["-A", "-o", "pid=,ppid=,pcpu=,rss=,etime=,args="]) else {
             return AmostraDeUso(
                 em: Date(), cpu: 0, memoria: 0, memoriaTotal: memoriaTotal, grupos: [],
-                erro: "o ps não respondeu")
+                erro: tr("o ps não respondeu", "ps did not respond"))
         }
         let linhas = lerTabelaDoPS(saida)
         let vivos = Dictionary(linhas.map { ($0.pid, $0.args) }, uniquingKeysWith: { _, novo in novo })

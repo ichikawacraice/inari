@@ -14,12 +14,12 @@ public enum EstadoDaSessao: String, CaseIterable, Sendable {
 
     public var rotulo: String {
         switch self {
-        case .esperando: "esperando você"
-        case .parada: "parada"
-        case .noPR: "no PR"
-        case .revisando: "em revisão"
-        case .trabalhando: "trabalhando"
-        case .faltaFechar: "falta fechar"
+        case .esperando: tr("esperando você", "waiting for you")
+        case .parada: tr("parada", "stalled")
+        case .noPR: tr("no PR", "in PR")
+        case .revisando: tr("em revisão", "in review")
+        case .trabalhando: tr("trabalhando", "working")
+        case .faltaFechar: tr("falta fechar", "needs closing")
         }
     }
 
@@ -39,7 +39,9 @@ let leituraFrescaSegundos: TimeInterval = 180
 let paradaAposSegundos: TimeInterval = 30 * 60
 private let janelaDeEntregues: TimeInterval = 30 * 86_400
 
-private let nomesDaEsteira = ["planejamento", "execução", "revisão", "PR", "entregue"]
+private var nomesDaEsteira: [String] {
+    [tr("planejamento", "planning"), tr("execução", "execution"), tr("revisão", "review"), "PR", tr("entregue", "delivered")]
+}
 private let ordemDasEtapas = ["planejamento", "execucao", "revisao", "pr"]
 
 public func esteira(_ etapa: String?) -> [EtapaNaEsteira] {
@@ -52,7 +54,7 @@ public func esteira(_ etapa: String?) -> [EtapaNaEsteira] {
 /// `menos de 1 min`, `7 min`, `1 h 5 min`, `1 d 2 h`: sem segundos, arredondando para baixo.
 public func duracaoLegivel(_ segundos: TimeInterval) -> String {
     let min = Int((max(0, segundos) / 60).rounded(.down))
-    if min < 1 { return "menos de 1 min" }
+    if min < 1 { return tr("menos de 1 min", "less than 1 min") }
     if min < 60 { return "\(min) min" }
     let h = min / 60
     if h < 24 { return min % 60 != 0 ? "\(h) h \(min % 60) min" : "\(h) h" }
@@ -98,13 +100,15 @@ public func estadoDoItem(
     if fresca {
         if let s = sessao, s.arquivada, s.prEstado == "MERGED" {
             let pr = s.pr.map { " #\($0)" } ?? ""
-            return (.faltaFechar, "A dona foi arquivada com o PR\(pr) mergeado, sem gravar a entrega.")
+            return (.faltaFechar, tr(
+                "A dona foi arquivada com o PR\(pr) mergeado, sem gravar a entrega.",
+                "The owner session was archived with PR\(pr) merged, without recording the delivery."))
         }
-        if let s = sessao, s.arquivada { return (.parada, "A dona foi arquivada sem gravar a entrega.") }
-        guard let s = sessao else { return (.parada, "A sessão dona não está aberta no app.") }
+        if let s = sessao, s.arquivada { return (.parada, tr("A dona foi arquivada sem gravar a entrega.", "The owner session was archived without recording the delivery.")) }
+        guard let s = sessao else { return (.parada, tr("A sessão dona não está aberta no app.", "The owner session is not open in the app.")) }
         let quieta = s.ultimaAtividade.map { agora.timeIntervalSince($0) } ?? 0
         if !s.rodando, quieta > paradaAposSegundos {
-            return (.parada, "Sem movimento: a dona terminou o turno sem entregar.")
+            return (.parada, tr("Sem movimento: a dona terminou o turno sem entregar.", "No activity: the owner session ended its turn without delivering."))
         }
     }
     switch item.etapa {
@@ -262,7 +266,7 @@ public func montarPainel(_ leitura: LeituraDoKit, agora: Date) -> PainelDeSessoe
 
 private func formatador(casas: Int) -> NumberFormatter {
     let f = NumberFormatter()
-    f.locale = Locale(identifier: "pt_BR")
+    f.locale = IdiomaDoApp.vigente.locale
     f.numberStyle = .decimal
     f.usesGroupingSeparator = true
     f.minimumFractionDigits = casas
@@ -284,6 +288,9 @@ public func textoDoCusto(_ c: CustoDoItem) -> String {
     let chamadas = inteiro.string(from: NSNumber(value: c.chamadas)) ?? "\(c.chamadas)"
     let compactacoes = inteiro.string(from: NSNumber(value: c.compactacoes)) ?? "\(c.compactacoes)"
     let contexto = inteiro.string(from: NSNumber(value: (Double(c.contextoMax) / 1000).rounded())) ?? ""
-    return "\(abreviarTokens(c.equivalente)) tokens-equivalentes · \(chamadas) chamadas · "
-        + "\(compactacoes) compactações · contexto máx. \(contexto)k"
+    return tr(
+        "\(abreviarTokens(c.equivalente)) tokens-equivalentes · \(chamadas) chamadas · "
+            + "\(compactacoes) compactações · contexto máx. \(contexto)k",
+        "\(abreviarTokens(c.equivalente)) equivalent tokens · \(chamadas) calls · "
+            + "\(compactacoes) compactions · max context \(contexto)k")
 }

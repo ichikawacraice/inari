@@ -58,4 +58,23 @@ import Testing
         #expect(portugues.titulo == "Rodar comando")
         #expect(portugues.nota == "Esperando você no app do Claude")
     }
+
+    @Test func sessaoSaiEmIngles() {
+        let ingles = IdiomaDoApp.$forcado.withValue(.ingles) {
+            (
+                EstadoDaSessao.esperando.rotulo, esteira("execucao").map(\.nome), duracaoLegivel(3900),
+                duracaoLegivel(30), abreviarTokens(50_500_000), textoDePorcento(4.2), textoDeBytes(Int64(21.3 * 1024 * 1024 * 1024))
+            )
+        }
+        #expect(ingles.0 == "waiting for you")
+        #expect(ingles.1 == ["planning", "execution", "review", "PR", "delivered"])
+        #expect(ingles.2 == "1 h 5 min")
+        #expect(ingles.3 == "less than 1 min")
+        #expect(ingles.4 == "50.5 M")
+        #expect(ingles.5 == "4.2%")
+        #expect(ingles.6 == "21.3 GB")
+        #expect(EstadoDaSessao.esperando.rotulo == "esperando você")
+        #expect(esteira("execucao").map(\.nome).first == "planejamento")
+        #expect(abreviarTokens(50_500_000) == "50,5 M")
+    }
 }
