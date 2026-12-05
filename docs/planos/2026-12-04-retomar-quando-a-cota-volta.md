@@ -158,3 +158,8 @@ Desenho: dispensado — o brief fixa o que fazer (detectar, cartão com contagem
 - Decisão: a função nova chama `linkSeguroDaSessao` (não `linkDaSessao`) — já existe `linkDaSessao(_: String?)` em `ModeloDeCartao.swift`, a sobrecarga confundiria quem chama — custo: nenhum.
 - Tarefa 1: feita (onda 1, commit 8a232b4, `swift test --filter EnvioDeMensagemTests` → 6/6)
 - Tarefa 2: feita (onda 1, commit b09bf84, `swift test --filter "RetomadaPorCotaTests|AjustesDoInariTests|EventoDeHookTests|EnvioDeMensagemTests"` → 43/43, `swift build` ok)
+- Decisão: `ModeloDeRetomada.ligado` é `var` trocado no `iniciar()` do `ModeloDoApp` (não dá para capturar `self` no inicializador de propriedade) — custo: nenhum.
+- Decisão: o enviador espera até 20 s o app do Claude estar aberto (logo depois da troca de conta ele está reabrindo), sem abri-lo — custo: a contagem pode levar até 20 s a mais para terminar.
+- Decisão: falhou ao achar ou apertar o `Enviar` depois de escrever → apaga o texto que o Inari pôs no campo — custo: nenhum.
+- Tarefa 3: feita (onda 2, commit 20659ed, `swift build` ok, `swift test --filter "RetomadaPorCotaTests|EnvioDeMensagemTests|AjustesDoInariTests"` → verde)
+- Tarefa 4: feita (adiantada na onda 2, arquivos disjuntos, commit f5d0360)
