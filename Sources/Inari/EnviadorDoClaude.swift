@@ -27,6 +27,8 @@ struct EnviadorDoClaude: EnviaMensagem {
     // MARK: - Varredura (fora do main actor: `AXUIElement` não é Sendable)
 
     private nonisolated static func enviarSincrono(_ texto: String, para sessaoDoApp: String) -> ResultadoDoEnvio {
+        TravaDoClaude.trava.lock()
+        defer { TravaDoClaude.trava.unlock() }
         guard AXIsProcessTrusted() else { return .semPermissao }
         guard let link = linkSeguroDaSessao(sessaoDoApp) else { return .sessaoInvalida }
         // Logo depois da troca de conta o Claude está reabrindo: espera ele subir, sem abri-lo.

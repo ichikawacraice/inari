@@ -27,6 +27,8 @@ struct CriadorDeSessaoDoClaude: CriaSessao {
     // MARK: - Varredura (fora do main actor: `AXUIElement` não é Sendable)
 
     private nonisolated static func criarSincrono(_ texto: String, naPasta pasta: String) -> ResultadoDoEnvio {
+        TravaDoClaude.trava.lock()
+        defer { TravaDoClaude.trava.unlock() }
         guard AXIsProcessTrusted() else { return .semPermissao }
         guard pasta.hasPrefix("/") else { return .sessaoInvalida }
         let limiteDoApp = ContinuousClock.now + .seconds(20)
@@ -81,6 +83,8 @@ struct CriadorDeSessaoDoClaude: CriaSessao {
 
         let esperado = tituloDoSeletorDePasta(pasta, home: NSHomeDirectory())
         if lerTexto(seletor, kAXTitleAttribute) != esperado {
+            // Rascunho: sai sem mexer no seletor.
+            guard campoVazio(lerTexto(campo, kAXValueAttribute)) else { return .rascunho }
             guard operadorLivre() else { return .ocupado }
             guard escolherPasta(pasta, seletor: seletor, app: app, pid: pid) else { return .naoAchou }
             limite = ContinuousClock.now + .seconds(2)
@@ -92,6 +96,8 @@ struct CriadorDeSessaoDoClaude: CriaSessao {
 
         guard campoVazio(lerTexto(campo, kAXValueAttribute)) else { return .rascunho }
         guard operadorLivre() else { return .ocupado }
+        // A tela ainda é a de sessão nova (o app pode ter navegado durante a espera).
+        guard lerTexto(area, "AXURL") == urlDaTelaDeSessaoNova else { return .naoAchou }
         guard AXUIElementSetAttributeValue(campo, kAXValueAttribute as CFString, texto as CFString) == .success else {
             return .naoAchou
         }
@@ -103,23 +109,36 @@ struct CriadorDeSessaoDoClaude: CriaSessao {
             if botao != nil || ContinuousClock.now >= limite { break }
             Thread.sleep(forTimeInterval: 0.15)
         }
-        guard let botao, AXUIElementPerformAction(botao, kAXPressAction as CFString) == .success else {
+        guard let botao else {
             AXUIElementSetAttributeValue(campo, kAXValueAttribute as CFString, "" as CFString)
             return .naoAchou
         }
 
-        limite = ContinuousClock.now + .seconds(4)
+        // Prova de envio: uma tela passa a mostrar uma sessão que não estava aberta antes e nenhuma
+        // tela de sessão nova ainda guarda o nosso texto. Campo vazio sozinho não basta.
+        let sessoesAntes = Set(telas(app).filter { linkDeVolta(urlDaTela: $0.url) != nil }.map(\.url))
+        guard AXUIElementPerformAction(botao, kAXPressAction as CFString) == .success else {
+            AXUIElementSetAttributeValue(campo, kAXValueAttribute as CFString, "" as CFString)
+            return .naoAchou
+        }
+
+        limite = ContinuousClock.now + .seconds(6)
         while true {
-            // Saiu: o campo esvaziou ou a tela deixou de ser a de sessão nova (o app abriu a sessão criada).
-            if atributo(campo, kAXValueAttribute) != nil, campoVazio(lerTexto(campo, kAXValueAttribute)) {
-                return .enviou
+            let agora = telas(app)
+            let sessaoNova = agora.contains {
+                linkDeVolta(urlDaTela: $0.url) != nil && !sessoesAntes.contains($0.url)
             }
-            if atributo(area, "AXURL") != nil, lerTexto(area, "AXURL") != urlDaTelaDeSessaoNova { return .enviou }
+            let textoAindaNaTela = agora.filter { $0.url == urlDaTelaDeSessaoNova }.contains { tela in
+                camposDeMensagem(em: tela.area).contains { lerTexto($0, kAXValueAttribute).contains(texto) }
+            }
+            if sessaoNova, !textoAindaNaTela { return .enviou }
             if ContinuousClock.now >= limite {
+                // Só `.naoAchou` se o texto está intacto no campo (não saiu); senão pode ter saído.
                 if lerTexto(campo, kAXValueAttribute) == texto {
                     AXUIElementSetAttributeValue(campo, kAXValueAttribute as CFString, "" as CFString)
+                    return .naoAchou
                 }
-                return .naoAchou
+                return .semConfirmacao
             }
             Thread.sleep(forTimeInterval: 0.15)
         }
@@ -143,18 +162,21 @@ struct CriadorDeSessaoDoClaude: CriaSessao {
             Thread.sleep(forTimeInterval: 0.15)
         }
         guard let indice else {
-            fecharMenu(seletor: seletor, pid: pid)
+            fecharMenu(seletor: seletor, app: app, pid: pid)
             return false
         }
         guard AXUIElementPerformAction(itens[indice].elemento, kAXPressAction as CFString) == .success else {
-            fecharMenu(seletor: seletor, pid: pid)
+            fecharMenu(seletor: seletor, app: app, pid: pid)
             return false
         }
         return true
     }
 
-    private nonisolated static func fecharMenu(seletor: AXUIElement, pid: pid_t) {
+    /// Cancela pela Acessibilidade; o Escape só vai se o menu de pastas ainda estiver aberto.
+    private nonisolated static func fecharMenu(seletor: AXUIElement, app: AXUIElement, pid: pid_t) {
         AXUIElementPerformAction(seletor, kAXCancelAction as CFString)
+        Thread.sleep(forTimeInterval: 0.2)
+        guard !itensDeMenu(app).isEmpty else { return }
         let fonte = CGEventSource(stateID: .combinedSessionState)
         for baixo in [true, false] {
             CGEvent(keyboardEventSource: fonte, virtualKey: 53, keyDown: baixo)?.postToPid(pid)
@@ -162,6 +184,7 @@ struct CriadorDeSessaoDoClaude: CriaSessao {
     }
 
     /// Os `AXMenuItem` com título de todas as janelas do app, na ordem de varredura.
+    /// Só vale se o menu de pastas está aberto (algum item `Abrir uma pasta`); senão, `[]`.
     private nonisolated static func itensDeMenu(_ app: AXUIElement) -> [(titulo: String, elemento: AXUIElement)] {
         var achados: [(titulo: String, elemento: AXUIElement)] = []
         for janela in (atributo(app, kAXWindowsAttribute) as? [AXUIElement]) ?? [] {
@@ -171,7 +194,7 @@ struct CriadorDeSessaoDoClaude: CriaSessao {
                 if !titulo.isEmpty { achados.append((titulo, e)) }
             }
         }
-        return achados
+        return achados.contains { $0.titulo == "Abrir uma pasta" } ? achados : []
     }
 
     /// O operador não está digitando no Claude (tecla há 5 s ou mais, ou outro app na frente).

@@ -5,6 +5,8 @@ import Synchronization
 /// `ocupado`: o operador estava digitando no Claude e não parou a tempo.
 public enum ResultadoDoEnvio: Sendable, Equatable {
     case enviou, semPermissao, naoAchou, rascunho, sessaoInvalida, ocupado
+    /// Apertou Enviar, mas não deu para confirmar que saiu.
+    case semConfirmacao
 }
 
 /// Quem sabe mandar texto a uma sessão (o app implementa pela Acessibilidade).

@@ -3,13 +3,6 @@ import Foundation
 import InariNucleo
 import Observation
 
-/// Um resultado de pedido agendado, no cartão de "Precisa de você" até o operador clicar "Ok".
-struct AvisoDaAgenda: Identifiable, Equatable {
-    let id = UUID()
-    let texto: String
-    let enviado: Bool
-}
-
 /// Liga a `Agenda` ao app: relógio, despertar do Mac, disco e envio em série (INA-F57).
 @MainActor @Observable
 final class ModeloDaAgenda {
@@ -18,7 +11,7 @@ final class ModeloDaAgenda {
     /// Última mudança de `pedidos` ou `avisos`: entra na trava de clique.
     private(set) var mudouEm = Date.distantPast
     /// A hora em que a cota renova (com margem); o app atualiza. `nil` desliga "Quando a cota renovar".
-    @ObservationIgnored var renovacaoDaCota: Date?
+    var renovacaoDaCota: Date?
     /// Chamado quando um aviso novo chega (a ilha abre).
     @ObservationIgnored var aoAvisar: (() -> Void)?
 
@@ -38,8 +31,12 @@ final class ModeloDaAgenda {
 
     func iniciar() {
         guard relogio == nil else { return }
-        if let dados = try? Data(contentsOf: arquivo), let lida = Agenda.decodificar(dados) { agenda = lida }
-        pedidos = agenda.pedidos
+        agenda = lerDoDisco()
+        let antes = Set(agenda.avisos.map(\.id))
+        agenda.recuperarAoAbrir()
+        let recuperou = agenda.avisos.contains { !antes.contains($0.id) }
+        mudou()
+        if recuperou { aoAvisar?() }
         relogio = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
@@ -85,8 +82,8 @@ final class ModeloDaAgenda {
 
     func dispensar(_ id: AvisoDaAgenda.ID) {
         guard avisos.contains(where: { $0.id == id }) else { return }
-        avisos.removeAll { $0.id == id }
-        mudouEm = Date()
+        agenda.dispensar(id)
+        mudou()
     }
 
     // MARK: - Relógio
@@ -122,20 +119,20 @@ final class ModeloDaAgenda {
     private func concluir(_ v: Vencimento, _ resultado: ResultadoDoEnvio) {
         switch resultado {
         case .ocupado, .rascunho, .naoAchou:
+            // `devolver` também tira de `emEnvio`; `false` = esgotou as tentativas.
             if agenda.devolver(v.pedido, agora: Date()) {
                 mudou()
                 return
             }
-            mudou()
-        case .enviou, .semPermissao, .sessaoInvalida:
-            break
+        case .enviou, .semPermissao, .sessaoInvalida, .semConfirmacao:
+            agenda.concluirEnvio(v.pedido.id)
         }
         avisar(textoDoVencimento(v, resultado: resultado, agora: Date(), fuso: .current), enviado: resultado == .enviou)
     }
 
     private func avisar(_ texto: String, enviado: Bool) {
-        avisos.append(AvisoDaAgenda(texto: texto, enviado: enviado))
-        mudouEm = Date()
+        agenda.avisar(texto, enviado: enviado)
+        mudou()
         aoAvisar?()
     }
 
@@ -143,8 +140,20 @@ final class ModeloDaAgenda {
 
     private func mudou() {
         pedidos = agenda.pedidos
+        avisos = agenda.avisos
         mudouEm = Date()
         gravar()
+    }
+
+    /// Arquivo ausente = agenda vazia. Arquivo que não decodifica vai para `agenda.json.bak` (substitui um antigo).
+    private func lerDoDisco() -> Agenda {
+        guard let dados = try? Data(contentsOf: arquivo) else { return Agenda() }
+        if let lida = Agenda.decodificar(dados) { return lida }
+        let fm = FileManager.default
+        let bak = URL(fileURLWithPath: arquivo.path + ".bak")
+        try? fm.removeItem(at: bak)
+        try? fm.moveItem(at: arquivo, to: bak)
+        return Agenda()
     }
 
     /// Temporário 0600 + `rename`. Erro de gravação é ignorado: a lista segue na memória.

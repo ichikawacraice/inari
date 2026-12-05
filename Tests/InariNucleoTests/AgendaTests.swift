@@ -240,4 +240,94 @@ import Testing
         #expect(lida?.pedidos[0].proximaTentativa == nil)
         #expect(Agenda.decodificar(Data("lixo".utf8)) == nil)
     }
+
+    // MARK: - Rodada de revisão
+
+    @Test func semConfirmacaoTexto() {
+        let v = Vencimento(pedido: pedido(em: agora), atraso: 0, perdido: false)
+        #expect(textoDoVencimento(v, resultado: .semConfirmacao, agora: agora, fuso: sp)
+            == "Enviei o pedido para Minha sessão, mas não consegui confirmar: confira a sessão.")
+    }
+
+    @Test func semanaEsgotadaSemHoraEhNil() {
+        let h = data(2026, 12, 4, 23)
+        #expect(alvoDaCotaRenovar(
+            cincoHoras: Janela(uso: 30, renovaEm: data(2026, 12, 5, 2)), semana: Janela(uso: 100), agora: h) == nil)
+    }
+
+    @Test func esgotadaComRenovacaoPassadaEhNil() {
+        let h = data(2026, 12, 4, 23)
+        #expect(alvoDaCotaRenovar(
+            cincoHoras: Janela(uso: 100, renovaEm: h.addingTimeInterval(-60)),
+            semana: Janela(uso: 10, renovaEm: data(2026, 12, 11, 15)), agora: h) == nil)
+    }
+
+    @Test func vencidoFicaEmEnvioAteConcluir() throws {
+        var a = Agenda()
+        let alvo = agora.addingTimeInterval(60)
+        let p = pedido(em: alvo)
+        try a.agendar(p, agora: agora)
+        let v = a.vencidos(agora: alvo)
+        #expect(v.count == 1)
+        #expect(a.emEnvio == [p])
+        a.concluirEnvio(p.id)
+        #expect(a.emEnvio.isEmpty)
+    }
+
+    @Test func devolverTiraDeEmEnvio() throws {
+        var a = Agenda()
+        let alvo = agora.addingTimeInterval(60)
+        try a.agendar(pedido(em: alvo), agora: agora)
+        let v = a.vencidos(agora: alvo)
+        _ = a.devolver(v[0].pedido, agora: alvo)
+        #expect(a.emEnvio.isEmpty)
+    }
+
+    @Test func perdidoNaoFicaEmEnvio() throws {
+        var a = Agenda()
+        let alvo = agora.addingTimeInterval(60)
+        try a.agendar(pedido(em: alvo), agora: agora)
+        let v = a.vencidos(agora: alvo.addingTimeInterval(13 * 3600))
+        #expect(v[0].perdido)
+        #expect(a.emEnvio.isEmpty)
+    }
+
+    @Test func recuperarAoAbrirViraAvisoSemReenviar() throws {
+        var a = Agenda()
+        let alvo = agora.addingTimeInterval(60)
+        try a.agendar(pedido(em: alvo), agora: agora)
+        _ = a.vencidos(agora: alvo)
+        var b = try #require(Agenda.decodificar(a.codificar()))
+        b.recuperarAoAbrir()
+        #expect(b.pedidos.isEmpty)
+        #expect(b.emEnvio.isEmpty)
+        #expect(b.avisos.count == 1)
+        #expect(b.avisos[0].texto
+            == "Não sei se o pedido para Minha sessão saiu: o Inari fechou no meio do envio. Confira a sessão.")
+        #expect(!b.avisos[0].enviado)
+        #expect(b.vencidos(agora: alvo.addingTimeInterval(86_400)).isEmpty)
+    }
+
+    @Test func avisosVaoAoDisco() throws {
+        var a = Agenda()
+        a.avisar("oi", enviado: true)
+        a.avisar("tchau", enviado: false)
+        let b = try #require(Agenda.decodificar(a.codificar()))
+        #expect(b.avisos.map(\.texto) == ["oi", "tchau"])
+        #expect(b.avisos.map(\.enviado) == [true, false])
+        var c = b
+        c.dispensar(b.avisos[0].id)
+        #expect(c.avisos.map(\.texto) == ["tchau"])
+    }
+
+    @Test func formatoAntigoSemAvisosContinuaLendo() throws {
+        let a = try #require(Agenda.decodificar(Data("{\"pedidos\":[]}".utf8)))
+        #expect(a.avisos.isEmpty && a.emEnvio.isEmpty)
+    }
+
+    @Test func pastaComBarraNoFimENormalizada() throws {
+        var a = Agenda()
+        try a.agendar(pedido(em: agora.addingTimeInterval(60), destino: .novaSessao(pasta: "/Users/x/inari/")), agora: agora)
+        #expect(a.pedidos[0].destino == .novaSessao(pasta: "/Users/x/inari"))
+    }
 }

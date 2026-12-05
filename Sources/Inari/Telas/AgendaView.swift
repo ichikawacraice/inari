@@ -94,7 +94,7 @@ struct AgendaView: View {
 
     private var rotuloDaCota: String {
         guard let renovacaoDaCota else { return "Quando a cota renovar" }
-        return "Quando a cota renovar (\(Self.hhmm(renovacaoDaCota)))"
+        return "Quando a cota renovar (\(Self.horaDoPedido(.hora(renovacaoDaCota))))"
     }
 
     private func carregarSessoes() async {
@@ -181,12 +181,12 @@ struct AgendaView: View {
         return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 
-    /// `hoje 02:00`, `amanhã 02:00`, `sex 02:00` ou `quando a cota renovar · 02:01`.
+    /// `hoje 02:00`, `amanhã 02:00`, `sex 02:00` ou `quando a cota renovar · hoje 02:01`.
     private static func horaDoPedido(_ q: QuandoDoPedido) -> String {
         let cal = Calendar.current
         switch q {
         case .cotaRenovar(let d):
-            return "quando a cota renovar · \(hhmm(d))"
+            return "quando a cota renovar · \(horaDoPedido(.hora(d)))"
         case .hora(let d):
             if cal.isDateInToday(d) { return "hoje \(hhmm(d))" }
             if cal.isDateInTomorrow(d) { return "amanhã \(hhmm(d))" }
