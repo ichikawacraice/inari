@@ -36,7 +36,9 @@ struct IlhaView: View {
             .fill(Paleta.preto)
             // Fechada, a pílula é colada na borda como o notch: sem sombra. A sombra só existe aberta
             // e anima junto com a largura/altura, porque `aberta` muda no mesmo passo.
-            .shadow(color: .black.opacity(aberta ? 0.5 : 0), radius: aberta ? 30 : 0, x: 0, y: aberta ? 20 : 0)
+            .shadow(
+                color: .black.opacity(aberta ? SombraDaIlha.opacidade : 0), radius: aberta ? SombraDaIlha.raio : 0,
+                x: 0, y: aberta ? SombraDaIlha.y : 0)
             .overlay(alignment: .topLeading) {
                 conteudoDaForma.clipShape(forma)
             }

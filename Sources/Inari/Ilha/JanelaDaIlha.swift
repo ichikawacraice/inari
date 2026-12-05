@@ -7,8 +7,6 @@ import SwiftUI
 /// O `frame` só muda nos extremos: cresce antes de a forma crescer e encolhe depois de ela encolher.
 @MainActor
 final class JanelaDaIlha: NSPanel {
-    /// Margem transparente em volta da forma, para a sombra (embaixo e dos lados).
-    private static let margem: CGFloat = 30
     private static let esperaParaFecharSozinha: Duration = .milliseconds(1500)
 
     private let modelo: ModeloDoApp
@@ -233,7 +231,9 @@ final class JanelaDaIlha: NSPanel {
         } else {
             forma = NSSize(width: modelo.larguraDaPilula, height: estado.alturaFechada)
         }
-        return NSSize(width: forma.width + 2 * Self.margem, height: forma.height + Self.margem)
+        return NSSize(
+            width: forma.width + 2 * SombraDaIlha.margemLateral,
+            height: forma.height + SombraDaIlha.margemInferior)
     }
 
     /// Cresce já (para a forma ter onde crescer); encolhe só depois de `atraso`.
@@ -261,8 +261,8 @@ final class JanelaDaIlha: NSPanel {
 
     private func mouseNaForma() -> Bool {
         let forma = NSRect(
-            x: frame.minX + Self.margem, y: frame.minY, width: frame.width - 2 * Self.margem,
-            height: frame.height - Self.margem)
+            x: frame.minX + SombraDaIlha.margemLateral, y: frame.minY + SombraDaIlha.margemInferior,
+            width: frame.width - 2 * SombraDaIlha.margemLateral, height: frame.height - SombraDaIlha.margemInferior)
         return forma.contains(NSEvent.mouseLocation)
     }
 
