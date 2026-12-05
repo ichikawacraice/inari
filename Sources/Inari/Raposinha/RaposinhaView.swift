@@ -47,6 +47,15 @@ struct RaposinhaView: View {
     private static let pastaDosAcessorios = "kit/acessorios"
     private static let pastaDoModelo = "kit/modelo"
 
+    /// Acessórios com PNG no kit: só eles entram no look (a arte do P7 chega depois do código, INA-F44).
+    static let acessoriosComArte: Set<Acessorio> = {
+        guard let base = Bundle.module.resourceURL else { return [] }
+        let pasta = base.appendingPathComponent("\(subpasta)/\(pastaDosAcessorios)")
+        return Set(Acessorio.allCases.filter {
+            FileManager.default.fileExists(atPath: pasta.appendingPathComponent($0.arquivo).path)
+        })
+    }()
+
     /// Fator do relógio acelerado para a prova (≥ 1; padrão 1).
     static let fatorDoRelogio: Double = {
         let valor = Double(ProcessInfo.processInfo.environment[variavelDoRelogio] ?? "") ?? 1
@@ -84,13 +93,17 @@ struct RaposinhaView: View {
         .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
     }
 
-    /// A arte do acessório na vista atual. Sem arte nela, entrega a da frente (parada, escondida pela âncora nula),
-    /// para a troca de vista não contar como trocar de acessório.
-    private var acessorioDaCena: (imagem: CGImage, tipo: Acessorio)? {
-        guard let tipo = humor.pecasVisiveis.first else { return nil }
-        let arquivo = tipo.arquivo(em: vistaAtual) ?? tipo.arquivo
-        guard let imagem = imagens.imagem("\(Self.pastaDosAcessorios)/\(arquivo)", url: url) else { return nil }
-        return (imagem, tipo)
+    /// As peças visíveis compostas numa imagem, com a arte da vista atual. Na vista em que nenhuma peça tem arte,
+    /// entrega a da frente (parada, escondida pela âncora nula), para a troca de vista não contar como troca de look.
+    private var acessorioDaCena: (imagem: CGImage, pecas: [Acessorio])? {
+        let pecas = humor.pecasVisiveis
+        guard !pecas.isEmpty else { return nil }
+        let naVista = pecas.compactMap { $0.arquivo(em: vistaAtual) }
+        let arquivos = naVista.isEmpty ? pecas.map(\.arquivo) : naVista
+        guard let imagem = imagens.composta(arquivos.map { "\(Self.pastaDosAcessorios)/\($0)" }, url: url) else {
+            return nil
+        }
+        return (imagem, pecas)
     }
 
     private var efeitoDaCena: (imagem: CGImage, tipo: Efeito, numero: Int)? {
@@ -220,7 +233,7 @@ struct RaposinhaView: View {
             mostrar(imagem, vista: vista)
         case .perfilEsq, .perfilDir, .costas:
             mostrar(imagem, comAcessorio: false, vista: vista)
-            if let tipo = humor.pecasVisiveis.first, tipo.arquivo(em: vista) != nil { ancora = .neutra }
+            if humor.pecasVisiveis.contains(where: { $0.arquivo(em: vista) != nil }) { ancora = .neutra }
         }
     }
 
@@ -266,6 +279,17 @@ final class CacheDeImagens {
         if let guardada = porNome[nome] { return guardada }
         guard let nova = TocadorDeReacao.parada([nome], url: url) else { return nil }
         porNome[nome] = nova
+        return nova
+    }
+
+    /// As imagens `nomes` desenhadas uma sobre a outra (INA-F44); guardada pelo conjunto de nomes.
+    func composta(_ nomes: [String], url: (String) -> URL?) -> CGImage? {
+        if nomes.count == 1 { return imagem(nomes[0], url: url) }
+        let chave = nomes.joined(separator: "+")
+        if let guardada = porNome[chave] { return guardada }
+        let camadas = nomes.compactMap { imagem($0, url: url) }
+        guard camadas.count == nomes.count, let nova = CompositorDeLook.compor(camadas) else { return nil }
+        porNome[chave] = nova
         return nova
     }
 }
