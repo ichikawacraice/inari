@@ -13,7 +13,8 @@ ou mexe no diretor. Plano de origem: `docs/planos/2026-12-04-raposinha-viva-f38.
 - **Tem ideias.** Às vezes fica pensativa e — plim — acende uma lâmpada. Não explica qual foi a ideia.
 - **Gentil e discreta.** Nunca faz graça na hora errada: com aviso, pendência ou sessão trabalhando, ela está a
   serviço (ouvindo, digitando, segurando a ampulheta). As surpresas são só para o tempo parado.
-- **Tem limite.** Clique demais e ela emburra por dois minutos (F28). Sozinha à noite, fica sonolenta e põe o gorro.
+- **Tem limite.** Clique demais e ela emburra por dois minutos (F28) — e fica viva emburrada: respira, segura a cara brava e bufa de
+  tempo em tempo até passar. Triste (cota perto) é igual, com a lágrima no lugar do bufar. Sozinha à noite, fica sonolenta e põe o gorro.
 
 Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha.
 

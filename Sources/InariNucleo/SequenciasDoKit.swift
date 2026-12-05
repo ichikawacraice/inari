@@ -64,6 +64,34 @@ public enum RitmoDoApp {
     /// Laços com menos quadros que isto ganham o fator; os longos tocam no tempo do kit.
     static let lacoCurto = 6
     public static let sustentacao: TimeInterval = 1.4
+    /// Quanto a pose de um estado sustentado fica no ar (o corpo vivo respira por baixo) antes de repetir a ação.
+    public static let pausaDaPose: TimeInterval = 2.5
+
+    /// Laço vivo de um estado sem prazo: `ida` (0..<pose) uma vez; o `ciclo` segura a pose por `pausaDaPose`,
+    /// vai até a ação, alterna nela até `sustentacao` e volta para perto da pose. Nil sem `acao` depois da pose.
+    public static func sustentado(_ s: SequenciaDoKit, pose: Int) -> (
+        ida: [(quadro: Int, duracao: TimeInterval)], ciclo: [(quadro: Int, duracao: TimeInterval)]
+    )? {
+        let manifesto = s.duracoesMs.map { Double($0) / 1000 }
+        guard let acao = s.acao, acao.count == 2, pose >= 0, pose < acao[0], acao[0] <= acao[1],
+              manifesto.indices.contains(acao[1])
+        else { return nil }
+        let (a, b) = (acao[0], acao[1])
+        let passo = { (i: Int) in (quadro: i, duracao: manifesto[i]) }
+        var acoes = Array(a...b)
+        var soma = acoes.reduce(0) { $0 + manifesto[$1] }
+        if b > a {
+            let volta = Array((a..<b).reversed()) + Array((a + 1)...b)
+            while soma < sustentacao {
+                acoes += volta
+                soma += volta.reduce(0) { $0 + manifesto[$1] }
+            }
+        }
+        let aproximar = Array((pose + 1)..<a)
+        var ciclo = [(quadro: pose, duracao: pausaDaPose)]
+        ciclo += (aproximar + acoes + Array((pose + 1)..<b).reversed()).map(passo)
+        return ((0..<pose).map(passo), ciclo)
+    }
 
     /// (índice em quadros, duração). Laço: um ciclo. Ação com `acao`: ida + sustentação alternada + volta.
     /// Sem `acao`: a regra antiga (0,25 / meio divide 1,4 / 0,9). Laço < 6 quadros: ×2,5.
@@ -109,7 +137,8 @@ public enum RitmoDoApp {
     }
 
     /// Índice do quadro parado para Reduzir Movimento: meio do trecho `acao`; laço → 0; sem `acao` → n/2.
-    public static func quadroParado(_ s: SequenciaDoKit) -> Int {
+    public static func quadroParado(_ s: SequenciaDoKit, pose: Int? = nil) -> Int {
+        if let pose, s.quadros.indices.contains(pose) { return pose }
         if s.laco { return 0 }
         if let acao = s.acao, acao.count == 2, acao[0] <= acao[1], s.quadros.indices.contains(acao[1]) {
             return (acao[0] + acao[1]) / 2

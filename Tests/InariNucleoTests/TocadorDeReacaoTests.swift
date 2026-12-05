@@ -52,16 +52,44 @@ import Testing
 
     @Test func sequenciaDoKitTocaComRitmoDoApp() throws {
         let catalogo = try #require(Self.catalogo)
-        let aberta = try #require(TocadorDeReacao.abrir(Reacao.triste.fontes, url: Self.url, catalogo: catalogo))
-        #expect(aberta.fonte.sequencia == "triste")
+        let aberta = try #require(TocadorDeReacao.abrir(Reacao.resmungo.fontes, url: Self.url, catalogo: catalogo))
+        #expect(aberta.fonte.sequencia == "resmungo")
         #expect(!aberta.laco)
-        let esperado = RitmoDoApp.roteiro(try #require(catalogo["triste"]))
+        let esperado = RitmoDoApp.roteiro(try #require(catalogo["resmungo"]))
         #expect(abs(esperado.reduce(0) { $0 + $1.duracao } - 2.24) < 1e-9)
         var soma: TimeInterval = 0
         var quadros = 0
         while let q = aberta.quadros.proximo() { soma += q.duracao; quadros += 1 }
         #expect(quadros == 28)
         #expect(abs(soma - 2.24) < 1e-9)
+    }
+
+    /// Brava (birra) e triste (cota perto) ficam no ar sem prazo: laço vivo, nunca o último quadro parado.
+    @Test func estadosSustentadosFicamVivosEmLaco() throws {
+        let catalogo = try #require(Self.catalogo)
+        for (reacao, nome) in [(Reacao.brava, "resmungo"), (.triste, "triste")] {
+            let aberta = try #require(TocadorDeReacao.abrir(reacao.fontes, url: Self.url, catalogo: catalogo))
+            #expect(aberta.fonte.sequencia == nome, "\(reacao)")
+            #expect(aberta.laco, "\(reacao)")
+            let sequencia = try #require(catalogo[nome])
+            let (ida, ciclo) = try #require(RitmoDoApp.sustentado(sequencia, pose: 3))
+            #expect(ida.map(\.quadro) == [0, 1, 2], "\(reacao)")
+            // O ciclo parte da pose, passa pela ação e volta para perto da pose.
+            #expect(ciclo.first?.quadro == 3)
+            #expect(ciclo.first?.duracao == RitmoDoApp.pausaDaPose)
+            #expect(ciclo.contains { $0.quadro == 7 })
+            #expect(ciclo.last?.quadro == 4)
+            let acao = ciclo.filter { (5...7).contains($0.quadro) }.reduce(0) { $0 + $1.duracao }
+            #expect(acao >= RitmoDoApp.sustentacao)
+            #expect(aberta.quadros.quantidade == ida.count + ciclo.count)
+        }
+    }
+
+    @Test func paradaDoSustentadoEhAPose() throws {
+        let catalogo = try #require(Self.catalogo)
+        let parada = try #require(TocadorDeReacao.parada(reacao: .brava, url: Self.url, catalogo: catalogo))
+        let pose = try #require(AnimacaoWebP(url: Self.pasta.appendingPathComponent("kit/resmungo/04.png"))?.proximo()?.imagem)
+        #expect(parada.dataProvider?.data as Data? == pose.dataProvider?.data as Data?)
     }
 
     @Test func semDissolveComMuitosQuadros() throws {

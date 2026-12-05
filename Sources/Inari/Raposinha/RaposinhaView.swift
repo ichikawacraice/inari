@@ -160,11 +160,6 @@ struct RaposinhaView: View {
         }
         // Qualquer outra reação devolve o passo das vistas ao centro, com a mesma mola.
         if passoDaVista != 0 { withAnimation(Self.molaDaVista) { passoDaVista = 0 } }
-        if reacao == .brava {
-            // Cara de brava parada: fica até o humor trocar a reação (fim da birra ou outro evento).
-            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { mostrar(parada) }
-            return
-        }
         if let movimento = reacao.movimento, !reduzirMovimento {
             if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) {
                 if let primeiro = aberta.quadros.proximo()?.imagem { mostrar(primeiro) }

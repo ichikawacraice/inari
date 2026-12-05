@@ -90,6 +90,9 @@ public enum Reacao: String, Sendable, CaseIterable {
     public static let duracaoDaMusica: TimeInterval = 20
     public static let duracaoDeDigitarSozinha: TimeInterval = 8
 
+    /// Quadro da cara brava (resmungo) e da cara triste (triste) que fica no ar entre uma ação e outra.
+    static let poseSustentada = 3
+
     /// Fontes da animação, em ordem de preferência: o kit primeiro, a arte antiga de reserva.
     /// `01-piscada.webp` tem três piscadas (quadros 1–14, 16–30, 32–46) e é o único WebP com
     /// recorte, que só vale para ele. A reação do kit vem da sequência (ritmo do app); o WebP
@@ -108,6 +111,10 @@ public enum Reacao: String, Sendable, CaseIterable {
             [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeAviso), FonteDeReacao("05-falando.webp")]
         case .respondeu:
             [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeResposta), FonteDeReacao("05-falando.webp")]
+        case .brava:
+            [FonteDeReacao(sequencia: "resmungo", pose: Self.poseSustentada), FonteDeReacao("07-resmungo.webp")]
+        case .triste:
+            [FonteDeReacao(sequencia: "triste", pose: Self.poseSustentada), FonteDeReacao("04-triste.webp")]
         case .impaciente:
             [FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: Self.duracaoDoImpaciente), Self.reservaParada]
         case .ouvirMusica:
@@ -159,19 +166,24 @@ public struct FonteDeReacao: Equatable, Sendable {
     public let sequencia: String?
     public let trecho: ClosedRange<Int>?
     public let duracaoAlvo: TimeInterval?
+    /// Estado sem prazo (birra, cota perto): laço vivo que segura este quadro e repete a ação de vez em quando
+    /// (`RitmoDoApp.sustentado`), em vez de tocar uma vez e parar no último quadro.
+    public let pose: Int?
 
     public init(_ arquivo: String, trecho: ClosedRange<Int>? = nil, duracaoAlvo: TimeInterval? = nil) {
         self.arquivo = arquivo
         self.sequencia = nil
         self.trecho = trecho
         self.duracaoAlvo = duracaoAlvo
+        self.pose = nil
     }
 
-    public init(sequencia: String, duracaoAlvo: TimeInterval? = nil) {
+    public init(sequencia: String, duracaoAlvo: TimeInterval? = nil, pose: Int? = nil) {
         self.arquivo = ""
         self.sequencia = sequencia
         self.trecho = nil
         self.duracaoAlvo = duracaoAlvo
+        self.pose = pose
     }
 
     /// 1 sem alvo; senão max(1, round(alvo / duracaoDoCiclo)).

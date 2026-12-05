@@ -130,6 +130,22 @@ P1: para cada acessório, três arquivos `<nome>-perfil-esq.png`, `<nome>-perfil
 | `chapeu-de-aniversario` | cone levemente torto, pompom na ponta |
 | `fone-de-gatinho` | concha na orelha do lado de quem olha, orelhinha de gato por cima; de costas, as duas conchas |
 
+## P6 · Brava e triste em repouso vivo (2 laços)
+
+Hoje a brava (birra de 2 min) e a triste (cota perto do fim) se mantêm vivas com o que já existe: o corpo respira por
+baixo, a cara fica no quadro 04 de `resmungo/` ou de `triste/` por 2,5 s e de tempo em tempo repete a ação do
+kit (bufar com fumacinha; lágrima). Funciona, mas a cara fica parada entre uma ação e outra. Com estes dois laços,
+ela pisca, olha para os lados e mexe o rabo sem sair do humor.
+
+Laços de 8 quadros, PNG 1024 × 1024 com o personagem inteiro, como `quadros/<nome>/` do kit, com `laco: true` no
+manifesto (o último quadro emenda no primeiro). Anexe a referência, `quadros/resmungo/04.png` (ou `triste/04.png`) e
+`quadros/ouvindo/` como exemplo de laço.
+
+| Pasta | Quadros | Prompt |
+|---|---|---|
+| `brava-em-repouso/` | 8 | Mesma cara de `resmungo/04` (sobrancelhas franzidas, boca fechada torta) do começo ao fim. Quadros 1–2: parada, respirando (bochechas sobem 4 px no 2). Quadro 3: pisca brava (pálpebras a meio, sobrancelhas ainda franzidas). Quadros 4–5: olha de lado para a esquerda de quem vê, desconfiada, e volta. Quadros 6–7: rabo bate uma vez atrás do corpo (aparece à direita de quem vê). Quadro 8: igual ao 1. Sem fumacinha, sem lágrima. |
+| `triste-em-repouso/` | 8 | Mesma cara de `triste/04` (sobrancelhas caídas, boquinha para baixo). Quadros 1–2: respirando devagar, orelhas um pouco caídas. Quadro 3: pisca lenta. Quadros 4–5: olha para baixo e volta. Quadros 6–7: orelhas descem 6 px e sobem. Quadro 8: igual ao 1. Sem lágrima (a lágrima fica na sequência `triste`). |
+
 ## Depois de importar
 
 - P5: importar com `scripts/importar-modelo-do-kit.sh`, passar `temTodasAsVistas` para os casos novos em `Acessorio`
@@ -137,3 +153,5 @@ P1: para cada acessório, três arquivos `<nome>-perfil-esq.png`, `<nome>-perfil
 - P2 (já feito na v1.5, vale para acessório novo): caso novo em `Acessorio` + peso no `GuardaRoupa.sortear` (+ teste de pesos).
 - P3: caso novo em `Efeito` + roteiro que o use.
 - P4: `Reacao` com a sequência + roteiro no `CatalogoDeRoteiros`.
+- P6: em `Reacao.fontes`, `.brava` e `.triste` passam a usar `FonteDeReacao(sequencia: "brava-em-repouso")` e
+  `"triste-em-repouso"` (laço do kit), com o `pose:` atual de reserva; o bufar e a lágrima entram como roteiro da birra.
