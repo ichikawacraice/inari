@@ -262,7 +262,11 @@ Decisão: pausada que nunca tocou conta os 5 min da primeira vista e não dança
 Tarefa 3: feita (onda 2, commit 1507110, swift build --product InariMidia && swift test --filter ProcessoDaMidiaTests → 3/3; swift test → 844/844; montar-app.sh ok)
 Decisão: `-fobjc-arc` por `unsafeFlags` no alvo InariMidia — o SwiftPM não liga ARC em `.m` — custo se errado: o pacote não serve de dependência para outro (não serve hoje).
 Decisão: sem `ContentItemIdentifier`, o id vira `titulo|artista|album` — sem id a capa não seria herdada — custo: duas faixas iguais em apps diferentes dividem a capa.
-- [ ] Onda 3
+- [x] Onda 3
+Tarefa 4: feita (onda 3, commit 02f8b66, swift test --filter AjustesDoInariTests → 12/12; swift build ok)
+Decisão: o perl que desiste não religa sozinho; a reserva assume e desligar/religar o ajuste tenta de novo — custo: até religar, sem capa nem navegador.
+Decisão: `ModeloDaMusica` ganhou `anterior()` (botão da aba) e `encerrar` do app desliga a música — custo: nenhum.
+Tarefa 7: feita (adiantada, commit a3e2cae)
 - [ ] Onda 4
 - [ ] Onda 5
 - [ ] Onda 6
