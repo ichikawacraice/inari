@@ -20,6 +20,11 @@ final class ModeloDeSessoes {
     @ObservationIgnored private let titulos = TitulosDasSessoes()
     @ObservationIgnored private let coleta: ColetaDeUso
     @ObservationIgnored private var vigia: VigiaRecursiva?
+    /// Só `sessoes-do-app.json` e `ausente.json`: relê esses dois e reaproveita os itens da última leitura.
+    @ObservationIgnored private var vigiaDoApp: VigiaRecursiva?
+    @ObservationIgnored private var ultimaLeitura: LeituraDoKit?
+    /// Há leitura completa em voo: a leve esperaria por ela e usaria itens velhos, então vira completa.
+    @ObservationIgnored private var completaEmVoo = false
     @ObservationIgnored private var releitura: Task<Void, Never>?
     @ObservationIgnored private var tarefaDeUso: Task<Void, Never>?
     @ObservationIgnored private var geracao = 0
@@ -53,6 +58,8 @@ final class ModeloDeSessoes {
         parado = true
         vigia?.parar()
         vigia = nil
+        vigiaDoApp?.parar()
+        vigiaDoApp = nil
         releitura?.cancel()
         releitura = nil
         tarefaDeUso?.cancel()
@@ -87,18 +94,39 @@ final class ModeloDeSessoes {
     }
 
     private func iniciarVigia() {
-        guard vigia == nil else { return }
-        let nova = VigiaRecursiva(
-            pasta: pasta.raiz, fila: DispatchQueue(label: "inari.sessoes"),
-            filtro: {
-                $0.contains("/itens/") || $0.hasSuffix("/itens") || $0.contains("/custo/")
-                    || $0.contains("/perguntas/") || $0.hasSuffix("/sessoes-do-app.json")
-                    || $0.hasSuffix("/ausente.json")
+        let fila = DispatchQueue(label: "inari.sessoes")
+        if vigia == nil {
+            let nova = VigiaRecursiva(
+                pasta: pasta.raiz, fila: fila,
+                filtro: {
+                    $0.contains("/itens/") || $0.hasSuffix("/itens") || $0.contains("/custo/")
+                        || $0.contains("/perguntas/")
+                }
+            ) { [weak self] in
+                Task { @MainActor in self?.recarregar() }
             }
-        ) { [weak self] in
-            Task { @MainActor in self?.recarregar() }
+            if nova.iniciar() { vigia = nova }
         }
-        if nova.iniciar() { vigia = nova }
+        if vigiaDoApp == nil {
+            let nova = VigiaRecursiva(
+                pasta: pasta.raiz, fila: fila,
+                filtro: { $0.hasSuffix("/sessoes-do-app.json") || $0.hasSuffix("/ausente.json") }
+            ) { [weak self] in
+                Task { @MainActor in self?.recarregarApp() }
+            }
+            if nova.iniciar() { vigiaDoApp = nova }
+        }
+    }
+
+    private func recarregarApp() {
+        guard let anterior = ultimaLeitura, !completaEmVoo else { return recarregar() }
+        geracao += 1
+        let minha = geracao
+        let pasta = pasta
+        Task.detached(priority: .utility) { [weak self] in
+            let leitura = pasta.relerAppEAusente(anterior)
+            await self?.aplicar(leitura, geracao: minha)
+        }
     }
 
     /// Lê o disco fora da thread principal; uma leitura mais nova que termina antes de uma velha vence pela geração.
@@ -106,15 +134,18 @@ final class ModeloDeSessoes {
         geracao += 1
         let minha = geracao
         let pasta = pasta
+        completaEmVoo = true
         Task.detached(priority: .utility) { [weak self] in
             let existe = pasta.existe
             let leitura = existe ? pasta.ler() : nil
-            await self?.aplicar(leitura, geracao: minha)
+            await self?.aplicar(leitura, geracao: minha, completa: true)
         }
     }
 
-    private func aplicar(_ leitura: LeituraDoKit?, geracao g: Int) {
+    private func aplicar(_ leitura: LeituraDoKit?, geracao g: Int, completa: Bool = false) {
         guard g == geracao, !parado else { return }
+        if completa { completaEmVoo = false }
+        ultimaLeitura = leitura
         let existe = leitura != nil
         if disponivel != existe { disponivel = existe }
         guard let leitura else {

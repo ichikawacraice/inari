@@ -212,3 +212,6 @@ Formatos (não mudar): `itens/<projeto>/F<n>.json` (campos acima; `historico[].{
 - Tarefa 2: feita (onda 2, commit 43d92c8, `swift test --filter PainelDeSessoesTests` → 18 passando)
 - Tarefa 4: feita (onda 3, commit 0e1d75c, swift build 0 erros; 113 testes filtrados passando)
 - Decisão: `ModeloDeSessoes` expõe `custo(de:)` para o detalhe das entregues — o painel só leva o custo dos vivos — custo: nenhum.
+- Medição com o kit real (1242 itens): releitura completa 0,12 s (debug); `sessoes-do-app.json` muda a cada poucos segundos.
+- Decisão: segundo vigia só para `sessoes-do-app.json` e `ausente.json`, que relê os dois e reaproveita itens/custos/perguntas (`relerAppEAusente`) — cache por data da pasta foi descartado porque perderia edição no lugar — custo se errado: nenhum, a releitura completa de 60 s continua.
+- Prova sem interface (ImageRenderer com o kit real, teste temporário apagado): 6 grupos, 1.201 entregues, 34 grupos de uso; imagem em `side-session-notes/…/INA-F60-prova/aba-sessoes.png`.

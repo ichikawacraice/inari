@@ -141,4 +141,18 @@ import Testing
         #expect(lidos.first { $0.numero == "F1" }?.titulo == "CCC")
         #expect(lidos.first { $0.numero == "F2" }?.titulo == "BBB")
     }
+
+    @Test func releSoAppEAusenteSemTocarNosItens() throws {
+        let raiz = try raizTemporaria()
+        try gravar(raiz, "itens/inari/F1.json", item("F1", titulo: "AAA"))
+        let pasta = PastaDeItens(raiz: raiz)
+        let anterior = pasta.ler()
+        try gravar(raiz, "itens/inari/F1.json", item("F1", titulo: "MUDOU"))
+        try gravar(raiz, "ausente.json", #"{"ligado":true}"#)
+        try gravar(raiz, "sessoes-do-app.json", #"{"sessoes":[{"sessionId":"local_a","title":"Uma"}]}"#)
+        let nova = pasta.relerAppEAusente(anterior)
+        #expect(nova.itens.map(\.titulo) == ["AAA"])
+        #expect(nova.ausente?.ligado == true)
+        #expect(nova.app.sessoes.map(\.titulo) == ["Uma"])
+    }
 }

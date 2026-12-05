@@ -185,6 +185,14 @@ public struct PastaDeItens: Sendable {
             perguntas: perguntas.abertas(), projetos: projetos)
     }
 
+    /// Releitura leve para quando só `sessoes-do-app.json` ou `ausente.json` mudou (a barra grava o primeiro
+    /// a cada poucos segundos): os itens, custos e perguntas vêm da leitura anterior.
+    public func relerAppEAusente(_ anterior: LeituraDoKit) -> LeituraDoKit {
+        LeituraDoKit(
+            itens: anterior.itens, custos: anterior.custos, app: lerApp(), ausente: lerAusente(),
+            perguntas: anterior.perguntas, projetos: anterior.projetos)
+    }
+
     /// Só reabre o arquivo se a data ou o tamanho mudou desde a última leitura.
     private static func comCache<V: Sendable>(
         _ cache: CacheDeArquivos<V>, _ chave: String, _ url: URL, _ ler: (JSONOrdenado) -> V?
