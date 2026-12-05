@@ -48,4 +48,37 @@ import Testing
         #expect(tituloDoCampoDeMensagem == "Prompt")
         #expect(titulosDoBotaoEnviar == ["Enviar", "Send"])
     }
+
+    private actor BaseContadora: EnviaMensagem {
+        private var emCurso = 0
+        private(set) var maximo = 0
+
+        func enviar(_ texto: String, para sessaoDoApp: String) async -> ResultadoDoEnvio {
+            emCurso += 1
+            maximo = max(maximo, emCurso)
+            try? await Task.sleep(for: .milliseconds(20))
+            emCurso -= 1
+            return .enviou
+        }
+    }
+
+    @Test func envioEmSerieNaoSobrepoe() async {
+        let base = BaseContadora()
+        let serie = EnvioEmSerie(base)
+        async let a = serie.enviar("um", para: sessao)
+        async let b = serie.enviar("dois", para: sessao)
+        let (ra, rb) = await (a, b)
+        #expect(ra == .enviou)
+        #expect(rb == .enviou)
+        #expect(await base.maximo == 1)
+    }
+
+    @Test func mensagensDoEnvio() {
+        #expect(mensagemDoEnvio(.enviou) == nil)
+        #expect(mensagemDoEnvio(.semPermissao) == "Sem permissão de Acessibilidade: responda no app.")
+        #expect(mensagemDoEnvio(.rascunho) == "Há um rascunho na sessão: responda no app.")
+        #expect(mensagemDoEnvio(.ocupado) == "Você estava digitando no Claude: tente de novo.")
+        #expect(mensagemDoEnvio(.naoAchou) == "Não achei a sessão no app: responda por lá.")
+        #expect(mensagemDoEnvio(.sessaoInvalida) == "Esta sessão não aceita resposta pela ilha.")
+    }
 }
