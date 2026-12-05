@@ -278,7 +278,7 @@ public struct HumorDaRaposinha: Sendable {
         if base == .dormindo { return .gorro }
         // A arte de trocar de chapéu já traz o chapéu desenhado.
         if atual == .trocarChapeu { return nil }
-        return acessorioDaCena ?? look?.acessorio
+        return acessorioDaCena ?? look?.pecas.first
     }
 
     public var reacao: Reacao { atual }
