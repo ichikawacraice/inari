@@ -123,6 +123,15 @@ import Testing
         #expect(textoDoVencimento(h5, resultado: .enviou, agora: agora, fuso: sp).contains("com 5 h de atraso"))
     }
 
+    /// Atraso por retentativa (operador digitando) não culpa o Mac dormindo.
+    @Test func atrasoDeRetentativaNaoCulpaOSono() {
+        var p = pedido(em: agora)
+        p.tentativas = 2
+        let v = Vencimento(pedido: p, atraso: 3 * 60, perdido: false)
+        #expect(textoDoVencimento(v, resultado: .enviou, agora: agora, fuso: sp)
+            == "Pedido agendado enviado a Minha sessão, com 3 min de atraso.")
+    }
+
     @Test func vencidoHaMaisDe12hViraPerdido() throws {
         var a = Agenda()
         let alvo = data(2026, 12, 5, 2)

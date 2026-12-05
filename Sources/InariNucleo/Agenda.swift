@@ -210,7 +210,9 @@ public func textoDoVencimento(_ v: Vencimento, resultado: ResultadoDoEnvio?, ago
     switch resultado {
     case .enviou:
         if v.atraso <= Agenda.atrasoTolerado { return "Pedido agendado enviado a \(nome)." }
-        return "Pedido agendado enviado a \(nome), com \(duracaoCurta(v.atraso)) de atraso (o Mac dormia ou o Inari estava fechado)."
+        let atraso = "Pedido agendado enviado a \(nome), com \(duracaoCurta(v.atraso)) de atraso"
+        // Com retentativa, o atraso veio do operador ocupado, não do sono.
+        return v.pedido.tentativas > 0 ? atraso + "." : atraso + " (o Mac dormia ou o Inari estava fechado)."
     case .semPermissao:
         return "Sem permissão de Acessibilidade: o pedido para \(nome) não foi enviado."
     case .naoAchou:
