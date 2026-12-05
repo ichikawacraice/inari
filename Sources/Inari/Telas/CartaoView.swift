@@ -119,7 +119,7 @@ struct CartaoView: View {
         let normais = m.acoes.filter { $0 != .abrirNoClaude && (incluirAbrirSessao || $0 != .permitirSempre) }
         let abrirEhPrincipal = m.acoes.contains(.abrirNoClaude) && normais.allSatisfy { $0 == .dispensar }
         if abrirEhPrincipal {
-            let abrir = pendencia.ehPerguntaNoApp ? rotulo(.abrirNoClaude) : "Abrir sessão"
+            let abrir = pendencia.ehPerguntaNoApp ? rotulo(.abrirNoClaude) : tr("Abrir sessão", "Open session")
             Button(abrir) { aoAgir(.abrirNoClaude, escolhas) }
                 .buttonStyle(BotaoCheio(altura: altura))
         }
@@ -136,7 +136,7 @@ struct CartaoView: View {
         }
         if incluirAbrirSessao && !abrirEhPrincipal && m.acoes.contains(.abrirNoClaude) {
             Spacer(minLength: 8)
-            Button("Abrir sessão") { aoAgir(.abrirNoClaude, escolhas) }
+            Button(tr("Abrir sessão", "Open session")) { aoAgir(.abrirNoClaude, escolhas) }
                 .buttonStyle(.plain)
                 .font(.system(size: 12))
                 .foregroundStyle(Paleta.secundario)
@@ -158,7 +158,7 @@ struct CartaoView: View {
                 }
             }
             HStack(spacing: 8) {
-                TextField("Responder…", text: $resposta, axis: .vertical)
+                TextField(tr("Responder…", "Reply…"), text: $resposta, axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .foregroundStyle(Paleta.texto)
@@ -176,7 +176,7 @@ struct CartaoView: View {
                         resposta = ""
                         campoComFoco = false
                     }
-                Button("Enviar", action: enviarResposta)
+                Button(tr("Enviar", "Send"), action: enviarResposta)
                     .buttonStyle(BotaoContorno(altura: altura))
                     .disabled(respostaLimpa.isEmpty)
             }
@@ -196,7 +196,7 @@ struct CartaoView: View {
 
     private func quando(_ data: Date) -> String {
         let minutos = Int(Date().timeIntervalSince(data) / 60)
-        if minutos < 1 { return "agora" }
+        if minutos < 1 { return tr("agora", "now") }
         if minutos < 60 { return "\(minutos) min" }
         return "\(minutos / 60) h"
     }
@@ -230,7 +230,7 @@ struct CartaoView: View {
                 .background(permissao ? Paleta.preto : .clear, in: RoundedRectangle(cornerRadius: 7))
         }
         if truncado {
-            Button(expandido ? "Ver menos" : "Ver tudo") { expandido.toggle() }
+            Button(expandido ? tr("Ver menos", "Show less") : tr("Ver tudo", "Show all")) { expandido.toggle() }
                 .buttonStyle(.plain)
                 .font(.system(size: 12))
                 .foregroundStyle(Paleta.laranja)
@@ -294,15 +294,15 @@ struct CartaoView: View {
 
     private func rotulo(_ acao: Acao) -> String {
         switch acao {
-        case .permitir: "Permitir"
-        case .permitirSempre: "Sempre permitir"
-        case .negar: "Negar"
-        case .responder: "Responder"
-        case .abrirNoClaude: "Abrir no \(pendencia.produto.nome)"
-        case .dispensar: pendencia.tipo == .sessaoTravada ? "Ignorar" : "Dispensar"
-        case .criarSessao: "Criar sessão"
-        case .fazerAqui: "Fazer aqui"
-        case .descartarSugestao: "Descartar"
+        case .permitir: tr("Permitir", "Allow")
+        case .permitirSempre: tr("Sempre permitir", "Always allow")
+        case .negar: tr("Negar", "Deny")
+        case .responder: tr("Responder", "Reply")
+        case .abrirNoClaude: tr("Abrir no \(pendencia.produto.nome)", "Open in \(pendencia.produto.nome)")
+        case .dispensar: pendencia.tipo == .sessaoTravada ? tr("Ignorar", "Ignore") : tr("Dispensar", "Dismiss")
+        case .criarSessao: tr("Criar sessão", "Create session")
+        case .fazerAqui: tr("Fazer aqui", "Do it here")
+        case .descartarSugestao: tr("Descartar", "Discard")
         }
     }
 }

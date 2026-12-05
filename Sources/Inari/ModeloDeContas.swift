@@ -217,10 +217,12 @@ final class ModeloDeContas {
             conferencia = Task { [weak self] in
                 let abertos = await Task.detached { await processosDoCodexAbertos() }.value
                 guard !Task.isCancelled, let self, self.pedido?.id == id, self.pedido?.pronto == false else { return }
-                let texto = "O Codex passa a usar a conta \(linha.nome). "
+                let texto = tr("O Codex passa a usar a conta \(linha.nome). ", "Codex will use the account \(linha.nome). ")
                     + (abertos == 0
-                        ? "Nenhum processo do Codex está aberto."
-                        : "\(abertos) processo(s) do Codex aberto(s) podem seguir na conta antiga até serem reabertos.")
+                        ? tr("Nenhum processo do Codex está aberto.", "No Codex process is open.")
+                        : tr(
+                            "\(abertos) processo(s) do Codex aberto(s) podem seguir na conta antiga até serem reabertos.",
+                            "\(abertos) open Codex process(es) may stay on the old account until reopened."))
                 self.pedido = PedidoDeTroca(
                     id: id, confirmacao: nil, destino: linha.nome, produto: .codex, confirmacaoDoCodex: texto,
                     abertaEm: Date())
@@ -285,8 +287,8 @@ final class ModeloDeContas {
 
     private func terminouTrocaDoCodex(_ desfecho: Result<Bool, ErroDoCodex>, nome: String) async {
         switch desfecho {
-        case .success(true): mensagem = "Codex agora na conta \(nome)."
-        case .success(false): mensagem = "Essa conta do Codex já está em uso."
+        case .success(true): mensagem = tr("Codex agora na conta \(nome).", "Codex is now on the account \(nome).")
+        case .success(false): mensagem = tr("Essa conta do Codex já está em uso.", "That Codex account is already in use.")
         case .failure(let erro): mensagem = erro.mensagem
         }
         trocando = false
@@ -449,9 +451,9 @@ final class ModeloDeContas {
         case .success(let r):
             await montarLinhas(avaliar: false) // a linha precisa existir antes de abrir o "Dar nome"
             if r.jaExistia {
-                mensagem = "Essa conta do Codex já estava na lista; o login dela foi atualizado."
+                mensagem = tr("Essa conta do Codex já estava na lista; o login dela foi atualizado.", "That Codex account was already in the list; its login was updated.")
             } else {
-                mensagem = "Conta do Codex adicionada. Agora dê um nome a ela."
+                mensagem = tr("Conta do Codex adicionada. Agora dê um nome a ela.", "Codex account added. Now give it a name.")
                 editandoNome = r.id
                 erroDoNome = nil
             }
@@ -483,7 +485,7 @@ final class ModeloDeContas {
             _ = produto == .codex ? try lojaDoCodex.nomear(id, nome: nome) : try loja.nomear(id, nome: nome)
             editandoNome = nil
             erroDoNome = nil
-            if mensagem?.hasPrefix("Conta adicionada.") == true || mensagem?.hasPrefix("Conta do Codex adicionada.") == true { mensagem = nil } // o pedido de nome foi atendido
+            if ["Conta adicionada.", "Account added.", "Conta do Codex adicionada.", "Codex account added."].contains(where: { mensagem?.hasPrefix($0) == true }) { mensagem = nil } // o pedido de nome foi atendido
             atualizarLista()
         } catch {
             erroDoNome = error.mensagem
@@ -515,19 +517,19 @@ final class ModeloDeContas {
     private func concluir(_ desfecho: DesfechoDaLeitura) async {
         switch desfecho {
         case .lidas:
-            mensagem = await leitor.guardouNoDisco ? nil : "Cotas lidas, mas não consegui guardar no disco."
+            mensagem = await leitor.guardouNoDisco ? nil : tr("Cotas lidas, mas não consegui guardar no disco.", "Quotas read, but could not save them to disk.")
         case .ocupado, .semChave:
             mensagem = nil
         case .semContas:
-            mensagem = "Não consegui ler o config do app do Claude."
+            mensagem = tr("Não consegui ler o config do app do Claude.", "Could not read the Claude app config.")
         case .chaveNaoServe:
-            mensagem = "A senha do Keychain não abriu nenhum login. Leia de novo."
+            mensagem = tr("A senha do Keychain não abriu nenhum login. Leia de novo.", "The Keychain password did not open any login. Read again.")
         case .negada(let erro):
             switch erro {
             case .negou, .naoDecifrou:
-                mensagem = "O macOS não deu a senha do Keychain. Clique em Ler cotas e escolha Permitir."
-            case .semResposta: mensagem = "O aviso do Keychain não foi respondido em 60 s."
-            case .semSecurity: mensagem = "Este Mac não tem o comando security."
+                mensagem = tr("O macOS não deu a senha do Keychain. Clique em Ler cotas e escolha Permitir.", "macOS did not give the Keychain password. Click Read quotas and choose Allow.")
+            case .semResposta: mensagem = tr("O aviso do Keychain não foi respondido em 60 s.", "The Keychain prompt was not answered within 60 s.")
+            case .semSecurity: mensagem = tr("Este Mac não tem o comando security.", "This Mac does not have the security command.")
             }
         }
         estadoDaChave = await leitor.estadoDaChave

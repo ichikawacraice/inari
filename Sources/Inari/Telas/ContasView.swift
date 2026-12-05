@@ -18,36 +18,36 @@ struct ContasView: View {
                         .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if case .esperando = fase {
-                        Button("Cancelar") { modelo.cancelarAdicionar() }
+                        Button(tr("Cancelar", "Cancel")) { modelo.cancelarAdicionar() }
                             .buttonStyle(BotaoContorno(altura: 26))
                     }
                 }
             } else if modelo.trocando {
                 Text(modelo.produtoDaTroca == .codex
-                    ? "Trocando a conta do Codex…"
-                    : "Trocando… o Claude fecha e abre de novo (pode levar 1 a 2 min). Não abra o Claude até terminar.")
+                    ? tr("Trocando a conta do Codex…", "Switching the Codex account…")
+                    : tr("Trocando… o Claude fecha e abre de novo (pode levar 1 a 2 min). Não abra o Claude até terminar.", "Switching… Claude closes and reopens (this can take 1 to 2 min). Don't open Claude until it finishes."))
                     .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
             } else if let mensagem = modelo.mensagem {
                 Text(mensagem).font(.system(size: 12)).foregroundStyle(Paleta.laranja)
             } else if modelo.precisaPermitir {
-                Text("As cotas não estão sendo lidas. Clique em Permitir leitura e escolha Permitir no aviso do macOS.")
+                Text(tr("As cotas não estão sendo lidas. Clique em Permitir leitura e escolha Permitir no aviso do macOS.", "Quotas are not being read. Click Allow reading and choose Allow in the macOS prompt."))
                     .font(.system(size: 12)).foregroundStyle(Paleta.laranja)
             }
             // Sem `ScrollView` própria: a ilha rola e mede o conteúdo inteiro.
             tituloDoBloco(.claude)
-            cartao(.claude, vazio: "Nenhuma conta encontrada")
+            cartao(.claude, vazio: tr("Nenhuma conta encontrada", "No accounts found"))
             if modelo.conferindoAdicionar || modelo.pedidoDeAdicionar != nil {
                 caixaDeAdicionar
             }
             HStack(spacing: 8) {
                 botao
-                Button("Adicionar conta") { modelo.pedirAdicionar() }
+                Button(tr("Adicionar conta", "Add account")) { modelo.pedirAdicionar() }
                     .buttonStyle(BotaoContorno(altura: 26))
                     .disabled(modelo.ocupado || modelo.pedido != nil || modelo.pedidoDeAdicionar != nil
                         || modelo.conferindoAdicionar || modelo.pedidoDeAdicionarCodex != nil)
             }
             tituloDoBloco(.codex).padding(.top, 4)
-            cartao(.codex, vazio: "Nenhuma conta do Codex. Entre no Codex ou adicione uma.")
+            cartao(.codex, vazio: tr("Nenhuma conta do Codex. Entre no Codex ou adicione uma.", "No Codex account. Sign in to Codex or add one."))
             blocoDeAdicionarDoCodex
         }
         .onDisappear {
@@ -79,42 +79,43 @@ struct ContasView: View {
         .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private static let horaDoPrazo: DateFormatter = {
+    private static var horaDoPrazo: DateFormatter {
         let f = DateFormatter()
+        f.locale = IdiomaDoApp.atual.idioma.locale
         f.dateFormat = "HH:mm"
         return f
-    }()
+    }
 
     @ViewBuilder private var blocoDeAdicionarDoCodex: some View {
         if let fase = modelo.faseDoCodex {
             HStack(alignment: .top, spacing: 8) {
                 switch fase {
                 case .abrindo:
-                    Text("Abrindo o login do Codex…")
+                    Text(tr("Abrindo o login do Codex…", "Opening the Codex sign-in…"))
                         .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 case .esperando(let prazo, let endereco):
-                    Text("Entre com a outra conta no navegador até \(Self.horaDoPrazo.string(from: prazo)).")
+                    Text(tr("Entre com a outra conta no navegador até \(Self.horaDoPrazo.string(from: prazo)).", "Sign in with the other account in the browser by \(Self.horaDoPrazo.string(from: prazo))."))
                         .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let endereco {
-                        Button("Abrir de novo") { NSWorkspace.shared.open(endereco) }
+                        Button(tr("Abrir de novo", "Open again")) { NSWorkspace.shared.open(endereco) }
                             .buttonStyle(BotaoContorno(altura: 26))
                     }
                 }
-                Button("Cancelar") { modelo.cancelarAdicionarCodex() }
+                Button(tr("Cancelar", "Cancel")) { modelo.cancelarAdicionarCodex() }
                     .buttonStyle(BotaoContorno(altura: 26))
             }
         } else if modelo.pedidoDeAdicionarCodex != nil {
             VStack(alignment: .leading, spacing: 8) {
-                Text("O Inari abre o navegador para entrar na OpenAI. Entre com a outra conta (saia da atual no navegador, se preciso) em até 10 min. A conta em uso no Codex não muda.")
+                Text(tr("O Inari abre o navegador para entrar na OpenAI. Entre com a outra conta (saia da atual no navegador, se preciso) em até 10 min. A conta em uso no Codex não muda.", "Inari opens the browser to sign in to OpenAI. Sign in with the other account (sign out of the current one in the browser if needed) within 10 min. The account in use in Codex does not change."))
                     .font(.system(size: 12)).foregroundStyle(Paleta.texto)
                 HStack {
-                    Button("Cancelar") { modelo.cancelarPedidoDeAdicionarCodex() }
+                    Button(tr("Cancelar", "Cancel")) { modelo.cancelarPedidoDeAdicionarCodex() }
                         .buttonStyle(BotaoContorno(altura: 26))
                         .keyboardShortcut(.cancelAction)
                     Spacer()
-                    Button("Abrir o navegador") { modelo.confirmarAdicionarCodex(agora: Date()) }
+                    Button(tr("Abrir o navegador", "Open the browser")) { modelo.confirmarAdicionarCodex(agora: Date()) }
                         .buttonStyle(BotaoCheio(altura: 26))
                         .disabled(modelo.ocupado)
                 }
@@ -122,7 +123,7 @@ struct ContasView: View {
             .padding(10)
             .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 8))
         } else {
-            Button("Adicionar conta do Codex") { modelo.pedirAdicionarCodex() }
+            Button(tr("Adicionar conta do Codex", "Add Codex account")) { modelo.pedirAdicionarCodex() }
                 .buttonStyle(BotaoContorno(altura: 26))
                 .disabled(modelo.ocupado || modelo.pedido != nil || modelo.pedidoDeAdicionar != nil
                     || modelo.conferindoAdicionar)
@@ -131,14 +132,14 @@ struct ContasView: View {
 
     private var caixaDeAdicionar: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(modelo.pedidoDeAdicionar?.texto ?? "Conferindo as conversas…")
+            Text(modelo.pedidoDeAdicionar?.texto ?? tr("Conferindo as conversas…", "Checking the conversations…"))
                 .font(.system(size: 12)).foregroundStyle(Paleta.texto)
             HStack {
-                Button("Cancelar") { modelo.cancelarPedidoDeAdicionar() }
+                Button(tr("Cancelar", "Cancel")) { modelo.cancelarPedidoDeAdicionar() }
                     .buttonStyle(BotaoContorno(altura: 26))
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Fechar o Claude e adicionar") { modelo.confirmarAdicionar(agora: Date()) }
+                Button(tr("Fechar o Claude e adicionar", "Close Claude and add")) { modelo.confirmarAdicionar(agora: Date()) }
                     .buttonStyle(BotaoCheio(altura: 26, fundo: Paleta.vermelho))
                     .disabled(modelo.pedidoDeAdicionar == nil || modelo.ocupado)
             }
@@ -149,13 +150,13 @@ struct ContasView: View {
 
     @ViewBuilder private var botao: some View {
         if modelo.trocando || modelo.faseDoAdicionar != nil || modelo.faseDoCodex != nil {
-            botaoPequeno(modelo.estadoDaChave == .pronta ? "Ler agora" : "Ler cotas", desligado: true) {}
+            botaoPequeno(modelo.estadoDaChave == .pronta ? tr("Ler agora", "Read now") : tr("Ler cotas", "Read quotas"), desligado: true) {}
         } else if modelo.lendo || modelo.estadoDaChave == .lendo {
-            botaoPequeno(modelo.estadoDaChave == .pronta ? "Lendo…" : "Esperando o Keychain…", desligado: true) {}
+            botaoPequeno(modelo.estadoDaChave == .pronta ? tr("Lendo…", "Reading…") : tr("Esperando o Keychain…", "Waiting for the Keychain…"), desligado: true) {}
         } else if modelo.estadoDaChave == .pronta {
-            botaoPequeno("Ler agora", desligado: false) { modelo.lerCotas() }
+            botaoPequeno(tr("Ler agora", "Read now"), desligado: false) { modelo.lerCotas() }
         } else {
-            botaoPequeno(modelo.precisaPermitir ? "Permitir leitura" : "Ler cotas", desligado: false) { modelo.lerCotas() }
+            botaoPequeno(modelo.precisaPermitir ? tr("Permitir leitura", "Allow reading") : tr("Ler cotas", "Read quotas"), desligado: false) { modelo.lerCotas() }
         }
     }
 
@@ -187,11 +188,11 @@ private struct LinhaDeContaView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(modelo.ocupado)
-                    .help("Dar nome")
+                    .help(tr("Dar nome", "Rename"))
                     .contextMenu {
-                        Button("Dar nome") { modelo.editarNome(linha.id) }.disabled(modelo.ocupado)
+                        Button(tr("Dar nome", "Rename")) { modelo.editarNome(linha.id) }.disabled(modelo.ocupado)
                     }
-                    .accessibilityLabel("Dar nome à conta \(linha.nome)")
+                    .accessibilityLabel(tr("Dar nome à conta \(linha.nome)", "Rename account \(linha.nome)"))
                     .gridColumnAlignment(.leading)
                     .frame(width: 82, alignment: .leading)
                     barra(
@@ -199,7 +200,7 @@ private struct LinhaDeContaView: View {
                         uso: linha.usoCincoHoras,
                         cor: linha.cincoHorasNoLimite ? Paleta.vermelho : Paleta.laranja)
                     barra(
-                        rotulo: compacto ? "sem" : "semana · \(linha.renovaSemana ?? "—")",
+                        rotulo: compacto ? tr("sem", "wk") : tr("semana · \(linha.renovaSemana ?? "—")", "week · \(linha.renovaSemana ?? "—")"),
                         uso: linha.usoSemana, cor: Paleta.texto)
                     acao.frame(width: 70, alignment: .trailing)
                 }
@@ -243,36 +244,36 @@ private struct LinhaDeContaView: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(rotulo)
-        .accessibilityValue(uso.map { "\(Int($0.rounded())) por cento" } ?? "sem leitura")
+        .accessibilityValue(uso.map { tr("\(Int($0.rounded())) por cento", "\(Int($0.rounded())) percent") } ?? tr("sem leitura", "no reading"))
     }
 
     @ViewBuilder private var acao: some View {
         if linha.ativa {
-            Text("EM USO")
+            Text(tr("EM USO", "IN USE"))
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(Paleta.sobreLaranja)
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(Paleta.laranja, in: Capsule())
         } else if linha.podeTrocar {
-            Button("Trocar") { modelo.pedirTroca(linha.id) }
+            Button(tr("Trocar", "Switch")) { modelo.pedirTroca(linha.id) }
                 .buttonStyle(BotaoContorno(altura: 26, borda: Paleta.laranja))
                 .disabled(modelo.ocupado || modelo.pedido != nil)
-                .accessibilityLabel("Trocar para \(linha.nome)")
+                .accessibilityLabel(tr("Trocar para \(linha.nome)", "Switch to \(linha.nome)"))
         }
     }
 
     private func caixa(_ pedido: ModeloDeContas.PedidoDeTroca) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(pedido.produto == .codex
-                ? (pedido.confirmacaoDoCodex ?? "Conferindo os processos do Codex…")
-                : (pedido.confirmacao?.texto ?? "Conferindo as conversas…"))
+                ? (pedido.confirmacaoDoCodex ?? tr("Conferindo os processos do Codex…", "Checking the Codex processes…"))
+                : (pedido.confirmacao?.texto ?? tr("Conferindo as conversas…", "Checking the conversations…")))
                 .font(.system(size: 12)).foregroundStyle(Paleta.texto)
             HStack {
-                Button("Cancelar") { modelo.cancelarTroca() }
+                Button(tr("Cancelar", "Cancel")) { modelo.cancelarTroca() }
                     .buttonStyle(BotaoContorno(altura: 26))
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button(pedido.produto == .codex ? "Trocar a conta do Codex" : "Fechar o Claude e trocar") {
+                Button(pedido.produto == .codex ? tr("Trocar a conta do Codex", "Switch the Codex account") : tr("Fechar o Claude e trocar", "Close Claude and switch")) {
                     modelo.confirmarTroca(agora: Date())
                 }
                 .buttonStyle(BotaoCheio(altura: 26, fundo: pedido.produto == .codex ? Paleta.laranja : Paleta.vermelho))
@@ -293,7 +294,7 @@ private struct CaixaDeNome: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("Nome da conta", text: $nome)
+            TextField(tr("Nome da conta", "Account name"), text: $nome)
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 12))
                 .focused($focado)
@@ -302,11 +303,11 @@ private struct CaixaDeNome: View {
                 Text(erro).font(.system(size: 12)).foregroundStyle(Paleta.laranja)
             }
             HStack {
-                Button("Cancelar") { modelo.cancelarNome() }
+                Button(tr("Cancelar", "Cancel")) { modelo.cancelarNome() }
                     .buttonStyle(BotaoContorno(altura: 26))
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Salvar") { modelo.salvarNome(nome) }
+                Button(tr("Salvar", "Save")) { modelo.salvarNome(nome) }
                     .buttonStyle(BotaoCheio(altura: 26))
                     .disabled(nome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modelo.ocupado)
             }

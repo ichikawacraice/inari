@@ -57,7 +57,7 @@ struct CartaoDeLembreteView: View {
         HStack(spacing: 8) {
             Button(tipo.confirmar) { agir(aoConfirmar) }
                 .buttonStyle(BotaoCheio(altura: medidas.botao, fundo: Paleta.preto, cor: Paleta.texto))
-            Button("Adiar 10 min") { agir(aoAdiar) }
+            Button(tr("Adiar 10 min", "Snooze 10 min")) { agir(aoAdiar) }
                 .buttonStyle(BotaoContorno(altura: medidas.botao, borda: Paleta.sobreLaranja, cor: Paleta.sobreLaranja))
         }
     }

@@ -3,7 +3,7 @@ import SwiftUI
 
 extension SecaoDeConfiguracao {
     static let lembretes = SecaoDeConfiguracao(
-        id: "lembretes", titulo: "Lembretes", icone: "bell.badge", ordem: 30
+        id: "lembretes", titulo: tr("Lembretes", "Reminders"), icone: "bell.badge", ordem: 30
     ) { modelo in AnyView(SecaoLembretesView(modelo: modelo)) }
 }
 
@@ -11,23 +11,26 @@ private struct SecaoLembretesView: View {
     @Bindable var modelo: ModeloDoApp
 
     /// Segunda a domingo, com o `weekday` do `Calendar` (1 = dom … 7 = sáb).
-    private static let dias: [(nome: String, weekday: Int)] = [
-        ("seg", 2), ("ter", 3), ("qua", 4), ("qui", 5), ("sex", 6), ("sáb", 7), ("dom", 1),
-    ]
+    private static var dias: [(nome: String, weekday: Int)] {
+        [
+            (tr("seg", "Mon"), 2), (tr("ter", "Tue"), 3), (tr("qua", "Wed"), 4), (tr("qui", "Thu"), 5),
+            (tr("sex", "Fri"), 6), (tr("sáb", "Sat"), 7), (tr("dom", "Sun"), 1),
+        ]
+    }
 
     var body: some View {
         Form {
-            Section("Lembretes") {
-                lembrete("Beber água", ligado: $modelo.ajustes.lembretes.agua, minutos: $modelo.ajustes.lembretes.minutosAgua)
+            Section(tr("Lembretes", "Reminders")) {
+                lembrete(tr("Beber água", "Drink water"), ligado: $modelo.ajustes.lembretes.agua, minutos: $modelo.ajustes.lembretes.minutosAgua)
                 lembrete(
-                    "Levantar e alongar", ligado: $modelo.ajustes.lembretes.alongar,
+                    tr("Levantar e alongar", "Stand up and stretch"), ligado: $modelo.ajustes.lembretes.alongar,
                     minutos: $modelo.ajustes.lembretes.minutosAlongar)
             }
-            Section("Horário") {
-                Picker("Das", selection: inicio) {
+            Section(tr("Horário", "Schedule")) {
+                Picker(tr("Das", "From"), selection: inicio) {
                     ForEach(0...23, id: \.self) { Text(hora($0)).tag($0) }
                 }
-                Picker("às", selection: $modelo.ajustes.lembretes.fim) {
+                Picker(tr("às", "to"), selection: $modelo.ajustes.lembretes.fim) {
                     ForEach((modelo.ajustes.lembretes.inicio + 1)...24, id: \.self) { Text(hora($0)).tag($0) }
                 }
                 ForEach(Self.dias, id: \.weekday) { dia in
@@ -43,7 +46,7 @@ private struct SecaoLembretesView: View {
         HStack {
             Toggle(titulo, isOn: ligado)
             Spacer()
-            Stepper("\(minutos.wrappedValue) min", value: minutos, in: ConfigDeLembretes.minutosValidos, step: 5)
+            Stepper(tr("\(minutos.wrappedValue) min", "\(minutos.wrappedValue) min"), value: minutos, in: ConfigDeLembretes.minutosValidos, step: 5)
         }
     }
 

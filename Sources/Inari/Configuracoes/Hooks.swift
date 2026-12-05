@@ -39,45 +39,45 @@ struct HooksView: View {
 
     private var titulo: String {
         switch produto {
-        case .claude: "Hooks do Claude Code"
-        case .codex: "Hooks do Codex"
+        case .claude: tr("Hooks do Claude Code", "Claude Code hooks")
+        case .codex: tr("Hooks do Codex", "Codex hooks")
         }
     }
 
     var body: some View {
         Section {
             Text(titulo).fontWeight(.semibold)
-            Text(instalado ? "Instalados em \(nomeDoArquivo)." : "Não instalados.")
+            Text(instalado ? tr("Instalados em \(nomeDoArquivo).", "Installed in \(nomeDoArquivo).") : tr("Não instalados.", "Not installed."))
                 .foregroundStyle(.secondary)
             if instalador == nil {
-                Text("Só dá para instalar a partir do Inari.app (scripts/montar-app.sh). Este processo não está dentro de um .app.")
+                Text(tr("Só dá para instalar a partir do Inari.app (scripts/montar-app.sh). Este processo não está dentro de um .app.", "Can only be installed from Inari.app (scripts/montar-app.sh). This process is not inside an .app."))
                     .font(.callout).foregroundStyle(.orange)
             }
             if instalado && produto == .codex {
-                Text("Lembrete: o Codex só roda hook em que você confiou. Se ainda não fez, abra o Codex, digite /hooks e confie nos hooks do Inari (no app: Ajustes > Hooks). Basta uma vez.")
+                Text(tr("Lembrete: o Codex só roda hook em que você confiou. Se ainda não fez, abra o Codex, digite /hooks e confie nos hooks do Inari (no app: Ajustes > Hooks). Basta uma vez.", "Reminder: Codex only runs hooks you have trusted. If you have not yet, open Codex, type /hooks and trust the Inari hooks (in the app: Settings > Hooks). Once is enough."))
                     .font(.callout).foregroundStyle(.secondary)
             }
             if !instalado {
-                Text("Serão gravados em \(nomeDoArquivo) (com backup antes):")
+                Text(tr("Serão gravados em \(nomeDoArquivo) (com backup antes):", "Will be written to \(nomeDoArquivo) (backed up first):"))
                     .font(.callout).foregroundStyle(.secondary)
                 ForEach(InstaladorDeHooks.eventosGravados(para: produto), id: \.self) { evento in
                     Text("• \(descricao(evento))").font(.caption).foregroundStyle(.secondary)
                 }
             }
             HStack {
-                Button("Instalar hooks") {
+                Button(tr("Instalar hooks", "Install hooks")) {
                     executar { [arquivo, produto, origem] instalador in
                         if produto == .codex, let origem,
                            HookFixo.atualizar(origem: URL(fileURLWithPath: origem)) == nil {
                             throw CocoaError(.fileWriteUnknown, userInfo: [
-                                NSLocalizedDescriptionKey: "não consegui copiar o inari-hook para \(HookFixo.caminho().path)",
+                                NSLocalizedDescriptionKey: tr("não consegui copiar o inari-hook para \(HookFixo.caminho().path)", "could not copy inari-hook to \(HookFixo.caminho().path)"),
                             ])
                         }
                         return try instalador.instalar(em: arquivo)
                     }
                 }
                     .disabled(instalador == nil || instalado)
-                Button("Remover hooks") { executar { [arquivo] in try $0.desinstalar(de: arquivo) } }
+                Button(tr("Remover hooks", "Remove hooks")) { executar { [arquivo] in try $0.desinstalar(de: arquivo) } }
                     .disabled(instalador == nil || !instalado)
             }
             if let aviso { Text(aviso).font(.callout).foregroundStyle(.green) }
@@ -89,7 +89,7 @@ struct HooksView: View {
     private func descricao(_ evento: InstaladorDeHooks.Evento) -> String {
         var texto = evento.nome
         if let matcher = evento.matcher { texto += " (\(matcher))" }
-        return texto + ", limite de \(evento.timeout) s"
+        return texto + tr(", limite de \(evento.timeout) s", ", limit of \(evento.timeout) s")
     }
 
     private func atualizar() {
@@ -103,14 +103,14 @@ struct HooksView: View {
         erro = nil
         do {
             if let backup = try acao(instalador) {
-                aviso = "Feito. Backup do arquivo anterior: \(backup.path)"
+                aviso = tr("Feito. Backup do arquivo anterior: \(backup.path)", "Done. Backup of the previous file: \(backup.path)")
             } else {
-                aviso = "Feito. Não havia arquivo anterior para copiar (ou nada mudou), então não há backup."
+                aviso = tr("Feito. Não havia arquivo anterior para copiar (ou nada mudou), então não há backup.", "Done. There was no previous file to copy (or nothing changed), so there is no backup.")
             }
         } catch ErroDoInstalador.jsonInvalido {
-            erro = "O \(nomeDoArquivo) não é um JSON válido (ou a chave hooks tem formato inesperado). Nada foi alterado."
+            erro = tr("O \(nomeDoArquivo) não é um JSON válido (ou a chave hooks tem formato inesperado). Nada foi alterado.", "\(nomeDoArquivo) is not valid JSON (or the hooks key has an unexpected format). Nothing was changed.")
         } catch {
-            erro = "Não consegui mudar o \(nomeDoArquivo): \(error.localizedDescription)"
+            erro = tr("Não consegui mudar o \(nomeDoArquivo): \(error.localizedDescription)", "Could not change \(nomeDoArquivo): \(error.localizedDescription)")
         }
         atualizar()
     }
@@ -122,7 +122,7 @@ struct AbrirNoLoginToggle: View {
     @State private var erro: String?
 
     var body: some View {
-        Toggle("Abrir ao ligar o Mac", isOn: Binding(get: { abreNoLogin }, set: { mudarLogin($0) }))
+        Toggle(tr("Abrir ao ligar o Mac", "Open at login"), isOn: Binding(get: { abreNoLogin }, set: { mudarLogin($0) }))
             .onAppear(perform: atualizar)
         if let erro { Text(erro).font(.callout).foregroundStyle(.orange) }
     }
@@ -136,7 +136,7 @@ struct AbrirNoLoginToggle: View {
         do {
             if ligar { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            erro = "Não consegui mudar \"Abrir no login\": \(error.localizedDescription)"
+            erro = tr("Não consegui mudar \"Abrir no login\": \(error.localizedDescription)", "Could not change \"Open at login\": \(error.localizedDescription)")
         }
         atualizar()
     }

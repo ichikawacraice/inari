@@ -60,9 +60,9 @@ struct CartaoDoGitHubView: View {
 
     private var botoes: some View {
         HStack(spacing: 8) {
-            Button("Abrir") { agir(aoAbrir) }
+            Button(tr("Abrir", "Open")) { agir(aoAbrir) }
                 .buttonStyle(BotaoCheio(altura: medidas.botao))
-            Button("Dispensar") { agir(aoDispensar) }
+            Button(tr("Dispensar", "Dismiss")) { agir(aoDispensar) }
                 .buttonStyle(BotaoContorno(altura: medidas.botao))
         }
     }

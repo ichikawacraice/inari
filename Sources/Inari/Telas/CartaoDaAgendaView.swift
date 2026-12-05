@@ -11,7 +11,7 @@ struct CartaoDaAgendaView: View {
     let aoDispensar: () -> Void
 
     private var medidas: MedidasDaIlha { .de(modo) }
-    private var titulo: String { aviso.enviado ? "Pedido agendado enviado" : "Pedido agendado não enviado" }
+    private var titulo: String { aviso.enviado ? tr("Pedido agendado enviado", "Scheduled request sent") : tr("Pedido agendado não enviado", "Scheduled request not sent") }
 
     var body: some View {
         if modo == .compacto { linha } else { cartao }
@@ -46,7 +46,7 @@ struct CartaoDaAgendaView: View {
     }
 
     private var botao: some View {
-        Button("Ok") {
+        Button(tr("Ok", "OK")) {
             guard aceitaClique(agora: Date(), ultimaMudanca: mudouEm) else { return }
             aoDispensar()
         }

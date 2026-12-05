@@ -3,7 +3,7 @@ import SwiftUI
 
 extension SecaoDeConfiguracao {
     static let contas = SecaoDeConfiguracao(
-        id: "contas", titulo: "Contas", icone: "person.2", ordem: 40
+        id: "contas", titulo: tr("Contas", "Accounts"), icone: "person.2", ordem: 40
     ) { modelo in AnyView(SecaoContasView(modelo: modelo)) }
 }
 
@@ -16,17 +16,17 @@ private struct SecaoContasView: View {
         Form {
             Section {
                 if contas.linhas.isEmpty {
-                    Text("Nenhuma conta encontrada").foregroundStyle(.secondary)
+                    Text(tr("Nenhuma conta encontrada", "No accounts found")).foregroundStyle(.secondary)
                 }
                 ForEach(contas.linhas) { linha in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
                             Text(linha.nome).fontWeight(.bold)
                             if linha.ativa {
-                                Text("EM USO").font(.caption2.weight(.bold)).foregroundStyle(.tint)
+                                Text(tr("EM USO", "IN USE")).font(.caption2.weight(.bold)).foregroundStyle(.tint)
                             }
                         }
-                        Text("5 h: \(linha.cincoHoras) · semana: \(linha.semana)")
+                        Text(tr("5 h: \(linha.cincoHoras) · semana: \(linha.semana)", "5 h: \(linha.cincoHoras) · week: \(linha.semana)"))
                         Text(linha.leitura)
                             .font(.callout)
                             .foregroundStyle(linha.semLeitura ? Paleta.laranja : Color.secondary)
@@ -34,21 +34,21 @@ private struct SecaoContasView: View {
                     .padding(.vertical, 2)
                 }
             }
-            Section("Troca sugerida") {
-                Toggle("Sugerir troca de conta", isOn: $modelo.ajustes.sugerirTroca)
-                Toggle("Retomar sessões quando a cota voltar", isOn: $modelo.ajustes.retomarPorCota)
-                Text("Quando a cota renova ou você troca de conta, manda “continue” às sessões do app do Claude que pararam por cota, depois de 30 s.")
+            Section(tr("Troca sugerida", "Suggested switch")) {
+                Toggle(tr("Sugerir troca de conta", "Suggest switching accounts"), isOn: $modelo.ajustes.sugerirTroca)
+                Toggle(tr("Retomar sessões quando a cota voltar", "Resume sessions when the quota is back"), isOn: $modelo.ajustes.retomarPorCota)
+                Text(tr("Quando a cota renova ou você troca de conta, manda “continue” às sessões do app do Claude que pararam por cota, depois de 30 s.", "When the quota renews or you switch accounts, sends “continue” to Claude app sessions that stopped on quota, after 30 s."))
                     .font(.callout).foregroundStyle(.secondary)
                 Stepper(
-                    "Avisar a partir de \(modelo.ajustes.limiteDeTroca)% (5 h ou semana)", value: $modelo.ajustes.limiteDeTroca,
+                    tr("Avisar a partir de \(modelo.ajustes.limiteDeTroca)% (5 h ou semana)", "Warn from \(modelo.ajustes.limiteDeTroca)% (5 h or week)"), value: $modelo.ajustes.limiteDeTroca,
                     in: AjustesDoInari.limitesDeTroca, step: 5)
                 .disabled(!modelo.ajustes.sugerirTroca)
-                Text("Quando a conta em uso passa do limite, o Inari indica a conta com mais folga.")
+                Text(tr("Quando a conta em uso passa do limite, o Inari indica a conta com mais folga.", "When the account in use passes the limit, Inari points to the account with the most room."))
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section {
                 botao
-                Text("Trocar de conta fica na ilha, na aba Contas.").font(.callout).foregroundStyle(.secondary)
+                Text(tr("Trocar de conta fica na ilha, na aba Contas.", "Switching accounts is in the island, on the Accounts tab.")).font(.callout).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -57,13 +57,13 @@ private struct SecaoContasView: View {
     /// Mesmos estados do botão da aba Contas da ilha.
     @ViewBuilder private var botao: some View {
         if contas.trocando {
-            Button(contas.estadoDaChave == .pronta ? "Ler agora" : "Ler cotas") {}.disabled(true)
+            Button(contas.estadoDaChave == .pronta ? tr("Ler agora", "Read now") : tr("Ler cotas", "Read quotas")) {}.disabled(true)
         } else if contas.lendo || contas.estadoDaChave == .lendo {
-            Button(contas.estadoDaChave == .pronta ? "Lendo…" : "Esperando o Keychain…") {}.disabled(true)
+            Button(contas.estadoDaChave == .pronta ? tr("Lendo…", "Reading…") : tr("Esperando o Keychain…", "Waiting for Keychain…")) {}.disabled(true)
         } else if contas.estadoDaChave == .pronta {
-            Button("Ler agora") { contas.lerCotas() }
+            Button(tr("Ler agora", "Read now")) { contas.lerCotas() }
         } else {
-            Button(contas.precisaPermitir ? "Permitir leitura" : "Ler cotas") { contas.lerCotas() }
+            Button(contas.precisaPermitir ? tr("Permitir leitura", "Allow reading") : tr("Ler cotas", "Read quotas")) { contas.lerCotas() }
         }
     }
 }

@@ -44,9 +44,9 @@ struct LetreiroDeMusica: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: aoTocar)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Tocando: \(musica.texto)")
+        .accessibilityLabel(tr("Tocando: \(musica.texto)", "Playing: \(musica.texto)"))
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Abre a aba Música")
+        .accessibilityHint(tr("Abre a aba Música", "Opens the Music tab"))
     }
 
     @ViewBuilder private var capa: some View {
@@ -131,8 +131,8 @@ struct BarrinhasDeMusica: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: aoTocar)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Tocando: \(texto)")
+        .accessibilityLabel(tr("Tocando: \(texto)", "Playing: \(texto)"))
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Abre a aba Música")
+        .accessibilityHint(tr("Abre a aba Música", "Opens the Music tab"))
     }
 }

@@ -30,7 +30,7 @@ struct CartaoDeRetomadaView: View {
     private var cartao: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("A cota voltou").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+                Text(tr("A cota voltou", "The quota is back")).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
                 texto.font(.system(size: 12)).foregroundStyle(Paleta.secundario)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -56,7 +56,7 @@ struct CartaoDeRetomadaView: View {
     }
 
     private var botoes: some View {
-        Button("Cancelar") {
+        Button(tr("Cancelar", "Cancel")) {
             guard aceitaClique(agora: Date(), ultimaMudanca: mudouEm) else { return }
             aoCancelar()
         }

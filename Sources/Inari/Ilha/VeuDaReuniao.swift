@@ -9,20 +9,20 @@ struct VeuDaReuniao: View {
 
     private var resumo: String {
         switch avisos {
-        case 0: "Nada esperando"
-        case 1: "1 aviso escondido"
-        default: "\(avisos) avisos escondidos"
+        case 0: tr("Nada esperando", "Nothing waiting")
+        case 1: tr("1 aviso escondido", "1 notice hidden")
+        default: tr("\(avisos) avisos escondidos", "\(avisos) notices hidden")
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Modo reunião · \(motivo.texto)")
+                Text(tr("Modo reunião · \(motivo.texto)", "Meeting mode · \(motivo.texto)"))
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.texto)
                 Text(resumo).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
             }
-            Button("Mostrar", action: aoMostrar)
+            Button(tr("Mostrar", "Show"), action: aoMostrar)
                 .buttonStyle(BotaoContorno(altura: 26))
         }
     }
