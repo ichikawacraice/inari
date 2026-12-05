@@ -10,13 +10,16 @@ import SwiftUI
 /// com mola quando o alvo muda. Camadas aninhadas, todas presas embaixo no centro:
 /// atenção (inclina + passo) › balanço lento › balanço rápido › respiração › imagem.
 /// O acessório (recortado no apoio) e o efeito são filhos da respiração, acima da imagem: respiram e
-/// balançam junto com ela (INA-F38).
+/// balançam junto com ela (INA-F38). Entre os dois, a frente da pose (patas, teclado, objeto) volta por cima do
+/// acessório (INA-F75).
 struct CorpoVivoView: NSViewRepresentable {
     let quadro: CGImage
     /// Onde está a cabeça neste quadro; nil esconde o acessório.
     let ancora: AncoraDaCabeca?
     /// O look composto na vista atual e as peças dele: o puf só sai quando as peças mudam, não a vista.
     let acessorio: (imagem: CGImage, pecas: [Acessorio])?
+    /// Pedaço do quadro que fica à frente do acessório (`FrenteDaPose`); nil sem nada à frente.
+    let frente: CGImage?
     let efeito: (imagem: CGImage, tipo: Efeito, numero: Int)?
     let reduzirMovimento: Bool
     /// Duração do dissolve entre quadros; 0 troca seco.
@@ -28,6 +31,7 @@ struct CorpoVivoView: NSViewRepresentable {
         vista.reduzirMovimento = reduzirMovimento
         vista.mostrar(quadro, transicao: transicao)
         vista.vestir(acessorio?.imagem, pecas: acessorio?.pecas, ancora: ancora)
+        vista.mostrarFrente(frente, transicao: transicao)
         vista.tocar(efeito)
     }
 }
@@ -73,6 +77,8 @@ final class VistaDoCorpo: NSView {
     /// Corta o acessório no apoio; o efeito fica fora do recorte.
     private let recorteDoAcessorio = CALayer()
     private let acessorio = CALayer()
+    /// Mesmo quadro e geometria da imagem, só com os pixels da frente da pose.
+    private let frente = CALayer()
     private let efeito = CALayer()
     private var acessorioAtual: CGImage?
     private var pecasAtuais: [Acessorio]?
@@ -102,10 +108,13 @@ final class VistaDoCorpo: NSView {
             mae.addSublayer(camada)
             mae = camada
         }
-        imagem.contentsGravity = .resizeAspect
-        imagem.minificationFilter = .trilinear
-        imagem.magnificationFilter = .linear
+        for camada in [imagem, frente] {
+            camada.contentsGravity = .resizeAspect
+            camada.minificationFilter = .trilinear
+            camada.magnificationFilter = .linear
+        }
         respiracao.addSublayer(recorteDoAcessorio)
+        respiracao.addSublayer(frente)
         respiracao.addSublayer(efeito)
         recorteDoAcessorio.masksToBounds = true
         recorteDoAcessorio.addSublayer(acessorio)
@@ -143,6 +152,7 @@ final class VistaDoCorpo: NSView {
             camada.bounds = CGRect(origin: .zero, size: bounds.size)
             camada.position = CGPoint(x: bounds.midX, y: 0)
         }
+        frente.frame = imagem.frame
         ajustarGeometriaDoAcessorioEDoEfeito()
         if let ancora { acessorio.transform = transformacao(ancora) }
         CATransaction.commit()
@@ -171,7 +181,7 @@ final class VistaDoCorpo: NSView {
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         let escala = window?.backingScaleFactor ?? 2
-        (camadas + [acessorio, efeito]).forEach { $0.contentsScale = escala }
+        (camadas + [acessorio, frente, efeito]).forEach { $0.contentsScale = escala }
     }
 
     override func viewDidMoveToWindow() {
@@ -245,6 +255,21 @@ final class VistaDoCorpo: NSView {
         a.timeOffset = periodo / 4
         a.isRemovedOnCompletion = false
         camada.add(a, forKey: Self.chave)
+    }
+
+    /// Troca a frente junto com o quadro, com o mesmo dissolve, para não descolar dele.
+    func mostrarFrente(_ nova: CGImage?, transicao: TimeInterval) {
+        guard (frente.contents as AnyObject?) !== nova else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if transicao > 0 {
+            let fade = CATransition()
+            fade.type = .fade
+            fade.duration = transicao
+            frente.add(fade, forKey: Self.chaveDaTransicao)
+        }
+        frente.contents = nova
+        CATransaction.commit()
     }
 
     // MARK: acessório e efeito (INA-F38)

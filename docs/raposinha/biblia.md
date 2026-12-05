@@ -32,6 +32,11 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
    nada se mexe. Com "Reduzir movimento" o look do dia aparece parado e a troca acontece sem cena.
 5. **Nunca flutua.** O acessório acompanha a cabeça em cada quadro; onde a cabeça some (escondida, de costas, de
    perfil sem arte), ele some junto com um fade curto.
+6. **O que ela segura fica na frente.** Patas levantadas, teclado, coração, troféu, ampulheta e notinha passam por
+   cima do acessório (INA-F75). Não há arte nem dado por pose: `FrenteDaPose` compara cada quadro das sequências do kit
+   com o modelo (`olhar-centro`) alinhado pela âncora, abaixo da boca, e redesenha por cima do acessório o trecho de
+   cada linha que mudou, com folga dos lados. Olhares e vistas do modelo não passam por isso. Sequência nova com
+   objeto na mão: confira o quadro com cachecol antes de importar.
 
 ## Look do dia
 
