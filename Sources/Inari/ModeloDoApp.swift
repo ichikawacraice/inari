@@ -169,10 +169,28 @@ final class ModeloDoApp {
             abertas: perguntas.abertas, disponivel: perguntas.disponivel, avisoNaTela: perguntas.aviso != nil)
     }
 
+    /// O título que a pílula fechada mostra de fato: só com aviso na tela ou o aviso de perguntas.
+    var tituloVisivelNaPilula: String? {
+        avisosNaTela > 0 || perguntas.textoDoAviso != nil ? tituloDaPilula : nil
+    }
+
+    /// A música na pílula fechada; `nil` sem música tocando. Com título de aviso ou modo reunião, só as barrinhas.
+    var musicaNaPilula: MusicaNaPilula? {
+        let situacao = musica.situacao
+        guard situacao.tocando, let faixa = situacao.faixa else { return nil }
+        let texto = faixa.artista.isEmpty ? faixa.titulo : "\(faixa.titulo) · \(faixa.artista)"
+        return MusicaNaPilula(
+            texto: texto, capa: musica.capa, soBarrinhas: tituloVisivelNaPilula != nil || reuniao != nil)
+    }
+
     var larguraDaPilula: CGFloat {
-        larguraFechada(
+        let daMusica = musicaNaPilula
+        let comCapa = daMusica.map { !$0.soBarrinhas } ?? false
+        let caracteres = comCapa ? (daMusica?.texto.count ?? 0) + 3 : (tituloVisivelNaPilula?.count ?? 0)
+        return larguraFechada(
             comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil, comSelo: seloDePerguntas != nil,
-            caracteresDoTitulo: tituloDaPilula?.count ?? 0, notch: larguraDoNotch)
+            comMusica: daMusica != nil, direitaDaMusica: comCapa ? 0 : 26,
+            caracteresDoTitulo: caracteres, notch: larguraDoNotch)
     }
 
     func pedirParaAbrir(aba: Aba? = nil) {

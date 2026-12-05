@@ -12,6 +12,8 @@ struct IlhaView: View {
     let aoAbrirPerguntas: () -> Void
     /// Toque no selo do sino da pílula fechada: abre direto em "Precisa de você" (INA-F46).
     let aoAbrirAlertas: () -> Void
+    /// Toque na música da pílula fechada: abre direto em Música (INA-F53).
+    let aoAbrirMusica: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
 
@@ -80,13 +82,15 @@ struct IlhaView: View {
         let cota = modelo.cotaNaBarra
         let avisoDePerguntas = modelo.perguntas.textoDoAviso
         let selo = modelo.seloDePerguntas
-        if avisos > 0 || cota != nil || avisoDePerguntas != nil || selo != nil {
+        let musica = modelo.musicaNaPilula
+        if avisos > 0 || cota != nil || avisoDePerguntas != nil || selo != nil || musica != nil {
             DireitaDaPilula(
-                titulo: avisos > 0 || avisoDePerguntas != nil ? modelo.tituloDaPilula : nil, avisos: avisos,
-                perguntas: selo, cota: cota,
+                titulo: modelo.tituloVisivelNaPilula, avisos: avisos,
+                perguntas: selo, musica: musica, cota: cota,
                 largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
                 gatilho: modelo.pedidosDeAbrir + modelo.pulsosDaReuniao, reduzirMovimento: reduzirMovimento,
-                aoTocarNaCota: aoAbrirContas, aoTocarNasPerguntas: aoAbrirPerguntas, aoTocarNosAlertas: aoAbrirAlertas)
+                aoTocarNaCota: aoAbrirContas, aoTocarNasPerguntas: aoAbrirPerguntas, aoTocarNosAlertas: aoAbrirAlertas,
+                aoTocarNaMusica: aoAbrirMusica)
             .frame(height: estado.alturaFechada)
             .opacity(aberta ? 0 : 1)
             .animation(.easeOut(duration: aberta ? 0.12 : 0.2), value: aberta)
@@ -183,6 +187,7 @@ struct IlhaView: View {
             case 1: "1 aberta"
             case let n: "\(n) abertas"
             }
+        case .musica: modelo.musica.situacao.tocando ? "tocando" : "pausada"
         case .contas: "\(modelo.contas.linhas.count) contas"
         case .ajustes: "ajustes"
         }
@@ -217,6 +222,8 @@ struct IlhaView: View {
                 PerguntasView(modelo: modelo.perguntas, modo: modo, aoPedirTeclado: { modelo.pedirTeclado() })
                     .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
             }
+        case .musica:
+            EmptyView() // provisório: a aba vem na Tarefa 6
         case .contas:
             ContasView(modelo: modelo.contas, modo: modo)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
@@ -311,6 +318,8 @@ struct DireitaDaPilula: View {
     let avisos: Int
     /// Perguntas abertas do kit (`seloDePerguntas`); `nil` esconde o selo.
     var perguntas: Int? = nil
+    /// A música tocando; `nil` esconde. Sem `titulo`, ocupa o lugar dele; com `soBarrinhas`, só as barras.
+    var musica: MusicaNaPilula? = nil
     let cota: CotaDaBarra?
     /// Largura da pílula: a faixa se alinha à direita dela.
     let largura: CGFloat
@@ -320,9 +329,19 @@ struct DireitaDaPilula: View {
     var aoTocarNaCota: () -> Void = {}
     var aoTocarNasPerguntas: () -> Void = {}
     var aoTocarNosAlertas: () -> Void = {}
+    var aoTocarNaMusica: () -> Void = {}
+
+    /// A música que toma o lugar do título (capa mini e texto).
+    private var musicaNoLugarDoTitulo: MusicaNaPilula? {
+        guard titulo == nil, let musica, !musica.soBarrinhas else { return nil }
+        return musica
+    }
 
     var body: some View {
         HStack(spacing: 10) {
+            if let musica = musicaNoLugarDoTitulo {
+                MusicaNaPilulaView(musica: musica, notch: notch, aoTocar: aoTocarNaMusica)
+            }
             if let titulo {
                 Text(titulo)
                     .font(.system(size: 12, weight: .semibold))
@@ -330,6 +349,9 @@ struct DireitaDaPilula: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)
+            }
+            if let musica, musica.soBarrinhas || titulo != nil {
+                BarrinhasDeMusica(texto: musica.texto, reduzirMovimento: reduzirMovimento, aoTocar: aoTocarNaMusica)
             }
             if avisos > 0 {
                 // Os cartões da aba do sino; o toque vence o da pílula e abre em "Precisa de você" (INA-F46).
@@ -361,7 +383,7 @@ struct DireitaDaPilula: View {
                     .accessibilityHint("Abre a aba Contas")
             }
         }
-        .padding(.leading, titulo == nil ? 0 : inicioDoTituloFechado(largura: largura, notch: notch))
+        .padding(.leading, titulo == nil && musicaNoLugarDoTitulo == nil ? 0 : inicioDoTituloFechado(largura: largura, notch: notch))
         .padding(.trailing, 14)
         // A largura da pílula, não `.infinity`: o `ZStack` da forma segue largo como a ilha aberta e
         // jogava o anel para fora da parte visível (INA-F26).

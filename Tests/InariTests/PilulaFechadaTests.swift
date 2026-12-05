@@ -31,6 +31,30 @@ struct PilulaFechadaTests {
         #expect(pixelsLaranja(imagem) > 0, "o anel e o 62% devem aparecer dentro dos 300 pt da pílula")
     }
 
+    /// Com a música e o resto da faixa direita, nada claro vaza para fora da pílula.
+    @Test func musicaFicaDentroDaPilula() throws {
+        let cota = CotaDaBarra(uso: 62, noLimite: false, texto: "62%", dica: "")
+        let largura = larguraFechada(
+            comAviso: true, comCota: true, comMusica: true, caracteresDoTitulo: 16, notch: 0)
+        let pilula = ZStack(alignment: .topLeading) {
+            DireitaDaPilula(
+                titulo: nil, avisos: 1, musica: MusicaNaPilula(texto: "Faixa · Banda", capa: nil, soBarrinhas: false),
+                cota: cota, largura: largura, notch: 0, gatilho: 0, reduzirMovimento: true)
+                .frame(height: Self.alturaDaPilula)
+            Color.clear.frame(width: Self.larguraDaIlhaAberta, height: 1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(width: largura, height: Self.alturaDaPilula, alignment: .topLeading)
+        .clipped()
+        .background(Color.black)
+
+        let renderizador = ImageRenderer(content: pilula)
+        renderizador.scale = 1
+        let imagem = try #require(renderizador.cgImage)
+        #expect(pixelsLaranja(imagem) > 0, "o anel da cota segue visível com a música")
+        #expect(imagem.width == Int(largura))
+    }
+
     /// Conta os pixels perto de `Paleta.laranja` (#F47B20).
     private func pixelsLaranja(_ imagem: CGImage) -> Int {
         let largura = imagem.width, altura = imagem.height

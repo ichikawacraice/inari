@@ -65,9 +65,11 @@ public func alturaFechada(notch: CGFloat) -> CGFloat {
 }
 
 /// 300 com até um elemento na faixa direita (aviso, cota, selo de perguntas); +40 por elemento além do primeiro
-/// (aviso e cota: 340; os três: 380).
-public func larguraFechada(comAviso: Bool, comCota: Bool, comSelo: Bool = false) -> CGFloat {
-    let elementos = [comAviso, comCota, comSelo].filter { $0 }.count
+/// (aviso e cota: 340; os três: 380). A música tocando conta como mais um elemento.
+public func larguraFechada(
+    comAviso: Bool, comCota: Bool, comSelo: Bool = false, comMusica: Bool = false
+) -> CGFloat {
+    let elementos = [comAviso, comCota, comSelo, comMusica].filter { $0 }.count
     let acrescimo = MedidasDaIlha.larguraFechadaComAvisoECota - MedidasDaIlha.larguraFechada
     return MedidasDaIlha.larguraFechada + CGFloat(max(0, elementos - 1)) * acrescimo
 }
@@ -83,16 +85,19 @@ private enum MedidasDoTitulo {
 }
 
 /// Largura da pílula com o título: cresce com os caracteres, nunca abaixo da largura sem título nem acima de 640.
-/// Com notch, o título fica à direita dele e a pílula cresce simétrica.
+/// Com notch, o título fica à direita dele e a pílula cresce simétrica. `direitaDaMusica` é o que as barrinhas
+/// da música ocupam à direita do título (0 quando a música é o próprio título).
 public func larguraFechada(
-    comAviso: Bool, comCota: Bool, comSelo: Bool = false, caracteresDoTitulo: Int, notch: CGFloat
+    comAviso: Bool, comCota: Bool, comSelo: Bool = false, comMusica: Bool = false,
+    direitaDaMusica: CGFloat = 26, caracteresDoTitulo: Int, notch: CGFloat
 ) -> CGFloat {
-    let base = larguraFechada(comAviso: comAviso, comCota: comCota, comSelo: comSelo)
+    let base = larguraFechada(comAviso: comAviso, comCota: comCota, comSelo: comSelo, comMusica: comMusica)
     guard caracteresDoTitulo > 0 else { return base }
     let texto = CGFloat(caracteresDoTitulo) * MedidasDoTitulo.porCaractere
     let direita = MedidasDoTitulo.direitaBase + (comAviso ? MedidasDoTitulo.direitaDoAviso : 0)
         + (comCota ? MedidasDoTitulo.direitaDaCota : 0)
         + (comSelo ? MedidasDoTitulo.direitaDoSelo : 0)
+        + (comMusica ? direitaDaMusica : 0)
     let bruta = notch > 0
         ? 2 * (notch / 2 + MedidasDoTitulo.folgaDoNotch + texto + direita)
         : MedidasDoTitulo.inicioSemNotch + texto + direita

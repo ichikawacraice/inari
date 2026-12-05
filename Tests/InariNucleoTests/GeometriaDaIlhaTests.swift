@@ -74,6 +74,13 @@ import Testing
         #expect(larguraFechada(comAviso: true, comCota: false, comSelo: true, caracteresDoTitulo: 40, notch: 0) == 388)
     }
 
+    @Test func musicaContaComoElemento() {
+        #expect(
+            larguraFechada(comAviso: true, comCota: false, comMusica: true)
+                == larguraFechada(comAviso: true, comCota: true))
+        #expect(larguraFechada(comAviso: false, comCota: false, comMusica: true) == MedidasDaIlha.larguraFechada)
+    }
+
     @Test func larguraFechadaComTitulo() {
         for notch: CGFloat in [0, 200] {
             #expect(larguraFechada(comAviso: true, comCota: false, caracteresDoTitulo: 0, notch: notch) == 300)
