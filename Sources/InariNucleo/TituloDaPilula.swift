@@ -41,5 +41,6 @@ private func oQueDaPendencia(_ p: Pendencia) -> String {
     case .turnoFalhou: return tr("O turno falhou", "The turn failed")
     case .sessaoSugerida: return tr("Sessão sugerida", "Suggested session")
     case .sessaoTravada: return tr("Sessão travada?", "Session stuck?")
+    case .pedidoNoApp: return tr("Controle da tela no app", "Screen control in the app")
     }
 }

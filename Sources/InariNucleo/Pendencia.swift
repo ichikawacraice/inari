@@ -8,6 +8,9 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
         case sessaoSugerida
         /// Sessão em turno que parece travada ou em laço (INA-F51).
         case sessaoTravada
+        /// Pedido que espera um clique num diálogo do próprio app do Claude, fora do sistema de permissões
+        /// do Claude Code: hoje, o "Assumir o controle da tela?" do computer use (INA-F69).
+        case pedidoNoApp
     }
 
     public var id: UUID
@@ -53,6 +56,8 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
 
 /// Ferramenta que propõe uma sessão nova.
 let ferramentaIniciarSessao = "mcp__ccd_session__start_session"
+/// Ferramenta do computer use que abre o diálogo "Assumir o controle da tela?" do app (INA-F69).
+let ferramentaControleDaTela = "mcp__computer-use__request_full_control"
 /// Ferramenta que descarta uma proposta de sessão.
 let ferramentaDispensarTarefa = "mcp__ccd_session__dismiss_task"
 

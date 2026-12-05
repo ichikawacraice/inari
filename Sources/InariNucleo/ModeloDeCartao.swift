@@ -133,6 +133,11 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         return montar(tr("O turno falhou", "The turn failed"), p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
     case .sessaoTravada:
         return montar(tr("Sessão travada?", "Session stuck?"), p.motivoDoTravamento?.frase ?? "", soltas)
+    case .pedidoNoApp:
+        // O diálogo é do app do Claude: a ilha só avisa e leva até ele (INA-F69).
+        return montar(
+            tr("Pedido esperando no app Claude", "Request waiting in the Claude app"),
+            tr("Assumir o controle da tela", "Take control of the screen"), [.abrirNoClaude, .dispensar])
     case .sessaoSugerida:
         if let encomenda = p.encomenda {
             // Esperando a tarefa (o evento ainda é o pedido): Dispensar é a saída se ela nunca chegar.
