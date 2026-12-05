@@ -33,13 +33,17 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
 
     /// A maior das duas janelas lidas; no empate, a de 5 h (renova antes). `nil` sem nenhuma.
     public var maiorCota: (rotulo: String, uso: Double)? {
-        [("5 h", usoCincoHoras), ("semana", usoSemana)]
+        [("5 h", usoCincoHoras), (tr("semana", "week"), usoSemana)]
             .compactMap { rotulo, uso in uso.map { (rotulo: rotulo, uso: $0) } }
             .max(by: { $0.uso < $1.uso })
     }
 }
 
-private let diasDaSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
+func diasDaSemana() -> [String] {
+    IdiomaDoApp.vigente == .ingles
+        ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        : ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
+}
 
 private func calendario(_ fuso: TimeZone) -> Calendar {
     var c = Calendar(identifier: .gregorian)
@@ -58,54 +62,56 @@ private func horaMinuto(_ d: Date, _ cal: Calendar) -> String {
 private func renovacao(_ d: Date, agora: Date, fuso: TimeZone) -> String {
     let cal = calendario(fuso)
     if cal.isDate(d, inSameDayAs: agora) { return horaMinuto(d, cal) }
-    let dia = diasDaSemana[(cal.component(.weekday, from: d) - 1) % 7]
+    let dia = diasDaSemana()[(cal.component(.weekday, from: d) - 1) % 7]
     return "\(dia) \(horaMinuto(d, cal))"
 }
 
 /// `hoje` se for hoje; senão só o dia abreviado (`seg`).
 private func diaDaRenovacao(_ d: Date, agora: Date, fuso: TimeZone) -> String {
     let cal = calendario(fuso)
-    if cal.isDate(d, inSameDayAs: agora) { return "hoje" }
-    return diasDaSemana[(cal.component(.weekday, from: d) - 1) % 7]
+    if cal.isDate(d, inSameDayAs: agora) { return tr("hoje", "today") }
+    return diasDaSemana()[(cal.component(.weekday, from: d) - 1) % 7]
 }
 
 private func textoDaJanela(_ rotulo: String, _ janela: Janela?, agora: Date, fuso: TimeZone) -> String {
     guard let janela else { return "\(rotulo) —" }
     var texto = "\(rotulo) \(Int(janela.uso.rounded()))%"
-    if let r = janela.renovaEm { texto += " · renova \(renovacao(r, agora: agora, fuso: fuso))" }
+    if let r = janela.renovaEm { texto += " · \(tr("renova", "renews")) \(renovacao(r, agora: agora, fuso: fuso))" }
     return texto
 }
 
 private func idade(_ desde: Date, agora: Date) -> String {
     let s = max(0, agora.timeIntervalSince(desde))
-    if s < 60 { return "agora" }
-    if s < 3600 { return "há \(Int(s / 60)) min" }
-    if s < 86400 { return "há \(Int(s / 3600)) h" }
-    return "há \(Int(s / 86400)) d"
+    if s < 60 { return tr("agora", "just now") }
+    if s < 3600 { return tr("há \(Int(s / 60)) min", "\(Int(s / 60)) min ago") }
+    if s < 86400 { return tr("há \(Int(s / 3600)) h", "\(Int(s / 3600)) h ago") }
+    return tr("há \(Int(s / 86400)) d", "\(Int(s / 86400)) d ago")
 }
 
 private func leituraDe(_ cota: Cota?, agora: Date, fuso: TimeZone) -> (texto: String, semLeitura: Bool) {
     guard let cota, cota.erro != nil || cota.lidaEm != nil else {
-        return ("Sem leitura · nunca lida", true)
+        return (tr("Sem leitura · nunca lida", "No reading · never read"), true)
     }
     if cota.erro == nil, let lida = cota.lidaEm {
         let cal = calendario(fuso)
-        if cal.isDate(lida, inSameDayAs: agora) { return ("lida às \(horaMinuto(lida, cal))", false) }
+        if cal.isDate(lida, inSameDayAs: agora) { return (tr("lida às \(horaMinuto(lida, cal))", "read at \(horaMinuto(lida, cal))"), false) }
         let c = cal.dateComponents([.day, .month], from: lida)
-        return ("lida em \(doisDigitos(c.day ?? 0))/\(doisDigitos(c.month ?? 0)) \(horaMinuto(lida, cal))", false)
+        let quando = "\(doisDigitos(c.day ?? 0))/\(doisDigitos(c.month ?? 0)) \(horaMinuto(lida, cal))"
+        return (tr("lida em \(quando)", "read on \(quando)"), false)
     }
-    var texto = "Sem leitura · "
-    if let lida = cota.lidaEm { texto += "última \(idade(lida, agora: agora))" } else { texto += "nunca lida" }
+    var texto = tr("Sem leitura · ", "No reading · ")
+    if let lida = cota.lidaEm { texto += tr("última \(idade(lida, agora: agora))", "last \(idade(lida, agora: agora))") } else { texto += tr("nunca lida", "never read") }
     switch cota.erro {
-    case .venceu: texto += " (login vencido)"
+    case .venceu: texto += tr(" (login vencido)", " (login expired)")
     case .limite:
         if let t = cota.tentarDepois {
-            texto += " (limite da API, tenta às \(horaMinuto(t, calendario(fuso))))"
+            let hora = horaMinuto(t, calendario(fuso))
+            texto += tr(" (limite da API, tenta às \(hora))", " (API limit, retries at \(hora))")
         } else {
-            texto += " (limite da API)"
+            texto += tr(" (limite da API)", " (API limit)")
         }
-    case .rede: texto += " (sem rede)"
-    case .formato: texto += " (resposta desconhecida)"
+    case .rede: texto += tr(" (sem rede)", " (no network)")
+    case .formato: texto += tr(" (resposta desconhecida)", " (unknown response)")
     case nil: break
     }
     return (texto, true)
@@ -142,7 +148,7 @@ public func linhasDeConta(
             id: conta.id, nome: nome, ativa: conta.ativa,
             podeTrocar: conta.salva && !conta.ativa,
             cincoHoras: cota == nil ? "5 h ?" : textoDaJanela("5 h", cota?.cincoHoras, agora: agora, fuso: fuso),
-            semana: cota == nil ? "Semana ?" : textoDaJanela("Semana", cota?.semana, agora: agora, fuso: fuso),
+            semana: cota == nil ? "\(tr("Semana", "Week")) ?" : textoDaJanela(tr("Semana", "Week"), cota?.semana, agora: agora, fuso: fuso),
             leitura: leitura.texto, semLeitura: leitura.semLeitura,
             usoCincoHoras: cinco?.uso, usoSemana: sem?.uso, semanaRenovaEm: sem?.renovaEm,
             renovaCincoHoras: cinco?.renovaEm.map { renovacao($0, agora: agora, fuso: fuso) },
@@ -183,10 +189,10 @@ public func cotaDaBarra(_ todas: [LinhaDeConta], agora: Date, fuso: TimeZone = .
     let linhas = todas.filter { $0.produto == .claude }
     guard !linhas.isEmpty else { return nil }
     guard let ativa = linhas.first(where: \.ativa) else {
-        return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "Nenhuma conta em uso")
+        return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: tr("Nenhuma conta em uso", "No account in use"))
     }
     guard let maior = ativa.maiorCota else {
-        return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "\(ativa.nome)\nSem leitura ainda")
+        return CotaDaBarra(uso: nil, noLimite: false, texto: nil, dica: "\(ativa.nome)\n\(tr("Sem leitura ainda", "No reading yet"))")
     }
     var aviso = ""
     var parada = false
@@ -200,9 +206,9 @@ public func cotaDaBarra(_ todas: [LinhaDeConta], agora: Date, fuso: TimeZone = .
             let c = cal.dateComponents([.day, .month], from: lida)
             desde = "\(doisDigitos(c.day ?? 0))/\(doisDigitos(c.month ?? 0)) \(horaMinuto(lida, cal))"
         }
-        aviso = "Leitura parada desde \(desde) · abra Contas e clique em Ler cotas\n"
+        aviso = tr("Leitura parada desde \(desde) · abra Contas e clique em Ler cotas\n", "Reading stalled since \(desde) · open Accounts and click Read quotas\n")
     }
-    var dica = "\(ativa.nome)\n\(aviso)Mostrando: \(maior.rotulo)\n\(ativa.cincoHoras)\n\(ativa.semana)"
+    var dica = "\(ativa.nome)\n\(aviso)\(tr("Mostrando", "Showing")): \(maior.rotulo)\n\(ativa.cincoHoras)\n\(ativa.semana)"
     if let codex = todas.first(where: { $0.produto == .codex && $0.ativa }), let uso = codex.maiorCota {
         dica += "\nCodex · \(codex.nome) · \(uso.rotulo) \(Int(uso.uso.rounded()))%"
     }
@@ -257,8 +263,10 @@ public struct VigiaDeCotas: Sendable {
 }
 
 public func textoDoAviso(_ a: AvisoDeCota, nome: String, agora: Date, fuso: TimeZone = .current) -> String {
-    var texto = "Cota de \(a.janela) da conta \(nome) em \(Int(a.uso.rounded()))%"
-    if let r = a.renovaEm { texto += " · renova \(renovacao(r, agora: agora, fuso: fuso))" }
+    let janela = a.janela == "semana" ? tr("semana", "week") : a.janela
+    let uso = Int(a.uso.rounded())
+    var texto = tr("Cota de \(janela) da conta \(nome) em \(uso)%", "\(janela) quota for account \(nome) at \(uso)%")
+    if let r = a.renovaEm { texto += " · \(tr("renova", "renews")) \(renovacao(r, agora: agora, fuso: fuso))" }
     return texto
 }
 
@@ -280,22 +288,23 @@ public struct ConfirmacaoDeTroca: Sendable, Equatable {
     }
 
     public var texto: String {
-        "O app do Claude vai fechar e abrir de novo na conta \(destino)." + textoDasConversasEmTurno(conversasEmTurno)
+        tr("O app do Claude vai fechar e abrir de novo na conta \(destino).", "The Claude app will close and reopen on account \(destino).")
+            + textoDasConversasEmTurno(conversasEmTurno)
     }
 }
 
 /// O fim das confirmações: quantas conversas estão no meio de um turno e serão retomadas.
 private func textoDasConversasEmTurno(_ conversas: [String]) -> String {
     let n = conversas.count
-    if n == 0 { return " Nenhuma conversa está no meio de um turno." }
+    if n == 0 { return tr(" Nenhuma conversa está no meio de um turno.", " No conversation is in the middle of a turn.") }
     let titulos = conversas.joined(separator: ", ")
-    if n == 1 { return " 1 conversa no meio de um turno será retomada: \(titulos)." }
-    return " \(n) conversas no meio de um turno serão retomadas: \(titulos)."
+    if n == 1 { return tr(" 1 conversa no meio de um turno será retomada: \(titulos).", " 1 conversation in the middle of a turn will be resumed: \(titulos).") }
+    return tr(" \(n) conversas no meio de um turno serão retomadas: \(titulos).", " \(n) conversations in the middle of a turn will be resumed: \(titulos).")
 }
 
 private func textoDasRetomadas(_ n: Int) -> String {
-    if n == 1 { return " 1 conversa retomada." }
-    return n > 1 ? " \(n) conversas retomadas." : ""
+    if n == 1 { return tr(" 1 conversa retomada.", " 1 conversation resumed.") }
+    return n > 1 ? tr(" \(n) conversas retomadas.", " \(n) conversations resumed.") : ""
 }
 
 /// A caixa de confirmação do "Adicionar conta".
@@ -317,8 +326,11 @@ public struct ConfirmacaoDeAdicionar: Sendable, Equatable {
 
     public var texto: String {
         let minutos = Int(TrocaDeConta.prazoDoAdicionar.components.seconds / 60)
-        return "O Claude vai fechar e abrir na tela de entrada. Entre com a outra conta em até \(minutos) min; "
-            + "depois ele volta sozinho para \(voltarPara)." + textoDasConversasEmTurno(conversasEmTurno)
+        return tr(
+            "O Claude vai fechar e abrir na tela de entrada. Entre com a outra conta em até \(minutos) min; "
+                + "depois ele volta sozinho para \(voltarPara).",
+            "Claude will close and reopen on the sign-in screen. Sign in with the other account within \(minutos) min; "
+                + "it will then go back to \(voltarPara) on its own.") + textoDasConversasEmTurno(conversasEmTurno)
     }
 }
 
@@ -326,29 +338,29 @@ public struct ConfirmacaoDeAdicionar: Sendable, Equatable {
 public func textoDaFaseDoAdicionar(_ fase: FaseDoAdicionar, voltarPara: String, fuso: TimeZone = .current) -> String {
     switch fase {
     case .fechando:
-        return "Fechando o Claude… (pode levar até 30 s)"
+        return tr("Fechando o Claude… (pode levar até 30 s)", "Closing Claude… (may take up to 30 s)")
     case let .esperando(prazo, abriuSozinho):
         let f = DateFormatter()
-        f.locale = Locale(identifier: "pt_BR")
+        f.locale = IdiomaDoApp.vigente.locale
         f.timeZone = fuso
         f.dateFormat = "HH:mm"
         let ate = f.string(from: prazo)
-        let depois = " Depois ele volta sozinho para \(voltarPara)."
-        if abriuSozinho { return "Entre com a outra conta no Claude até \(ate)." + depois }
-        return "O Claude não abriu sozinho: abra-o e entre com a outra conta até \(ate)." + depois
+        let depois = tr(" Depois ele volta sozinho para \(voltarPara).", " It will then go back to \(voltarPara) on its own.")
+        if abriuSozinho { return tr("Entre com a outra conta no Claude até \(ate).", "Sign in with the other account in Claude by \(ate).") + depois }
+        return tr("O Claude não abriu sozinho: abra-o e entre com a outra conta até \(ate).", "Claude did not open on its own: open it and sign in with the other account by \(ate).") + depois
     case .voltando:
-        return "Guardando o login e voltando para \(voltarPara)… (pode levar 1 a 2 min)"
+        return tr("Guardando o login e voltando para \(voltarPara)… (pode levar 1 a 2 min)", "Saving the login and going back to \(voltarPara)… (may take 1 to 2 min)")
     }
 }
 
 /// O que a aba Contas diz quando o "Adicionar conta" termina bem.
 public func textoDoFimDoAdicionar(_ r: ResultadoDoAdicionar, nomeDeAntes: String) -> String {
-    if r.igualAAnterior { return "Você entrou com a mesma conta (\(nomeDeAntes)); o login dela foi atualizado." }
-    return "Conta adicionada. Agora dê um nome a ela." + textoDasRetomadas(r.cortadas.count)
+    if r.igualAAnterior { return tr("Você entrou com a mesma conta (\(nomeDeAntes)); o login dela foi atualizado.", "You signed in with the same account (\(nomeDeAntes)); its login was updated.") }
+    return tr("Conta adicionada. Agora dê um nome a ela.", "Account added. Now give it a name.") + textoDasRetomadas(r.cortadas.count)
 }
 
 /// O que a aba Contas diz quando a troca termina bem.
 public func textoDoFimDaTroca(_ resultado: ResultadoDaTroca, nome: String) -> String {
-    if resultado.jaAtiva { return "Essa conta já está ativa." }
-    return "Agora na conta \(nome)." + textoDasRetomadas(resultado.cortadas.count)
+    if resultado.jaAtiva { return tr("Essa conta já está ativa.", "That account is already active.") }
+    return tr("Agora na conta \(nome).", "Now on account \(nome).") + textoDasRetomadas(resultado.cortadas.count)
 }

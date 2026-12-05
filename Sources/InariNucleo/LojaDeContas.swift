@@ -21,13 +21,15 @@ public enum ErroDeNome: Error, Equatable {
 
     public var mensagem: String {
         switch self {
-        case .vazio: "Diga o nome novo."
-        case .longo: "Nome com até \(LojaDeContas.tamanhoMaximoDoNome) letras."
-        case .repetido: "Esse nome já é de outra conta."
-        case .contaDesconhecida: "Essa conta não está mais na lista."
-        case .estadoTorto: "O estado.json da pasta de contas está num formato que o Inari não conhece; nada foi gravado."
-        case .naoGravou: "Não consegui gravar o nome."
-        case .ocupado: "Outra troca de conta está em andamento; dê o nome quando ela terminar."
+        case .vazio: tr("Diga o nome novo.", "Type the new name.")
+        case .longo: tr("Nome com até \(LojaDeContas.tamanhoMaximoDoNome) letras.", "Name up to \(LojaDeContas.tamanhoMaximoDoNome) characters.")
+        case .repetido: tr("Esse nome já é de outra conta.", "That name already belongs to another account.")
+        case .contaDesconhecida: tr("Essa conta não está mais na lista.", "That account is no longer in the list.")
+        case .estadoTorto:
+            tr("O estado.json da pasta de contas está num formato que o Inari não conhece; nada foi gravado.",
+               "The accounts folder's estado.json is in a format Inari does not recognize; nothing was written.")
+        case .naoGravou: tr("Não consegui gravar o nome.", "Could not save the name.")
+        case .ocupado: tr("Outra troca de conta está em andamento; dê o nome quando ela terminar.", "Another account switch is in progress; set the name when it finishes.")
         }
     }
 }

@@ -12,7 +12,7 @@ public func tituloDaPilula(
     else { return nil }
     switch topo {
     case .troca:
-        return "Trocar de conta"
+        return tr("Trocar de conta", "Switch account")
     case .lembrete(let tipo):
         return tipo.titulo
     case .caixa(let id, _):
@@ -24,22 +24,22 @@ public func tituloDaPilula(
     case .pendencia(let id, _):
         guard let p = itens.first(where: { $0.id == id })?.pendencia else { return nil }
         if p.tipo == .sessaoSugerida {
-            return "Sessão sugerida · \(tituloDaProposta(p) ?? p.projeto)"
+            return tr("Sessão sugerida", "Suggested session") + " · \(tituloDaProposta(p) ?? p.projeto)"
         }
         return "\(oQueDaPendencia(p)) · \(tituloDaSessao(p) ?? p.projeto)"
     }
 }
 
 private func oQueDaPendencia(_ p: Pendencia) -> String {
-    let noApp = p.soltoNoApp ? " no app" : ""
+    let noApp = p.soltoNoApp ? tr(" no app", " in the app") : ""
     switch p.tipo {
     case .permissao:
-        let ferramenta = p.evento.ferramenta.map { $0.components(separatedBy: "__").last ?? $0 } ?? "ferramenta"
-        return "Permitir \(ferramenta)\(noApp)"
-    case .pergunta: return "Pergunta\(noApp)"
-    case .sessaoParada: return "Esperando você"
-    case .turnoFalhou: return "O turno falhou"
-    case .sessaoSugerida: return "Sessão sugerida"
-    case .sessaoTravada: return "Sessão travada?"
+        let ferramenta = p.evento.ferramenta.map { $0.components(separatedBy: "__").last ?? $0 } ?? tr("ferramenta", "tool")
+        return tr("Permitir", "Allow") + " \(ferramenta)\(noApp)"
+    case .pergunta: return tr("Pergunta", "Question") + noApp
+    case .sessaoParada: return tr("Esperando você", "Waiting for you")
+    case .turnoFalhou: return tr("O turno falhou", "The turn failed")
+    case .sessaoSugerida: return tr("Sessão sugerida", "Suggested session")
+    case .sessaoTravada: return tr("Sessão travada?", "Session stuck?")
     }
 }

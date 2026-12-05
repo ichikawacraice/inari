@@ -7,8 +7,8 @@ public enum MotivoDaReuniao: String, Sendable, Equatable {
     /// Texto curto para a interface.
     public var texto: String {
         switch self {
-        case .manual: "modo reunião"
-        case .tela: "tela compartilhada"
+        case .manual: tr("modo reunião", "meeting mode")
+        case .tela: tr("tela compartilhada", "screen sharing")
         }
     }
 }

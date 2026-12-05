@@ -117,7 +117,7 @@ struct IlhaView: View {
             .onTapGesture { if aberta { modelo.humor.clique(em: Date()) } else { aoAlternar() } }
             .offset(x: aberta ? 22 : 10, y: aberta ? 46 : 2)
             .animation(reduzirMovimento ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: aberta)
-            .accessibilityLabel(aberta ? "Raposinha" : "Abrir a ilha")
+            .accessibilityLabel(aberta ? tr("Raposinha", "Little fox") : tr("Abrir a ilha", "Open the island"))
             .accessibilityAddTraits(.isButton)
     }
 
@@ -126,23 +126,23 @@ struct IlhaView: View {
     private var topo: some View {
         HStack(spacing: 4) {
             // O número de alertas no sino, como o de perguntas (INA-F46).
-            iconeDaAba("bell", .precisaDeVoce, "Precisa de você", numero: modelo.avisosNaTela, sufixo: "esperando")
+            iconeDaAba("bell", .precisaDeVoce, tr("Precisa de você", "Needs you"), numero: modelo.avisosNaTela, sufixo: tr("esperando", "waiting"))
             if modelo.perguntas.disponivel {
-                iconeDaAba("questionmark.bubble", .perguntas, "Perguntas", numero: modelo.perguntas.abertas)
+                iconeDaAba("questionmark.bubble", .perguntas, tr("Perguntas", "Questions"), numero: modelo.perguntas.abertas)
             }
-            if modelo.sessoes.disponivel { iconeDaAba("list.bullet.rectangle", .sessoes, "Sessões") }
-            if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, "Música") }
-            iconeDaAba("person", .contas, "Contas")
-            iconeDaAba("calendar.badge.clock", .agenda, "Agendados")
+            if modelo.sessoes.disponivel { iconeDaAba("list.bullet.rectangle", .sessoes, tr("Sessões", "Sessions")) }
+            if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, tr("Música", "Music")) }
+            iconeDaAba("person", .contas, tr("Contas", "Accounts"))
+            iconeDaAba("calendar.badge.clock", .agenda, tr("Agendados", "Scheduled"))
             Spacer(minLength: 0)
             Button { modelo.alternarReuniaoManual() } label: { icone("video.slash", ativo: modelo.reuniao != nil) }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Modo reunião por 1 hora")
-                .help(modelo.reuniao?.texto ?? "Modo reunião por 1 hora")
-            iconeDaAba("gearshape", .ajustes, "Ajustes")
+                .accessibilityLabel(tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
+                .help(modelo.reuniao?.texto ?? tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
+            iconeDaAba("gearshape", .ajustes, tr("Ajustes", "Settings"))
             Button(action: aoAlternar) { icone("chevron.up", ativo: false) }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Recolher")
+                .accessibilityLabel(tr("Recolher", "Collapse"))
         }
         .padding(.leading, medidas.inicioDoConteudo - 8)
         .padding(.trailing, 14)
@@ -160,7 +160,7 @@ struct IlhaView: View {
     }
 
     private func iconeDaAba(
-        _ nome: String, _ aba: Aba, _ rotulo: String, numero: Int = 0, sufixo: String = "abertas"
+        _ nome: String, _ aba: Aba, _ rotulo: String, numero: Int = 0, sufixo: String = tr("abertas", "open")
     ) -> some View {
         Button { estado.aba = aba } label: {
             icone(nome, ativo: estado.aba == aba)
@@ -188,31 +188,31 @@ struct IlhaView: View {
         switch estado.aba {
         case .precisaDeVoce:
             if modelo.reuniao != nil {
-                "modo reunião"
+                tr("modo reunião", "meeting mode")
             } else {
-                modelo.avisosNaTela > 0 ? "\(modelo.avisosNaTela) esperando" : "tudo seguindo"
+                modelo.avisosNaTela > 0 ? tr("\(modelo.avisosNaTela) esperando", "\(modelo.avisosNaTela) waiting") : tr("tudo seguindo", "all good")
             }
         case .perguntas:
             switch modelo.perguntas.abertas {
-            case 0: "nenhuma aberta"
-            case 1: "1 aberta"
-            case let n: "\(n) abertas"
+            case 0: tr("nenhuma aberta", "none open")
+            case 1: tr("1 aberta", "1 open")
+            case let n: tr("\(n) abertas", "\(n) open")
             }
         case .sessoes:
             if modelo.sessoes.painel.ausente?.ligado == true {
-                "ausente"
+                tr("ausente", "away")
             } else {
-                modelo.sessoes.painel.emAndamento == 0 ? "nada em andamento" : "\(modelo.sessoes.painel.emAndamento) em andamento"
+                modelo.sessoes.painel.emAndamento == 0 ? tr("nada em andamento", "nothing running") : tr("\(modelo.sessoes.painel.emAndamento) em andamento", "\(modelo.sessoes.painel.emAndamento) running")
             }
-        case .musica: modelo.musica.situacao.tocando ? "tocando" : "pausada"
-        case .contas: "\(modelo.contas.linhas.count) contas"
+        case .musica: modelo.musica.situacao.tocando ? tr("tocando", "playing") : tr("pausada", "paused")
+        case .contas: tr("\(modelo.contas.linhas.count) contas", "\(modelo.contas.linhas.count) accounts")
         case .agenda:
             switch modelo.agenda.pedidos.count {
-            case 0: "nenhum agendado"
-            case 1: "1 agendado"
-            case let n: "\(n) agendados"
+            case 0: tr("nenhum agendado", "none scheduled")
+            case 1: tr("1 agendado", "1 scheduled")
+            case let n: tr("\(n) agendados", "\(n) scheduled")
             }
-        case .ajustes: "ajustes"
+        case .ajustes: tr("ajustes", "settings")
         }
     }
 
@@ -302,7 +302,7 @@ struct IlhaView: View {
         }
         let daCaixa = modelo.cartoesDaCaixa
         if sugestao == nil && !comRetomada && daAgenda.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
-            Text("Tudo seguindo").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
+            Text(tr("Tudo seguindo", "All good")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         if comRetomada {
@@ -417,9 +417,9 @@ struct DireitaDaPilula: View {
                     .contentShape(Rectangle())
                     .onTapGesture(perform: aoTocarNosAlertas)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(titulo.map { "\(avisos) esperando: \($0)" } ?? "\(avisos) esperando")
+                    .accessibilityLabel(titulo.map { tr("\(avisos) esperando: \($0)", "\(avisos) waiting: \($0)") } ?? tr("\(avisos) esperando", "\(avisos) waiting"))
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityHint("Abre a aba Precisa de você")
+                    .accessibilityHint(tr("Abre a aba Precisa de você", "Opens the Needs you tab"))
             }
             if let perguntas {
                 // Fica enquanto houver pergunta aberta; o toque vence o da pílula e abre em Perguntas.
@@ -428,7 +428,7 @@ struct DireitaDaPilula: View {
                     .contentShape(Rectangle())
                     .onTapGesture(perform: aoTocarNasPerguntas)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityHint("Abre a aba Perguntas")
+                    .accessibilityHint(tr("Abre a aba Perguntas", "Opens the Questions tab"))
             }
             if let cota {
                 // O toque aqui vence o da pílula (que abre na última aba): a cota abre em Contas.
@@ -437,7 +437,7 @@ struct DireitaDaPilula: View {
                     .contentShape(Rectangle())
                     .onTapGesture(perform: aoTocarNaCota)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityHint("Abre a aba Contas")
+                    .accessibilityHint(tr("Abre a aba Contas", "Opens the Accounts tab"))
             }
         }
         .padding(.leading, titulo == nil && letreiro == nil ? 0 : inicioDoTituloFechado(largura: largura, notch: notch))
@@ -461,7 +461,7 @@ private struct SeloDePerguntas: View {
         }
         .help(textoDoAvisoDePerguntas(quantidade))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(quantidade == 1 ? "1 pergunta aberta" : "\(quantidade) perguntas abertas")
+        .accessibilityLabel(quantidade == 1 ? tr("1 pergunta aberta", "1 open question") : tr("\(quantidade) perguntas abertas", "\(quantidade) open questions"))
     }
 }
 
@@ -487,7 +487,7 @@ private struct SeloDeAlertas: View {
                 }
             Text("\(quantidade)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
         }
-        .help(quantidade == 1 ? "1 alerta em Precisa de você" : "\(quantidade) alertas em Precisa de você")
+        .help(quantidade == 1 ? tr("1 alerta em Precisa de você", "1 alert in Needs you") : tr("\(quantidade) alertas em Precisa de você", "\(quantidade) alerts in Needs you"))
     }
 }
 
@@ -518,7 +518,7 @@ private struct AnelDeCota: View {
         }
         .help(cota.dica)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Cota da conta em uso: \(cota.texto ?? "sem leitura")\(cota.parada ? ", leitura parada" : "")")
+        .accessibilityLabel(tr("Cota da conta em uso: \(cota.texto ?? "sem leitura")\(cota.parada ? ", leitura parada" : "")", "Quota of the account in use: \(cota.texto ?? "no reading")\(cota.parada ? ", reading stopped" : "")"))
     }
 }
 

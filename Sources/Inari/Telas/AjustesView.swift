@@ -23,7 +23,7 @@ struct AjustesView: View {
                     cartaoDaIlha
                 }
             }
-            Button("Todas as configurações") { modelo.abrirConfiguracoes() }
+            Button(tr("Todas as configurações", "All settings")) { modelo.abrirConfiguracoes() }
                 .buttonStyle(BotaoContorno(altura: medidas.botao, borda: Paleta.laranja))
                 .frame(maxWidth: .infinity)
         }
@@ -32,12 +32,12 @@ struct AjustesView: View {
 
     private var cartaoDeLembretes: some View {
         let lembretes = modelo.ajustes.lembretes
-        return cartao("Lembretes") {
-            linha("Beber água · \(lembretes.minutos(.agua)) min") {
-                Chave(ligada: $modelo.ajustes.lembretes.agua, rotulo: "Lembrar de beber água")
+        return cartao(tr("Lembretes", "Reminders")) {
+            linha(tr("Beber água · \(lembretes.minutos(.agua)) min", "Drink water · \(lembretes.minutos(.agua)) min")) {
+                Chave(ligada: $modelo.ajustes.lembretes.agua, rotulo: tr("Lembrar de beber água", "Remind me to drink water"))
             }
-            linha("Levantar e alongar · \(lembretes.minutos(.alongar)) min") {
-                Chave(ligada: $modelo.ajustes.lembretes.alongar, rotulo: "Lembrar de levantar e alongar")
+            linha(tr("Levantar e alongar · \(lembretes.minutos(.alongar)) min", "Stand up and stretch · \(lembretes.minutos(.alongar)) min")) {
+                Chave(ligada: $modelo.ajustes.lembretes.alongar, rotulo: tr("Lembrar de levantar e alongar", "Remind me to stand up and stretch"))
             }
             Text(lembretes.resumoDoHorario)
                 .font(.system(size: 12))
@@ -47,28 +47,28 @@ struct AjustesView: View {
     }
 
     private var cartaoDaIlha: some View {
-        cartao("Ilha") {
-            linha("Tamanho") { seletorDeTamanho }
-            linha("Tela") { SeletorDeTela(tela: $modelo.ajustes.tela) }
-            linha("Abrir sozinha com aviso") {
-                Chave(ligada: $modelo.ajustes.abrirSozinha, rotulo: "Abrir a ilha sozinha quando chegar aviso")
+        cartao(tr("Ilha", "Island")) {
+            linha(tr("Tamanho", "Size")) { seletorDeTamanho }
+            linha(tr("Tela", "Display")) { SeletorDeTela(tela: $modelo.ajustes.tela) }
+            linha(tr("Abrir sozinha com aviso", "Open on its own for alerts")) {
+                Chave(ligada: $modelo.ajustes.abrirSozinha, rotulo: tr("Abrir a ilha sozinha quando chegar aviso", "Open the island on its own when an alert arrives"))
             }
-            linha("Mostrar cota na barra") {
-                Chave(ligada: $modelo.ajustes.mostrarCota, rotulo: "Mostrar a cota da conta em uso na barra")
+            linha(tr("Mostrar cota na barra", "Show quota in the bar")) {
+                Chave(ligada: $modelo.ajustes.mostrarCota, rotulo: tr("Mostrar a cota da conta em uso na barra", "Show the quota of the account in use in the bar"))
             }
             if LeitorDeReuniao.disponivel {
-                linha("Discreta ao compartilhar a tela") {
-                    Chave(ligada: $modelo.ajustes.reuniaoAutomatica, rotulo: "Ficar discreta ao compartilhar a tela")
+                linha(tr("Discreta ao compartilhar a tela", "Low-key when sharing the screen")) {
+                    Chave(ligada: $modelo.ajustes.reuniaoAutomatica, rotulo: tr("Ficar discreta ao compartilhar a tela", "Stay low-key when sharing the screen"))
                 }
             } else {
-                linha("Discreta ao compartilhar a tela") {
-                    Text("indisponível nesta versão do macOS")
+                linha(tr("Discreta ao compartilhar a tela", "Low-key when sharing the screen")) {
+                    Text(tr("indisponível nesta versão do macOS", "not available on this macOS version"))
                         .font(.system(size: 12))
                         .foregroundStyle(Paleta.secundario)
                 }
             }
-            linha("Música tocando") {
-                Chave(ligada: $modelo.ajustes.musica, rotulo: "Mostrar a música tocando na ilha")
+            linha(tr("Música tocando", "Now playing")) {
+                Chave(ligada: $modelo.ajustes.musica, rotulo: tr("Mostrar a música tocando na ilha", "Show the music playing in the island"))
             }
         }
     }
@@ -77,14 +77,14 @@ struct AjustesView: View {
         HStack(spacing: 2) {
             ForEach(ModoDaIlha.allCases, id: \.self) { opcao in
                 let ativo = modelo.ajustes.modo == opcao
-                Button(opcao == .compacto ? "Compacto" : "Normal") { modelo.ajustes.modo = opcao }
+                Button(opcao == .compacto ? tr("Compacto", "Compact") : tr("Normal", "Normal")) { modelo.ajustes.modo = opcao }
                     .buttonStyle(.plain)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(ativo ? Paleta.sobreLaranja : Paleta.texto)
                     .padding(.horizontal, 10)
                     .frame(height: 24)
                     .background(ativo ? Paleta.laranja : Color.clear, in: Capsule())
-                    .accessibilityLabel(opcao == .compacto ? "Tamanho compacto" : "Tamanho normal")
+                    .accessibilityLabel(opcao == .compacto ? tr("Tamanho compacto", "Compact size") : tr("Tamanho normal", "Normal size"))
                     .accessibilityAddTraits(ativo ? .isSelected : [])
             }
         }
@@ -140,7 +140,7 @@ private struct Chave: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(rotulo)
-        .accessibilityValue(ligada ? "ligado" : "desligado")
+        .accessibilityValue(ligada ? tr("ligado", "on") : tr("desligado", "off"))
         .accessibilityAddTraits(.isToggle)
     }
 }
@@ -154,18 +154,18 @@ struct SeletorDeTela: View {
     }
 
     var body: some View {
-        Picker("Tela", selection: $tela) {
-            Text("MacBook (com notch)").tag(PreferenciaDeTela.comNotch)
+        Picker(tr("Tela", "Display"), selection: $tela) {
+            Text(tr("MacBook (com notch)", "MacBook (with notch)")).tag(PreferenciaDeTela.comNotch)
             ForEach(opcoesPorNome, id: \.self) { nome in
                 Text(rotulo(do: nome)).tag(PreferenciaDeTela.nome(nome))
             }
-            Text("A tela onde está o mouse").tag(PreferenciaDeTela.mouse)
-            Text("A tela principal").tag(PreferenciaDeTela.principal)
+            Text(tr("A tela onde está o mouse", "The display with the mouse")).tag(PreferenciaDeTela.mouse)
+            Text(tr("A tela principal", "The main display")).tag(PreferenciaDeTela.principal)
         }
         .pickerStyle(.menu)
         .labelsHidden()
         .fixedSize()
-        .accessibilityLabel("Tela da ilha")
+        .accessibilityLabel(tr("Tela da ilha", "Island display"))
     }
 
     /// Telas sem notch; a preferência por uma tela desligada continua na lista.
@@ -178,6 +178,6 @@ struct SeletorDeTela: View {
     }
 
     private func rotulo(do nome: String) -> String {
-        NSScreen.screens.map(\.localizedName).contains(nome) ? nome : nome + " (desligada)"
+        NSScreen.screens.map(\.localizedName).contains(nome) ? nome : nome + tr(" (desligada)", " (disconnected)")
     }
 }

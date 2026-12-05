@@ -28,10 +28,10 @@ struct CartaoDaCaixaView: View {
                     .textSelection(.enabled)
             }
             if let seNao = cartao.seNaoDecidir, !seNao.isEmpty {
-                bloco("Se não decidir", seNao, cor: Paleta.secundario)
+                bloco(tr("Se não decidir", "If undecided"), seNao, cor: Paleta.secundario)
             }
             if let rec = cartao.recomendacao, !rec.isEmpty {
-                bloco("Recomendação", rec, cor: Paleta.laranja)
+                bloco(tr("Recomendação", "Recommendation"), rec, cor: Paleta.laranja)
             }
             if let desfecho {
                 Text(desfecho).font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.secundario)
@@ -74,7 +74,7 @@ struct CartaoDaCaixaView: View {
     @ViewBuilder private var resposta: some View {
         switch cartao.resposta {
         case .aviso:
-            Button("Ciente", action: aoAceitarRecomendacao)
+            Button(tr("Ciente", "Got it"), action: aoAceitarRecomendacao)
                 .buttonStyle(BotaoCheio(altura: medidas.botao))
         case .opcoes(let opcoes, let padrao):
             VStack(alignment: .leading, spacing: 6) {
@@ -91,11 +91,11 @@ struct CartaoDaCaixaView: View {
         case .texto:
             VStack(alignment: .leading, spacing: 8) {
                 if recomendada != nil {
-                    Button("Seguir a recomendação", action: aoAceitarRecomendacao)
+                    Button(tr("Seguir a recomendação", "Follow the recommendation"), action: aoAceitarRecomendacao)
                         .buttonStyle(BotaoCheio(altura: medidas.botao))
                 }
                 HStack(spacing: 8) {
-                    TextField("Ou escreva a sua resposta", text: $texto, axis: .vertical)
+                    TextField(tr("Ou escreva a sua resposta", "Or write your own answer"), text: $texto, axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(.system(size: 13))
                         .foregroundStyle(Paleta.texto)
@@ -109,7 +109,7 @@ struct CartaoDaCaixaView: View {
                             campoComFoco = true
                         }
                         .onSubmit(enviar)
-                    Button("Enviar", action: enviar)
+                    Button(tr("Enviar", "Send"), action: enviar)
                         .buttonStyle(BotaoContorno(altura: medidas.botao))
                         .disabled(textoLimpo.isEmpty)
                 }

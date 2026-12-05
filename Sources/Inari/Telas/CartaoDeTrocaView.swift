@@ -54,10 +54,10 @@ struct CartaoDeTrocaView: View {
     private var botoes: some View {
         HStack(spacing: 8) {
             if let nome = sugestao.nomeDestino {
-                Button("Trocar para \(nome)") { agir(aoTrocar) }
+                Button(tr("Trocar para \(nome)", "Switch to \(nome)")) { agir(aoTrocar) }
                     .buttonStyle(BotaoCheio(altura: medidas.botao))
             }
-            Button("Agora não") { agir(aoDispensar) }
+            Button(tr("Agora não", "Not now")) { agir(aoDispensar) }
                 .buttonStyle(BotaoContorno(altura: medidas.botao))
         }
     }

@@ -3,7 +3,7 @@ import SwiftUI
 
 extension SecaoDeConfiguracao {
     static let ilha = SecaoDeConfiguracao(
-        id: "ilha", titulo: "Ilha", icone: "rectangle.topthird.inset.filled", ordem: 20
+        id: "ilha", titulo: tr("Ilha", "Island"), icone: "rectangle.topthird.inset.filled", ordem: 20
     ) { modelo in AnyView(SecaoIlhaView(modelo: modelo)) }
 }
 
@@ -13,21 +13,21 @@ private struct SecaoIlhaView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Tamanho", selection: $modelo.ajustes.modo) {
-                    Text("Compacto").tag(ModoDaIlha.compacto)
-                    Text("Normal").tag(ModoDaIlha.normal)
+                Picker(tr("Tamanho", "Size"), selection: $modelo.ajustes.modo) {
+                    Text(tr("Compacto", "Compact")).tag(ModoDaIlha.compacto)
+                    Text(tr("Normal", "Normal")).tag(ModoDaIlha.normal)
                 }
                 .pickerStyle(.segmented)
-                LabeledContent("Tela") { SeletorDeTela(tela: $modelo.ajustes.tela) }
-                Toggle("Abrir sozinha com aviso", isOn: $modelo.ajustes.abrirSozinha)
-                Toggle("Fechar sozinha quando a lista esvazia", isOn: $modelo.ajustes.fecharSozinha)
-                Toggle("Mostrar cota na barra", isOn: $modelo.ajustes.mostrarCota)
+                LabeledContent(tr("Tela", "Screen")) { SeletorDeTela(tela: $modelo.ajustes.tela) }
+                Toggle(tr("Abrir sozinha com aviso", "Open by itself on a notice"), isOn: $modelo.ajustes.abrirSozinha)
+                Toggle(tr("Fechar sozinha quando a lista esvazia", "Close by itself when the list empties"), isOn: $modelo.ajustes.fecharSozinha)
+                Toggle(tr("Mostrar cota na barra", "Show quota in the bar"), isOn: $modelo.ajustes.mostrarCota)
                 if LeitorDeReuniao.disponivel {
-                    Toggle("Discreta ao compartilhar a tela", isOn: $modelo.ajustes.reuniaoAutomatica)
+                    Toggle(tr("Discreta ao compartilhar a tela", "Discreet when sharing the screen"), isOn: $modelo.ajustes.reuniaoAutomatica)
                 } else {
-                    LabeledContent("Discreta ao compartilhar a tela", value: "indisponível nesta versão do macOS")
+                    LabeledContent(tr("Discreta ao compartilhar a tela", "Discreet when sharing the screen"), value: tr("indisponível nesta versão do macOS", "unavailable on this macOS version"))
                 }
-                Toggle("Mostrar a música tocando", isOn: $modelo.ajustes.musica)
+                Toggle(tr("Mostrar a música tocando", "Show the music playing"), isOn: $modelo.ajustes.musica)
             }
         }
         .formStyle(.grouped)

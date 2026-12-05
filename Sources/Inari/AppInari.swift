@@ -11,6 +11,7 @@ struct AppInari {
             print("AXIsProcessTrusted=\(confiavel)")
             exit(confiavel ? 0 : 1)
         }
+        AplicadorDeIdioma.aplicarGravado()
         let app = NSApplication.shared
         let delegado = AppDelegate()
         app.delegate = delegado

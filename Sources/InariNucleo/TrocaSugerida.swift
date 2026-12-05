@@ -54,7 +54,9 @@ public struct SugestaoDeTroca: Sendable, Equatable {
         self.previsao = previsao
     }
 
-    public var titulo: String { previsao == nil ? "Cota perto do limite" : "A cota vai acabar" }
+    public var titulo: String {
+        previsao == nil ? tr("Cota perto do limite", "Quota near the limit") : tr("A cota vai acabar", "Quota is running out")
+    }
 
     public var texto: String { texto(fuso: .current) }
 
@@ -62,15 +64,31 @@ public struct SugestaoDeTroca: Sendable, Equatable {
         let prefixo = produto == .codex ? "Codex · " : ""
         let base: String
         if let previsao {
-            base = prefixo + "No ritmo atual, a cota de \(nomeEmUso) acaba às \(horaCurta(previsao.acabaEm, fuso: fuso)) "
-                + "(renova às \(horaCurta(previsao.renovaEm, fuso: fuso)))."
+            let acaba = horaCurta(previsao.acabaEm, fuso: fuso)
+            let renova = horaCurta(previsao.renovaEm, fuso: fuso)
+            base = prefixo + tr(
+                "No ritmo atual, a cota de \(nomeEmUso) acaba às \(acaba) (renova às \(renova)).",
+                "At the current pace, \(nomeEmUso)'s quota runs out at \(acaba) (resets at \(renova)).")
         } else {
-            base = prefixo + "Conta \(nomeEmUso) está em \(Int(uso.rounded()))% (\(janela))."
+            let pct = Int(uso.rounded())
+            base = prefixo + tr(
+                "Conta \(nomeEmUso) está em \(pct)% (\(rotuloDaJanela(janela))).",
+                "Account \(nomeEmUso) is at \(pct)% (\(rotuloDaJanela(janela))).")
         }
-        guard let nomeDestino else { return base + " Nenhuma outra conta tem folga agora." }
-        let rotulo = janelaDestino.map { " (\($0))" } ?? ""
-        return base + " A conta \(nomeDestino) tem \(Int((usoDestino ?? 0).rounded()))%\(rotulo)."
+        guard let nomeDestino else {
+            return base + tr(" Nenhuma outra conta tem folga agora.", " No other account has room right now.")
+        }
+        let rotulo = janelaDestino.map { " (\(rotuloDaJanela($0)))" } ?? ""
+        let pctDestino = Int((usoDestino ?? 0).rounded())
+        return base + tr(
+            " A conta \(nomeDestino) tem \(pctDestino)%\(rotulo).",
+            " Account \(nomeDestino) is at \(pctDestino)%\(rotulo).")
     }
+}
+
+/// A janela vem como `"5 h"` ou `"semana"` (rótulo da cota); só a segunda muda de idioma.
+private func rotuloDaJanela(_ janela: String) -> String {
+    janela == "semana" ? tr("semana", "week") : janela
 }
 
 /// Dispara uma vez quando a maior cota (5 h ou semana) da conta em uso cruza o limite (na subida). Rearma quando ela

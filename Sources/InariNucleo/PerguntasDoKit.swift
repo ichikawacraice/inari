@@ -20,6 +20,7 @@ public struct PerguntaDoKit: Sendable, Equatable, Identifiable {
     public let arquivo: URL
 }
 
+/// Valor gravado no arquivo do kit: contrato (docs/contratos.md), fica em português em qualquer idioma.
 public let respostaPadraoDoKit = "Sim, siga a recomendação."
 
 /// `ICHIKAWA_HOME` se definido e não vazio; senão `~/.claude/ichikawa`.
@@ -316,7 +317,9 @@ public struct RegraDoAvisoDePerguntas: Sendable {
 }
 
 public func textoDoAvisoDePerguntas(_ n: Int) -> String {
-    n == 1 ? "1 pergunta pendente" : "\(n) perguntas pendentes"
+    n == 1
+        ? tr("1 pergunta pendente", "1 pending question")
+        : tr("\(n) perguntas pendentes", "\(n) pending questions")
 }
 
 // MARK: - Selo na pílula fechada (INA-F42)

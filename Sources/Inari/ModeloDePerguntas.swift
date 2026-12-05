@@ -13,7 +13,7 @@ final class ModeloDePerguntas {
     private(set) var aviso: AvisoDePerguntas?
     /// Falha ao gravar uma resposta.
     var erro: String?
-    /// `PerguntaDoKit.id` → "Respondida" | "Dispensada".
+    /// `PerguntaDoKit.id` → "Respondida" | "Dispensada" (já no idioma do app).
     private(set) var desfechos: [String: String] = [:]
     /// Última mudança da lista: entra na trava de clique.
     private(set) var mudouEm = Date.distantPast
@@ -134,17 +134,17 @@ final class ModeloDePerguntas {
 
     func aceitarRecomendacao(_ p: PerguntaDoKit) {
         guard let rec = p.recomendacao, !rec.isEmpty else { return }
-        gravar(p, desfecho: "Respondida") { try $0.responder(p, com: respostaPadraoDoKit, agora: $1) }
+        gravar(p, desfecho: tr("Respondida", "Answered")) { try $0.responder(p, com: respostaPadraoDoKit, agora: $1) }
     }
 
     func responder(_ p: PerguntaDoKit, com texto: String) {
         let limpo = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !limpo.isEmpty else { return }
-        gravar(p, desfecho: "Respondida") { try $0.responder(p, com: limpo, agora: $1) }
+        gravar(p, desfecho: tr("Respondida", "Answered")) { try $0.responder(p, com: limpo, agora: $1) }
     }
 
     func dispensar(_ p: PerguntaDoKit) {
-        gravar(p, desfecho: "Dispensada") { try $0.dispensar(p, agora: $1) }
+        gravar(p, desfecho: tr("Dispensada", "Dismissed")) { try $0.dispensar(p, agora: $1) }
     }
 
     /// Dentro da trava de 500 ms, já decidida ou fora da lista: nada. Pergunta que já não está aberta no disco
@@ -176,7 +176,7 @@ final class ModeloDePerguntas {
                 recarregar()
             }
         } catch {
-            self.erro = "Não consegui gravar a resposta de \(p.rotulo): \(error.localizedDescription)"
+            self.erro = tr("Não consegui gravar a resposta de \(p.rotulo): \(error.localizedDescription)", "Could not save the answer for \(p.rotulo): \(error.localizedDescription)")
         }
     }
 }

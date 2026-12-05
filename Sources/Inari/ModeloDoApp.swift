@@ -353,7 +353,7 @@ final class ModeloDoApp {
             try servidor.iniciar()
             self.servidor = servidor
         } catch {
-            erroDeCanal = "Não consegui abrir o canal com o Claude: \(error.localizedDescription)"
+            erroDeCanal = tr("Não consegui abrir o canal com o Claude: \(error.localizedDescription)", "Could not open the channel with Claude: \(error.localizedDescription)")
         }
         iniciarCaixaDeArquivos()
         github.aoChegar = { [weak self] in
@@ -597,11 +597,13 @@ final class ModeloDoApp {
         else { return }
         ajustes.pediuAcessibilidade = true
         let alerta = NSAlert()
-        alerta.messageText = "Criar sessões pelo Inari"
+        alerta.messageText = tr("Criar sessões pelo Inari", "Create sessions from Inari")
         alerta.informativeText =
-            "Para apertar Criar sessão, Fazer aqui e Descartar no app do Claude, o Inari precisa da permissão de Acessibilidade. Sem ela, o cartão só abre a sessão."
-        alerta.addButton(withTitle: "Abrir Ajustes do Sistema")
-        alerta.addButton(withTitle: "Agora não")
+            tr(
+                "Para apertar Criar sessão, Fazer aqui e Descartar no app do Claude, o Inari precisa da permissão de Acessibilidade. Sem ela, o cartão só abre a sessão.",
+                "To press Create session, Do it here and Discard in the Claude app, Inari needs the Accessibility permission. Without it, the card only opens the session.")
+        alerta.addButton(withTitle: tr("Abrir Ajustes do Sistema", "Open System Settings"))
+        alerta.addButton(withTitle: tr("Agora não", "Not now"))
         // Fora do `didSet`: o `runModal` gira o run loop e a lista pode mudar de novo enquanto o alerta está aberto.
         Task { @MainActor in
             NSApp.activate()
@@ -663,11 +665,11 @@ final class ModeloDoApp {
         do {
             try caixaDeArquivos.responder(cartao, com: resposta, agora: agora)
         } catch {
-            erroDaCaixa = "Não consegui gravar a resposta de \(id): \(error.localizedDescription)"
+            erroDaCaixa = tr("Não consegui gravar a resposta de \(id): \(error.localizedDescription)", "Could not save the reply to \(id): \(error.localizedDescription)")
             return false
         }
         erroDaCaixa = nil
-        respondidosDaCaixa[id] = cartao.resposta == .aviso ? "Ciente" : "Respondido"
+        respondidosDaCaixa[id] = cartao.resposta == .aviso ? tr("Ciente", "Got it") : tr("Respondido", "Answered")
         caixaDeArquivosMudouEm = agora
         atualizarHumor()
         Task { [weak self] in

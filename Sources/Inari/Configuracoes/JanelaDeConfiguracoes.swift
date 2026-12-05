@@ -1,4 +1,5 @@
 import AppKit
+import InariNucleo
 import SwiftUI
 
 /// Janela comum do macOS com as configurações. Fechar só esconde: há uma instância só.
@@ -12,12 +13,21 @@ final class JanelaDeConfiguracoes {
             contentRect: NSRect(x: 0, y: 0, width: 720, height: 480),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false)
-        janela.title = "Configurações do Inari"
+        acompanharTitulo()
         janela.minSize = NSSize(width: 640, height: 420)
         janela.isReleasedWhenClosed = false
-        janela.contentView = NSHostingView(rootView: ConfiguracoesView(modelo: modelo, selecao: selecao))
+        janela.contentView = NSHostingView(rootView: ComIdioma { [selecao] in ConfiguracoesView(modelo: modelo, selecao: selecao) })
         if !janela.setFrameUsingName("inari.configuracoes") { janela.center() }
         janela.setFrameAutosaveName("inari.configuracoes")
+    }
+
+    /// O título segue o idioma: relido a cada troca.
+    private func acompanharTitulo() {
+        janela.title = withObservationTracking {
+            tr("Configurações do Inari", "Inari Settings")
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.acompanharTitulo() }
+        }
     }
 
     /// Cria na primeira vez, ativa o app (segue `.accessory`) e traz a janela para a frente; `secao` seleciona.

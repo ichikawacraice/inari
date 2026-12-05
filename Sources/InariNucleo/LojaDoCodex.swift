@@ -7,15 +7,17 @@ public enum ErroDoCodex: Error, Equatable {
 
     public var mensagem: String {
         switch self {
-        case .semLogin: "O Codex não tem login em ~/.codex/auth.json. Entre no Codex e tente de novo."
-        case .contaDesconhecida: "Essa conta do Codex não está mais na lista."
-        case .modoChaveiro: "O Codex guarda o login no Keychain (cli_auth_credentials_store); o Inari só troca contas guardadas em arquivo."
-        case .formato: "O auth.json do Codex está num formato que o Inari não conhece; nada foi gravado."
-        case .naoGravou: "Não consegui gravar o login do Codex; nada mudou."
-        case .semCodex: "Não achei o comando codex. Instale o Codex CLI e tente de novo."
-        case let .prazo(minutos): "A outra conta não entrou em \(minutos) min; nada mudou."
-        case .cancelado: "Cancelado; nada mudou."
-        case .naoEntrou: "O login do Codex não terminou; nada mudou."
+        case .semLogin: tr("O Codex não tem login em ~/.codex/auth.json. Entre no Codex e tente de novo.", "Codex has no login in ~/.codex/auth.json. Sign in to Codex and try again.")
+        case .contaDesconhecida: tr("Essa conta do Codex não está mais na lista.", "That Codex account is no longer in the list.")
+        case .modoChaveiro:
+            tr("O Codex guarda o login no Keychain (cli_auth_credentials_store); o Inari só troca contas guardadas em arquivo.",
+               "Codex keeps the login in the Keychain (cli_auth_credentials_store); Inari only switches accounts kept in a file.")
+        case .formato: tr("O auth.json do Codex está num formato que o Inari não conhece; nada foi gravado.", "Codex's auth.json is in a format Inari does not recognize; nothing was written.")
+        case .naoGravou: tr("Não consegui gravar o login do Codex; nada mudou.", "Could not save the Codex login; nothing changed.")
+        case .semCodex: tr("Não achei o comando codex. Instale o Codex CLI e tente de novo.", "Could not find the codex command. Install the Codex CLI and try again.")
+        case let .prazo(minutos): tr("A outra conta não entrou em \(minutos) min; nada mudou.", "The other account did not sign in within \(minutos) min; nothing changed.")
+        case .cancelado: tr("Cancelado; nada mudou.", "Cancelled; nothing changed.")
+        case .naoEntrou: tr("O login do Codex não terminou; nada mudou.", "The Codex login did not finish; nothing changed.")
         }
     }
 }

@@ -12,23 +12,23 @@ private struct SecaoGitHubView: View {
 
     private var estado: String {
         switch modelo.github.estado {
-        case .ok: "Lendo as notificações no ritmo que o GitHub pede (no mínimo 1 minuto)."
-        case .lendo: "Lendo…"
-        case .desligado: "Desligado."
-        case .semGh: "GitHub CLI não encontrado. Instale com `brew install gh` e entre com `gh auth login`."
-        case .deslogado: "O gh não está logado. No Terminal: `gh auth login`."
-        case .falhou: "Não consegui ler as notificações agora; tento de novo no próximo minuto."
+        case .ok: tr("Lendo as notificações no ritmo que o GitHub pede (no mínimo 1 minuto).", "Reading notifications at the pace GitHub asks for (1 minute at least).")
+        case .lendo: tr("Lendo…", "Reading…")
+        case .desligado: tr("Desligado.", "Off.")
+        case .semGh: tr("GitHub CLI não encontrado. Instale com `brew install gh` e entre com `gh auth login`.", "GitHub CLI not found. Install it with `brew install gh` and sign in with `gh auth login`.")
+        case .deslogado: tr("O gh não está logado. No Terminal: `gh auth login`.", "gh is not signed in. In Terminal: `gh auth login`.")
+        case .falhou: tr("Não consegui ler as notificações agora; tento de novo no próximo minuto.", "Could not read notifications now; trying again in the next minute.")
         }
     }
 
     var body: some View {
         Form {
             Section("GitHub") {
-                Toggle("Avisos do GitHub", isOn: $modelo.ajustes.github)
+                Toggle(tr("Avisos do GitHub", "GitHub notices"), isOn: $modelo.ajustes.github)
                 Text(.init(estado)).foregroundStyle(.secondary)
-                Button("Ler agora") { modelo.github.lerAgora() }
+                Button(tr("Ler agora", "Read now")) { modelo.github.lerAgora() }
                     .disabled(!modelo.ajustes.github)
-                Text("Menções, pedidos de revisão e atividade no que você abriu. Dispensar só esconde no Inari.")
+                Text(tr("Menções, pedidos de revisão e atividade no que você abriu. Dispensar só esconde no Inari.", "Mentions, review requests and activity on what you opened. Dismissing only hides it in Inari."))
                     .foregroundStyle(.secondary)
             }
         }

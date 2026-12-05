@@ -5,10 +5,10 @@ public enum MotivoDoGitHub: String, Sendable, Codable {
 
     public var rotulo: String {
         switch self {
-        case .mencao: "Menção"
-        case .mencaoDoTime: "Menção ao time"
-        case .pedidoDeRevisao: "Pedido de revisão"
-        case .autor: "Atividade no que você abriu"
+        case .mencao: tr("Menção", "Mention")
+        case .mencaoDoTime: tr("Menção ao time", "Team mention")
+        case .pedidoDeRevisao: tr("Pedido de revisão", "Review request")
+        case .autor: tr("Atividade no que você abriu", "Activity on what you opened")
         }
     }
 }

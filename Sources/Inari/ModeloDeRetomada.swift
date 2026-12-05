@@ -5,7 +5,7 @@ import Observation
 /// Liga a `RetomadaPorCota` ao app: eventos, cotas, troca de conta, disco, relógio e envio (INA-F47).
 @MainActor @Observable
 final class ModeloDeRetomada {
-    static let mensagem = "A cota voltou. Continue de onde parou."
+    static var mensagem: String { tr("A cota voltou. Continue de onde parou.", "The quota is back. Continue where you left off.") }
 
     /// A contagem aberta no cartão.
     private(set) var contagem: ContagemDeRetomada?
@@ -99,7 +99,7 @@ final class ModeloDeRetomada {
     /// Antes de cada envio, confere na transcrição que a sessão ainda está parada no limite.
     private func enviar(_ sessoes: [ParadaPorCota]) {
         enviando = true
-        resultado = "Retomando…"
+        resultado = tr("Retomando…", "Resuming…")
         mudouEm = Date()
         let enviador = enviador
         Task { [weak self] in
@@ -145,15 +145,17 @@ final class ModeloDeRetomada {
     }
 
     static func textoDoResultado(_ desfechos: [Desfecho]) -> String {
-        func sessoes(_ n: Int) -> String { "\(n) \(n == 1 ? "sessão" : "sessões")" }
-        if desfechos.contains(.envio(.semPermissao)) { return "Sem permissão de Acessibilidade: retome à mão." }
+        func sessoes(_ n: Int) -> String {
+            tr("\(n) \(n == 1 ? "sessão" : "sessões")", "\(n) \(n == 1 ? "session" : "sessions")")
+        }
+        if desfechos.contains(.envio(.semPermissao)) { return tr("Sem permissão de Acessibilidade: retome à mão.", "No Accessibility permission: resume by hand.") }
         let enviadas = desfechos.filter { $0 == .envio(.enviou) }.count
         let seguiam = desfechos.filter { $0 == .jaSeguia }.count
         let falhas = desfechos.count - enviadas - seguiam
         var partes: [String] = []
-        if enviadas > 0 || (seguiam == 0 && falhas == 0) { partes.append("Retomei \(sessoes(enviadas))") }
-        if seguiam > 0 { partes.append("\(seguiam) já \(seguiam == 1 ? "seguia" : "seguiam")") }
-        if falhas > 0 { partes.append("\(sessoes(falhas)) sem retomar: abra e mande continuar") }
+        if enviadas > 0 || (seguiam == 0 && falhas == 0) { partes.append(tr("Retomei \(sessoes(enviadas))", "Resumed \(sessoes(enviadas))")) }
+        if seguiam > 0 { partes.append(tr("\(seguiam) já \(seguiam == 1 ? "seguia" : "seguiam")", "\(seguiam) already moving")) }
+        if falhas > 0 { partes.append(tr("\(sessoes(falhas)) sem retomar: abra e mande continuar", "\(sessoes(falhas)) not resumed: open and tell it to continue")) }
         return partes.joined(separator: "; ") + "."
     }
 

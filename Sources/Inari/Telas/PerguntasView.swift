@@ -13,7 +13,7 @@ struct PerguntasView: View {
             Text(erro).font(.system(size: 13)).foregroundStyle(Paleta.laranja)
         }
         if modelo.grupos.isEmpty {
-            Text("Nenhuma pergunta aberta").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
+            Text(tr("Nenhuma pergunta aberta", "No open questions")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
         }
         ForEach(modelo.grupos, id: \.sigla) { grupo in
             VStack(alignment: .leading, spacing: 6) {
@@ -58,13 +58,13 @@ private struct CartaoDePerguntaView: View {
                     .textSelection(.enabled)
             }
             if let seNao = pergunta.seNaoDecidir, !seNao.isEmpty {
-                bloco("Se ninguém decidir", seNao, cor: Paleta.secundario)
+                bloco(tr("Se ninguém decidir", "If nobody decides"), seNao, cor: Paleta.secundario)
             }
             if let rec = pergunta.recomendacao, !rec.isEmpty {
-                bloco("Recomendação", rec, cor: Paleta.laranja)
+                bloco(tr("Recomendação", "Recommendation"), rec, cor: Paleta.laranja)
             }
             if let item = pergunta.item, !item.isEmpty {
-                Text("Item \(pergunta.sigla)-\(item)").font(.system(size: 11, weight: .semibold))
+                Text(tr("Item \(pergunta.sigla)-\(item)", "Item \(pergunta.sigla)-\(item)")).font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Paleta.secundario)
             }
             if let desfecho {
@@ -102,11 +102,11 @@ private struct CartaoDePerguntaView: View {
     private var saidas: some View {
         VStack(alignment: .leading, spacing: 8) {
             if temRecomendacao {
-                Button("Aceitar recomendação", action: aoAceitar)
+                Button(tr("Aceitar recomendação", "Accept recommendation"), action: aoAceitar)
                     .buttonStyle(BotaoCheio(altura: medidas.botao))
             }
             HStack(spacing: 8) {
-                TextField("Ou escreva a sua resposta", text: $texto, axis: .vertical)
+                TextField(tr("Ou escreva a sua resposta", "Or write your own answer"), text: $texto, axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .foregroundStyle(Paleta.texto)
@@ -120,11 +120,11 @@ private struct CartaoDePerguntaView: View {
                         campoComFoco = true
                     }
                     .onSubmit(enviar)
-                Button("Responder", action: enviar)
+                Button(tr("Responder", "Reply"), action: enviar)
                     .buttonStyle(BotaoContorno(altura: medidas.botao))
                     .disabled(textoLimpo.isEmpty)
             }
-            Button("Dispensar", action: aoDispensar)
+            Button(tr("Dispensar", "Dismiss"), action: aoDispensar)
                 .buttonStyle(BotaoContorno(altura: medidas.botao))
         }
     }

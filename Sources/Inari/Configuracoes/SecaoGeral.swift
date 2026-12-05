@@ -4,7 +4,7 @@ import SwiftUI
 
 extension SecaoDeConfiguracao {
     static let geral = SecaoDeConfiguracao(
-        id: "geral", titulo: "Geral", icone: "gearshape", ordem: 10
+        id: "geral", titulo: tr("Geral", "General"), icone: "gearshape", ordem: 10
     ) { modelo in AnyView(SecaoGeralView(modelo: modelo)) }
 }
 
@@ -14,30 +14,44 @@ private struct SecaoGeralView: View {
     var body: some View {
         Form {
             Section {
+                Picker(tr("Idioma", "Language"), selection: $modelo.ajustes.idioma) {
+                    ForEach(PreferenciaDeIdioma.allCases, id: \.self) { Text($0.rotulo).tag($0) }
+                }
+            } footer: {
+                Text(tr(
+                    "Automático segue o idioma do macOS. A troca vale na hora.",
+                    "Automatic follows the macOS language. The change applies right away."))
+            }
+            .onChange(of: modelo.ajustes.idioma) { _, nova in AplicadorDeIdioma.aplicar(nova) }
+            Section {
                 AbrirNoLoginToggle()
-                Toggle("Som ao chegar aviso", isOn: $modelo.ajustes.som)
-                Picker("Atalho para abrir a ilha", selection: $modelo.ajustes.atalho) {
+                Toggle(tr("Som ao chegar aviso", "Sound on new alert"), isOn: $modelo.ajustes.som)
+                Picker(tr("Atalho para abrir a ilha", "Shortcut to open the island"), selection: $modelo.ajustes.atalho) {
                     ForEach(AtalhoDaIlha.allCases, id: \.self) { Text($0.rotulo).tag($0) }
                 }
             } footer: {
-                Text("Com a ilha aberta pelo atalho ou por clique, Enter faz a ação principal do primeiro cartão e Esc a recusa.")
+                Text(tr(
+                    "Com a ilha aberta pelo atalho ou por clique, Enter faz a ação principal do primeiro cartão e Esc a recusa.",
+                    "With the island opened by the shortcut or a click, Enter runs the first card's main action and Esc declines it."))
             }
             Section {
-                LabeledContent("Botões do app do Claude") {
+                LabeledContent(tr("Botões do app do Claude", "Claude app buttons")) {
                     if modelo.apertaNoClaude {
-                        Text("Permitido").foregroundStyle(.secondary)
+                        Text(tr("Permitido", "Allowed")).foregroundStyle(.secondary)
                     } else {
-                        Button("Permitir na Acessibilidade") { ApertadorDoClaude.pedirPermissao() }
+                        Button(tr("Permitir na Acessibilidade", "Allow in Accessibility")) { ApertadorDoClaude.pedirPermissao() }
                     }
                 }
             } footer: {
-                Text("Deixa o cartão de sessão sugerida criar a sessão, fazer aqui ou descartar sem abrir o app.")
+                Text(tr(
+                    "Deixa o cartão de sessão sugerida criar a sessão, fazer aqui ou descartar sem abrir o app.",
+                    "Lets the suggested-session card create the session, do it here or dismiss it without opening the app."))
             }
             .onAppear { modelo.relerPermissaoDeAcessibilidade() }
             HooksView(produto: .claude)
             HooksView(produto: .codex)
             Section {
-                Button("Sair do Inari") { NSApplication.shared.terminate(nil) }
+                Button(tr("Sair do Inari", "Quit Inari")) { NSApplication.shared.terminate(nil) }
                     .disabled(modelo.contas.trocando)
             }
         }

@@ -50,7 +50,7 @@ struct AbaDaMusica: View {
                 Text(faixa.album).font(.system(size: 12)).foregroundStyle(Paleta.secundario).lineLimit(1)
             }
             if let nomeDoApp {
-                Text("no \(nomeDoApp)").font(.system(size: 11)).foregroundStyle(Paleta.secundario).lineLimit(1)
+                Text(tr("no \(nomeDoApp)", "on \(nomeDoApp)")).font(.system(size: 11)).foregroundStyle(Paleta.secundario).lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,17 +77,17 @@ struct AbaDaMusica: View {
                 .font(.system(size: 11).monospacedDigit()).foregroundStyle(Paleta.secundario)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Progresso")
-            .accessibilityValue("\(Self.tempo(posicao)) de \(Self.tempo(duracao))")
+            .accessibilityLabel(tr("Progresso", "Progress"))
+            .accessibilityValue(tr("\(Self.tempo(posicao)) de \(Self.tempo(duracao))", "\(Self.tempo(posicao)) of \(Self.tempo(duracao))"))
         }
     }
 
     private var controles: some View {
         HStack(spacing: 8) {
             Spacer(minLength: 0)
-            botao("backward.fill", "Anterior", aoAnterior)
-            botao(faixa.tocando ? "pause.fill" : "play.fill", faixa.tocando ? "Pausar" : "Tocar", aoTocarPausar)
-            botao("forward.fill", "Próxima", aoProxima)
+            botao("backward.fill", tr("Anterior", "Previous"), aoAnterior)
+            botao(faixa.tocando ? "pause.fill" : "play.fill", faixa.tocando ? tr("Pausar", "Pause") : tr("Tocar", "Play"), aoTocarPausar)
+            botao("forward.fill", tr("Próxima", "Next"), aoProxima)
             Spacer(minLength: 0)
         }
     }

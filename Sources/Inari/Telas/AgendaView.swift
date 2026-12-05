@@ -34,7 +34,7 @@ struct AgendaView: View {
 
     private var formulario: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("O que pedir", text: $texto, axis: .vertical)
+            TextField(tr("O que pedir", "What to ask"), text: $texto, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .foregroundStyle(Paleta.texto)
@@ -48,13 +48,13 @@ struct AgendaView: View {
                     campoComFoco = true
                 }
             HStack(spacing: 8) {
-                Text("Para").font(.system(size: 12)).foregroundStyle(Paleta.secundario)
-                Picker("Para", selection: $destino) {
-                    Text("Escolha").tag("")
-                    Section("Sessões") {
+                Text(tr("Para", "To")).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+                Picker(tr("Para", "To"), selection: $destino) {
+                    Text(tr("Escolha", "Choose")).tag("")
+                    Section(tr("Sessões", "Sessions")) {
                         ForEach(sessoes) { s in Text(s.titulo).tag("s:" + s.sessaoDoApp) }
                     }
-                    Section("Sessão nova em") {
+                    Section(tr("Sessão nova em", "New session in")) {
                         ForEach(pastas, id: \.self) { p in
                             Text(URL(fileURLWithPath: p).lastPathComponent).tag("p:" + p)
                         }
@@ -63,22 +63,22 @@ struct AgendaView: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
             }
-            Picker("Quando", selection: $opcao) {
-                Text("Hora").tag(Opcao.hora)
+            Picker(tr("Quando", "When"), selection: $opcao) {
+                Text(tr("Hora", "Time")).tag(Opcao.hora)
                 Text(rotuloDaCota).tag(Opcao.cota).disabled(renovacaoDaCota == nil)
             }
             .labelsHidden()
             .pickerStyle(.segmented)
             if opcao == .hora || renovacaoDaCota == nil {
                 HStack(spacing: 8) {
-                    DatePicker("Hora", selection: $hora, displayedComponents: .hourAndMinute)
+                    DatePicker(tr("Hora", "Time"), selection: $hora, displayedComponents: .hourAndMinute)
                         .labelsHidden()
-                    Text(Calendar.current.isDateInToday(proximaOcorrencia(de: hora)) ? "hoje" : "amanhã")
+                    Text(Calendar.current.isDateInToday(proximaOcorrencia(de: hora)) ? tr("hoje", "today") : tr("amanhã", "tomorrow"))
                         .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
                 }
             }
             HStack(spacing: 8) {
-                Button("Agendar", action: agendar)
+                Button(tr("Agendar", "Schedule"), action: agendar)
                     .buttonStyle(BotaoCheio(altura: medidas.botao))
                     .disabled(textoLimpo.isEmpty)
                 if let recusa {
@@ -93,8 +93,8 @@ struct AgendaView: View {
     }
 
     private var rotuloDaCota: String {
-        guard let renovacaoDaCota else { return "Quando a cota renovar" }
-        return "Quando a cota renovar (\(Self.horaDoPedido(.hora(renovacaoDaCota))))"
+        guard let renovacaoDaCota else { return tr("Quando a cota renovar", "When the quota renews") }
+        return tr("Quando a cota renovar (\(Self.horaDoPedido(.hora(renovacaoDaCota))))", "When the quota renews (\(Self.horaDoPedido(.hora(renovacaoDaCota))))")
     }
 
     private func carregarSessoes() async {
@@ -140,19 +140,19 @@ struct AgendaView: View {
 
     private static func frase(_ r: RecusaDoAgendamento) -> String {
         switch r {
-        case .textoVazio: "Escreva o pedido"
-        case .horaPassada: "Essa hora já passou"
-        case .destinoInvalido: "Destino inválido"
-        case .textoLongo: "Pedido longo demais"
+        case .textoVazio: tr("Escreva o pedido", "Write the request")
+        case .horaPassada: tr("Essa hora já passou", "That time has already passed")
+        case .destinoInvalido: tr("Destino inválido", "Invalid destination")
+        case .textoLongo: tr("Pedido longo demais", "Request is too long")
         }
     }
 
     // MARK: - Lista
 
     @ViewBuilder private var lista: some View {
-        Text("Agendados").font(.system(size: 11, weight: .semibold)).foregroundStyle(Paleta.secundario)
+        Text(tr("Agendados", "Scheduled")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Paleta.secundario)
         if modelo.pedidos.isEmpty {
-            Text("Nada agendado.").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
+            Text(tr("Nada agendado.", "Nothing scheduled.")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
         }
         ForEach(modelo.pedidos) { p in
             HStack(alignment: .top, spacing: 8) {
@@ -163,7 +163,7 @@ struct AgendaView: View {
                         .font(.system(size: 12)).foregroundStyle(Paleta.texto).lineLimit(1).truncationMode(.tail)
                 }
                 Spacer(minLength: 8)
-                Button("Cancelar") {
+                Button(tr("Cancelar", "Cancel")) {
                     guard aceitaClique(agora: Date(), ultimaMudanca: modelo.mudouEm) else { return }
                     modelo.cancelar(p.id)
                 }
@@ -186,11 +186,11 @@ struct AgendaView: View {
         let cal = Calendar.current
         switch q {
         case .cotaRenovar(let d):
-            return "quando a cota renovar · \(horaDoPedido(.hora(d)))"
+            return tr("quando a cota renovar · \(horaDoPedido(.hora(d)))", "when the quota renews · \(horaDoPedido(.hora(d)))")
         case .hora(let d):
-            if cal.isDateInToday(d) { return "hoje \(hhmm(d))" }
-            if cal.isDateInTomorrow(d) { return "amanhã \(hhmm(d))" }
-            let dias = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
+            if cal.isDateInToday(d) { return tr("hoje \(hhmm(d))", "today \(hhmm(d))") }
+            if cal.isDateInTomorrow(d) { return tr("amanhã \(hhmm(d))", "tomorrow \(hhmm(d))") }
+            let dias = [tr("dom", "Sun"), tr("seg", "Mon"), tr("ter", "Tue"), tr("qua", "Wed"), tr("qui", "Thu"), tr("sex", "Fri"), tr("sáb", "Sat")]
             let dia = dias[(cal.component(.weekday, from: d) - 1) % 7]
             return "\(dia) \(hhmm(d))"
         }

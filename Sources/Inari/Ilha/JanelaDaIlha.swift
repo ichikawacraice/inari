@@ -59,7 +59,7 @@ final class JanelaDaIlha: NSPanel {
             aoAbrirPerguntas: { [weak self] in self?.abrirEmPerguntas() },
             aoAbrirAlertas: { [weak self] in self?.abrirEmAlertas() },
             aoAbrirMusica: { [weak self] in self?.abrirEmMusica() })
-        let hospedeiro = NSHostingView(rootView: vista)
+        let hospedeiro = NSHostingView(rootView: ComIdioma { vista })
         hospedeiro.sizingOptions = []
         contentView = hospedeiro
 

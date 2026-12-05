@@ -414,6 +414,30 @@ import Testing
     }
 }
 
+@Suite struct ApresentacaoDeContasEmInglesTests {
+    private let sp = TimeZone(identifier: "America/Sao_Paulo")!
+    /// 03/12/2026 (quinta) 17:22 em São Paulo.
+    private let agora = Date(timeIntervalSince1970: 1_796_329_320)
+
+    @Test func rotuloEmIngles() {
+        let conta = ContaGuardada(id: "abcdefgh", nome: "Casa", salva: true, ativa: true)
+        let cota = Cota(
+            cincoHoras: Janela(uso: 30, renovaEm: agora.addingTimeInterval(3600)),
+            semana: Janela(uso: 50, renovaEm: agora.addingTimeInterval(86400)), lidaEm: agora, erro: nil)
+        IdiomaDoApp.$forcado.withValue(.ingles) {
+            let l = linhasDeConta([conta], cotas: ["abcdefgh": cota], agora: agora, fuso: sp)[0]
+            #expect(l.cincoHoras == "5 h 30% · renews 18:22")
+            #expect(l.semana.hasPrefix("Week 50% · renews Fri "))
+            #expect(l.leitura == "read at 17:22")
+            #expect(l.renovaSemana == "Fri")
+            let sem = linhasDeConta([conta], cotas: [:], agora: agora, fuso: sp)[0]
+            #expect(sem.leitura == "No reading · never read")
+            #expect(sem.semana == "Week ?")
+            #expect(textoDoFimDaTroca(ResultadoDaTroca(conta: "a", jaAtiva: true, copiadas: 0, removidas: 0, cortadas: []), nome: "Casa") == "That account is already active.")
+        }
+    }
+}
+
 @Suite struct ProdutoNasLinhasTests {
     private let sp = TimeZone(identifier: "America/Sao_Paulo")!
     private let agora = Date(timeIntervalSince1970: 1_800_000_000)

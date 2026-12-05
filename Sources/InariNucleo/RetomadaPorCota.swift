@@ -81,7 +81,10 @@ public struct ContagemDeRetomada: Sendable, Equatable {
 
     public func texto(agora: Date) -> String {
         let n = sessoes.count
-        return "Retomando \(n) \(n == 1 ? "sessão" : "sessões") em \(segundosRestantes(agora: agora)) s"
+        let s = segundosRestantes(agora: agora)
+        return tr(
+            "Retomando \(n) \(n == 1 ? "sessão" : "sessões") em \(s) s",
+            "Resuming \(n) \(n == 1 ? "session" : "sessions") in \(s) s")
     }
 }
 
