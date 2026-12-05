@@ -206,6 +206,11 @@ private struct LinhaDeContaView: View {
             }
             .padding(.horizontal, 14)
             .frame(height: medidas.linhaDeConta)
+            if let previsao = linha.previsaoDeFim {
+                Text(previsao)
+                    .font(.system(size: 11)).foregroundStyle(Paleta.secundario)
+                    .padding(.horizontal, 14).padding(.bottom, 6)
+            }
             if let pedido = modelo.pedido, pedido.id == linha.id {
                 caixa(pedido).padding(.horizontal, 14).padding(.bottom, 12)
             }

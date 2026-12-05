@@ -76,6 +76,14 @@ final class ModeloDeContas {
     @ObservationIgnored private var vigia = VigiaDeCotas()
     @ObservationIgnored private var vigiaDeTroca = VigiaDeTroca()
     @ObservationIgnored private var vigiaDeTrocaDoCodex = VigiaDeTroca()
+    /// As leituras recentes da janela de 5 h das contas em uso, para prever quando ela acaba (INA-F55).
+    @ObservationIgnored private var historico = HistoricoDeUso()
+    @ObservationIgnored private var vigiaDePrevisao = VigiaDePrevisao()
+    @ObservationIgnored private var vigiaDePrevisaoDoCodex = VigiaDePrevisao()
+    /// Série da prova manual (`INARI_SERIE_DA_COTA`): fica no lugar da série da conta Claude em uso.
+    @ObservationIgnored private var serieDaProva: [LeituraDeUso]? = ProcessInfo.processInfo.environment[
+        "INARI_SERIE_DA_COTA"
+    ].flatMap { serieForcada($0, agora: Date()) }
     @ObservationIgnored private var laco: Task<Void, Never>?
     /// Verdadeiro depois que o laço tentou `retomar()` (antes disso "sem chave" ainda não quer dizer nada).
     @ObservationIgnored private var retomadaTentada = false
@@ -539,8 +547,10 @@ final class ModeloDeContas {
         }
         let contas = contasDoClaude ?? []
         let agora = Date()
-        linhas = linhasDeConta(
+        var montadas = linhasDeConta(
             contas + contasDoCodex, cotas: cotas.merging(cotasDoCodex) { a, _ in a }, agora: agora)
+        let previsoes = preverFins(&montadas, agora: agora)
+        linhas = montadas
         montadasEm = agora
         if let s = sugestao,
            linhas.first(where: { $0.ativa && $0.produto == s.produto })?.id != s.contaEmUso { sugestao = nil }
@@ -551,6 +561,11 @@ final class ModeloDeContas {
                 vigiaDeTrocaDoCodex.avaliar(linhas, limite: limite, produto: .codex),
             ]
             if let nova = novas.compactMap({ $0 }).last { sugestao = nova }
+            // A previsão vence o limite: diz a hora em que acaba (INA-F55).
+            if let p = previsoes[.claude], let nova = sugestaoPorPrevisao(linhas, previsao: p.previsao, produto: .claude),
+               vigiaDePrevisao.avaliar(conta: p.conta, previsao: p.previsao, agora: agora) != nil { sugestao = nova }
+            if let p = previsoes[.codex], let nova = sugestaoPorPrevisao(linhas, previsao: p.previsao, produto: .codex),
+               vigiaDePrevisaoDoCodex.avaliar(conta: p.conta, previsao: p.previsao, agora: agora) != nil { sugestao = nova }
         }
         if estadoDaChave == .sem { estadoDaChave = await leitor.estadoDaChave }
         recalcularPermissao()
@@ -563,6 +578,26 @@ final class ModeloDeContas {
             }
         }
         aoAtualizar?()
+    }
+
+    /// Registra a leitura de 5 h de cada conta em uso, põe "acaba ~HH:MM no ritmo atual" na linha e devolve a
+    /// previsão de cada produto (só quando acaba antes de renovar).
+    private func preverFins(
+        _ linhas: inout [LinhaDeConta], agora: Date
+    ) -> [Produto: (conta: String, previsao: PrevisaoDeFim)] {
+        var previsoes: [Produto: (conta: String, previsao: PrevisaoDeFim)] = [:]
+        for i in linhas.indices where linhas[i].ativa {
+            let l = linhas[i]
+            if l.produto == .claude, let serie = serieDaProva {
+                historico.substituir(conta: l.id, por: serie) // fica no lugar das leituras reais até a série envelhecer
+            } else if let uso = l.usoCincoHoras, let lida = l.lidaEm {
+                historico.registrar(conta: l.id, LeituraDeUso(em: lida, uso: uso, renovaEm: l.cincoHorasRenovaEm))
+            }
+            guard let p = preverFim(historico.leituras(conta: l.id), agora: agora) else { continue }
+            linhas[i].previsaoDeFim = textoDaPrevisaoNaLinha(p)
+            previsoes[l.produto] = (l.id, p)
+        }
+        return previsoes
     }
 
     private func recalcularPermissao() {
@@ -585,3 +620,4 @@ final class Bandeira: Sendable {
         set { trava.withLock { $0 = newValue } }
     }
 }
+

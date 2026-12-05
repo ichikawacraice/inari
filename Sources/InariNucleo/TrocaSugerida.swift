@@ -34,10 +34,13 @@ public struct SugestaoDeTroca: Sendable, Equatable {
     public var usoDestino: Double?
     public var janelaDestino: String?
     public var produto: Produto
+    /// Quando a cota de 5 h acaba no ritmo atual; `nil` = o cartão é do limite.
+    public var previsao: PrevisaoDeFim? = nil
 
     public init(
         contaEmUso: String, nomeEmUso: String, uso: Double, janela: String, destino: String?, nomeDestino: String?,
-        usoDestino: Double?, janelaDestino: String?, produto: Produto = .claude
+        usoDestino: Double?, janelaDestino: String?, produto: Produto = .claude,
+        previsao: PrevisaoDeFim? = nil
     ) {
         self.contaEmUso = contaEmUso
         self.nomeEmUso = nomeEmUso
@@ -48,11 +51,22 @@ public struct SugestaoDeTroca: Sendable, Equatable {
         self.usoDestino = usoDestino
         self.janelaDestino = janelaDestino
         self.produto = produto
+        self.previsao = previsao
     }
 
-    public var texto: String {
+    public var titulo: String { previsao == nil ? "Cota perto do limite" : "A cota vai acabar" }
+
+    public var texto: String { texto(fuso: .current) }
+
+    func texto(fuso: TimeZone) -> String {
         let prefixo = produto == .codex ? "Codex · " : ""
-        let base = prefixo + "Conta \(nomeEmUso) está em \(Int(uso.rounded()))% (\(janela))."
+        let base: String
+        if let previsao {
+            base = prefixo + "No ritmo atual, a cota de \(nomeEmUso) acaba às \(horaCurta(previsao.acabaEm, fuso: fuso)) "
+                + "(renova às \(horaCurta(previsao.renovaEm, fuso: fuso)))."
+        } else {
+            base = prefixo + "Conta \(nomeEmUso) está em \(Int(uso.rounded()))% (\(janela))."
+        }
         guard let nomeDestino else { return base + " Nenhuma outra conta tem folga agora." }
         let rotulo = janelaDestino.map { " (\($0))" } ?? ""
         return base + " A conta \(nomeDestino) tem \(Int((usoDestino ?? 0).rounded()))%\(rotulo)."

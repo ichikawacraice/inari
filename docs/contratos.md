@@ -304,6 +304,14 @@ Clique no nome da conta (ou menu de contexto → **Dar nome**). Grava `nome` na 
 - Com a chave pronta, a conta em uso é relida a cada 1 min e as outras a cada 5 min (contando da última ida à rede de cada uma); a conta em "tentar depois" (429) espera o prazo. Sem a chave (nada guardado, ou ajudante novo), nada é relido até o gesto.
 - Leitura da conta em uso com mais de 10 min (sem a senha, o laço só remonta as linhas a cada minuto para a idade andar): a pílula mostra o % em cinza e a dica "Leitura parada desde HH:MM · abra Contas e clique em Ler cotas".
 
+### Previsão do fim da cota (INA-F55)
+
+- Só a janela de 5 h da conta em uso (Claude e Codex). Cada leitura nova (`lidaEm` diferente) entra numa série em memória; a série zera quando o uso cai mais de 1 ponto ou a renovação muda 10 min ou mais (janela nova), e só guarda os últimos 30 min.
+- Reta por mínimos quadrados: prevê só com 4 leituras ou mais, cobrindo 10 min ou mais, a última com até 10 min, ritmo de 0,05%/min ou mais e R² ≥ 0,8. A hora parte da última leitura: `lidaEm + (100 − uso) / ritmo`. Previsão que cai na renovação ou depois não existe.
+- Linha na aba Contas, sob a conta em uso: "acaba ~21:40 no ritmo atual".
+- Aviso: com o ajuste "Sugerir troca de conta" ligado, quando faltam 20 min ou menos, o cartão da troca sugerida vira "A cota vai acabar" / "No ritmo atual, a cota de X acaba às 21:40 (renova às 22:10)." mais a conta com folga (e o botão "Trocar para Y") ou "Nenhuma outra conta tem folga agora.". Um aviso por janela; outro só se a previsão adiantar 15 min ou mais. Se o cartão do limite e o da previsão chegam juntos, fica o da previsão.
+- Prova manual: `INARI_SERIE_DA_COTA="50,53,…,80"` (um valor por minuto terminando na abertura, renovação em +90 min) fica no lugar da série da conta Claude em uso até envelhecer (10 min).
+
 ### Mensagens de erro da troca e do adicionar
 
 | Erro | Mensagem |
