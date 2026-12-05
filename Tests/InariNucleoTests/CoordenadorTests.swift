@@ -92,6 +92,18 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
         #expect(sinais == [.ficouParada(sessao: "a")])
     }
 
+    /// O `idle_prompt` não traz a última fala (INA-F52): ela vem do fim do transcript.
+    @Test func sessaoParadaLeAUltimaFalaDoTranscript() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("f52-\(UUID().uuidString).jsonl")
+        try #"{"type":"assistant","message":{"content":[{"type":"text","text":"Gate verde. Posso mergear?"}]}}"#
+            .write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        var aviso = envelope("Notification", tipoDeAviso: "idle_prompt")
+        aviso.evento.transcricao = url.path
+        let lista = await entregar(Coordenador(), aviso)
+        #expect(lista.first?.evento.ultimaMensagem == "Gate verde. Posso mergear?")
+    }
+
     /// /clear e a compactação trocam de sessão na mesma janela: a raposinha não acena tchau nem oi.
     @Test func clearECompactNaoAcenam() async {
         let c = Coordenador()

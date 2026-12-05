@@ -321,7 +321,12 @@ public actor Coordenador {
 
     private func marcarParada(_ envelope: Envelope) {
         lista.removeAll { $0.tipo == .sessaoParada && $0.sessao == envelope.evento.sessao }
-        lista.append(criar(envelope, tipo: .sessaoParada, criadaEm: agora(), expiraEm: nil))
+        var parada = criar(envelope, tipo: .sessaoParada, criadaEm: agora(), expiraEm: nil)
+        // O `idle_prompt` do Claude não traz a última fala (INA-F52); o `Stop` do Codex traz.
+        if parada.evento.ultimaMensagem == nil {
+            parada.evento.ultimaMensagem = ultimaMensagemDoTranscript(parada.evento.transcricao)
+        }
+        lista.append(parada)
     }
 
     private func removerAvisos(da sessao: String) {

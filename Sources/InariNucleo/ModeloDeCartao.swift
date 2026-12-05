@@ -31,6 +31,8 @@ public struct ModeloDeCartao: Sendable, Equatable {
     public var link: URL?
     /// Dica do cabeçalho: pasta inteira e id completo da sessão.
     public var dica: String = ""
+    /// Pergunta ao operador em destaque (fim da última fala da sessão parada, INA-F52); `nil` quando não há.
+    public var destaque: String? = nil
     /// Linha de estado do cartão (ex.: pedido que já está no app do Claude); `nil` quando não há.
     public var nota: String? = nil
     public var produto: Produto = .claude
@@ -105,8 +107,15 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         if p.soltoNoApp { return montar("Pergunta", "", soltas) }
         return montar("Pergunta", "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
     case .sessaoParada:
-        let completo = p.evento.ultimaMensagem.flatMap { $0.isEmpty ? nil : $0 } ?? "A sessão terminou o turno."
-        return montar("Esperando você", completo, [.abrirNoClaude, .dispensar])
+        guard let fala = p.evento.ultimaMensagem, !fala.isEmpty else {
+            return montar("Esperando você", "A sessão terminou o turno.", [.abrirNoClaude, .dispensar])
+        }
+        // INA-F52: resumo sem markdown, a pergunta final em destaque e o texto legível no "Ver tudo".
+        let r = resumirTurno(fala)
+        var m = montar("Esperando você", r.legivel, resumo: r.resumo, [.abrirNoClaude, .dispensar])
+        m.destaque = r.pergunta
+        if r.cobreTudo { m.corpoCompleto = m.corpo }
+        return m
     case .turnoFalhou:
         return montar("O turno falhou", p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
     case .sessaoSugerida:
