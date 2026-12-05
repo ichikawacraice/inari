@@ -84,10 +84,10 @@
 
 - Produz: `MedidasDaIlha.alturaMinima`, que passa a ser 236 (normal) e 184 (compacto).
 
-- [ ] **Passo 1:** atualizar os testes. As linhas 9, 22, 43 e 44 esperam 236 / 184 / `alturaAberta(conteudo: 50, …)` == 236 / 184. Conferir os outros testes do arquivo que dependem do mínimo.
-- [ ] **Passo 2:** `swift test --filter GeometriaDaIlhaTests` → FAIL.
-- [ ] **Passo 3:** mudar os valores e acrescentar as cores na `Paleta`.
-- [ ] **Passo 4:** mesmo comando + `swift build` → PASS.
+- [x] **Passo 1:** atualizar os testes. As linhas 9, 22, 43 e 44 esperam 236 / 184 / `alturaAberta(conteudo: 50, …)` == 236 / 184. Conferir os outros testes do arquivo que dependem do mínimo.
+- [x] **Passo 2:** `swift test --filter GeometriaDaIlhaTests` → FAIL.
+- [x] **Passo 3:** mudar os valores e acrescentar as cores na `Paleta`.
+- [x] **Passo 4:** mesmo comando + `swift build` → PASS.
 
 ### Tarefa 2: a raposinha reage à aba
 
@@ -103,15 +103,15 @@
   - Com birra (`fimDaBirra != nil`), lembrete aberto (`!lembretes.isEmpty`) ou `haPendencia`, também não faz nada, mesmo com uma cena diferente de `.ouvindo`. A pendência já põe a base em ouvindo.
   - Fora isso, chama `tocar(cena)`, que acorda se estiver dormindo.
 
-- [ ] **Passo 1: testes.**
+- [x] **Passo 1: testes.**
   - `abaMudouTocaACena`: repouso, `abaMudou(para: .pensar)` → `reacao == .pensar`.
   - `abaMudouSemCenaNaoMexe`: `abaMudou(para: nil)` → `.repouso`.
   - `abaMudouComPendenciaNaoMexe`: `pendenciasMudaram(para: 1)`, depois `abaMudou(para: .digitando)` → `.ouvindo`.
   - `abaMudouNaBirraNaoMexe`: 5 cliques rápidos (veja o teste de birra existente), depois `abaMudou(para: .pensar)` → a reação continua a mesma de antes.
   - `cenaDaAbaVoltaParaABase`: `abaMudou(para: .pensar)`, depois `animacaoTerminou()` → `.repouso`.
-- [ ] **Passo 2:** `swift test --filter ReacaoTests` → FAIL: `abaMudou` não existe.
-- [ ] **Passo 3:** implementar.
-- [ ] **Passo 4:** mesmo comando + `swift build` → PASS.
+- [x] **Passo 2:** `swift test --filter ReacaoTests` → FAIL: `abaMudou` não existe.
+- [x] **Passo 3:** implementar.
+- [x] **Passo 4:** mesmo comando + `swift build` → PASS.
 
 ### Tarefa 3: linha do tempo e atalhos da agenda
 
@@ -147,7 +147,7 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
 - `amanhaAs9` é amanhã às 09:00.
 - A ordem é essa mesma.
 
-- [ ] **Passo 1: testes**, com o calendário em São Paulo e datas fixas como em `AgendaTests`.
+- [x] **Passo 1: testes**, com o calendário em São Paulo e datas fixas como em `AgendaTests`.
   - `vaziaSemNada`.
   - `hojeEAmanha`: 2 pedidos hoje e 1 amanhã → `[.dia(.hoje), p1, p2, .dia(.amanha), p3]`.
   - `marcoEntraNaOrdem`: cota às 14:05, pedidos às 14:05 e 18:30 → `[.dia(.hoje), .marcoDaCota, p1405, p1830]`.
@@ -157,9 +157,9 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
   - `soAmanhaAindaAbreComHoje`.
   - Atalhos às 11:58 → `[emUmaHora(13:00), hojeAs22(22:00), amanhaAs9(09:00 amanhã)]`.
   - Atalhos às 21:30 → sem `hojeAs22`.
-- [ ] **Passo 2:** `swift test --filter LinhaDoTempoDaAgendaTests` → FAIL.
-- [ ] **Passo 3:** implementar.
-- [ ] **Passo 4:** mesmo comando + `swift build` → PASS.
+- [x] **Passo 2:** `swift test --filter LinhaDoTempoDaAgendaTests` → FAIL.
+- [x] **Passo 3:** implementar.
+- [x] **Passo 4:** mesmo comando + `swift build` → PASS.
 
 ### Tarefa 4: entregues hoje
 
@@ -172,10 +172,10 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
 **Interfaces:**
 - Produz: `public func entreguesHoje(_ itens: [ItemDoKit], agora: Date, calendario: Calendar) -> Int`. Conta os itens cuja `entrega?.em ?? atualizadoEm` cai no mesmo dia de `agora`, pelo `calendario`.
 
-- [ ] **Passo 1: teste** `entreguesHojeContaSoODia`: 2 itens de hoje, 1 de ontem e 1 sem data → 2. Usar o construtor de item que o arquivo de teste já tem.
-- [ ] **Passo 2:** `swift test --filter PainelDeSessoesTests` → FAIL.
-- [ ] **Passo 3:** implementar.
-- [ ] **Passo 4:** mesmo comando + `swift build` → PASS.
+- [x] **Passo 1: teste** `entreguesHojeContaSoODia`: 2 itens de hoje, 1 de ontem e 1 sem data → 2. Usar o construtor de item que o arquivo de teste já tem.
+- [x] **Passo 2:** `swift test --filter PainelDeSessoesTests` → FAIL.
+- [x] **Passo 3:** implementar.
+- [x] **Passo 4:** mesmo comando + `swift build` → PASS.
 
 ### Tarefa 5: topo com rótulo e palco da raposinha
 
@@ -188,14 +188,14 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
 - Consome: `Paleta.*` (T1) e `modelo.humor.abaMudou(para:)` (T2).
 
 **Passos:**
-- [ ] **Passo 1: topo.**
+- [x] **Passo 1: topo.**
   - `icone(_:ativo:)` passa a ter 34 pt de largura (era 44).
   - Na aba ativa, `iconeDaAba` mostra ícone + rótulo curto: 12 pt semibold, `Paleta.texto`, cápsula `capsulaDaAba`, padding horizontal de 10 e altura 30.
   - O número laranja das inativas continua no canto.
   - Os rótulos curtos: `tr("Avisos","Alerts")`, `tr("Perguntas","Questions")`, `tr("Sessões","Sessions")`, `tr("Música","Music")`, `tr("Contas","Accounts")`, `tr("Agenda","Schedule")`, `tr("Ajustes","Settings")`.
   - O rótulo de acessibilidade não muda.
   - A troca de aba anima a cápsula com `matchedGeometryEffect`. Com "Reduzir movimento", não anima.
-- [ ] **Passo 2: palco.**
+- [x] **Passo 2: palco.**
   - Trocar `nomeEEstado` por `palco`.
   - Atrás da raposinha, um disco `Circle().fill(Paleta.discoDoPalco)` com o lado `medidas.raposinha + 8`, centrado nela.
   - Abaixo do disco, um `VStack(alignment: .leading, spacing: 2)` com largura `medidas.inicioDoConteudo - 30`:
@@ -219,10 +219,10 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
   - Para a linha da agenda, mova o formatador `horaDoPedido` da `AgendaView` para uma função `textoDaHoraDoPedido(_:)` de arquivo, em `AgendaView.swift`, `internal`. **Esse arquivo é da T7: a T5 só chama a função; quem a cria é a T7.** Por isso a T5 vai na onda depois da T7, ou, mais simples, a T5 mostra a linha da agenda só depois da T7 (veja Ondas).
   - O texto "Inari" sai.
   - Para acessibilidade, o `VStack` é um elemento só: "número rótulo, linha".
-- [ ] **Passo 3: cena por aba.**
+- [x] **Passo 3: cena por aba.**
   - `.onChange(of: estado.aba)` chama `modelo.humor.abaMudou(para: cena(da: aba))`, mas só com a ilha aberta e fora do modo reunião (`modelo.reuniao == nil`).
   - `cena(da:)` segue as decisões assumidas.
-- [ ] **Passo 4:** `swift build` → 0 erros. `swift test` → tudo PASS.
+- [x] **Passo 4:** `swift build` → 0 erros. `swift test` → tudo PASS.
 
 ### Tarefa 6: Sessões A
 
@@ -235,13 +235,13 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
 - Consome: `Paleta.*` (T1) e `entreguesHoje(_:agora:calendario:)` (T4).
 
 **Passos:**
-- [ ] **Passo 1: resumo.**
+- [x] **Passo 1: resumo.**
   - O `topo` vira uma linha de chips, cápsulas `elevada`, 11 pt, altura 22: "Ausente ligado · desde HH:mm" em laranja ou "Ausente desligado", depois "N em andamento", depois "N entregues hoje" com um ponto `salvia`.
   - O aviso "Sem o status do app…" continua embaixo, 11 pt `secundario`.
-- [ ] **Passo 2: grupo.**
+- [x] **Passo 2: grupo.**
   - Rótulo da seção: `"\(sigla) · \(sessoes.count)"`, 11 pt semibold, maiúsculas, `tracking(0.8)`, `secundario`.
   - As sessões ficam num fundo `cartao` com raio 12, uma `linhaDeSessao` cada, com divisória 1 pt `trilho` entre elas.
-- [ ] **Passo 3: `linhaDeSessao(_ c:)`.**
+- [x] **Passo 3: `linhaDeSessao(_ c:)`.**
   - Botão que alterna o detalhe. Altura mínima 32, padding horizontal 12.
   - Da esquerda para a direita:
     - o rótulo, 12 pt bold;
@@ -254,15 +254,15 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
     - motivo, a pergunta que espera ("Esperando você em …"), PR e o `detalhe(c)` de hoje;
     - o botão "Abrir sessão" (`BotaoContorno`), só aqui.
   - Não existe mais o cartão com botão em toda sessão nem um bloco à parte de "precisa de você".
-- [ ] **Passo 4: linhas recolhidas no fim de cada grupo.**
+- [x] **Passo 4: linhas recolhidas no fim de cada grupo.**
   - "Na fila sem dona · N" abre a lista de hoje.
   - "Outras sessões · N" abre as linhas `outras` de hoje.
   - Os dois no mesmo estilo de linha (chevron, 12 pt `secundario`, altura 30).
-- [ ] **Passo 5: rodapé.**
+- [x] **Passo 5: rodapé.**
   - "Entregues · N hoje · M em 30 dias", com ponto `salvia`, é uma linha recolhida que abre a lista atual dos entregues (com "Ver mais").
   - Os cartões de entrega viram linhas: rótulo, título e hora, e o desfecho no detalhe aberto.
   - `UsoDoComputadorView` continua, com o rótulo fechado no mesmo estilo de linha recolhida.
-- [ ] **Passo 6:** `swift build` → 0 erros.
+- [x] **Passo 6:** `swift build` → 0 erros.
 
 ### Tarefa 7: Agendar A
 
@@ -276,7 +276,7 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
 - Produz: `func textoDaHoraDoPedido(_ q: QuandoDoPedido) -> String` (internal, livre no arquivo; é o atual `horaDoPedido`), que a T5 usa.
 
 **Passos:**
-- [ ] **Passo 1: compor.**
+- [x] **Passo 1: compor.**
   - Cartão `cartao` com raio 12 e padding 12.
   - O rótulo "NOVO PEDIDO" no estilo de seção.
   - O `TextField` de hoje, com fundo `preto`, borda 1 pt `trilho` e raio 8.
@@ -284,13 +284,13 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
     - **Pílula "Para":** um `Menu` com as mesmas seções do Picker de hoje. Cápsula `elevada` com borda `bordaElevada`, altura 28. Texto "Para" em `secundario` + o nome escolhido (ou "Escolha") + "▾".
     - **Pílula "Quando":** um `Menu` com "Hora…", que mostra o `DatePicker` compacto em linha logo abaixo, e "Quando a cota renovar" (desligado sem renovação). O rótulo mostra "hoje 18:30", "amanhã 09:00" ou "quando a cota renovar".
   - A recusa continua ao lado do botão.
-- [ ] **Passo 2: atalhos.**
+- [x] **Passo 2: atalhos.**
   - Uma linha de chips de 24 pt.
   - Primeiro o da cota, se `renovacaoDaCota != nil`: "Quando a cota renovar · HH:mm", borda tracejada `bordaBrasa`, texto `laranjaClaro`.
   - Depois um chip por `atalhosDeHora(agora: Date(), calendario: .current)`, com fundo `elevada` e texto `textoSuave`: "em 1 h", "hoje 22:00", "amanhã 09:00".
   - O toque escolhe o quando (`opcao`/`hora`). Não agenda.
   - O chip escolhido fica com a borda laranja.
-- [ ] **Passo 3: linha do tempo.**
+- [x] **Passo 3: linha do tempo.**
   - Com a lista vazia, "Nada agendado." em `secundario`.
   - Senão, um `ForEach(linhasDaAgenda(...))`:
     - `.dia`: o rótulo de seção "Hoje", "Amanhã" ou "sex 05/12".
@@ -299,7 +299,7 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
       - a hora, 13 pt bold, na coluna de 44 pt à direita;
       - um trilho vertical de 1 pt `trilho` com um ponto `texto` de 9 pt;
       - o cartão `cartao`, raio 10: a 1ª linha do texto (12 pt, 1 linha), "→ destino.nome" (11 pt `secundario`), e o botão × (`xmark`, 28×28, `secundario`, acessibilidade "Cancelar pedido") com a mesma trava `aceitaClique` de hoje.
-- [ ] **Passo 4:** `swift build` → 0 erros. `swift test` → PASS.
+- [x] **Passo 4:** `swift build` → 0 erros. `swift test` → PASS.
 
 ### Tarefa 8: artefato e docs
 
@@ -309,10 +309,25 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
 - Artefato: `Sessoes-A.dc.html` e `Avisos.dc.html` (scratchpad).
 - Mudar: `docs/raposinha/biblia.md`, com a seção "Palco: uma cena por aba".
 
-- [ ] Tirar o bloco "Precisa de você" de Sessões A, deixando a sessão que espera como linha, e tirar "Para saber" de Avisos. Republicar.
-- [ ] Na bíblia, um parágrafo com a tabela aba → cena e a regra: aviso aberto vence a cena.
+- [x] Tirar o bloco "Precisa de você" de Sessões A, deixando a sessão que espera como linha, e tirar "Para saber" de Avisos. Republicar.
+- [x] Na bíblia, um parágrafo com a tabela aba → cena e a regra: aviso aberto vence a cena.
 
 ## Ondas
 - **Onda 1:** Tarefas 1, 2, 3, 4.
 - **Onda 2:** Tarefas 6, 7, 8.
 - **Onda 3:** Tarefa 5, que usa `textoDaHoraDoPedido` da T7.
+
+## Andamento
+
+- Tarefa 1: feita (onda 1, commit bb439f9, `swift test --filter GeometriaDaIlhaTests` → PASS)
+- Tarefa 2: feita (onda 1, commit 9a523ff, `swift test --filter ReacaoTests` → PASS)
+- Tarefa 3: feita (onda 1, commit d36bc68, `swift test --filter LinhaDoTempoDaAgendaTests` → PASS)
+- Tarefa 4: feita (onda 1, commit 1fb749b, `swift test --filter PainelDeSessoesTests` → PASS)
+- Tarefa 6: feita (onda 2, commit 36f675e; ajuste 52dc6a2: grupo vazio sem " · 0", linha recolhida 24 pt)
+- Tarefa 7: feita (onda 2, commit 05ce1b1, `swift build` → 0 erros)
+- Tarefa 8: feita (onda 2, artefato versão 1796488601-444c; bíblia no commit 3802c4e)
+- Tarefa 5: feita (onda 3, commit 3802c4e, `swift test` → 1099 PASS, `scripts/montar-app.sh` OK)
+- Decisão: o PR da executora aparece só no detalhe da linha de sessão, não na linha — linha de 32 pt não comporta — custo se errado: um toque a mais para ver o PR.
+- Decisão: escolhida a hora em "Quando ▾ → Escolher hora", o seletor de data fica visível até agendar — sem ele não há como corrigir a hora — custo se errado: o cartão cresce 30 pt.
+- Decisão: o atalho "hoje 22:00" some a partir das 21:00 — com menos de 1 h ele duplica "em 1 h" — custo se errado: falta o atalho entre 21:00 e 22:00.
+- Prova: renders fora da tela (ImageRenderer) de Sessões, Agendar e topo; o build abriu no app, mas a captura de tela real não foi feita (sem permissão de gravação de tela na sessão).
