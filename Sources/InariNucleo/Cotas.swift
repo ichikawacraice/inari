@@ -13,6 +13,11 @@ public struct Janela: Sendable, Equatable, Codable {
 
 public enum ErroDeCota: String, Sendable, Codable {
     case venceu, limite, rede, formato
+
+    /// Passa sozinho na próxima leitura: o último uso bom continua valendo na tela.
+    public static func passageiro(_ erro: ErroDeCota) -> Bool {
+        erro == .limite || erro == .rede
+    }
 }
 
 /// A cota de uma conta. O erro não apaga o último uso bom: `cincoHoras`, `semana` e `lidaEm` ficam da última leitura certa.

@@ -141,7 +141,9 @@ public func linhasDeConta(
     return ordenadas.map { conta, nome, _ in
         let cota = cotas[conta.id]
         let leitura = leituraDe(cota, agora: agora, fuso: fuso)
-        let lida = cota?.erro == nil ? cota : nil
+        // Erro passageiro (limite da API, rede) mantém o último uso bom: a conta em uso é lida a cada minuto e leva 429
+        // com frequência (INA-F68); a pílula fica cinza pela idade (`CotaDaBarra.idadeDeParada`), não some.
+        let lida = cota?.erro.map(ErroDeCota.passageiro) ?? true ? cota : nil
         let cinco = lida?.cincoHoras
         let sem = lida?.semana
         return LinhaDeConta(
