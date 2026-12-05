@@ -29,13 +29,17 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
 
     /// Idioma da interface: o do macOS ou um fixo (INA-F64).
     public var idioma: PreferenciaDeIdioma = .automatico
+    /// Lembrete raro de apoio na aba Ajustes (INA-F58).
+    public var lembrarDeApoiar = true
+    /// Quando o lembrete apareceu (ou começou a contar); `nil` antes disso.
+    public var ultimoLembreteDeApoio: Date?
 
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio
     }
 
     public init(from decoder: Decoder) throws {
@@ -58,6 +62,8 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         pediuAcessibilidade = try c.decodeIfPresent(Bool.self, forKey: .pediuAcessibilidade) ?? p.pediuAcessibilidade
         retomarPorCota = try c.decodeIfPresent(Bool.self, forKey: .retomarPorCota) ?? p.retomarPorCota
         idioma = (try? c.decodeIfPresent(PreferenciaDeIdioma.self, forKey: .idioma)) ?? p.idioma
+        lembrarDeApoiar = try c.decodeIfPresent(Bool.self, forKey: .lembrarDeApoiar) ?? p.lembrarDeApoiar
+        ultimoLembreteDeApoio = try c.decodeIfPresent(Date.self, forKey: .ultimoLembreteDeApoio)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -78,5 +84,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(pediuAcessibilidade, forKey: .pediuAcessibilidade)
         try c.encode(retomarPorCota, forKey: .retomarPorCota)
         try c.encode(idioma, forKey: .idioma)
+        try c.encode(lembrarDeApoiar, forKey: .lembrarDeApoiar)
+        try c.encodeIfPresent(ultimoLembreteDeApoio, forKey: .ultimoLembreteDeApoio)
     }
 }

@@ -16,6 +16,13 @@ struct AjustesView: View {
 
     var body: some View {
         // Sem `ScrollView` própria: a ilha rola e mede o conteúdo inteiro.
+        VStack(spacing: 0) {
+            LembreteDeApoioView(modelo: modelo, altura: medidas.botao)
+            configuracoesRapidas
+        }
+    }
+
+    private var configuracoesRapidas: some View {
         VStack(spacing: 8) {
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow(alignment: .top) {

@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 final class JanelaDeConfiguracoes {
     private let janela: NSWindow
-    private let selecao = SelecaoDeConfiguracao()
+    private let selecao = SelecaoDeConfiguracao.compartilhada
 
     init(modelo: ModeloDoApp) {
         janela = JanelaComAtalhoDeSair(
