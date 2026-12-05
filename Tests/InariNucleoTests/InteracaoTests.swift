@@ -38,6 +38,22 @@ private func p(_ tipo: Pendencia.Tipo = .permissao, sessao: String = "s1", expir
         #expect(decisao(para: .dispensar, em: p(.sessaoParada)) == .semDecisao)
     }
 
+    @Test func permitirSempreDecide() {
+        var perm = p(.permissao)
+        perm.evento.ferramenta = "Bash"
+        perm.evento.entrada = .objeto(["command": .texto("swift test --help")])
+        perm.evento.sugestoes = .lista([.objeto([
+            "type": .texto("addRules"),
+            "rules": .lista([.objeto(["toolName": .texto("Bash"), "ruleContent": .texto("swift test *")])]),
+            "behavior": .texto("allow"),
+            "destination": .texto("localSettings"),
+        ])])
+        #expect(decisao(para: .permitirSempre, em: perm)
+            == .permitirSempre(regras: [RegraDePermissao(ferramenta: "Bash", conteudo: "swift test *")]))
+        #expect(decisao(para: .permitirSempre, em: p(.permissao)) == .permitir)
+        #expect(Desfecho(.permitirSempre).rotulo == "Sempre permitido")
+    }
+
     @Test func abrirNoClaudeSoLiberaQuemEspera() {
         // Pedido que espera resposta: o Inari solta e o aviso nativo assume.
         #expect(decisao(para: .abrirNoClaude, em: p(.permissao)) == .semDecisao)

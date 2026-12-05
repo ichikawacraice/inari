@@ -76,6 +76,13 @@ struct CartaoView: View {
             if let nota = m.nota {
                 Text(nota).font(.system(size: 12, weight: .semibold)).foregroundStyle(Paleta.laranja)
             }
+            if desfecho == nil, let regra = m.regraSempre {
+                Text(regra).font(.system(size: 11))
+                    .foregroundStyle(m.regraSempreArriscada ? Paleta.laranja : Paleta.secundario)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
             HStack(spacing: 8) {
                 if let desfecho {
                     Text(desfecho.rotulo).font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.secundario)
@@ -94,7 +101,7 @@ struct CartaoView: View {
     /// Primeira ação (que não é abrir no Claude) = cheio; segunda = contorno; abrir = texto à direita.
     /// Sem ação a decidir (só Dispensar), abrir a sessão vira o botão cheio, também no compacto.
     @ViewBuilder private func botoes(_ m: ModeloDeCartao, altura: CGFloat, incluirAbrirSessao: Bool) -> some View {
-        let normais = m.acoes.filter { $0 != .abrirNoClaude }
+        let normais = m.acoes.filter { $0 != .abrirNoClaude && (incluirAbrirSessao || $0 != .permitirSempre) }
         let abrirEhPrincipal = m.acoes.contains(.abrirNoClaude) && normais.allSatisfy { $0 == .dispensar }
         if abrirEhPrincipal {
             let abrir = pendencia.ehPerguntaNoApp ? rotulo(.abrirNoClaude) : "Abrir sessão"
@@ -212,6 +219,7 @@ struct CartaoView: View {
     private func rotulo(_ acao: Acao) -> String {
         switch acao {
         case .permitir: "Permitir"
+        case .permitirSempre: "Sempre permitir"
         case .negar: "Negar"
         case .responder: "Responder"
         case .abrirNoClaude: "Abrir no \(pendencia.produto.nome)"

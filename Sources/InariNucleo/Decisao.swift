@@ -2,6 +2,8 @@ import Foundation
 
 public enum Decisao: Codable, Sendable, Equatable {
     case permitir
+    /// Permite e grava a regra nas regras locais do projeto (INA-F48).
+    case permitirSempre(regras: [RegraDePermissao])
     case negar(mensagem: String)
     case responder(respostas: [String: String])
     case semDecisao
@@ -9,12 +11,29 @@ public enum Decisao: Codable, Sendable, Equatable {
 
 /// JSON de stdout do hook para a decisão, ou `nil` quando nada deve ser escrito
 /// (o Claude Code segue com o aviso nativo).
-public func saidaDoHook(para evento: EventoDeHook, decisao: Decisao) -> Data? {
+public func saidaDoHook(para evento: EventoDeHook, decisao: Decisao, produto: Produto = .claude) -> Data? {
     guard evento.esperaResposta else { return nil }
     let saida: [String: Any]
     switch (evento.nome, decisao) {
     case ("PermissionRequest", .permitir):
         saida = permissao(["behavior": "allow"])
+    case ("PermissionRequest", .permitirSempre(let regras)):
+        // Confere de novo: só grava a regra que o hook mesmo calcularia, senão libera sem gravar.
+        guard regraParaSempre(de: evento, produto: produto)?.regras == regras else {
+            saida = permissao(["behavior": "allow"])
+            break
+        }
+        let lista: [[String: Any]] = regras.map { r in
+            var regra: [String: Any] = ["toolName": r.ferramenta]
+            if let c = r.conteudo { regra["ruleContent"] = c }
+            return regra
+        }
+        saida = permissao([
+            "behavior": "allow",
+            "updatedPermissions": [[
+                "type": "addRules", "behavior": "allow", "destination": "localSettings", "rules": lista,
+            ] as [String: Any]],
+        ])
     case ("PermissionRequest", .negar(let mensagem)):
         saida = permissao(["behavior": "deny", "message": mensagem])
     case ("PreToolUse", .responder(let respostas)) where evento.ferramenta == "AskUserQuestion":

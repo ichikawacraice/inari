@@ -4,16 +4,25 @@ Descreve o que o código faz hoje. Fontes: `EventoDeHook.swift`, `Decisao.swift`
 
 ## Eventos de hook e o que cada um vira
 
-O Claude Code chama o `inari-hook` com o JSON do evento no stdin. O hook só lê os campos `hook_event_name`, `session_id`, `cwd`, `transcript_path`, `permission_mode`, `agent_id`, `tool_name`, `tool_input`, `tool_response`, `notification_type`, `message`, `reason` e `last_assistant_message`; o resto é ignorado.
+O Claude Code chama o `inari-hook` com o JSON do evento no stdin. O hook só lê os campos `hook_event_name`, `session_id`, `cwd`, `transcript_path`, `permission_mode`, `agent_id`, `tool_name`, `tool_input`, `tool_response`, `notification_type`, `message`, `reason`, `last_assistant_message` e `permission_suggestions`; o resto é ignorado.
 
 Eventos que **esperam resposta** (o Claude Code fica parado até o hook responder):
 
 | Evento | Quando | Vira |
 |---|---|---|
-| `PermissionRequest` (qualquer ferramenta, menos `AskUserQuestion`) | permissão pedida | cartão "permissão": Permitir, Negar, Abrir no Claude |
+| `PermissionRequest` (qualquer ferramenta, menos `AskUserQuestion`) | permissão pedida | cartão "permissão": Permitir, Negar, Sempre permitir (quando há regra, ver abaixo), Abrir no Claude |
 | `PreToolUse` com `tool_name = AskUserQuestion` | pergunta ao operador | cartão "pergunta": Responder, Abrir no Claude |
 
 O `PermissionRequest` de `AskUserQuestion` **não decide e não espera**: a pergunta vai pelo `PreToolUse`. Um "permitir" no `PermissionRequest` liberaria a ferramenta sem resposta.
+
+**Sempre permitir (INA-F48).** Fonte: `RegraDeSempre.swift`; decisão em `docs/adr/2026-12-04-sempre-permitir-pelas-regras-locais.md`. O botão aparece só no cartão normal (não na linha compacta) de um `PermissionRequest` do **Claude** ainda esperando, quando `regraParaSempre` acha regra:
+
+- `Bash`: as entradas `addRules` + `allow` de `permission_suggestions` (o que o próprio Claude Code gravaria). Sem botão se não há nenhuma ou se alguma regra não é `Bash` com conteúdo. A regra vem **com aviso** (texto em laranja, sem confirmação extra) quando ela ou o comando cru (trecho por trecho, separado por `&&`, `||`, `;`, `|`, `&`) começa por comando destrutivo, de rede, de elevação ou interpretador (`rm`, `mv`, `cp`, `sudo`, `curl`, `ssh`, `bash`, `python3`, `npx`, `docker`…), tem `` ` ``, `$(` ou `>` para arquivo, ou é `git`/`gh`/`npm` fora dos subcomandos seguros (`git status|diff|log|show|add|commit|fetch|…`, `gh pr|run|issue|repo view|list|diff|checks|status|watch`, `npm test|run <script>|lint|build|typecheck`).
+- `Edit`/`Write`/`MultiEdit`/`NotebookEdit` (regra `Edit`) e `Read` (regra `Read`): o Inari monta `/<pasta do arquivo relativa ao cwd>/**`, ou `/<arquivo>` na raiz. Sem botão fora do `cwd` (symlink resolvido, sem diferenciar maiúsculas), com curinga (`* ? [ ] { } \`) no caminho, ou em `.claude`, `.git`, `.gitconfig`, `.gitmodules`, `.mcp.json`, `.husky`, `.vscode`, `.env*`.
+- Ferramenta MCP (`mcp__…`): regra da ferramenta inteira, sem `ruleContent`, com aviso. Exceção: `…__start_session` fica sem botão (o cartão "Sessão sugerida" depende desse pedido). `WebFetch`: `domain:<host da url>`, com aviso.
+- `WebSearch`, `Skill`, `Task` e outras, e o Codex: sem botão. Com aviso, o botão continua: quem decide é o operador (INA-F48). O Codex reserva `updatedPermissions` e falha fechado.
+
+A linha acima dos botões diz o que será gravado: `Sempre permitir grava Bash(swift test *) em .claude/settings.local.json — vale no projeto inteiro, em todos os worktrees`. Quem grava é o Claude Code (destino `localSettings`); numa sessão em worktree, o arquivo é o do checkout principal (medido no 2.1.335), e a regra vale nos outros worktrees.
 
 Eventos que **não esperam** (o hook sai logo, sem escrever nada):
 
@@ -74,6 +83,7 @@ Decisão (formato do `Codable` do Swift):
 - `{"negar":{"mensagem":"..."}}`
 - `{"responder":{"respostas":{"<texto da pergunta>":"<resposta>"}}}`
 - `{"semDecisao":{}}`
+- `{"permitirSempre":{"regras":[{"ferramenta":"Bash","conteudo":"swift test *"}]}}`
 
 Eventos que não esperam resposta recebem `semDecisao` logo após a confirmação.
 
@@ -90,6 +100,7 @@ O hook sempre sai com código 0 e nunca escreve em stderr. Qualquer falha (app f
 
 - `PermissionRequest` + permitir: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`
 - `PermissionRequest` + negar: o mesmo com `"behavior":"deny","message":"..."`.
+- `PermissionRequest` + permitirSempre: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow","updatedPermissions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"swift test *"}],"behavior":"allow","destination":"localSettings"}]}}}`. O hook recalcula a regra pelo evento e pelo produto; se não bate com a da decisão (ou é Codex), escreve só o `allow`.
 - `PreToolUse` de `AskUserQuestion` + responder: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","updatedInput":{...entrada original..., "answers":{"<pergunta>":"<resposta>"}}}}`. Só sai se `questions` é uma lista não vazia, há respostas e toda chave de resposta é o texto de uma pergunta; senão, nada é escrito. Múltipla escolha vira uma resposta com as opções separadas por `, `.
 - `semDecisao`, evento que não espera ou combinação inesperada: nada é escrito.
 
@@ -361,7 +372,7 @@ O que muda em relação ao Claude (só para envelope `codex`):
 
 | Evento do Codex | Efeito no app |
 |---|---|
-| `PermissionRequest` | igual ao Claude: cartão "permissão" com Permitir, Negar, Abrir no Codex. No Codex o hook roda **antes** do pedido nativo: o terminal só mostra o pedido depois que o Inari solta o hook (prazo de 115 s ou "Abrir no Codex") |
+| `PermissionRequest` | igual ao Claude: cartão "permissão" com Permitir, Negar, Abrir no Codex (sem Sempre permitir: o Codex reserva `updatedPermissions`). No Codex o hook roda **antes** do pedido nativo: o terminal só mostra o pedido depois que o Inari solta o hook (prazo de 115 s ou "Abrir no Codex") |
 | `Stop` | fecha pedidos abertos da sessão (como no Claude) e agenda "Esperando você" para **60 s** depois (o Codex não tem `Notification idle_prompt`); com uma pergunta do Codex aberta na sessão, o cartão não aparece (o sinal da raposinha sai igual) |
 | `UserPromptSubmit`, `PermissionRequest`, `SessionStart`, `SessionEnd`, `Interrupt` | cancelam o "Esperando você" agendado da sessão |
 | `Interrupt` | fecha, sem decisão, os pedidos abertos da sessão |

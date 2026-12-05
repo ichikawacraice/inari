@@ -23,7 +23,7 @@ let decisao = ClienteDeSocket.enviar(
     esperarAte: evento.esperaResposta ? .seconds(120) : .milliseconds(200)
 )
 
-if let saida = saidaDoHook(para: evento, decisao: decisao) {
+if let saida = saidaDoHook(para: evento, decisao: decisao, produto: envelope.produtoEfetivo) {
     saida.withUnsafeBytes { bruto in
         var feito = 0
         while feito < bruto.count {

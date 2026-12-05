@@ -61,7 +61,8 @@ import Testing
     }
 
     @Test func decisaoFazIdaEVolta() throws {
-        for d in [Decisao.permitir, .negar(mensagem: "n"), .responder(respostas: ["a": "b"]), .semDecisao] {
+        let sempre = Decisao.permitirSempre(regras: [RegraDePermissao(ferramenta: "Bash", conteudo: "swift test *"), RegraDePermissao(ferramenta: "mcp__x__y", conteudo: nil)])
+        for d in [Decisao.permitir, .negar(mensagem: "n"), .responder(respostas: ["a": "b"]), .semDecisao, sempre] {
             #expect(try JSONDecoder().decode(Decisao.self, from: JSONEncoder().encode(d)) == d)
         }
     }
@@ -85,5 +86,38 @@ import Testing
         #expect(saidaDoHook(para: vazia, decisao: .responder(respostas: ["A ou B?": "A"])) == nil)
         let naoLista = try evento(#"{"session_id":"s","cwd":"/x","hook_event_name":"PreToolUse","tool_name":"AskUserQuestion","tool_input":{"questions":"x"}}"#)
         #expect(saidaDoHook(para: naoLista, decisao: .responder(respostas: ["A ou B?": "A"])) == nil)
+    }
+
+    // Evento medido: `swift test --help | head -1` com a sugestão do Claude Code.
+    var jsonBashComSugestao: String {
+        #"{"session_id":"s","cwd":"/p","hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"swift test --help | head -1"},"permission_suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"swift test *"}],"behavior":"allow","destination":"localSettings"}]}"#
+    }
+
+    @Test func permitirSempreEscreveRegra() throws {
+        let e = try evento(jsonBashComSugestao)
+        let d = Decisao.permitirSempre(regras: [RegraDePermissao(ferramenta: "Bash", conteudo: "swift test *")])
+        let dados = try #require(saidaDoHook(para: e, decisao: d))
+        let esperado = #"{"hookSpecificOutput":{"decision":{"behavior":"allow","updatedPermissions":[{"behavior":"allow","destination":"localSettings","rules":[{"ruleContent":"swift test *","toolName":"Bash"}],"type":"addRules"}]},"hookEventName":"PermissionRequest"}}"#
+        #expect(String(decoding: dados, as: UTF8.self) == esperado)
+    }
+
+    @Test func permitirSempreMcpOmiteRuleContent() throws {
+        let e = try evento(#"{"session_id":"s","cwd":"/p","hook_event_name":"PermissionRequest","tool_name":"mcp__x__y","tool_input":{}}"#)
+        let d = Decisao.permitirSempre(regras: [RegraDePermissao(ferramenta: "mcp__x__y", conteudo: nil)])
+        let dados = try #require(saidaDoHook(para: e, decisao: d))
+        let esperado = #"{"hookSpecificOutput":{"decision":{"behavior":"allow","updatedPermissions":[{"behavior":"allow","destination":"localSettings","rules":[{"toolName":"mcp__x__y"}],"type":"addRules"}]},"hookEventName":"PermissionRequest"}}"#
+        #expect(String(decoding: dados, as: UTF8.self) == esperado)
+    }
+
+    @Test func permitirSempreComRegraDivergente() throws {
+        let e = try evento(jsonBashComSugestao)
+        let d = Decisao.permitirSempre(regras: [RegraDePermissao(ferramenta: "Bash", conteudo: "ls *")])
+        #expect(try objeto(saidaDoHook(para: e, decisao: d)) == objeto(saidaDoHook(para: e, decisao: .permitir)))
+    }
+
+    @Test func permitirSempreNoCodex() throws {
+        let e = try evento(jsonBashComSugestao)
+        let d = Decisao.permitirSempre(regras: [RegraDePermissao(ferramenta: "Bash", conteudo: "swift test *")])
+        #expect(try objeto(saidaDoHook(para: e, decisao: d, produto: .codex)) == objeto(saidaDoHook(para: e, decisao: .permitir)))
     }
 }
