@@ -49,10 +49,10 @@ import Testing
         h.vestirLook(LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600)))
         #expect(iniciar(&h, "musica"))
         #expect(h.reacao == .ouvirMusica)
-        #expect(h.acessorioVisivel == .fone)
+        #expect(h.pecasVisiveis == [.oculos, .fone])
         h.sinal(.pedidoEnviado(sessao: "a"), em: base)
         #expect(h.reacao == .digitando)
-        #expect(h.acessorioVisivel == .oculos)
+        #expect(h.pecasVisiveis == [.oculos])
         #expect(!h.emRoteiro)
         h.animacaoTerminou()
         #expect(h.reacao == .digitando)
@@ -81,13 +81,25 @@ import Testing
         var h = HumorDaRaposinha()
         h.vestirLook(LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600)))
         h.proporLook(LookDoDia(acessorio: .coroa, ate: base.addingTimeInterval(7200)))
-        #expect(h.acessorioVisivel == .oculos)
+        #expect(h.pecasVisiveis == [.oculos])
         #expect(h.lookPendente != nil)
         // A troca é a primeira batida: o look muda ao começar o roteiro, e as patinhas ajeitam (pose).
         #expect(iniciar(&h, "troca-do-dia"))
         #expect(h.reacao == .trocarAcessorio)
-        #expect(h.acessorioVisivel == .coroa)
+        #expect(h.pecasVisiveis == [.coroa])
         #expect(h.lookPendente == nil)
+    }
+
+    @Test func cenaVesteSobreOLook() {
+        var h = HumorDaRaposinha()
+        h.vestirLook(LookDoDia(pecas: [.oculos], ate: base.addingTimeInterval(3600)))
+        #expect(iniciar(&h, "rainha"))
+        #expect(h.pecasVisiveis == [.oculos, .coroa])
+
+        var g = HumorDaRaposinha()
+        g.vestirLook(LookDoDia(pecas: [.gorroDeNatal, .oculos], ate: base.addingTimeInterval(3600)))
+        #expect(iniciar(&g, "musica"))
+        #expect(g.pecasVisiveis == [.oculos, .fone])
     }
 
     @Test func dormindoUsaGorro() {
@@ -95,9 +107,9 @@ import Testing
         h.vestirLook(LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600)))
         h.tempoPassou(em: base)
         h.tempoPassou(em: base.addingTimeInterval(600))
-        #expect(h.acessorioVisivel == .gorro)
+        #expect(h.pecasVisiveis == [.gorro])
         h.sinal(.pedidoEnviado(sessao: "a"), em: base.addingTimeInterval(601))
-        #expect(h.acessorioVisivel == .oculos)
+        #expect(h.pecasVisiveis == [.oculos])
     }
 
     @Test func efeitoSobeONumero() {
@@ -150,12 +162,12 @@ import Testing
     @Test func trocarChapeuEscondeOAcessorio() {
         var h = HumorDaRaposinha()
         h.vestirLook(LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600)))
-        #expect(h.acessorioVisivel == .oculos)
+        #expect(h.pecasVisiveis == [.oculos])
         h.contaTrocou(em: base)
         #expect(h.reacao == .trocarChapeu)
-        #expect(h.acessorioVisivel == nil)
+        #expect(h.pecasVisiveis == [])
         h.animacaoTerminou()
-        #expect(h.acessorioVisivel == .oculos)
+        #expect(h.pecasVisiveis == [.oculos])
     }
 
     @Test func vestirPendenteAplicaELimpa() {

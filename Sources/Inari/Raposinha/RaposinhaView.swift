@@ -87,7 +87,7 @@ struct RaposinhaView: View {
     /// A arte do acessório na vista atual. Sem arte nela, entrega a da frente (parada, escondida pela âncora nula),
     /// para a troca de vista não contar como trocar de acessório.
     private var acessorioDaCena: (imagem: CGImage, tipo: Acessorio)? {
-        guard let tipo = humor.acessorioVisivel else { return nil }
+        guard let tipo = humor.pecasVisiveis.first else { return nil }
         let arquivo = tipo.arquivo(em: vistaAtual) ?? tipo.arquivo
         guard let imagem = imagens.imagem("\(Self.pastaDosAcessorios)/\(arquivo)", url: url) else { return nil }
         return (imagem, tipo)
@@ -111,7 +111,7 @@ struct RaposinhaView: View {
             let agora = Date()
             let contexto = ContextoDoDiretor(
                 agora: agora, hora: Calendar.current.component(.hour, from: agora),
-                acessorio: humor.acessorioVisivel, trocaPendente: humor.lookPendente != nil)
+                pecas: humor.pecasVisiveis, trocaPendente: humor.lookPendente != nil)
             _ = humor.roteiro(diretor.escolher(contexto, usando: &gerador))
         }
     }
@@ -121,7 +121,7 @@ struct RaposinhaView: View {
     private func mostrar(_ imagem: CGImage, comAcessorio: Bool = true, vista: Vista = .frente) {
         quadro = imagem
         vistaAtual = vista
-        guard comAcessorio, humor.acessorioVisivel != nil, let referencia = Self.referencia else {
+        guard comAcessorio, !humor.pecasVisiveis.isEmpty, let referencia = Self.referencia else {
             ancora = nil
             faltasDeAncora = 0
             return
@@ -220,7 +220,7 @@ struct RaposinhaView: View {
             mostrar(imagem, vista: vista)
         case .perfilEsq, .perfilDir, .costas:
             mostrar(imagem, comAcessorio: false, vista: vista)
-            if let tipo = humor.acessorioVisivel, tipo.arquivo(em: vista) != nil { ancora = .neutra }
+            if let tipo = humor.pecasVisiveis.first, tipo.arquivo(em: vista) != nil { ancora = .neutra }
         }
     }
 

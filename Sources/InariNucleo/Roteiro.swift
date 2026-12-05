@@ -123,7 +123,7 @@ public enum CatalogoDeRoteiros {
             peso: 2, .rara, cooldown: 600),
         Roteiro(
             "musica", [.vestir(.fone), .efeito(.notas), .pose(.ouvirMusica), .tirar],
-            peso: 2, .rara, cooldown: 1200, requer: [.semFone]),
+            peso: 2, .rara, cooldown: 1200, requer: [.semAcessorioNaCabeca]),
         Roteiro("musica-de-fone", [.efeito(.notas), .pose(.dancinha)], peso: 2, .rara, cooldown: 1200, requer: [.deFone]),
         Roteiro(
             "vaidosa", [.pose(.admirar), .efeito(.coracao), .pose(.piscada)],

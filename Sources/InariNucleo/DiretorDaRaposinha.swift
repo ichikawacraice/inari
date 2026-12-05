@@ -4,14 +4,14 @@ import Foundation
 public struct ContextoDoDiretor: Sendable {
     public var agora: Date
     public var hora: Int
-    /// Acessório visível agora.
-    public var acessorio: Acessorio?
+    /// Peças visíveis agora.
+    public var pecas: [Acessorio]
     public var trocaPendente: Bool
 
-    public init(agora: Date, hora: Int, acessorio: Acessorio?, trocaPendente: Bool) {
+    public init(agora: Date, hora: Int, pecas: [Acessorio], trocaPendente: Bool) {
         self.agora = agora
         self.hora = hora
-        self.acessorio = acessorio
+        self.pecas = pecas
         self.trocaPendente = trocaPendente
     }
 }
@@ -89,14 +89,14 @@ public struct DiretorDaRaposinha: Sendable {
 
     private func vale(_ condicao: Condicao, _ c: ContextoDoDiretor) -> Bool {
         switch condicao {
-        case .comAcessorio: c.acessorio != nil
-        case .semAcessorioNaCabeca: c.acessorio == nil
-        case .semFone: !(c.acessorio?.ehFone ?? false)
-        case .deFone: c.acessorio?.ehFone ?? false
+        case .comAcessorio: !c.pecas.isEmpty
+        case .semAcessorioNaCabeca: !c.pecas.contains { $0.encaixe == .topo || $0.encaixe == .ouvidos }
+        case .semFone: !c.pecas.contains { $0.ehFone }
+        case .deFone: c.pecas.contains { $0.ehFone }
         case .noite: c.hora >= 22 || c.hora < 6
         case .manha: c.hora >= 6 && c.hora < 11
-        case .deFrio: c.acessorio.map { [.gorro, .gorroDeNatal, .cachecol].contains($0) } ?? false
-        case .todasAsVistas: c.acessorio?.temTodasAsVistas ?? true
+        case .deFrio: c.pecas.contains { [.gorro, .gorroDeNatal, .cachecol].contains($0) }
+        case .todasAsVistas: c.pecas.allSatisfy { $0.temTodasAsVistas }
         case .trocaPendente: c.trocaPendente
         }
     }
