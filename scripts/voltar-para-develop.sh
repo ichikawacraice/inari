@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Põe o Inari do operador no build mais recente da develop: monta a origin/develop numa pasta só dela,
-# copia para o lugar fixo do app, fecha o Inari aberto (qualquer build) e abre o da develop.
+# copia para o lugar fixo do app, fecha o Inari aberto e abre o da develop.
+# Só fecha o app fixo ou o build do worktree de onde o script foi chamado. Com o build de outro worktree
+# aberto (prova alheia), atualiza o app fixo, não abre nada e sai com 0: rode o script do seu worktree.
 # Rode ao terminar uma prova com o seu build e depois de todo merge na develop.
 set -euo pipefail
 
@@ -34,8 +36,21 @@ mkdir -p "$(dirname "$destino")"
 rm -rf "$destino"
 ditto "$pasta/build/Inari.app" "$destino"
 
-# Fecha todo Inari aberto (de qualquer worktree) pelo PID, com prazo.
-pids="$(pgrep -f '/Inari\.app/Contents/MacOS/Inari$' || true)"
+# Separa os Inari abertos: o que este script pode fechar (app fixo ou build de quem chamou) e prova alheia.
+pids=""
+alheios=""
+for p in $(pgrep -f '/Inari\.app/Contents/MacOS/Inari$' || true); do
+    exe="$(ps -ww -o command= -p "$p" || true)"
+    [[ -z "$exe" ]] && continue # saiu entre o pgrep e o ps
+    # -ef compara o arquivo, não o texto: vale para link simbólico no caminho.
+    if [[ "$exe" -ef "$destino/Contents/MacOS/Inari" || "$exe" -ef "$raiz/build/Inari.app/Contents/MacOS/Inari" ]]; then
+        pids+="$p "
+    else
+        alheios+="${alheios:+, }${exe%/Contents/MacOS/Inari}"
+    fi
+done
+
+# Fecha pelo PID, com prazo.
 if [[ -n "$pids" ]]; then
     kill $pids 2>/dev/null || true
     for ((i = 0; i < 20; i++)); do
@@ -45,6 +60,10 @@ if [[ -n "$pids" ]]; then
         sleep 0.5
     done
     [[ -n "${vivos:-}" ]] && { echo "O Inari não fechou em 10 s (PID $vivos)." >&2; exit 1; }
+fi
+if [[ -n "$alheios" ]]; then
+    echo "Outra prova está aberta ($alheios); o app da develop foi atualizado e abre quando ela terminar."
+    exit 0
 fi
 open "$destino"
 echo "Inari aberto: $destino ($commit)"
