@@ -194,4 +194,85 @@ import Testing
         #expect(contagem(3).texto(agora: t.addingTimeInterval(-11.5)) == "Retomando 3 sessões em 12 s")
         #expect(contagem(1).segundosRestantes(agora: t.addingTimeInterval(5)) == 0)
     }
+
+    // MARK: - Consertos da revisão
+
+    @Test func guardaATranscricao() {
+        var r = RetomadaPorCota()
+        let e = Envelope(
+            id: UUID(),
+            evento: EventoDeHook(
+                nome: "StopFailure", sessao: "s1", pasta: "/tmp/p", transcricao: "/tmp/t.jsonl", erro: "rate_limit"),
+            sessaoDoApp: "app1")
+        _ = r.registrar(e, agora: agora)
+        #expect(r.paradas.first?.transcricao == "/tmp/t.jsonl")
+    }
+
+    @Test func transcricaoAindaParada() {
+        let limite = #"{"type":"assistant","isApiErrorMessage":true,"error":"rate_limit","message":{"content":[]}}"#
+        let usuario = #"{"type":"user","message":{"content":"continua"}}"#
+        let lateral = #"{"type":"user","isSidechain":true,"message":{"content":"x"}}"#
+        let sistema = #"{"type":"system","subtype":"stop_hook_summary"}"#
+        let outroErro = #"{"type":"assistant","isApiErrorMessage":true,"error":"overloaded"}"#
+        #expect(transcricaoAindaParadaPorCota([usuario, limite, sistema].joined(separator: "\n") + "\n"))
+        #expect(transcricaoAindaParadaPorCota([limite, lateral, "{quebrada"].joined(separator: "\n")))
+        #expect(!transcricaoAindaParadaPorCota([limite, usuario].joined(separator: "\n")))
+        #expect(!transcricaoAindaParadaPorCota([limite, outroErro].joined(separator: "\n")))
+        #expect(!transcricaoAindaParadaPorCota(""))
+        // Primeira linha cortada pela leitura do fim do arquivo: ignorada.
+        #expect(transcricaoAindaParadaPorCota("ror\":\"x\"}\n" + limite))
+    }
+
+    @Test func paradaLogoDepoisDeRetomadaNaoUsaALeitura() {
+        var r = RetomadaPorCota()
+        parar(&r, em: agora)
+        _ = r.avaliar(cotaDaContaAtiva: nil, contaTrocouEm: agora.addingTimeInterval(5), agora: agora.addingTimeInterval(10))
+        let enviadas = r.concluir(agora: agora.addingTimeInterval(40))
+        #expect(enviadas?.count == 1)
+        #expect(r.retomadas["app1"] == agora.addingTimeInterval(40))
+
+        // Parou de novo 5 min depois: a leitura boa não basta.
+        let t = agora.addingTimeInterval(40 + 300)
+        parar(&r, em: t)
+        #expect(r.paradas.first?.semGatilhoDeLeitura == true)
+        let boa = Cota(cincoHoras: Janela(uso: 10), semana: Janela(uso: 10), lidaEm: t.addingTimeInterval(60))
+        let r1 = r.avaliar(cotaDaContaAtiva: boa, contaTrocouEm: agora.addingTimeInterval(5), agora: t.addingTimeInterval(70))
+        #expect(!r1)
+        #expect(r.contagem == nil)
+        // A troca de conta ainda vale.
+        _ = r.avaliar(cotaDaContaAtiva: boa, contaTrocouEm: t.addingTimeInterval(80), agora: t.addingTimeInterval(90))
+        #expect(r.contagem != nil)
+
+        // 20 min depois da retomada, a parada nova volta ao normal.
+        var r2 = RetomadaPorCota(estado: EstadoDaRetomada(paradas: [], retomadas: ["app1": agora]))
+        parar(&r2, em: agora.addingTimeInterval(1_200))
+        #expect(r2.paradas.first?.semGatilhoDeLeitura == false)
+    }
+
+    @Test func naoRepeteAMesmaSessaoDoApp() {
+        var r = RetomadaPorCota()
+        parar(&r, sessao: "s1", app: "app1", em: agora)
+        parar(&r, sessao: "s2", app: "app1", em: agora.addingTimeInterval(1))
+        parar(&r, sessao: "s3", app: "app2", em: agora.addingTimeInterval(2))
+        _ = r.avaliar(cotaDaContaAtiva: nil, contaTrocouEm: agora.addingTimeInterval(5), agora: agora.addingTimeInterval(10))
+        let enviadas = r.concluir(agora: agora.addingTimeInterval(40))
+        #expect(enviadas?.map(\.sessaoDoApp) == ["app1", "app2"])
+    }
+
+    @Test func estadoAntigoEmListaAindaLe() throws {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let antigo = #"[{"sessao":"s","sessaoDoApp":"a","pasta":"/p","paradaEm":"2026-12-05T01:57:28Z"}]"#
+        let e = try #require(EstadoDaRetomada.decodificar(Data(antigo.utf8)))
+        #expect(e.paradas.map(\.sessao) == ["s"] && e.retomadas.isEmpty)
+        #expect(e.paradas[0].semGatilhoDeLeitura == false && e.paradas[0].transcricao == nil)
+        let novo = try #require(EstadoDaRetomada.decodificar(e.codificar()))
+        #expect(novo == e)
+    }
+
+    @Test func operadorDigitandoNoClaude() {
+        #expect(!podeEscreverAgora(claudeNaFrente: true, segundosDesdeTecla: 2))
+        #expect(podeEscreverAgora(claudeNaFrente: true, segundosDesdeTecla: 6))
+        #expect(podeEscreverAgora(claudeNaFrente: false, segundosDesdeTecla: 0))
+    }
 }

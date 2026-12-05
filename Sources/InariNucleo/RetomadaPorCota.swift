@@ -8,13 +8,60 @@ public struct ParadaPorCota: Codable, Sendable, Equatable {
     public var paradaEm: Date
     /// Hora de renovação lida do texto da mensagem de erro, se veio.
     public var renovaEm: Date?
+    /// `transcript_path` do hook: conferido antes do envio (o operador pode ter retomado com o Inari fechado).
+    public var transcricao: String?
+    /// Parou de novo logo depois de uma retomada automática: só a troca de conta ou a hora do texto a retomam.
+    public var semGatilhoDeLeitura: Bool
 
-    public init(sessao: String, sessaoDoApp: String, pasta: String, paradaEm: Date, renovaEm: Date? = nil) {
+    public init(
+        sessao: String, sessaoDoApp: String, pasta: String, paradaEm: Date, renovaEm: Date? = nil,
+        transcricao: String? = nil, semGatilhoDeLeitura: Bool = false
+    ) {
         self.sessao = sessao
         self.sessaoDoApp = sessaoDoApp
         self.pasta = pasta
         self.paradaEm = paradaEm
         self.renovaEm = renovaEm
+        self.transcricao = transcricao
+        self.semGatilhoDeLeitura = semGatilhoDeLeitura
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sessao = try c.decode(String.self, forKey: .sessao)
+        sessaoDoApp = try c.decode(String.self, forKey: .sessaoDoApp)
+        pasta = try c.decode(String.self, forKey: .pasta)
+        paradaEm = try c.decode(Date.self, forKey: .paradaEm)
+        renovaEm = try c.decodeIfPresent(Date.self, forKey: .renovaEm)
+        transcricao = try c.decodeIfPresent(String.self, forKey: .transcricao)
+        semGatilhoDeLeitura = try c.decodeIfPresent(Bool.self, forKey: .semGatilhoDeLeitura) ?? false
+    }
+}
+
+/// O que vai para `paradas-por-cota.json`: as paradas e a hora da última retomada automática de cada sessão do app.
+public struct EstadoDaRetomada: Codable, Sendable, Equatable {
+    public var paradas: [ParadaPorCota]
+    public var retomadas: [String: Date]
+
+    public init(paradas: [ParadaPorCota] = [], retomadas: [String: Date] = [:]) {
+        self.paradas = paradas
+        self.retomadas = retomadas
+    }
+
+    /// Aceita também o formato antigo (só a lista de paradas).
+    public static func decodificar(_ dados: Data) -> EstadoDaRetomada? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let e = try? decoder.decode(EstadoDaRetomada.self, from: dados) { return e }
+        if let lista = try? decoder.decode([ParadaPorCota].self, from: dados) { return EstadoDaRetomada(paradas: lista) }
+        return nil
+    }
+
+    public func codificar() -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = .sortedKeys
+        return (try? encoder.encode(self)) ?? Data()
     }
 }
 
@@ -43,13 +90,25 @@ public struct RetomadaPorCota: Sendable, Equatable {
     public static let duracaoDaContagem: TimeInterval = 30
     public static let margemDaRenovacao: TimeInterval = 60
     public static let validade: TimeInterval = 8 * 86_400
+    /// Parada até 15 min depois de uma retomada automática não reabre pela leitura de cota (evita laço).
+    public static let janelaDoFreio: TimeInterval = 15 * 60
 
     public private(set) var paradas: [ParadaPorCota]
     public private(set) var contagem: ContagemDeRetomada?
+    /// `sessaoDoApp` → hora da última retomada automática.
+    public private(set) var retomadas: [String: Date]
 
     public init(paradas: [ParadaPorCota] = []) {
         self.paradas = paradas
+        self.retomadas = [:]
     }
+
+    public init(estado: EstadoDaRetomada) {
+        self.paradas = estado.paradas
+        self.retomadas = estado.retomadas
+    }
+
+    public var estado: EstadoDaRetomada { EstadoDaRetomada(paradas: paradas, retomadas: retomadas) }
 
     /// `true` se `paradas` ou `contagem` mudou.
     public mutating func registrar(_ e: Envelope, agora: Date) -> Bool {
@@ -58,8 +117,10 @@ public struct RetomadaPorCota: Sendable, Equatable {
             guard evento.erro == "rate_limit", e.produtoEfetivo == .claude, let app = e.sessaoDoApp else { return false }
             let renova = [evento.ultimaMensagem, evento.detalhesDoErro].compactMap { $0 }
                 .lazy.compactMap { horaDaRenovacao($0, depoisDe: agora) }.first
+            let freio = retomadas[app].map { agora.timeIntervalSince($0) < Self.janelaDoFreio } ?? false
             let parada = ParadaPorCota(
-                sessao: evento.sessao, sessaoDoApp: app, pasta: evento.pasta, paradaEm: agora, renovaEm: renova)
+                sessao: evento.sessao, sessaoDoApp: app, pasta: evento.pasta, paradaEm: agora, renovaEm: renova,
+                transcricao: evento.transcricao, semGatilhoDeLeitura: freio)
             if let i = paradas.firstIndex(where: { $0.sessao == evento.sessao }) {
                 paradas[i] = parada
             } else {
@@ -78,15 +139,16 @@ public struct RetomadaPorCota: Sendable, Equatable {
     }
 
     public mutating func avaliar(cotaDaContaAtiva: Cota?, contaTrocouEm: Date?, agora: Date) -> Bool {
-        let antes = (paradas, contagem)
+        let antes = (paradas, contagem, retomadas)
         paradas.removeAll { agora.timeIntervalSince($0.paradaEm) > Self.validade }
+        retomadas = retomadas.filter { agora.timeIntervalSince($0.value) < Self.janelaDoFreio }
         if contagem == nil {
             let prontas = paradas.filter { pronta($0, cota: cotaDaContaAtiva, troca: contaTrocouEm, agora: agora) }
             if !prontas.isEmpty {
                 contagem = ContagemDeRetomada(sessoes: prontas, terminaEm: agora.addingTimeInterval(Self.duracaoDaContagem))
             }
         }
-        return antes.0 != paradas || antes.1 != contagem
+        return antes.0 != paradas || antes.1 != contagem || antes.2 != retomadas
     }
 
     public mutating func cancelar() {
@@ -96,24 +158,46 @@ public struct RetomadaPorCota: Sendable, Equatable {
         contagem = nil
     }
 
-    /// Contagem vencida: devolve as sessões para o app mandar a mensagem, e as tira da lista.
+    /// Contagem vencida: devolve as sessões (uma por sessão do app) para o app mandar a mensagem, e as tira da lista.
     public mutating func concluir(agora: Date) -> [ParadaPorCota]? {
         guard let c = contagem, c.terminaEm <= agora else { return nil }
         let ids = Set(c.sessoes.map(\.sessao))
         paradas.removeAll { ids.contains($0.sessao) }
         contagem = nil
-        return c.sessoes
+        var vistas = Set<String>()
+        let unicas = c.sessoes.filter { vistas.insert($0.sessaoDoApp).inserted }
+        for s in unicas { retomadas[s.sessaoDoApp] = agora }
+        return unicas
     }
 
     private func pronta(_ p: ParadaPorCota, cota: Cota?, troca: Date?, agora: Date) -> Bool {
         if let troca, troca > p.paradaEm { return true }
-        if let cota, let lida = cota.lidaEm, lida > p.paradaEm, cota.erro == nil,
+        if !p.semGatilhoDeLeitura, let cota, let lida = cota.lidaEm, lida > p.paradaEm, cota.erro == nil,
            let semana = cota.semana, semana.uso < 100, (cota.cincoHoras?.uso ?? 0) < 100 {
             return true
         }
         if let renova = p.renovaEm, renova.addingTimeInterval(Self.margemDaRenovacao) <= agora { return true }
         return false
     }
+}
+
+/// O último turno da conversa principal ainda é o erro de limite: ninguém escreveu depois.
+/// `texto` é o fim do JSONL da transcrição; linha que não decodifica (a primeira, cortada) é ignorada.
+public func transcricaoAindaParadaPorCota(_ texto: String) -> Bool {
+    for linha in texto.split(whereSeparator: \.isNewline).reversed() {
+        guard let dados = linha.data(using: .utf8),
+              let obj = (try? JSONSerialization.jsonObject(with: dados)) as? [String: Any],
+              let tipo = obj["type"] as? String, tipo == "user" || tipo == "assistant"
+        else { continue }
+        if (obj["isSidechain"] as? Bool) == true { continue }
+        return tipo == "assistant" && (obj["isApiErrorMessage"] as? Bool) == true && (obj["error"] as? String) == "rate_limit"
+    }
+    return false
+}
+
+/// Não escreve no Claude enquanto o operador digita nele (tecla há menos de 5 s com o Claude na frente).
+public func podeEscreverAgora(claudeNaFrente: Bool, segundosDesdeTecla: TimeInterval) -> Bool {
+    !claudeNaFrente || segundosDesdeTecla >= 5
 }
 
 /// Lê `resets 3pm (America/Sao_Paulo)` (também `9:30am`, `Dec 9 at 9am`) e devolve a próxima ocorrência depois de `depoisDe`.

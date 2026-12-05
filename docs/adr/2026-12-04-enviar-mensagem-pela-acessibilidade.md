@@ -16,9 +16,9 @@ Medição (04/12/2026, app do Claude com Claude Code 2.1.335):
 
 ## Decisão
 
-- A peça é o protocolo `EnviaMensagem` no núcleo (`enviar(_:para:) async -> ResultadoDoEnvio`), com as regras de conferência puras e testadas (`linkSeguroDaSessao`, `mostraSessao`, `campoVazio`, `linkDeVolta`). O app a implementa em `EnviadorDoClaude` pela Acessibilidade: deep link → confere que a tela mostra exatamente a sessão-alvo → confere que o campo está vazio → `AXValue` → `AXPress` em `Enviar` → espera o campo esvaziar → reabre a conversa que estava na tela.
-- Nunca escreve sem as duas conferências (sessão certa, campo sem rascunho). Nunca levanta, foca, move nem redimensiona janela.
-- Um envio por vez; quem usa a peça trata os resultados (`enviou`, `semPermissao`, `naoAchou`, `rascunho`, `sessaoInvalida`).
+- A peça é o protocolo `EnviaMensagem` no núcleo (`enviar(_:para:) async -> ResultadoDoEnvio`), com as regras de conferência puras e testadas (`linkSeguroDaSessao`, `mostraSessao`, `campoVazio`, `linkDeVolta`). O app a implementa em `EnviadorDoClaude` pela Acessibilidade: espera o operador parar de digitar no Claude → deep link → confere que há uma só conversa na tela com a URL da sessão-alvo e um só campo `Prompt` dentro dela → confere que o campo está vazio → `AXValue` → `AXPress` em `Enviar` → espera o campo esvaziar → reabre a conversa que estava na tela.
+- Nunca escreve sem as três conferências (sessão certa, campo dentro dela, campo sem rascunho) nem com o operador digitando no Claude. Nunca levanta, foca, move nem redimensiona janela.
+- Um envio por vez; quem usa a peça trata os resultados (`enviou`, `semPermissao`, `naoAchou`, `rascunho`, `sessaoInvalida`, `ocupado`). A peça não sabe se a sessão ainda precisa da mensagem: quem usa confere antes (a retomada por cota lê o fim da transcrição).
 
 ## Alternativas consideradas
 

@@ -358,19 +358,21 @@ Peça reaproveitável: `EnviaMensagem` (núcleo, `EnvioDeMensagem.swift`) e `Env
 
 - Só sessão do app do Claude com id `local_<uuid>` (`linkSeguroDaSessao`); outro formato → `sessaoInvalida`. CLI no terminal e Codex: não há envio.
 - Sem a permissão de Acessibilidade do Inari → `semPermissao`, sem abrir nada.
-- Passos: guarda a conversa que está na tela (`AXWebArea.AXURL`); abre `claude://claude.ai/epitaxy/<id>`; a cada 150 ms, por até 8 s, espera a tela mostrar exatamente `https://claude.ai/epitaxy/<id>` e o `AXTextArea` de título `Prompt` (senão `naoAchou`); campo com texto além de espaços e quebras de linha → `rascunho`, sem escrever; põe o texto no `AXValue`; por até 2 s procura o `AXButton` `Enviar` (ou `Send`, por título ou descrição) até 6 níveis acima do campo e dá `AXPress`; por até 2 s espera o campo esvaziar → `enviou` (senão `naoAchou`).
+- O operador digitando no Claude (Claude na frente e tecla há menos de 5 s): espera até 30 s ele parar; senão `ocupado`, sem abrir nada. Confere de novo logo antes de escrever.
+- Passos: guarda a conversa que está na tela (`AXWebArea.AXURL`); abre `claude://claude.ai/epitaxy/<id>`; a cada 150 ms, por até 8 s, espera haver exatamente uma `AXWebArea` com `AXURL` = `https://claude.ai/epitaxy/<id>` e, dentro dela, exatamente um `AXTextArea` de título `Prompt` (senão `naoAchou`); campo com texto além de espaços e quebras de linha → `rascunho`, sem escrever; põe o texto no `AXValue`; por até 2 s procura o `AXButton` `Enviar` (ou `Send`, por título ou descrição) até 6 níveis acima do campo, sem sair dessa `AXWebArea`, e dá `AXPress`; por até 2 s espera o campo esvaziar → `enviou` (senão `naoAchou`, e o campo é limpo se ainda tiver só o texto do Inari).
 - Depois de abrir o link, em qualquer desfecho, reabre a conversa que estava na tela, se era outra `/epitaxy/…`.
 - Nunca `AXRaise`, foco, posição ou tamanho de janela. Medido no app 04/12: o Claude não vem para a frente; ~0,5 s até a conversa, ~0,9 s no total.
 - Um envio por vez. Só os textos do app em PT-BR ou inglês (`Prompt`, `Enviar`/`Send`).
 
 ## Retomar quando a cota volta (INA-F47)
 
-- **Parada por cota:** `StopFailure` com `error = "rate_limit"`, produto Claude e `sessaoDoApp`. Guarda sessão, pasta, hora e a hora de renovação lida de `last_assistant_message` ou `error_details` (`You've hit your … limit · resets 3pm (America/Sao_Paulo)`; formatos `3pm`, `9:30am`, `Dec 9 at 9am`). Nova parada da mesma sessão substitui a anterior.
+- **Parada por cota:** `StopFailure` com `error = "rate_limit"`, produto Claude e `sessaoDoApp`. Guarda sessão, pasta, hora, `transcript_path` e a hora de renovação lida de `last_assistant_message` ou `error_details` (`You've hit your … limit · resets 3pm (America/Sao_Paulo)`; formatos `3pm`, `9:30am`, `Dec 9 at 9am`). Nova parada da mesma sessão substitui a anterior.
 - **Sai da lista:** `UserPromptSubmit`, `Stop` ou `SessionEnd` (menos `reason = other`) da sessão — inclusive durante a contagem (o operador já retomou); Cancelar; o envio (com qualquer resultado); 8 dias sem gatilho.
-- **Gatilhos** (com o ajuste "Retomar sessões quando a cota voltar" ligado, padrão ligado): troca de conta do Claude concluída depois da parada; leitura da conta ativa feita depois da parada com 5 h e semana abaixo de 100%; a hora de renovação do texto + 1 min.
+- **Gatilhos** (com o ajuste "Retomar sessões quando a cota voltar" ligado, padrão ligado; desligado, nem registra parada nova): troca de conta do Claude concluída depois da parada; leitura da conta ativa feita depois da parada, sem erro, com 5 h e semana abaixo de 100%; a hora de renovação do texto + 1 min.
+- **Freio do laço:** parada da mesma sessão do app até 15 min depois de uma retomada automática não reabre pela leitura de cota (a leitura pode dizer "abaixo de 100%" e a API seguir recusando); só pela troca de conta ou pela hora do texto.
 - **Cartão:** "A cota voltou" / "Retomando N sessões em 30 s", contagem a cada segundo, botão Cancelar. A ilha abre. Uma contagem por vez; enquanto envia, não abre outra.
-- **Ao fim:** manda `A cota voltou. Continue de onde parou.` a cada sessão, em série. O cartão mostra por 6 s "Retomei N sessões.", "Retomei X de N sessões; Y não achei." ou "Sem permissão de Acessibilidade: retome à mão.".
-- **Arquivo:** `~/Library/Application Support/Inari/paradas-por-cota.json` (0600), a lista de paradas em JSON; ausente ou torto = lista vazia. A contagem não vai ao disco.
+- **Ao fim:** uma vez por sessão do app, em série: lê o fim da transcrição (256 KB) e só manda `A cota voltou. Continue de onde parou.` se o último registro `user`/`assistant` da conversa principal (fora `isSidechain`) ainda for o `assistant` com `isApiErrorMessage` e `error = "rate_limit"`; sem transcrição legível, não manda. Durante o envio o cartão diz "Retomando…"; depois, por 6 s, "Retomei N sessões.", com "; X já seguia(m)" e "; Y sessões sem retomar: abra e mande continuar" quando houver, ou "Sem permissão de Acessibilidade: retome à mão.".
+- **Arquivo:** `~/Library/Application Support/Inari/paradas-por-cota.json` (0600), `{"paradas": [...], "retomadas": {"<sessaoDoApp>": "<hora>"}}`; a lista solta do formato antigo ainda é lida; ausente ou torto = vazio. A contagem não vai ao disco.
 - **Fora:** Codex (nenhum evento de cota acabada medido) e sessões do CLI no terminal.
 
 ## Codex (INA-F41)

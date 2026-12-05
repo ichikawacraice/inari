@@ -163,3 +163,14 @@ Desenho: dispensado — o brief fixa o que fazer (detectar, cartão com contagem
 - Decisão: falhou ao achar ou apertar o `Enviar` depois de escrever → apaga o texto que o Inari pôs no campo — custo: nenhum.
 - Tarefa 3: feita (onda 2, commit 20659ed, `swift build` ok, `swift test --filter "RetomadaPorCotaTests|EnvioDeMensagemTests|AjustesDoInariTests"` → verde)
 - Tarefa 4: feita (adiantada na onda 2, arquivos disjuntos, commit f5d0360)
+- Revisão final (orquestracao:revisor): corrigir antes — 4 Importantes. Consertados num commit, cada um com teste vermelho→verde no núcleo (`swift test --filter RetomadaPorCotaTests` → 18/18; `swift test` → 806/806; `swift build` ok):
+  - I1: antes de cada envio, o fim da transcrição (`transcript_path` guardado na parada) tem de terminar no erro `rate_limit`; sem transcrição legível, não manda.
+  - I2: campo e botão procurados só dentro da única `AXWebArea` com a URL da sessão, exigindo um só campo `Prompt`.
+  - I3: freio do laço — parada até 15 min depois de uma retomada automática não usa o gatilho da leitura; `retomadas` vai ao disco (`EstadoDaRetomada`, lê o formato antigo).
+  - I4: `ocupado` — com o Claude na frente e tecla há menos de 5 s, espera até 30 s; confere de novo antes de escrever.
+  - Menores feitos: uma vez por `sessaoDoApp`; campo limpo se ainda tiver só o nosso texto; "Retomando…" durante o envio; desligado não registra; concordância no resultado.
+- Decisão: sem transcrição legível a sessão não recebe a mensagem — custo se errado: uma sessão parada fica sem retomar (o cartão diz "sem retomar: abra e mande continuar").
+- Decisão: o "já seguia" vem só da transcrição (não guardo eventos durante o envio) — ela é conferida logo antes de cada envio, o que cobre também o Inari fechado — custo: nenhum medido.
+- Menor (adiado): voltar à conversa de antes uma vez por lote, não por sessão (a tela passa por cada conversa).
+- Menor (adiado): conferir a permissão de Acessibilidade antes de abrir a contagem.
+- Menor (adiado): log em disco das falhas de envio; carga da varredura AX em árvores grandes; medir `/api/oauth/usage` numa parada real.

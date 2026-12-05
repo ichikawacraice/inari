@@ -15,9 +15,13 @@ struct EnviadorDoClaude: EnviaMensagem {
 
     private static let bundleDoClaude = "com.anthropic.claudefordesktop"
 
+    /// Espera o operador parar de digitar no Claude até este tempo; depois, `.ocupado`.
+    private static let esperaPeloOperador: Duration = .seconds(30)
+
+    /// Uma `AXWebArea` (a conversa de uma janela) e a URL dela.
     private struct Tela {
         var url: String
-        var campo: AXUIElement?
+        var area: AXUIElement
     }
 
     // MARK: - Varredura (fora do main actor: `AXUIElement` não é Sendable)
@@ -36,7 +40,13 @@ struct EnviadorDoClaude: EnviaMensagem {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
 
-        let urlAntes = telas(app).first(where: { !$0.url.isEmpty })?.url ?? ""
+        let limiteDoOperador = ContinuousClock.now + esperaPeloOperador
+        while !operadorLivre() {
+            if ContinuousClock.now >= limiteDoOperador { return .ocupado }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+
+        let urlAntes = telas(app).first(where: { linkDeVolta(urlDaTela: $0.url) != nil })?.url ?? ""
         var voltar = linkDeVolta(urlDaTela: urlAntes)
         if mostraSessao(urlDaTela: urlAntes, sessaoDoApp: sessaoDoApp) { voltar = nil }
 
@@ -48,17 +58,20 @@ struct EnviadorDoClaude: EnviaMensagem {
 
     private nonisolated static func escrever(_ texto: String, em app: AXUIElement, sessaoDoApp: String) -> ResultadoDoEnvio {
         var limite = ContinuousClock.now + .seconds(8)
-        var campo: AXUIElement?
+        var achado: (area: AXUIElement, campo: AXUIElement)?
         while true {
-            let achada = telas(app).first {
-                mostraSessao(urlDaTela: $0.url, sessaoDoApp: sessaoDoApp) && $0.campo != nil
+            // O campo tem de estar dentro da conversa conferida, e ser o único ali.
+            let areas = telas(app).filter { mostraSessao(urlDaTela: $0.url, sessaoDoApp: sessaoDoApp) }
+            if areas.count == 1 {
+                let campos = camposDeMensagem(em: areas[0].area)
+                if campos.count == 1 { achado = (areas[0].area, campos[0]); break }
             }
-            if let c = achada?.campo { campo = c; break }
             if ContinuousClock.now >= limite { return .naoAchou }
             Thread.sleep(forTimeInterval: 0.15)
         }
-        guard let campo else { return .naoAchou }
+        guard let (area, campo) = achado else { return .naoAchou }
         guard campoVazio(lerTexto(campo, kAXValueAttribute)) else { return .rascunho }
+        guard operadorLivre() else { return .ocupado }
         guard AXUIElementSetAttributeValue(campo, kAXValueAttribute as CFString, texto as CFString) == .success else {
             return .naoAchou
         }
@@ -66,7 +79,7 @@ struct EnviadorDoClaude: EnviaMensagem {
         limite = ContinuousClock.now + .seconds(2)
         var botao: AXUIElement?
         while true {
-            botao = botaoEnviar(acima: campo)
+            botao = botaoEnviar(acima: campo, dentroDe: area)
             if botao != nil || ContinuousClock.now >= limite { break }
             Thread.sleep(forTimeInterval: 0.15)
         }
@@ -79,29 +92,49 @@ struct EnviadorDoClaude: EnviaMensagem {
         limite = ContinuousClock.now + .seconds(2)
         while true {
             if campoVazio(lerTexto(campo, kAXValueAttribute)) { return .enviou }
-            if ContinuousClock.now >= limite { return .naoAchou }
+            if ContinuousClock.now >= limite {
+                // Não saiu: tira o nosso texto do campo, se ainda for só ele.
+                if lerTexto(campo, kAXValueAttribute) == texto {
+                    AXUIElementSetAttributeValue(campo, kAXValueAttribute as CFString, "" as CFString)
+                }
+                return .naoAchou
+            }
             Thread.sleep(forTimeInterval: 0.15)
         }
     }
 
-    /// Uma entrada por janela: a URL da primeira `AXWebArea` e o campo `Prompt`.
-    private nonisolated static func telas(_ app: AXUIElement) -> [Tela] {
-        ((atributo(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []).map { janela in
-            var tela = Tela(url: "", campo: nil)
-            percorrer(janela, profundidade: 0) { e, papel in
-                if papel == "AXWebArea", tela.url.isEmpty { tela.url = lerTexto(e, "AXURL") }
-                if papel == "AXTextArea", tela.campo == nil, lerTexto(e, kAXTitleAttribute) == tituloDoCampoDeMensagem {
-                    tela.campo = e
-                }
-            }
-            return tela
-        }
+    /// O operador não está digitando no Claude (tecla há 5 s ou mais, ou outro app na frente).
+    private nonisolated static func operadorLivre() -> Bool {
+        let naFrente = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleDoClaude
+        let segundos = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
+        return podeEscreverAgora(claudeNaFrente: naFrente, segundosDesdeTecla: segundos)
     }
 
-    /// Sobe até 6 pais do campo e procura o `AXButton` de enviar.
-    private nonisolated static func botaoEnviar(acima campo: AXUIElement) -> AXUIElement? {
+    /// Todas as `AXWebArea` de todas as janelas, com a URL de cada uma.
+    private nonisolated static func telas(_ app: AXUIElement) -> [Tela] {
+        var achadas: [Tela] = []
+        for janela in (atributo(app, kAXWindowsAttribute) as? [AXUIElement]) ?? [] {
+            percorrer(janela, profundidade: 0) { e, papel in
+                if papel == "AXWebArea" { achadas.append(Tela(url: lerTexto(e, "AXURL"), area: e)) }
+            }
+        }
+        return achadas
+    }
+
+    /// Os campos `Prompt` dentro de uma conversa.
+    private nonisolated static func camposDeMensagem(em area: AXUIElement) -> [AXUIElement] {
+        var campos: [AXUIElement] = []
+        percorrer(area, profundidade: 0) { e, papel in
+            if papel == "AXTextArea", lerTexto(e, kAXTitleAttribute) == tituloDoCampoDeMensagem { campos.append(e) }
+        }
+        return campos
+    }
+
+    /// Sobe até 6 pais do campo, sem passar da conversa, e procura o `AXButton` de enviar.
+    private nonisolated static func botaoEnviar(acima campo: AXUIElement, dentroDe area: AXUIElement) -> AXUIElement? {
         var raiz = campo
         for _ in 0..<6 {
+            if CFEqual(raiz, area) { break }
             guard let pai = atributo(raiz, kAXParentAttribute) else { break }
             raiz = pai as! AXUIElement  // swiftlint:disable:this force_cast
         }

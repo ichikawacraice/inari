@@ -35,7 +35,7 @@ final class ModeloDeRetomada {
 
     func iniciar() {
         guard relogio == nil else { return }
-        nucleo = RetomadaPorCota(paradas: ler())
+        nucleo = RetomadaPorCota(estado: ler())
         relogio = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
@@ -51,6 +51,8 @@ final class ModeloDeRetomada {
     }
 
     func receber(_ e: Envelope) {
+        // Desligado, não registra parada nova (a saída de uma parada antiga ainda conta).
+        if e.evento.nome == "StopFailure", !ligado() { return }
         aplicar(nucleo.registrar(e, agora: Date()))
     }
 
@@ -86,20 +88,50 @@ final class ModeloDeRetomada {
         if let sessoes { enviar(sessoes) }
     }
 
+    /// O que aconteceu com cada sessão do lote.
+    enum Desfecho: Equatable {
+        /// A transcrição já não termina no erro de limite: o operador retomou (talvez com o Inari fechado).
+        case jaSeguia
+        case envio(ResultadoDoEnvio)
+    }
+
     /// Em série, uma sessão por vez; a lista já foi gravada sem elas (nunca duas vezes).
+    /// Antes de cada envio, confere na transcrição que a sessão ainda está parada no limite.
     private func enviar(_ sessoes: [ParadaPorCota]) {
         enviando = true
+        resultado = "Retomando…"
+        mudouEm = Date()
         let enviador = enviador
         Task { [weak self] in
-            var resultados: [ResultadoDoEnvio] = []
+            var desfechos: [Desfecho] = []
             for s in sessoes {
-                resultados.append(await enviador.enviar(Self.mensagem, para: s.sessaoDoApp))
+                guard await Self.aindaParada(s) else {
+                    desfechos.append(.jaSeguia)
+                    continue
+                }
+                desfechos.append(.envio(await enviador.enviar(Self.mensagem, para: s.sessaoDoApp)))
             }
-            self?.terminou(resultados)
+            self?.terminou(desfechos)
         }
     }
 
-    private func terminou(_ resultados: [ResultadoDoEnvio]) {
+    /// Tamanho do fim da transcrição lido para a conferência.
+    private nonisolated static let fimDaTranscricao: UInt64 = 256 * 1024
+
+    /// Sem transcrição legível, não manda: na dúvida, não escreve.
+    private nonisolated static func aindaParada(_ s: ParadaPorCota) async -> Bool {
+        guard let caminho = s.transcricao else { return false }
+        return await Task.detached(priority: .utility) {
+            guard let arquivo = FileHandle(forReadingAtPath: caminho) else { return false }
+            defer { try? arquivo.close() }
+            guard let fim = try? arquivo.seekToEnd() else { return false }
+            try? arquivo.seek(toOffset: fim > Self.fimDaTranscricao ? fim - Self.fimDaTranscricao : 0)
+            guard let dados = try? arquivo.readToEnd() else { return false }
+            return transcricaoAindaParadaPorCota(String(decoding: dados, as: UTF8.self))
+        }.value
+    }
+
+    private func terminou(_ resultados: [Desfecho]) {
         enviando = false
         resultado = Self.textoDoResultado(resultados)
         mudouEm = Date()
@@ -112,12 +144,17 @@ final class ModeloDeRetomada {
         }
     }
 
-    static func textoDoResultado(_ resultados: [ResultadoDoEnvio]) -> String {
-        let n = resultados.count
-        let enviadas = resultados.filter { $0 == .enviou }.count
-        if enviadas == n { return "Retomei \(n) \(n == 1 ? "sessão" : "sessões")." }
-        if resultados.contains(.semPermissao) { return "Sem permissão de Acessibilidade: retome à mão." }
-        return "Retomei \(enviadas) de \(n) sessões; \(n - enviadas) não achei."
+    static func textoDoResultado(_ desfechos: [Desfecho]) -> String {
+        func sessoes(_ n: Int) -> String { "\(n) \(n == 1 ? "sessão" : "sessões")" }
+        if desfechos.contains(.envio(.semPermissao)) { return "Sem permissão de Acessibilidade: retome à mão." }
+        let enviadas = desfechos.filter { $0 == .envio(.enviou) }.count
+        let seguiam = desfechos.filter { $0 == .jaSeguia }.count
+        let falhas = desfechos.count - enviadas - seguiam
+        var partes: [String] = []
+        if enviadas > 0 || (seguiam == 0 && falhas == 0) { partes.append("Retomei \(sessoes(enviadas))") }
+        if seguiam > 0 { partes.append("\(seguiam) já \(seguiam == 1 ? "seguia" : "seguiam")") }
+        if falhas > 0 { partes.append("\(sessoes(falhas)) sem retomar: abra e mande continuar") }
+        return partes.joined(separator: "; ") + "."
     }
 
     // MARK: - Disco
@@ -131,18 +168,14 @@ final class ModeloDeRetomada {
         gravar()
     }
 
-    private func ler() -> [ParadaPorCota] {
-        guard let dados = try? Data(contentsOf: arquivo) else { return [] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([ParadaPorCota].self, from: dados)) ?? []
+    private func ler() -> EstadoDaRetomada {
+        guard let dados = try? Data(contentsOf: arquivo) else { return EstadoDaRetomada() }
+        return EstadoDaRetomada.decodificar(dados) ?? EstadoDaRetomada()
     }
 
     /// Temporário 0600 + `rename`. Erro de gravação é ignorado: a lista segue na memória.
     private func gravar() {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        guard let dados = try? encoder.encode(nucleo.paradas) else { return }
+        let dados = nucleo.estado.codificar()
         let fm = FileManager.default
         try? fm.createDirectory(
             at: arquivo.deletingLastPathComponent(), withIntermediateDirectories: true,

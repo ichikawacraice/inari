@@ -1,8 +1,9 @@
 import Foundation
 
 /// Como terminou a tentativa de mandar uma mensagem a uma sessão do app do Claude.
+/// `ocupado`: o operador estava digitando no Claude e não parou a tempo.
 public enum ResultadoDoEnvio: Sendable, Equatable {
-    case enviou, semPermissao, naoAchou, rascunho, sessaoInvalida
+    case enviou, semPermissao, naoAchou, rascunho, sessaoInvalida, ocupado
 }
 
 /// Quem sabe mandar texto a uma sessão (o app implementa pela Acessibilidade).
