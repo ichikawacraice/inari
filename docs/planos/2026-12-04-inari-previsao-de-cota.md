@@ -98,6 +98,7 @@ Desenho: dispensado — o brief do item (INA-F55, 04/12/2026) fixa o gatilho (~2
 - Tarefa 1: feita (onda 1, commit 58853e0, filtro Previsao|Troca|Apresentacao → 81 passando)
 - Decisão: a série da prova fica no lugar das leituras reais enquanto o app roda (não só uma vez) — senão a primeira leitura real (uso menor) zera a série antes do aviso — custo se errado: nenhum fora da prova.
 - Tarefa 2: feita (onda 2, feita pela coordenadora, swift build + filtro Previsao|Troca → 33 passando)
+- Prova (05/12 00:05–00:13): `INARI_SERIE_DA_COTA` no build; linha "acaba ~00:07 no ritmo atual" e cartão "A cota vai acabar" com "Trocar para…". Achado: com a conta em uso sem a leitura de 5 h, `sugestaoPorPrevisao` devolvia nil depois de o vigia gastar o disparo — agora o uso vira 0 (o texto com previsão não o mostra) e o vigia só é consultado com o cartão montado.
 
 ## Ondas
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2

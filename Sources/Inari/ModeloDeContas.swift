@@ -562,12 +562,10 @@ final class ModeloDeContas {
             ]
             if let nova = novas.compactMap({ $0 }).last { sugestao = nova }
             // A previsão vence o limite: diz a hora em que acaba (INA-F55).
-            if let p = previsoes[.claude],
-               let disparo = vigiaDePrevisao.avaliar(conta: p.conta, previsao: p.previsao, agora: agora),
-               let nova = sugestaoPorPrevisao(linhas, previsao: disparo, produto: .claude) { sugestao = nova }
-            if let p = previsoes[.codex],
-               let disparo = vigiaDePrevisaoDoCodex.avaliar(conta: p.conta, previsao: p.previsao, agora: agora),
-               let nova = sugestaoPorPrevisao(linhas, previsao: disparo, produto: .codex) { sugestao = nova }
+            if let p = previsoes[.claude], let nova = sugestaoPorPrevisao(linhas, previsao: p.previsao, produto: .claude),
+               vigiaDePrevisao.avaliar(conta: p.conta, previsao: p.previsao, agora: agora) != nil { sugestao = nova }
+            if let p = previsoes[.codex], let nova = sugestaoPorPrevisao(linhas, previsao: p.previsao, produto: .codex),
+               vigiaDePrevisaoDoCodex.avaliar(conta: p.conta, previsao: p.previsao, agora: agora) != nil { sugestao = nova }
         }
         if estadoDaChave == .sem { estadoDaChave = await leitor.estadoDaChave }
         recalcularPermissao()
@@ -622,3 +620,4 @@ final class Bandeira: Sendable {
         set { trava.withLock { $0 = newValue } }
     }
 }
+

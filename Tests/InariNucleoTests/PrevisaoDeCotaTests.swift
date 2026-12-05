@@ -168,6 +168,7 @@ import Testing
         #expect(s?.destino == "outra")
         #expect(s?.previsao == p)
         #expect(sugestaoPorPrevisao(linhas, previsao: p, produto: .codex) == nil)
-        #expect(sugestaoPorPrevisao([linha("casa", ativa: true, cinco: nil)], previsao: p, produto: .claude) == nil)
+        // A série pode vir de leituras anteriores: a ativa sem a 5 h na leitura de agora ainda recebe o cartão.
+        #expect(sugestaoPorPrevisao([linha("casa", ativa: true, cinco: nil)], previsao: p, produto: .claude)?.uso == 0)
     }
 }

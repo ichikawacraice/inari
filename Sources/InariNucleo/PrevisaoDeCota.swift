@@ -154,7 +154,8 @@ public func sugestaoPorPrevisao(
     _ linhas: [LinhaDeConta], previsao: PrevisaoDeFim, produto: Produto
 ) -> SugestaoDeTroca? {
     let doProduto = linhas.filter { $0.produto == produto }
-    guard let ativa = doProduto.first(where: \.ativa), let uso = ativa.usoCincoHoras else { return nil }
+    guard let ativa = doProduto.first(where: \.ativa) else { return nil }
+    let uso = ativa.usoCincoHoras ?? 0 // o texto com previsão não mostra o uso
     let destino = contaComMaisFolga(doProduto)
     let maiorDestino = destino?.maiorCota
     return SugestaoDeTroca(
