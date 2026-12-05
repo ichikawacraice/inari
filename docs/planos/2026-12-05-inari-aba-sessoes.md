@@ -215,3 +215,18 @@ Formatos (não mudar): `itens/<projeto>/F<n>.json` (campos acima; `historico[].{
 - Medição com o kit real (1242 itens): releitura completa 0,12 s (debug); `sessoes-do-app.json` muda a cada poucos segundos.
 - Decisão: segundo vigia só para `sessoes-do-app.json` e `ausente.json`, que relê os dois e reaproveita itens/custos/perguntas (`relerAppEAusente`) — cache por data da pasta foi descartado porque perderia edição no lugar — custo se errado: nenhum, a releitura completa de 60 s continua.
 - Prova sem interface (ImageRenderer com o kit real, teste temporário apagado): 6 grupos, 1.201 entregues, 34 grupos de uso; imagem em `side-session-notes/…/INA-F60-prova/aba-sessoes.png`.
+- Revisão final (orquestracao:revisor): 0 crítico, 3 importantes corrigidos (commit cb498ed) —
+  coleta do uso seguia com a ilha fechada (a coluna não desmonta: `SessoesView` recebe `aberta`);
+  sessões sem item mostravam "rodando agora" com status velho (`outras` levam `fresca && rodando`, teste `outraSoRodaComStatusFresco`);
+  "Ver mais" montava 1.191 cartões de uma vez (agora blocos de 10, formatadores de hora estáticos).
+  `swift test` → 1007 passando; `swift build` 0 erros.
+- Menor (adiado): código do item duplicado no rótulo do uso ("INA-F60 · INA-F60 · …").
+- Menor (adiado): grupo só com sessões sem item usa a sigla derivada, não a configurada.
+- Menor (adiado): projetos só de `perguntas/` (sem `itens/`) somem das "outras"; o original usa a união.
+- Menor (adiado): desempate de grupos por ordem binária; o original usa `localeCompare`.
+- Menor (adiado): o `Data` do `ps -E` não é zerado depois do parse.
+- Menor (adiado): falha do `ps -E` guarda a raiz como "sem dona" até o `args` mudar (vem do original).
+- Menor (adiado): ~1.000 `attributesOfItem` de custo inexistente por releitura; listar `custo/<projeto>/` uma vez.
+- Menor (adiado): releituras completas não se fundem (mesmo padrão do `ModeloDePerguntas`).
+- Menor (adiado): o rótulo do uso recolhido mostra a última amostra, que pode ser velha.
+- Menor (adiado): hashes das tarefas acima são de antes do rebase.
