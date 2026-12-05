@@ -140,16 +140,17 @@ public struct CartaoDeSessao: Sendable, Equatable, Identifiable {
 }
 
 public struct GrupoDeSessoes: Sendable, Equatable, Identifiable {
+    /// O projeto em minúsculas (o grupo "Sem pasta" tem id próprio, que não colide com projeto real).
     public let id: String
     public let projeto: String
-    public let sigla: String
     public let sessoes: [CartaoDeSessao]
-    public let fila: [ItemDoKit]
     public let outras: [SessaoDoApp]
 }
 
 public struct PainelDeSessoes: Sendable, Equatable {
     public let grupos: [GrupoDeSessoes]
+    /// Itens sem dona de todos os projetos, por projeto (sem caixa) e depois número.
+    public let fila: [ItemDoKit]
     public let entregues: [ItemDoKit]
     public let emAndamento: Int
     public let fresca: Bool
@@ -157,7 +158,7 @@ public struct PainelDeSessoes: Sendable, Equatable {
     public let ausente: ModoAusente?
 
     public static let vazio = PainelDeSessoes(
-        grupos: [], entregues: [], emAndamento: 0, fresca: false, lidoEm: nil, ausente: nil)
+        grupos: [], fila: [], entregues: [], emAndamento: 0, fresca: false, lidoEm: nil, ausente: nil)
 }
 
 /// O número no fim do id (`F60` → 60); sem número, vai para o fim.
@@ -171,6 +172,8 @@ private func casaComOCodigo(_ titulo: String, codigo: String) -> Bool {
     guard let c = resto.first else { return true }
     return !(c.isASCII && c.isNumber)
 }
+
+private let chaveSemPasta = "\u{0}sem-pasta"
 
 public func montarPainel(_ leitura: LeituraDoKit, agora: Date) -> PainelDeSessoes {
     let app = leitura.app
@@ -192,17 +195,18 @@ public func montarPainel(_ leitura: LeituraDoKit, agora: Date) -> PainelDeSessoe
         let gravada = i.sessao.flatMap { doApp[$0] }
         if let g = gravada, !g.arquivada { return g }
         let codigo = "\(i.sigla)-\(i.numero)"
-        return app.sessoes.first { !$0.arquivada && $0.projeto == i.projeto && casaComOCodigo($0.titulo, codigo: codigo) }
+        return app.sessoes.first { !$0.arquivada && $0.projeto?.lowercased() == i.projeto.lowercased() && casaComOCodigo($0.titulo, codigo: codigo) }
             ?? gravada
     }
 
     struct Parcial {
         var cartoes: [CartaoDeSessao] = []
-        var fila: [ItemDoKit] = []
         var outras: [SessaoDoApp] = []
-        var sigla: String?
+        var nome: String
     }
     var porProjeto: [String: Parcial] = [:]
+    var fila: [ItemDoKit] = []
+    func parcial(_ chave: String, nome: String) -> Parcial { porProjeto[chave] ?? Parcial(nome: nome) }
     var donas: Set<String> = []
 
     for i in vivos {
@@ -224,46 +228,49 @@ public func montarPainel(_ leitura: LeituraDoKit, agora: Date) -> PainelDeSessoe
                 atualizadoEm: i.atualizadoEm, andamento: i.andamento, entrega: i.entrega)
             : i
         let (estado, motivo) = estadoDoItem(efetivo, sessao: sessao, perguntas: minhas, fresca: fresca, agora: agora)
-        var g = porProjeto[i.projeto] ?? Parcial()
-        g.sigla = g.sigla ?? i.sigla
         guard let estado else {
-            g.fila.append(i)
-            porProjeto[i.projeto] = g
+            fila.append(i)
             continue
         }
+        let chave = i.projeto.lowercased()
+        var g = parcial(chave, nome: i.projeto)
         let pr = i.pr ?? sessao?.pr
         g.cartoes.append(CartaoDeSessao(
             id: i.id, item: i, estado: estado, motivo: motivo, rodando: fresca && (sessao?.rodando ?? false),
             pr: pr, prEstado: (pr != nil && sessao?.pr == pr) ? sessao?.prEstado : nil,
             ultimaAtividade: sessao?.ultimaAtividade, link: sessao?.link, perguntas: minhas,
             esteira: esteira(i.etapa), tempos: temposDasEtapas(i, agora: agora), custo: leitura.custos[i.id]))
-        porProjeto[i.projeto] = g
+        porProjeto[chave] = g
     }
 
-    let conhecidos = Set(leitura.projetos)
     for s in app.sessoes {
-        guard !s.arquivada, !donas.contains(s.id), let p = s.projeto, conhecidos.contains(p) else { continue }
+        guard !s.arquivada, !donas.contains(s.id) else { continue }
+        let chave = s.projeto?.lowercased() ?? chaveSemPasta
+        var g = parcial(chave, nome: s.projeto ?? tr("Sem pasta", "No folder"))
         // Como nos cartões: "rodando" só vale com o status do app fresco.
-        porProjeto[p, default: Parcial()].outras.append(SessaoDoApp(
+        g.outras.append(SessaoDoApp(
             id: s.id, titulo: s.titulo, projeto: s.projeto, arquivada: s.arquivada, rodando: fresca && s.rodando,
             pr: s.pr, prEstado: s.prEstado, ultimaAtividade: s.ultimaAtividade, link: s.link))
+        porProjeto[chave] = g
     }
 
     func maisUrgente(_ g: GrupoDeSessoes) -> Int { g.sessoes.first?.estado.urgencia ?? EstadoDaSessao.allCases.count }
-    let grupos = porProjeto.map { projeto, g -> GrupoDeSessoes in
+    let grupos = porProjeto.map { chave, g -> GrupoDeSessoes in
         GrupoDeSessoes(
-            id: projeto, projeto: projeto, sigla: g.sigla ?? siglaDoProjeto(projeto, configuradas: [:]),
+            id: chave, projeto: g.nome,
             sessoes: g.cartoes.sorted {
                 ($0.estado.urgencia, ordemDoNumero($0.item.numero)) < ($1.estado.urgencia, ordemDoNumero($1.item.numero))
             },
-            fila: g.fila.sorted { ordemDoNumero($0.numero) < ordemDoNumero($1.numero) },
             outras: g.outras.sorted {
                 ($0.ultimaAtividade ?? .distantPast) > ($1.ultimaAtividade ?? .distantPast)
             })
-    }.sorted { (maisUrgente($0), $0.projeto) < (maisUrgente($1), $1.projeto) }
+    }.sorted { (maisUrgente($0), $0.projeto.lowercased()) < (maisUrgente($1), $1.projeto.lowercased()) }
 
     return PainelDeSessoes(
         grupos: grupos,
+        fila: fila.sorted {
+            ($0.projeto.lowercased(), ordemDoNumero($0.numero)) < ($1.projeto.lowercased(), ordemDoNumero($1.numero))
+        },
         entregues: entregues.sorted { $0.0 > $1.0 }.map(\.1),
         emAndamento: grupos.reduce(0) { $0 + $1.sessoes.filter { $0.estado != .faltaFechar }.count },
         fresca: fresca, lidoEm: app.lidoEm, ausente: leitura.ausente)

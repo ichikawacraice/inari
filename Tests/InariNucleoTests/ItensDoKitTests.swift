@@ -102,6 +102,7 @@ import Testing
     @Test func projetoDaPastaReconheceWorktree() {
         #expect(projetoDaPasta("/a/inari/.claude/worktrees/x") == "inari")
         #expect(projetoDaPasta("/a/inari/") == "inari")
+        #expect(projetoDaPasta("/u/Developer/worktrees/inari/clever-herschel-82365a") == "inari")
         #expect(projetoDaPasta(nil) == nil)
     }
 

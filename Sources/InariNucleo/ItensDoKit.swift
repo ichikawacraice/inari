@@ -82,12 +82,15 @@ public struct LeituraDoKit: Sendable, Equatable {
     public let projetos: [String]
 }
 
-/// `…/.claude/worktrees/<n>` conta como o repositório; senão, o último componente. Sem barra final.
+/// `…/<repo>/.claude/worktrees/<n>` e `…/worktrees/<repo>/<n>` contam como o repositório; senão, o último
+/// componente. Sem barra final.
 public func projetoDaPasta(_ cwd: String?) -> String? {
     guard var partes = cwd?.split(separator: "/", omittingEmptySubsequences: true).map(String.init),
           !partes.isEmpty else { return nil }
     if partes.count >= 4, partes[partes.count - 2] == "worktrees", partes[partes.count - 3] == ".claude" {
         partes.removeLast(3)
+    } else if partes.count >= 3, partes[partes.count - 3] == "worktrees" {
+        partes.removeLast()
     }
     return partes.last
 }

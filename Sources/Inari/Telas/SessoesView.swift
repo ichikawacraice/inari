@@ -52,7 +52,7 @@ private func textoDoPR(_ pr: Int?, _ estado: String?) -> String? {
     return "PR #\(pr)\(sufixo)"
 }
 
-/// Aba Sessões da ilha: sessões por projeto, entregues e o uso do computador.
+/// Aba Sessões da ilha: ativas por projeto, a fila sem dona de todos os projetos e entregues.
 struct SessoesView: View {
     let modelo: ModeloDeSessoes
     let modo: ModoDaIlha
@@ -61,7 +61,6 @@ struct SessoesView: View {
 
     @State private var abertos: Set<String> = []
     @State private var entreguesVisiveis = SessoesView.blocoDeEntregues
-    @State private var filasAbertas: Set<String> = []
 
     private static let blocoDeEntregues = 10
     private var painel: PainelDeSessoes { modelo.painel }
@@ -74,7 +73,8 @@ struct SessoesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             topo
-            ForEach(painel.grupos) { grupo in grupoView(grupo) }
+            ativas
+            if !painel.fila.isEmpty { fila }
             if !painel.entregues.isEmpty { entregues }
         }
     }
@@ -85,11 +85,14 @@ struct SessoesView: View {
         let hoje = entreguesHoje(painel.entregues, agora: Date(), calendario: FormatosDeHora.calendario)
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                if let ausente = painel.ausente, ausente.ligado {
-                    let desde = ausente.desde.map { tr(" · desde \(horaLegivel($0))", " · since \(horaLegivel($0))") } ?? ""
-                    chip(tr("Ausente ligado\(desde)", "Away mode on\(desde)"), cor: Paleta.laranja)
-                } else {
-                    chip(tr("Ausente desligado", "Away mode off"))
+                // O modo ausente é do kit: sem `ausente.json`, o chip não aparece.
+                if let ausente = painel.ausente {
+                    if ausente.ligado {
+                        let desde = ausente.desde.map { tr(" · desde \(horaLegivel($0))", " · since \(horaLegivel($0))") } ?? ""
+                        chip(tr("Ausente ligado\(desde)", "Away mode on\(desde)"), cor: Paleta.laranja)
+                    } else {
+                        chip(tr("Ausente desligado", "Away mode off"))
+                    }
                 }
                 chip(tr("\(painel.emAndamento) em andamento", "\(painel.emAndamento) running"))
                 chip(tr("\(hoje) entregues hoje", "\(hoje) delivered today"), ponto: Paleta.salvia)
@@ -113,31 +116,81 @@ struct SessoesView: View {
         .fixedSize()
     }
 
-    // MARK: - Sessões
+    // MARK: - Ativas
 
-    private func grupoView(_ grupo: GrupoDeSessoes) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(grupo.sessoes.isEmpty ? grupo.sigla : "\(grupo.sigla) · \(grupo.sessoes.count)")
-                .font(.system(size: 11, weight: .semibold)).textCase(.uppercase).tracking(0.8)
-                .foregroundStyle(Paleta.secundario)
-            if !grupo.sessoes.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(Array(grupo.sessoes.enumerated()), id: \.element.id) { indice, c in
-                        if indice > 0 { Rectangle().fill(Paleta.trilho).frame(height: 1) }
-                        linhaDeSessao(c)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
-            }
-            if !grupo.fila.isEmpty { fila(grupo) }
-            if !grupo.outras.isEmpty { outras(grupo) }
+    @ViewBuilder private var ativas: some View {
+        if painel.grupos.isEmpty {
+            Text(tr("Nenhuma sessão ativa", "No active sessions"))
+                .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+                .padding(.horizontal, 12)
+        } else {
+            ForEach(painel.grupos) { grupo in grupoView(grupo) }
         }
     }
+
+    /// Um projeto: cabeçalho com o nome da pasta e um cartão com as sessões do kit e, depois, as outras.
+    private func grupoView(_ grupo: GrupoDeSessoes) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(grupo.projeto) · \(grupo.sessoes.count + grupo.outras.count)")
+                .font(.system(size: 11, weight: .semibold)).textCase(.uppercase).tracking(0.8)
+                .foregroundStyle(Paleta.secundario)
+            VStack(spacing: 0) {
+                ForEach(Array(grupo.sessoes.enumerated()), id: \.element.id) { indice, c in
+                    if indice > 0 { divisor }
+                    linhaDeSessao(c)
+                }
+                ForEach(Array(grupo.outras.enumerated()), id: \.element.id) { indice, s in
+                    if indice > 0 || !grupo.sessoes.isEmpty { divisor }
+                    linhaDeOutra(s)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    private var divisor: some View { Rectangle().fill(Paleta.trilho).frame(height: 1) }
 
     private func atividade(_ data: Date?) -> String? {
         data.map { tr("há \(duracaoLegivel(Date().timeIntervalSince($0)))", "\(duracaoLegivel(Date().timeIntervalSince($0))) ago") }
     }
+
+    /// Sessão sem item do kit: título e atividade; aberta, o PR e o botão para abrir.
+    private func linhaDeOutra(_ s: SessaoDoApp) -> some View {
+        let id = "outra:\(s.id)"
+        let aberto = abertos.contains(id)
+        return VStack(alignment: .leading, spacing: 8) {
+            Button { alternar(id) } label: {
+                HStack(spacing: 8) {
+                    Text(s.titulo).font(.system(size: 12)).foregroundStyle(Paleta.texto)
+                        .lineLimit(1).truncationMode(.tail).layoutPriority(-1)
+                    Spacer(minLength: 0)
+                    Text(s.rodando ? tr("agora", "now") : atividade(s.ultimaAtividade) ?? "")
+                        .font(.system(size: 11)).foregroundStyle(Paleta.secundario).lineLimit(1).fixedSize()
+                }
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(aberto ? tr("Recolhe o detalhe", "Collapses the detail") : tr("Mostra o detalhe", "Shows the detail"))
+            if aberto {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let pr = textoDoPR(s.pr, s.prEstado) {
+                        Text(pr).font(.system(size: 11)).foregroundStyle(Paleta.secundario)
+                    }
+                    if let link = s.link {
+                        Button(tr("Abrir sessão", "Open session")) { modelo.abrirSessao(link) }
+                            .buttonStyle(BotaoContorno(altura: medidas.botao))
+                    }
+                }
+                .padding(.bottom, 12)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Na fila sem dona
 
     /// Linha recolhida: chevron, rótulo de 12 pt e altura 24; o conteúdo aberto vem abaixo.
     private func linhaRecolhida(_ rotulo: String, aberta: Bool, acao: @escaping () -> Void) -> some View {
@@ -156,42 +209,29 @@ struct SessoesView: View {
         .accessibilityHint(aberta ? tr("Recolhe a lista", "Collapses the list") : tr("Mostra a lista", "Shows the list"))
     }
 
-    private func alternarFila(_ id: String) {
-        if filasAbertas.contains(id) { filasAbertas.remove(id) } else { filasAbertas.insert(id) }
-    }
-
-    private func fila(_ grupo: GrupoDeSessoes) -> some View {
-        let id = "fila:\(grupo.id)"
-        let aberta = filasAbertas.contains(id)
+    /// Itens sem dona de todos os projetos numa lista só, com o projeto de cada um à direita.
+    private var fila: some View {
+        let itens = painel.fila
+        let aberta = abertos.contains("fila")
         return VStack(alignment: .leading, spacing: 2) {
-            linhaRecolhida(tr("Na fila sem dona · \(grupo.fila.count)", "Queued, unassigned · \(grupo.fila.count)"), aberta: aberta) { alternarFila(id) }
-            if aberta {
-                ForEach(grupo.fila) { i in
-                    Text("\(i.rotulo) · \(i.titulo)").font(.system(size: 12)).foregroundStyle(Paleta.texto)
-                        .lineLimit(2).padding(.horizontal, 12).padding(.leading, 16)
-                }
+            linhaRecolhida(tr("Na fila sem dona · \(itens.count)", "Queued, unassigned · \(itens.count)"), aberta: aberta) {
+                alternar("fila")
             }
-        }
-    }
-
-    private func outras(_ grupo: GrupoDeSessoes) -> some View {
-        let id = "outras:\(grupo.id)"
-        let aberta = filasAbertas.contains(id)
-        return VStack(alignment: .leading, spacing: 2) {
-            linhaRecolhida(tr("Outras sessões · \(grupo.outras.count)", "Other sessions · \(grupo.outras.count)"), aberta: aberta) { alternarFila(id) }
             if aberta {
-                ForEach(grupo.outras, id: \.id) { s in
-                    HStack(spacing: 8) {
-                        Text(s.titulo).font(.system(size: 12)).foregroundStyle(Paleta.texto).lineLimit(1).layoutPriority(-1)
+                ForEach(itens) { i in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("\(i.rotulo) · \(i.titulo)").font(.system(size: 12)).foregroundStyle(Paleta.texto)
+                            .lineLimit(2).layoutPriority(-1)
                         Spacer(minLength: 0)
-                        Text(s.rodando ? tr("rodando agora", "running now") : atividade(s.ultimaAtividade) ?? "")
-                            .font(.system(size: 11)).foregroundStyle(Paleta.secundario).fixedSize()
+                        Text(i.projeto).font(.system(size: 11)).foregroundStyle(Paleta.secundario).lineLimit(1).fixedSize()
                     }
                     .padding(.horizontal, 12).padding(.leading, 16)
                 }
             }
         }
     }
+
+    // MARK: - Linha de sessão do kit
 
     private func textoDoEstado(_ c: CartaoDeSessao) -> String {
         if c.estado == .trabalhando, let agora = c.esteira.first(where: { $0.passo == .agora }) { return agora.nome }
@@ -322,7 +362,7 @@ struct SessoesView: View {
             if aberta {
                 VStack(spacing: 0) {
                     ForEach(Array(visiveis.enumerated()), id: \.element.id) { indice, i in
-                        if indice > 0 { Rectangle().fill(Paleta.trilho).frame(height: 1) }
+                        if indice > 0 { divisor }
                         linhaDeEntrega(i)
                     }
                 }
