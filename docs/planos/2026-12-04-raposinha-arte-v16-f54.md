@@ -1,6 +1,6 @@
 # Raposinha · arte v1.6, fone v2 e peças das datas (INA-F54) — plano
 
-> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [ ]`).
+> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [x]`).
 
 Desenho: dispensado — o brief e "Depois de importar" em `docs/raposinha/pedidos-de-arte.md` decidem o que entra; segue o padrão da F38 v1.5.
 
@@ -56,7 +56,7 @@ brava-em-repouso triste-em-repouso` (laço `true`, durações do manifesto). Mud
 **Interfaces:**
 - Produz: `Acessorio.temTodasAsVistas` = true para todos, menos `.oculosDeAnoNovo`, `.mascaraDeCarnaval`, `.serpentina`, `.orelhasDeCoelho`, `.chapeuDePalha`, `.lencoXadrez`, `.oculosDeCoracao`.
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `arquivoPorVista`: troque as linhas do boné por `.bone.arquivo(em: .perfilDir) == "bone-perfil-dir.png"`, acrescente `.chapeuDePalha.arquivo(em: .costas) == nil`, `.chapeuDePalha.arquivo(em: .tresQuartosDir) == "chapeu-de-palha.png"`, `Acessorio.foneDeGatinho.temTodasAsVistas`.
   - Diretor: nos dois testes de voltinha, `.bone` → `.chapeuDePalha` e `[.oculos, .cachecol]` → `[.oculos, .lencoXadrez]`; no lado positivo do segundo, acrescente um caso com `[.bone, .cachecol]` que alguma vez escolhe `voltinha`.
   - `ArteDoLookTests` (suite nova; pasta = `#filePath` → `Sources/Inari/Recursos/raposinha/kit/acessorios`, como em `SequenciasDoKitTests`; `disponiveis` = casos de `Acessorio` cujo `arquivo` existe na pasta):
@@ -65,10 +65,10 @@ brava-em-repouso triste-em-repouso` (laço `true`, durações do manifesto). Mud
     - `cadaDataVesteAPecaDaData` (parametrizado por data): dias — natal 15/12/2026, halloween 15/10/2026, ano-novo 03/01/2027, carnaval 08/02/2027, páscoa 25/03/2027, festa-junina 20/06/2027, dia-dos-namorados 12/06/2027, todos 12 h, calendário gregoriano `America/Sao_Paulo`. `CalendarioDeDatas.ativa(..., disponiveis:)?.id` é o id; 200 sorteios de `GuardaRoupa.sortear` (gerador semeado, `atual: nil`, fator 1) têm sempre uma peça de `data.pecas` e `RegrasDeEncaixe.valido(look.pecas)`.
     - `paresDasDatasAparecem`: em 08/02/2027, algum dos 500 sorteios é `[.serpentina, .mascaraDeCarnaval]` (ordenado por encaixe); em 20/06/2027, algum é `[.lencoXadrez, .chapeuDePalha]`.
     - `semColisaoForaDoFone`: para todo par (a, b) com a ou b do P7, `RegrasDeEncaixe.combinam(a, b)` e nenhum dos dois com encaixe `.ouvidos`: nenhum pixel com alfa > 25 nos dois PNG de 320 px (desenhe cada um num `CGContext` só-alfa do tamanho da imagem).
-- [ ] **Passo 2: ver falhar** — `swift test --filter "GuardaRoupaTests|DiretorDaRaposinhaTests|ArteDoLookTests"` → FAIL (`bone-perfil-dir`, `foneDeGatinho.temTodasAsVistas`; confira que esses falham).
-- [ ] **Passo 3: implementar** `temTodasAsVistas` conforme Interfaces; doc-comentário: "Só as peças das datas (P7) não têm arte de perfil e de costas."
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: acessórios novos de perfil e de costas e looks das datas com a arte real (INA-F54)` (inclui os PNG do kit e o `sequencias.json` da T0).
+- [x] **Passo 2: ver falhar** — `swift test --filter "GuardaRoupaTests|DiretorDaRaposinhaTests|ArteDoLookTests"` → FAIL (`bone-perfil-dir`, `foneDeGatinho.temTodasAsVistas`; confira que esses falham).
+- [x] **Passo 3: implementar** `temTodasAsVistas` conforme Interfaces; doc-comentário: "Só as peças das datas (P7) não têm arte de perfil e de costas."
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: acessórios novos de perfil e de costas e looks das datas com a arte real (INA-F54)` (inclui os PNG do kit e o `sequencias.json` da T0).
 
 ### Tarefa 2: P6 — brava e triste em repouso vivo, com a ação de vez em quando
 
@@ -87,15 +87,15 @@ brava-em-repouso triste-em-repouso` (laço `true`, durações do manifesto). Mud
   - `Reacao.brava.fontes` = `[FonteDeReacao(sequencia: "brava-em-repouso", acaoDe: "resmungo", poseDaAcao: 3), FonteDeReacao(sequencia: "resmungo", pose: 3), FonteDeReacao("07-resmungo.webp")]`; `.triste` igual com `"triste-em-repouso"`, `"triste"`, `"04-triste.webp"`.
   - `TocadorDeReacao.parada` não muda: com `pose` nil e o laço, `quadroParado` dá 0 (quadro 01 do laço).
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `ReacaoTests.bravaUsaAPoseDoResmungo` → renomeie `bravaETristeUsamOLacoDoKit`: `fontes` de `.brava` e `.triste` iguais às da Interface.
   - `TocadorDeReacaoTests.estadosSustentadosFicamVivosEmLaco` → com o catálogo real, para (brava, "brava-em-repouso", "resmungo") e (triste, "triste-em-repouso", "triste"): `aberta.fonte.sequencia` é o laço, `aberta.laco`; `repousoComAcao` não é nil; `ida` são os quadros 01–03 da ação; os primeiros `8 × lacosEntreAcoes` passos do ciclo são do laço, na ordem 01…08, com as durações do kit; o ciclo contém `"<acao>/08.png"` e termina em `"<acao>/05.png"`; `aberta.quadros.quantidade == ida.count + ciclo.count`.
   - `repousoSemAcaoCaiNoSustentado`: catálogo só com `resmungo` (o real, sem `brava-em-repouso`) → `aberta.fonte == FonteDeReacao(sequencia: "resmungo", pose: 3)`; catálogo real com url que devolve nil para `"kit"` e `"kit/resmungo"` → cai no WebP `07-resmungo.webp`.
   - `paradaDoSustentadoEhAPose` → compara com `kit/brava-em-repouso/01.png`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "TocadorDeReacaoTests|ReacaoTests"` → FAIL (`no member 'repousoComAcao'` / init ausente).
-- [ ] **Passo 3: implementar** conforme Interfaces; atualize o doc-comentário de `FonteDeReacao.pose` e de `poseSustentada` (agora reserva).
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift test --filter "SequenciasDoKitTests|HumorComRoteiroTests"` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: brava e triste em repouso vivo com o laço do kit (INA-F54)`
+- [x] **Passo 2: ver falhar** — `swift test --filter "TocadorDeReacaoTests|ReacaoTests"` → FAIL (`no member 'repousoComAcao'` / init ausente).
+- [x] **Passo 3: implementar** conforme Interfaces; atualize o doc-comentário de `FonteDeReacao.pose` e de `poseSustentada` (agora reserva).
+- [x] **Passo 4: ver passar** — mesmo comando + `swift test --filter "SequenciasDoKitTests|HumorComRoteiroTests"` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: brava e triste em repouso vivo com o laço do kit (INA-F54)`
 
 ### Tarefa 3: docs
 
@@ -104,8 +104,8 @@ brava-em-repouso triste-em-repouso` (laço `true`, durações do manifesto). Mud
 **Arquivos:**
 - Mudar: `docs/raposinha/biblia.md`, `docs/raposinha/pedidos-de-arte.md`
 
-- [ ] **Passo 1:** bíblia — "Tem limite" (linha 16) e onde fala da triste: laço do kit com o bufo/lágrima a cada 3 voltas; "Acessório em cada vista" (97–99): todos têm perfil e costas, menos as 7 peças das datas; roteiro `voltinha` (132): "sem nada ou sem peça de data"; fone v2 (conchas grandes) e a nota de que o fone se desenha por cima de óculos/máscara. Pedidos — P5, P6 e P7 entregues (04/12/2026) com as ressalvas do Codex resumidas, e o fone v2; texto de abertura atualizado; "Depois de importar" P5/P6 marcados como feitos.
-- [ ] **Passo 2: commit** — `docs: bíblia e pedidos de arte com a arte v1.6 (INA-F54)`
+- [x] **Passo 1:** bíblia — "Tem limite" (linha 16) e onde fala da triste: laço do kit com o bufo/lágrima a cada 3 voltas; "Acessório em cada vista" (97–99): todos têm perfil e costas, menos as 7 peças das datas; roteiro `voltinha` (132): "sem nada ou sem peça de data"; fone v2 (conchas grandes) e a nota de que o fone se desenha por cima de óculos/máscara. Pedidos — P5, P6 e P7 entregues (04/12/2026) com as ressalvas do Codex resumidas, e o fone v2; texto de abertura atualizado; "Depois de importar" P5/P6 marcados como feitos.
+- [x] **Passo 2: commit** — `docs: bíblia e pedidos de arte com a arte v1.6 (INA-F54)`
 
 ## Ondas
 - Onda 1: Tarefas 1, 2
@@ -119,3 +119,9 @@ voltinha), Festa Junina (`INARI_DATA_DA_RAPOSINHA=2027-06-20`) e um acessório n
 
 ## Andamento
 - Tarefa 0: feita (importação; 88 acessórios, laços com `laco: true`).
+- Tarefa 1: feita (dona, commit 185b345, `swift test --filter "GuardaRoupaTests|DiretorDaRaposinhaTests|DiretorComVariasPecasTests|ArteDoLookTests"` → 43/43; vermelho visto: `bone.arquivo(em: .perfilDir) → nil`, `foneDeGatinho.temTodasAsVistas → false`, voltinha com boné+cachecol nunca saía). Os testes de data e de colisão passaram já no vermelho: o P7 estava ligado desde a F44.
+- Decisão: T1 feita pela dona e T2 depois, em vez de onda, porque as duas compilam o mesmo módulo e uma veria o código pela metade da outra — custo: nenhum.
+- Tarefa 2: feita (executor, commit 3fd740d, `swift test --filter "TocadorDeReacaoTests|ReacaoTests|SequenciasDoKitTests|HumorComRoteiroTests"` → 99/99; vermelho visto: `RitmoDoApp has no member 'repousoComAcao'`)
+- Decisão (executor): `.triste` saiu de `reacoesDoAppUsamOKit` (exigia 2 fontes); `bravaETristeUsamOLacoDoKit` cobre — custo: nenhum.
+- Decisão (executor): `repousoComAcao` também devolve nil com índice fora do catálogo — custo: nenhum.
+- Tarefa 3: feita (dona, docs).

@@ -13,8 +13,10 @@ ou mexe no diretor. Plano de origem: `docs/planos/2026-12-04-raposinha-viva-f38.
 - **Tem ideias.** Às vezes fica pensativa e — plim — acende uma lâmpada. Não explica qual foi a ideia.
 - **Gentil e discreta.** Nunca faz graça na hora errada: com aviso, pendência ou sessão trabalhando, ela está a
   serviço (ouvindo, digitando, segurando a ampulheta). As surpresas são só para o tempo parado.
-- **Tem limite.** Clique demais e ela emburra por dois minutos (F28) — e fica viva emburrada: respira, segura a cara brava e bufa de
-  tempo em tempo até passar. Triste (cota perto) é igual, com a lágrima no lugar do bufar. Sozinha à noite, fica sonolenta e põe o gorro.
+- **Tem limite.** Clique demais e ela emburra por dois minutos (F28) — e fica viva emburrada: no laço `brava-em-repouso`
+  (arte v1.6) ela respira, pisca brava, olha de lado desconfiada e bate o rabo, e a cada três voltas bufa com fumacinha
+  até passar. Triste (cota perto) é igual, no laço `triste-em-repouso` (orelhas caídas, olha para baixo), com a lágrima
+  no lugar do bufar. Sozinha à noite, fica sonolenta e põe o gorro.
 
 Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha.
 
@@ -39,7 +41,10 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
   peças, nunca duas no mesmo encaixe.
 - **Incompatíveis** (`RegrasDeEncaixe.incompativeis`, medidas compondo a arte): ouvidos com topo (o arco do fone passa
   por cima da cabeça); gorro de Natal e gorro de dormir com a flor (o pompom cai em cima dela); fone de gatinho com o
-  laço e com a flor (as orelhinhas de gato ocupam o lugar).
+  laço e com a flor (as orelhinhas de gato ocupam o lugar). O fone v2 (conchas grandes, desde a INA-F54) encosta
+  nos óculos e na máscara de Carnaval, mas como se desenha por cima a haste e as peninhas passam por baixo da concha:
+  combinam. Fora do fone, as peças das datas não têm um pixel em comum com nenhuma peça que a regra deixa juntar
+  (`ArteDoLookTests`).
 - **Sorteio num dia comum:** uma peça principal por peso, ou nada. Pesos: sem nada 2, fone 3, óculos de leitura 3,
   óculos escuros 2, boné 2, laço 2, flor 2, fone de gatinho 2, coroa 1 (rara), tiara 1, chapéu de aniversário 1; gorro
   de dormir 3 só entre 22 h e 6 h; cachecol 2 só de junho a agosto. Em 25 % das vezes vem uma segunda peça que combine.
@@ -94,9 +99,10 @@ em minutos.
 - **Olhares** (9 direções, `kit/modelo/olhar-*.png`): o rosto acompanha o olhar. Batida `olhar(direção, segundos)`.
 - **Vistas** (frente, ¾ esq/dir, perfil esq/dir, costas): batida `vista(vista, segundos, passo)`; `passo` anda uma
   fração da largura para o lado, com mola.
-- **Acessório em cada vista:** os quatro originais (fone, óculos de leitura, coroa, gorro de dormir) têm arte de perfil
-  esquerdo, perfil direito e costas; aparecem parados sobre a vista, sem *puf*. Os dez novos só têm frente e ¾: de perfil
-  ou de costas o acessório some com um fade curto, e o diretor não sorteia a `voltinha` com um deles.
+- **Acessório em cada vista:** desde a arte v1.6 (INA-F54) os catorze acessórios do dia têm arte de perfil esquerdo,
+  perfil direito e costas; aparecem parados sobre a vista, sem *puf*. Só as sete peças das datas comemorativas têm
+  apenas a frente (o ¾ usa a frente): de perfil ou de costas a peça some com um fade curto, e o diretor não sorteia a
+  `voltinha` com uma delas no look.
 - O corpo vivo (F18) continua por baixo de tudo: respira, balança e inclina para o mouse.
 
 ## Efeitos
@@ -129,7 +135,7 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 troux
 | musica | põe o fone, notas musicais, curte a música, tira o fone | rara (topo e ouvidos livres) |
 | musica-de-fone | já de fone, notas musicais e dancinha | rara (de fone ou de fone de gatinho) |
 | vaidosa | admira o próprio acessório (rubor), solta um coração e pisca | rara (com acessório) |
-| voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica (sem nada ou só com peças dos quatro originais) |
+| voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica (sem peça de data comemorativa no look) |
 | festa | confete e comemoração sem motivo | épica |
 | rainha | põe a coroa, estrelinhas, pisca, tira | épica (topo e ouvidos livres) |
 | espreguicar | estica as patinhas para cima e boceja | comum |
