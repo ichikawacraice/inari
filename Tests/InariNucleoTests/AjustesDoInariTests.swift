@@ -85,6 +85,15 @@ import Testing
         #expect(try JSONDecoder().decode(AjustesDoInari.self, from: dados) == a)
     }
 
+    @Test func fixarAbertaComecaDesligadoESobrevive() throws {
+        #expect(AjustesDoInari().fixarAberta == false)
+        #expect(try decodificar(#"{"som":false}"#).fixarAberta == false)
+        var a = AjustesDoInari()
+        a.fixarAberta = true
+        let dados = try JSONEncoder().encode(a)
+        #expect(try JSONDecoder().decode(AjustesDoInari.self, from: dados).fixarAberta)
+    }
+
     @Test func atalhoPadrao() {
         #expect(AjustesDoInari().atalho == .controleOpcaoI)
     }

@@ -55,6 +55,10 @@ struct IlhaView: View {
             .onChange(of: aberta) { _, agora in
                 if agora { modelo.relerPermissaoDeAcessibilidade() } else { estado.revelarNaReuniao = false }
             }
+            // Fixada, a ilha não fecha: um compartilhamento novo cobre os avisos de novo (INA-F70).
+            .onChange(of: modelo.reuniao != nil) { _, emReuniao in
+                if emReuniao { estado.revelarNaReuniao = false }
+            }
             // Sem `perguntas/` a aba some; se era a aberta, volta para "Precisa de você".
             .onChange(of: modelo.perguntas.disponivel) { _, disponivel in
                 if !disponivel && estado.aba == .perguntas { estado.aba = .precisaDeVoce }
@@ -140,6 +144,7 @@ struct IlhaView: View {
                 .accessibilityLabel(tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
                 .help(modelo.reuniao?.texto ?? tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
             iconeDaAba("gearshape", .ajustes, tr("Ajustes", "Settings"))
+            alfinete
             Button(action: aoAlternar) { icone("chevron.up", ativo: false) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("Recolher", "Collapse"))
@@ -148,6 +153,16 @@ struct IlhaView: View {
         .padding(.trailing, 14)
         .frame(width: medidas.largura, height: MedidasDaIlha.topo, alignment: .leading)
         .entrada(0, aberta: aberta, reduzir: reduzirMovimento)
+    }
+
+    /// Fixa a ilha aberta: só o Recolher e o atalho a fecham (INA-F70).
+    private var alfinete: some View {
+        let fixada = modelo.ajustes.fixarAberta
+        let rotulo = fixada ? tr("Soltar a ilha", "Unpin the island") : tr("Fixar a ilha aberta", "Keep the island open")
+        return Button { modelo.ajustes.fixarAberta.toggle() } label: { icone(fixada ? "pin.fill" : "pin", ativo: fixada) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(rotulo)
+            .help(rotulo)
     }
 
     private func icone(_ nome: String, ativo: Bool) -> some View {
