@@ -154,7 +154,7 @@ final class ModeloDeRetomada {
         let falhas = desfechos.count - enviadas - seguiam
         var partes: [String] = []
         if enviadas > 0 || (seguiam == 0 && falhas == 0) { partes.append(tr("Retomei \(sessoes(enviadas))", "Resumed \(sessoes(enviadas))")) }
-        if seguiam > 0 { partes.append(tr("\(seguiam) já \(seguiam == 1 ? "seguia" : "seguiam")", "\(seguiam) already moving")) }
+        if seguiam > 0 { partes.append(tr("\(seguiam) já \(seguiam == 1 ? "seguia" : "seguiam")", "\(seguiam) already running")) }
         if falhas > 0 { partes.append(tr("\(sessoes(falhas)) sem retomar: abra e mande continuar", "\(sessoes(falhas)) not resumed: open and tell it to continue")) }
         return partes.joined(separator: "; ") + "."
     }

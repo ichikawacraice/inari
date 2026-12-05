@@ -37,7 +37,7 @@ private struct SecaoContasView: View {
             Section(tr("Troca sugerida", "Suggested switch")) {
                 Toggle(tr("Sugerir troca de conta", "Suggest switching accounts"), isOn: $modelo.ajustes.sugerirTroca)
                 Toggle(tr("Retomar sessões quando a cota voltar", "Resume sessions when the quota is back"), isOn: $modelo.ajustes.retomarPorCota)
-                Text(tr("Quando a cota renova ou você troca de conta, manda “continue” às sessões do app do Claude que pararam por cota, depois de 30 s.", "When the quota renews or you switch accounts, sends “continue” to Claude app sessions that stopped on quota, after 30 s."))
+                Text(tr("Quando a cota renova ou você troca de conta, manda “continue” às sessões do app do Claude que pararam por cota, depois de 30 s.", "When the quota resets or you switch accounts, sends “continue” to Claude app sessions that stopped on quota, after 30 s."))
                     .font(.callout).foregroundStyle(.secondary)
                 Stepper(
                     tr("Avisar a partir de \(modelo.ajustes.limiteDeTroca)% (5 h ou semana)", "Warn from \(modelo.ajustes.limiteDeTroca)% (5 h or week)"), value: $modelo.ajustes.limiteDeTroca,
