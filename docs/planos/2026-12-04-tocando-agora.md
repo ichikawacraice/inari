@@ -272,4 +272,11 @@ Tarefa 5: feita (onda 4, commit 2f12b8b, swift test --filter "GeometriaDaIlhaTes
 Decisão: `soBarrinhas` e a largura usam `tituloVisivelNaPilula` (o título que a pílula mostra de fato: só com aviso na tela ou aviso de perguntas), não `tituloDaPilula` — senão um lembrete sem aviso escondia a música atrás de barrinhas — custo: nenhum.
 - [x] Onda 5
 Tarefa 6: feita (onda 5, commit 186706e, swift build ok; swift test --filter "PilulaFechadaTests|GeometriaDaIlhaTests" → 13/13)
-- [ ] Onda 6
+- [x] Onda 6
+Prova (23:29–23:40 SP): Spotify Web no Chrome (pid do Chrome, com capa) e Spotify app (pid 95587) na aba Música e na pílula; gate 847/847, build, montar-app ok.
+Pedido do operador na prova: pílula fechada com letreiro rolando "Música - Artista" em espaço fixo (140 pt), parado com "Reduzir movimento".
+Decisão: o letreiro aparece também com título de aviso na pílula; só o modo reunião troca por barrinhas (discrição) — custo: pílula até 150 pt mais larga com aviso e música juntos.
+Decisão: a pílula não mostrava a música porque o modo reunião estava ligado por engano (`/usr/libexec/historicalaudiod` com entrada de áudio); daemon do sistema sem bundle id não conta mais como microfone — custo: um gravador do sistema em /usr/libexec não liga o modo (o indicador de privacidade ainda liga).
+Decisão: capturar a tela acende o indicador de privacidade e liga o modo reunião (INA-F49); a prova da pílula é por quadros únicos espaçados, não vídeo — custo: nenhum no produto.
+Revisão (orquestracao:revisor): 1 Importante corrigido (leitor mudo ou app da reserva que fecha tocando deixava a faixa para sempre: sinal de vida a cada 15 s na dylib, vigia de 35 s no ProcessoDaMidia, fechamento do Music/Spotify solta a faixa), Menores 2 (EINTR), 3 (NSLog), 5 (Task antiga), 6 (capa decodificada uma vez), 7 (teste da pílula no caso real) corrigidos.
+Menor (adiado): 4 — uma leitura vazia na troca de faixa pode fazer a pílula piscar e a aba Música voltar para "Precisa de você"; não visto na prova.
