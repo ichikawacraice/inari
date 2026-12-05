@@ -270,5 +270,6 @@ Tarefa 7: feita (adiantada, commit a3e2cae)
 - [x] Onda 4
 Tarefa 5: feita (onda 4, commit 2f12b8b, swift test --filter "GeometriaDaIlhaTests|PilulaFechadaTests" → 13/13; swift build ok)
 Decisão: `soBarrinhas` e a largura usam `tituloVisivelNaPilula` (o título que a pílula mostra de fato: só com aviso na tela ou aviso de perguntas), não `tituloDaPilula` — senão um lembrete sem aviso escondia a música atrás de barrinhas — custo: nenhum.
-- [ ] Onda 5
+- [x] Onda 5
+Tarefa 6: feita (onda 5, commit 186706e, swift build ok; swift test --filter "PilulaFechadaTests|GeometriaDaIlhaTests" → 13/13)
 - [ ] Onda 6
