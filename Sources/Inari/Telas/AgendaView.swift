@@ -14,6 +14,8 @@ struct AgendaView: View {
 
     @State private var texto = ""
     @State private var sessoes: [SessaoRecente] = []
+    /// A lista do "Para" ainda está sendo lida: o menu e a pílula dizem isso em vez de ficar vazios.
+    @State private var carregandoSessoes = true
     /// `s:<sessaoDoApp>` ou `p:<pasta>`; vazio = nada escolhido.
     @State private var destino = ""
     @State private var opcao: Opcao = .hora
@@ -88,20 +90,6 @@ struct AgendaView: View {
     /// (o `.fixedSize()` do menu ignora a largura proposta, então o corte é no texto).
     private static let letrasNaPilula = 24
 
-    private func pilula(_ rotulo: String, prefixo: String? = nil) -> some View {
-        HStack(spacing: 4) {
-            if let prefixo { Text(prefixo).foregroundStyle(Paleta.secundario) }
-            Text(rotulo).foregroundStyle(Paleta.texto).lineLimit(1).truncationMode(.tail)
-            Text("▾").foregroundStyle(Paleta.secundario)
-        }
-        .font(.system(size: 12))
-        .padding(.horizontal, 10)
-        .frame(height: 28)
-        .background(Paleta.elevada, in: Capsule())
-        .overlay(Capsule().strokeBorder(Paleta.bordaElevada, lineWidth: 1))
-        .contentShape(Capsule())
-    }
-
     private var nomeDoDestino: String {
         if destino.hasPrefix("s:") {
             let id = String(destino.dropFirst(2))
@@ -109,31 +97,39 @@ struct AgendaView: View {
             return titulo.count > Self.letrasNaPilula ? titulo.prefix(Self.letrasNaPilula - 1) + "…" : titulo
         }
         if destino.hasPrefix("p:") { return URL(fileURLWithPath: String(destino.dropFirst(2))).lastPathComponent }
-        return tr("Escolha", "Choose")
+        return carregandoSessoes ? tr("carregando…", "loading…") : tr("Escolha", "Choose")
+    }
+
+    /// Item do menu com a marca do macOS quando é o destino escolhido.
+    private func opcaoDoPara(_ titulo: String, chave: String) -> some View {
+        Toggle(titulo, isOn: Binding(get: { destino == chave }, set: { if $0 { destino = chave } }))
     }
 
     private var pilulaPara: some View {
-        Menu {
+        PilulaDeMenu(prefixo: tr("Para", "To"), rotulo: nomeDoDestino) {
+            if carregandoSessoes && sessoes.isEmpty {
+                Text(tr("Carregando sessões…", "Loading sessions…"))
+            }
             Section(tr("Sessões", "Sessions")) {
                 ForEach(sessoes) { s in
-                    Button(s.titulo) { destino = "s:" + s.sessaoDoApp }
+                    opcaoDoPara(s.titulo, chave: "s:" + s.sessaoDoApp)
                 }
             }
             Section(tr("Sessão nova em", "New session in")) {
                 ForEach(pastas, id: \.self) { p in
-                    Button(URL(fileURLWithPath: p).lastPathComponent) { destino = "p:" + p }
+                    opcaoDoPara(URL(fileURLWithPath: p).lastPathComponent, chave: "p:" + p)
                 }
             }
-        } label: {
-            pilula(nomeDoDestino, prefixo: tr("Para", "To"))
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
     }
 
     private var pilulaQuando: some View {
-        Menu {
+        PilulaDeMenu(
+            prefixo: tr("Quando", "When"),
+            rotulo: cotaAtiva
+                ? tr("quando a cota renovar", "when the quota resets")
+                : textoDaHoraDoPedido(.hora(alvoDaHora))
+        ) {
             Button(tr("Escolher hora", "Pick a time")) {
                 hora = alvoDaHora
                 escolhido = nil
@@ -142,16 +138,7 @@ struct AgendaView: View {
             }
             Button(tr("Quando a cota renovar", "When the quota resets")) { opcao = .cota }
                 .disabled(renovacaoDaCota == nil)
-        } label: {
-            pilula(
-                cotaAtiva
-                    ? tr("quando a cota renovar", "when the quota resets")
-                    : textoDaHoraDoPedido(.hora(alvoDaHora)),
-                prefixo: tr("Quando", "When"))
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
     }
 
     // MARK: - Atalhos
@@ -220,7 +207,8 @@ struct AgendaView: View {
 
     private func carregarSessoes() async {
         let raiz = PastaDoApp(raiz: PastaDoApp.padrao).sessoes
-        sessoes = await Task.detached(priority: .utility) { sessoesRecentes(em: raiz) }.value
+        sessoes = await Task.detached(priority: .userInitiated) { sessoesRecentes(em: raiz) }.value
+        carregandoSessoes = false
     }
 
     /// A próxima vez que o relógio marca esta hora: hoje se ainda não passou, senão amanhã.
@@ -378,5 +366,34 @@ func textoDaHoraDoPedido(_ q: QuandoDoPedido) -> String {
         if cal.isDateInToday(d) { return tr("hoje \(hhmm(d))", "today \(hhmm(d))") }
         if cal.isDateInTomorrow(d) { return tr("amanhã \(hhmm(d))", "tomorrow \(hhmm(d))") }
         return "\(diaDaSemana(d)) \(hhmm(d))"
+    }
+}
+
+/// Pílula do compor ("Para", "Quando"): prefixo apagado, valor escolhido e o ▾, abrindo um menu.
+/// `.menuStyle(.button)` com botão plano desenha o rótulo inteiro; o `.borderlessButton` virava um botão do
+/// AppKit com o título do primeiro texto e a pílula mostrava só "Para"/"Quando" (INA-F74).
+struct PilulaDeMenu<Itens: View>: View {
+    let prefixo: String
+    let rotulo: String
+    @ViewBuilder let itens: () -> Itens
+
+    var body: some View {
+        Menu(content: itens) {
+            HStack(spacing: 4) {
+                Text(prefixo).foregroundStyle(Paleta.secundario)
+                Text(rotulo).foregroundStyle(Paleta.texto).lineLimit(1).truncationMode(.tail)
+                Text("▾").foregroundStyle(Paleta.secundario)
+            }
+            .font(.system(size: 12))
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(Paleta.elevada, in: Capsule())
+            .overlay(Capsule().strokeBorder(Paleta.bordaElevada, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 }

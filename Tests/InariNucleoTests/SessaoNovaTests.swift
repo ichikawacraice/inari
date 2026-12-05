@@ -68,6 +68,25 @@ import Testing
         #expect(sessoesRecentes(em: raiz, limite: 2).map(\.titulo) == ["Dois", "Cinco"])
     }
 
+    /// O app guarda milhares de sessões (4,3 GB na máquina do operador, 40 s para ler todas): a lista do "Para"
+    /// lê pela data do arquivo, da mais nova, e para quando nenhuma mais velha pode entrar (INA-F74).
+    @Test func sessoesRecentesNaoAbreArquivoQueNaoPodeEntrar() throws {
+        let raiz = try raizTemporaria()
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        for n in 1...30 {
+            let ms = Double(n) * 60_000
+            try grava(raiz, conta: "a", "local_\(String(format: "%08d", n))-0000-0000-0000-000000000000",
+                titulo: "S\(n)", pasta: "/p/\(n)", ms: ms)
+            let arquivo = raiz.appendingPathComponent("a/org/local_\(String(format: "%08d", n))-0000-0000-0000-000000000000.json")
+            // O app grava o arquivo quando a sessão tem atividade: a data dele nunca é anterior à atividade.
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: ms / 1000)], ofItemAtPath: arquivo.path)
+        }
+        var abertos = 0
+        let r = sessoesRecentes(em: raiz, limite: 5) { abertos += 1; return lerSessaoRecente($0) }
+        #expect(r.map(\.titulo) == ["S30", "S29", "S28", "S27", "S26"])
+        #expect(abertos <= 6, "abriu \(abertos) de 30 arquivos")
+    }
+
     @Test func sessaoEmDuasContasFicaAMaisNova() throws {
         let raiz = try raizTemporaria()
         defer { try? FileManager.default.removeItem(at: raiz) }
