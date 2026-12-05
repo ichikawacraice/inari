@@ -69,7 +69,7 @@ The `~/.claude/settings.json.bak-inari-*` backups stay; delete them whenever you
 
 ## The island
 
-- There is no menu bar icon: the pill at the top (on the notch, on MacBooks that have one) plays that role. Click it to open; **Collapse**, Esc or a click outside closes it.
+- There is no menu bar icon: the pill at the top (on the notch, on MacBooks that have one) plays that role. Click it to open; **Collapse**, Esc or a click outside closes it. The pin next to **Collapse** (or **Keep open** in Settings → Island) keeps it open: pinned, only **Collapse** or the global shortcut close it, and it opens on its own when Inari starts.
 - Closed, the pill shows the title of the top card (the one Enter acts on, e.g. "Allow Bash · inari"), the number of notifications and the highest quota of the account in use, 5-hour or weekly (orange ring; red from 90%; grey when the reading is more than 10 minutes old; the tooltip says which window). With a notch, the title sits to its right; the pill widens up to 640 pt and truncates the rest with "…". The orange dot pulses when a new notification arrives. **Show quota in the bar** turns the quota off.
 - An unanswered permission request or question does not disappear: after 115 s Inari releases the hook (the Claude app's own prompt takes over) and the card stays as **Waiting for you in the Claude app**, with **Open session** and **Dismiss**, until the request is decided in the app.
 - Tabs include **Needs you** (reminders and notifications), **Accounts** and **Settings** (the most used ones), plus **Questions** when ichikawa-plugins is installed and **Music** while something is playing.
