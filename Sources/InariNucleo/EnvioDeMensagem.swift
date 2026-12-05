@@ -5,6 +5,8 @@ import Synchronization
 /// `ocupado`: o operador estava digitando no Claude e não parou a tempo.
 public enum ResultadoDoEnvio: Sendable, Equatable {
     case enviou, semPermissao, naoAchou, rascunho, sessaoInvalida, ocupado
+    /// Apertou Enviar, mas não deu para confirmar que saiu.
+    case semConfirmacao
 }
 
 /// Quem sabe mandar texto a uma sessão (o app implementa pela Acessibilidade).
@@ -77,5 +79,6 @@ public func mensagemDoEnvio(_ r: ResultadoDoEnvio) -> String? {
     case .ocupado: "Você estava digitando no Claude: tente de novo."
     case .naoAchou: "Não achei a sessão no app: responda por lá."
     case .sessaoInvalida: "Esta sessão não aceita resposta pela ilha."
+    case .semConfirmacao: "Enviei, mas não consegui confirmar: confira no app."
     }
 }

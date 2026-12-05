@@ -389,6 +389,26 @@ Peça reaproveitável: `EnviaMensagem` (núcleo, `EnvioDeMensagem.swift`) e `Env
 - **Arquivo:** `~/Library/Application Support/Inari/paradas-por-cota.json` (0600), `{"paradas": [...], "retomadas": {"<sessaoDoApp>": "<hora>"}}`; a lista solta do formato antigo ainda é lida; ausente ou torto = vazio. A contagem não vai ao disco.
 - **Fora:** Codex (nenhum evento de cota acabada medido) e sessões do CLI no terminal.
 
+## Agendar pedido (INA-F57)
+
+Aba "Agendados" na ilha. Decisão em `docs/adr/2026-12-04-agendar-pedido-e-sessao-nova.md`; núcleo em `Agenda.swift` e `SessaoNova.swift`.
+
+- **Pedido:** texto (até 20 000 caracteres, não vazio), destino e quando. Destino: uma das 20 sessões mais recentes não arquivadas do app (`claude-code-sessions/<conta>/<org>/local_<id>.json`, só leitura) ou "sessão nova em" uma das pastas (`originCwd`) dessas sessões. Quando: uma hora (hoje, ou amanhã se já passou, no fuso do Mac) ou "quando a cota renovar".
+- **Quando a cota renovar** vira hora fixa ao agendar, lida da conta ativa do Claude: a renovação da janela esgotada (≥ 100%; a mais tardia, se as duas), senão a da janela de 5 h, senão a da semana; + 1 min. Sem renovação lida, a opção fica desligada.
+- **Arquivo:** `~/Library/Application Support/Inari/agenda.json` (0600, temporário + `rename`), `{"pedidos": [...]}`; ausente ou torto = vazio. O pedido sai do arquivo antes do envio: nunca vai duas vezes.
+- **Vencimento:** relógio de 5 s e o aviso de que o Mac acordou. Na hora (até 2 min depois) envia e o cartão diz "Pedido agendado enviado a <destino>."; mais tarde, até 12 h, envia e diz o atraso ("com 3 h 20 min de atraso (o Mac dormia ou o Inari estava fechado)"); mais de 12 h depois, não envia ("não foi enviado: passou da hora há mais de 12 h"). O Inari não acorda o Mac.
+- **Falha passageira** (`ocupado`, `rascunho`, `naoAchou`): tenta de novo a cada 1 min, até 5 tentativas; depois, cartão "Não consegui enviar o pedido para <destino> (<motivo>)". `semPermissao` e `sessaoInvalida` não tentam de novo.
+- **Cartão:** em "Precisa de você", fica até o operador clicar "Ok"; a ilha abre quando chega.
+- **Sessão existente:** a peça da F47 (seção acima), sem mudança.
+- **Sessão nova:** mesma espera pelo operador e mesma volta à conversa da tela. Abre `claude://code/new?source=desktop_action` sem ativar; por até 8 s espera exatamente uma `AXWebArea` com `AXURL = https://claude.ai/epitaxy` e, dentro dela, um `AXPopUpButton` `Pasta: …` e um `AXTextArea` `Prompt`. Se o seletor não diz `Pasta: <pasta com ~>`, aperta-o e escolhe no menu o `AXMenuItem` cujo título é o nome da pasta (ou `nome ~/pasta/de/cima`, quando o app desambígua), só com exatamente um candidato; nenhum → fecha o menu e `naoAchou`. Confere o seletor com a pasta pedida, o `Prompt` vazio, escreve e aperta `Enviar`. Ambiente, worktree, modelo e permissões ficam como a tela mostra (os da última sessão criada à mão).
+- **Trava única:** retomada, agenda e sessão nova passam por uma só trava (`TravaDoClaude`): um robô por vez escrevendo no Claude.
+- **Rascunho antes da pasta:** na sessão nova, o `Prompt` é conferido antes de mexer no seletor de pasta (com texto → `rascunho`) e de novo antes de escrever. A tela ainda precisa ser `https://claude.ai/epitaxy`. O menu de pastas só vale com o item `Abrir uma pasta`; o Escape só vai se ele continuar aberto depois do cancelar.
+- **Prova de envio da sessão nova:** depois do `Enviar`, por até 6 s, uma tela precisa virar `/epitaxy/local_<uuid>` (sessão que não estava aberta) e nenhuma tela de sessão nova pode ainda ter o texto no `Prompt`; campo vazio sozinho não basta. Sem prova: texto intacto no campo → limpa e `naoAchou`; qualquer outro caso → `semConfirmacao` ("Enviei o pedido para <destino>, mas não consegui confirmar: confira a sessão."), sem nova tentativa.
+- **Avisos e envio em curso no disco:** `agenda.json` leva também `avisos` e `emEnvio` (ausentes = vazios). Ao reabrir, cada pedido que estava em envio vira o aviso "Não sei se o pedido para <destino> saiu: o Inari fechou no meio do envio. Confira a sessão."; nunca é reenviado.
+- **Arquivo torto:** `agenda.json` que não decodifica é renomeado para `agenda.json.bak` (substitui um antigo) e a agenda começa vazia.
+- **Pasta:** a pasta da sessão nova é guardada normalizada (sem barra no fim).
+- **Cota esgotada sem hora:** janela com uso ≥ 100 sem renovação futura desliga "Quando a cota renovar" (não cai na janela de 5 h).
+
 ## Codex (INA-F41)
 
 O Codex (`codex-cli` 0.167) tem hooks no formato do Claude Code. O Inari grava no `~/.codex/hooks.json` uma cópia fixa do `inari-hook` (`~/Library/Application Support/Inari/hook/inari-hook`), com o argumento `codex`. O `~/.codex/config.toml` (e o `notify` dele) nunca é tocado. Decisão em `docs/adr/2026-12-04-hooks-do-codex.md`.

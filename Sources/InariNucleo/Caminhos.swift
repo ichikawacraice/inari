@@ -42,4 +42,9 @@ public enum Caminhos {
     public static var caixa: URL {
         pastaDeDados.appending(path: "caixa", directoryHint: .isDirectory)
     }
+
+    /// `~/Library/Application Support/Inari/agenda.json`
+    public static var agenda: URL {
+        pastaDeDados.appending(path: "agenda.json", directoryHint: .notDirectory)
+    }
 }
