@@ -21,13 +21,15 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
     public var agente: String?
     /// `tool_response` do `PostToolUse`: texto, lista de blocos ou objeto, conforme a ferramenta.
     public var resposta: ValorJSON?
+    /// `permission_suggestions` do `PermissionRequest`: o que o Claude Code gravaria no "não perguntar de novo".
+    public var sugestoes: ValorJSON?
 
     public init(
         nome: String, sessao: String, pasta: String, transcricao: String? = nil,
         modoDePermissao: String? = nil, ferramenta: String? = nil, entrada: ValorJSON? = nil,
         tipoDeAviso: String? = nil, mensagem: String? = nil,
         motivo: String? = nil, origem: String? = nil, ultimaMensagem: String? = nil, agente: String? = nil,
-        resposta: ValorJSON? = nil
+        resposta: ValorJSON? = nil, sugestoes: ValorJSON? = nil
     ) {
         self.nome = nome
         self.sessao = sessao
@@ -43,6 +45,7 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         self.ultimaMensagem = ultimaMensagem
         self.agente = agente
         self.resposta = resposta
+        self.sugestoes = sugestoes
     }
 
     enum CodingKeys: String, CodingKey {
@@ -60,6 +63,7 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         case ultimaMensagem = "last_assistant_message"
         case agente = "agent_id"
         case resposta = "tool_response"
+        case sugestoes = "permission_suggestions"
     }
 
     /// Verdadeiro só quando o Claude Code fica esperando uma decisão do hook.
