@@ -72,6 +72,52 @@ import Testing
         #expect(h.reacao == .ouvindo)
     }
 
+    // MARK: aba da ilha (INA-F71)
+
+    @Test func abaMudouTocaACena() {
+        var h = HumorDaRaposinha()
+        h.abaMudou(para: .pensar)
+        #expect(h.reacao == .pensar)
+    }
+
+    @Test func abaMudouSemCenaNaoMexe() {
+        var h = HumorDaRaposinha()
+        h.abaMudou(para: nil)
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func abaMudouComPendenciaNaoMexe() {
+        var h = HumorDaRaposinha()
+        h.pendenciasMudaram(para: 1)
+        h.abaMudou(para: .digitando)
+        #expect(h.reacao == .ouvindo)
+    }
+
+    @Test func abaMudouNaBirraNaoMexe() {
+        var h = HumorDaRaposinha()
+        _ = cliquesDemais(&h, inicio: base)
+        let antes = h.reacao
+        h.abaMudou(para: .pensar)
+        #expect(h.reacao == antes)
+        h.animacaoTerminou()
+        #expect(h.reacao == .brava)
+    }
+
+    @Test func abaMudouComLembreteAbertoNaoMexe() {
+        var h = HumorDaRaposinha()
+        h.lembretesMudaram(para: [.agua])
+        let antes = h.reacao
+        h.abaMudou(para: .pensar)
+        #expect(h.reacao == antes)
+    }
+
+    @Test func cenaDaAbaVoltaParaABase() {
+        var h = HumorDaRaposinha()
+        h.abaMudou(para: .pensar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+    }
+
     // MARK: birra (INA-F28)
 
     /// Seis cliques rápidos a partir de `inicio`; devolve o instante do último.

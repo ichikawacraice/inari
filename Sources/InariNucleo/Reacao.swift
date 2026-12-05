@@ -500,6 +500,13 @@ public struct HumorDaRaposinha: Sendable {
         }
     }
 
+    /// A ilha trocou de aba (INA-F71): toca a cena da aba, se houver. Na birra, com lembrete aberto ou com
+    /// pendência (a base já é ouvindo) a raposinha não larga o que está fazendo.
+    public mutating func abaMudou(para cena: Reacao?) {
+        guard let cena, fimDaBirra == nil, lembretes.isEmpty, !haPendencia else { return }
+        tocar(cena)
+    }
+
     /// "Bebi" / "Alonguei".
     public mutating func lembreteConfirmado() {
         tocar(.comemoracao)
