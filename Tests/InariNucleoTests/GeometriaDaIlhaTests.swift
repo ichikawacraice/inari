@@ -106,6 +106,19 @@ import Testing
         #expect(MedidasDaIlha.larguraFechadaMaxima == 640)
     }
 
+    @Test func larguraFechadaComUso() {
+        #expect(larguraFechada(comAviso: false, comCota: true, comUso: true) == 340)
+        #expect(larguraFechada(comAviso: false, comCota: false, comUso: true) == 300)
+        #expect(larguraFechada(comAviso: false, comCota: true, comUso: false) == 300)
+        #expect(
+            larguraFechada(comAviso: false, comCota: true, comUso: true, caracteresDoTitulo: 0, notch: 0)
+                >= 46 + 14 + 66 + MedidasDoUsoNaPilula.naFaixa)
+        let comNotch = larguraFechada(
+            comAviso: false, comCota: true, comUso: true, caracteresDoTitulo: 0, notch: 200)
+        #expect((comNotch - 200) / 2 - 14 >= MedidasDoUsoNaPilula.largura + 66)
+        #expect(larguraFechada(comAviso: false, comCota: true, caracteresDoTitulo: 0, notch: 200) == 300)
+    }
+
     @Test func inicioDoTituloFechado() {
         #expect(InariNucleo.inicioDoTituloFechado(largura: 572, notch: 0) == 46)
         #expect(InariNucleo.inicioDoTituloFechado(largura: 572, notch: 200) == 394)

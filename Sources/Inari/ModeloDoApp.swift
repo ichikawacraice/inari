@@ -89,8 +89,10 @@ final class ModeloDoApp {
     let contas = ModeloDeContas()
     /// Perguntas do kit `orquestracao` (INA-F36): aba Perguntas e o aviso na pílula.
     let perguntas = ModeloDePerguntas()
-    /// Aba Sessões: itens, sessões do app e uso do computador (INA-F60).
+    /// Aba Sessões: itens e sessões do app (INA-F60).
     let sessoes = ModeloDeSessoes()
+    /// Aba Uso e CPU/memória na pílula (INA-F73); lê os títulos das sessões para nomear os grupos.
+    @ObservationIgnored lazy var uso = ModeloDeUso(titulos: sessoes.titulos)
     let github = ModeloDoGitHub()
     /// Retomar as sessões paradas por cota quando ela volta (INA-F47).
     let retomada = ModeloDeRetomada(enviador: ModeloDoApp.enviador, arquivo: Caminhos.paradasPorCota, ligado: { false })
@@ -159,6 +161,8 @@ final class ModeloDoApp {
     /// Nada na lista de cartões (hook e caixa por arquivo), nem os recém-decididos.
     var semCartoes: Bool { caixa.itens.isEmpty && cartoesDaCaixa.isEmpty }
 
+    /// CPU e memória na pílula fechada (INA-F73); `nil` com o ajuste desligado ou sem leitura ainda.
+    var cargaNaBarra: CargaDoSistema? { ajustes.usoNaBarra ? uso.carga : nil }
     /// A cota da conta em uso, na pílula; `nil` com o ajuste desligado ou sem conta nenhuma.
     var cotaNaBarra: CotaDaBarra? { ajustes.mostrarCota ? cotaDaBarra(contas.linhas, agora: contas.montadasEm) : nil }
 
@@ -201,7 +205,7 @@ final class ModeloDoApp {
         let letreiro = daMusica.map { !$0.soBarrinhas } ?? false
         return larguraFechada(
             comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil, comSelo: seloDePerguntas != nil,
-            comMusica: daMusica != nil,
+            comMusica: daMusica != nil, comUso: cargaNaBarra != nil,
             direitaDaMusica: letreiro ? MedidasDoLetreiro.naFaixa : MedidasDoLetreiro.barrinhasNaFaixa,
             caracteresDoTitulo: tituloVisivelNaPilula?.count ?? 0, notch: larguraDoNotch)
     }
@@ -475,6 +479,7 @@ final class ModeloDoApp {
         agenda.parar()
         perguntas.parar()
         sessoes.parar()
+        uso.parar()
         vigiaDaCaixa?.parar()
         releituraDaCaixa?.cancel()
         contas.parar()

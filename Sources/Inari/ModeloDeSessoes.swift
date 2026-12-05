@@ -3,22 +3,18 @@ import Foundation
 import InariNucleo
 import Observation
 
-/// A aba Sessões (INA-F60): itens do kit, sessões do app Claude e uso do computador. Só lê; nada é gravado.
+/// A aba Sessões (INA-F60): itens do kit e sessões do app Claude. Só lê; nada é gravado.
 @MainActor @Observable
 final class ModeloDeSessoes {
     private(set) var painel = PainelDeSessoes.vazio
     /// `itens/` existia na última releitura: sem ela (kit sem a lista) a aba some.
     private(set) var disponivel = false
-    private(set) var uso: AmostraDeUso?
     /// Custo por `ItemDoKit.id`, para o detalhe das entregues (o painel só carrega o dos cartões vivos).
     private(set) var custos: [String: CustoDoItem] = [:]
-    var usoAberto = false {
-        didSet { if usoAberto != oldValue { atualizarColetaDeUso() } }
-    }
 
     @ObservationIgnored private let pasta: PastaDeItens
-    @ObservationIgnored private let titulos = TitulosDasSessoes()
-    @ObservationIgnored private let coleta: ColetaDeUso
+    /// Títulos lidos pela coleta do uso do computador (INA-F73).
+    @ObservationIgnored let titulos = TitulosDasSessoes()
     @ObservationIgnored private var vigia: VigiaRecursiva?
     /// Só `sessoes-do-app.json` e `ausente.json`: relê esses dois e reaproveita os itens da última leitura.
     @ObservationIgnored private var vigiaDoApp: VigiaRecursiva?
@@ -26,17 +22,12 @@ final class ModeloDeSessoes {
     /// Há leitura completa em voo: a leve esperaria por ela e usaria itens velhos, então vira completa.
     @ObservationIgnored private var completaEmVoo = false
     @ObservationIgnored private var releitura: Task<Void, Never>?
-    @ObservationIgnored private var tarefaDeUso: Task<Void, Never>?
     @ObservationIgnored private var geracao = 0
     @ObservationIgnored private var parado = false
-    @ObservationIgnored private var visivel = false
     private static let releituraSemEvento: Duration = .seconds(60)
-    private static let intervaloDoUso: Duration = .seconds(5)
 
     init(pasta: PastaDeItens = PastaDeItens(raiz: raizDoKit())) {
         self.pasta = pasta
-        let titulos = titulos
-        self.coleta = ColetaDeUso(lerTitulos: { titulos.valor })
         self.disponivel = pasta.existe
     }
 
@@ -62,35 +53,12 @@ final class ModeloDeSessoes {
         vigiaDoApp = nil
         releitura?.cancel()
         releitura = nil
-        tarefaDeUso?.cancel()
-        tarefaDeUso = nil
     }
 
     func custo(de id: String) -> CustoDoItem? { custos[id] }
 
     func abrirSessao(_ link: URL) {
         NSWorkspace.shared.open(link)
-    }
-
-    /// A view chama com `true` ao aparecer e `false` ao sumir: a coleta só roda com a seção aberta e à vista.
-    func coletarUso(visivel: Bool) {
-        self.visivel = visivel
-        atualizarColetaDeUso()
-    }
-
-    private func atualizarColetaDeUso() {
-        tarefaDeUso?.cancel()
-        tarefaDeUso = nil
-        guard visivel, usoAberto, !parado else { return }
-        let coleta = coleta
-        tarefaDeUso = Task { [weak self] in
-            while !Task.isCancelled {
-                let amostra = await coleta.amostra()
-                guard !Task.isCancelled, let self else { return }
-                if self.uso != amostra { self.uso = amostra }
-                try? await Task.sleep(for: Self.intervaloDoUso)
-            }
-        }
     }
 
     private func iniciarVigia() {
@@ -163,7 +131,7 @@ final class ModeloDeSessoes {
 }
 
 /// Id da sessão → título, lido pela coleta do uso (fora da thread principal).
-private final class TitulosDasSessoes: @unchecked Sendable {
+final class TitulosDasSessoes: @unchecked Sendable {
     private let trava = NSLock()
     private var guardado: [String: String] = [:]
     var valor: [String: String] {

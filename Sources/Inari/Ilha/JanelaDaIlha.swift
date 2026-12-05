@@ -59,7 +59,8 @@ final class JanelaDaIlha: NSPanel {
             aoAbrirContas: { [weak self] in self?.abrirEmContas() },
             aoAbrirPerguntas: { [weak self] in self?.abrirEmPerguntas() },
             aoAbrirAlertas: { [weak self] in self?.abrirEmAlertas() },
-            aoAbrirMusica: { [weak self] in self?.abrirEmMusica() })
+            aoAbrirMusica: { [weak self] in self?.abrirEmMusica() },
+            aoAbrirUso: { [weak self] in self?.abrirEmUso() })
         let hospedeiro = NSHostingView(rootView: ComIdioma { vista })
         hospedeiro.sizingOptions = []
         contentView = hospedeiro
@@ -107,6 +108,11 @@ final class JanelaDaIlha: NSPanel {
     /// Toque no selo de perguntas da pílula fechada: abre na aba Perguntas (INA-F42).
     func abrirEmPerguntas() {
         if !estado.aberta { abrir(sozinha: false, aba: .perguntas) }
+    }
+
+    /// Toque no CPU e memória da pílula fechada: abre na aba Uso (INA-F73).
+    func abrirEmUso() {
+        if !estado.aberta { abrir(sozinha: false, aba: .uso) }
     }
 
     /// Toque na música da pílula fechada: abre na aba Música (INA-F53).

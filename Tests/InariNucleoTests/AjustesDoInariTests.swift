@@ -94,6 +94,15 @@ import Testing
         #expect(try JSONDecoder().decode(AjustesDoInari.self, from: dados).fixarAberta)
     }
 
+    @Test func usoNaBarraComecaDesligadoESobrevive() throws {
+        #expect(AjustesDoInari().usoNaBarra == false)
+        #expect(try decodificar("{}").usoNaBarra == false)
+        var a = AjustesDoInari()
+        a.usoNaBarra = true
+        let dados = try JSONEncoder().encode(a)
+        #expect(try JSONDecoder().decode(AjustesDoInari.self, from: dados).usoNaBarra)
+    }
+
     @Test func atalhoPadrao() {
         #expect(AjustesDoInari().atalho == .controleOpcaoI)
     }

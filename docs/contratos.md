@@ -242,7 +242,7 @@ A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36).
 
 ## Sessões do kit (INA-F60)
 
-A aba "Sessões" mostra o que o painel web do kit (`perguntas pagina`) mostrava: itens com a etapa, entregues, custo por item, uso do computador e o estado do modo ausente. O Inari **só lê**: não grava nada em `<raiz>/` (nem `sessoes-procuradas.json`). Por que a regra foi portada: [ADR](adr/2026-12-05-sessoes-e-uso-portados-do-painel.md).
+A aba "Sessões" mostra o que o painel web do kit (`perguntas pagina`) mostrava: itens com a etapa, entregues, custo por item e o estado do modo ausente (o uso do computador saiu para a aba Uso, INA-F73). O Inari **só lê**: não grava nada em `<raiz>/` (nem `sessoes-procuradas.json`). Por que a regra foi portada: [ADR](adr/2026-12-05-sessoes-e-uso-portados-do-painel.md).
 
 ### Fonte
 
@@ -264,8 +264,9 @@ A aba "Sessões" mostra o que o painel web do kit (`perguntas pagina`) mostrava:
 
 ### Uso do computador (porte de `lib/uso.mjs`)
 
-- Seção recolhida no fim da aba. Só coleta com a ilha aberta, na aba Sessões e a seção aberta: `ps -A -o pid=,ppid=,pcpu=,rss=,etime=,args=` a cada 5 s (amostra vale 4 s, prazo 5 s).
+- Aba própria "Uso" (INA-F73; antes, seção da aba Sessões). Só coleta com a ilha aberta na aba Uso: `ps -A -o pid=,ppid=,pcpu=,rss=,etime=,args=` a cada 5 s (amostra vale 4 s, prazo 5 s).
 - Agrupa por responsável: a sessão do Claude dona da árvore (pela variável `CLAUDE_CODE_HOST_SESSION_ID` lida com `ps -E` só das raízes; nada além do id sai do ambiente), App Claude, Docker, máquina virtual, apps, Sistema (macOS) e o próprio Inari. CPU em % da máquina (dividida pelos núcleos), memória pelo RSS. Até 8 grupos e "mais N grupos".
+- Pílula fechada (ajuste "Mostrar CPU e memória com a ilha fechada", `usoNaBarra`, desligado por padrão): `CPU 12% · 18,3 GB`, lidos pelo Mach a cada 2 s só com o ajuste ligado e a ilha fechada (`host_statistics` de CPU e `HOST_VM_INFO64`; memória = app + presa + comprimida, a "Memória usada" do Monitor de Atividade, menor que a soma de RSS da aba). Não usa o `ps`: ~0,07 s de CPU por chamada contra microssegundos. O toque abre a aba Uso.
 
 ## Contas
 

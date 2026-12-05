@@ -14,6 +14,8 @@ struct IlhaView: View {
     let aoAbrirAlertas: () -> Void
     /// Toque na música da pílula fechada: abre direto em Música (INA-F53).
     let aoAbrirMusica: () -> Void
+    /// Toque no CPU e memória da pílula fechada: abre direto em Uso (INA-F73).
+    let aoAbrirUso: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
     @Namespace private var capsulaAtiva
@@ -73,6 +75,10 @@ struct IlhaView: View {
             .onChange(of: modelo.sessoes.disponivel) { _, disponivel in
                 if !disponivel && estado.aba == .sessoes { estado.aba = .precisaDeVoce }
             }
+            // As coletas do uso só rodam com algo que as mostre: `ps` na aba Uso aberta, Mach na pílula (INA-F73).
+            .onChange(of: ColetasDoUso(aba: aberta && estado.aba == .uso, barra: !aberta && modelo.ajustes.usoNaBarra), initial: true) { _, c in
+                modelo.uso.ajustar(aba: c.aba, barra: c.barra)
+            }
             // A faixa sumiu com a aba Música aberta: volta para "Precisa de você".
             .onChange(of: modelo.musica.situacao.faixa == nil) { _, sumiu in
                 if sumiu && estado.aba == .musica { estado.aba = .precisaDeVoce }
@@ -102,14 +108,15 @@ struct IlhaView: View {
         let avisoDePerguntas = modelo.perguntas.textoDoAviso
         let selo = modelo.seloDePerguntas
         let musica = modelo.musicaNaPilula
-        if avisos > 0 || cota != nil || avisoDePerguntas != nil || selo != nil || musica != nil {
+        let uso = modelo.cargaNaBarra
+        if avisos > 0 || cota != nil || avisoDePerguntas != nil || selo != nil || musica != nil || uso != nil {
             DireitaDaPilula(
                 titulo: modelo.tituloVisivelNaPilula, avisos: avisos,
-                perguntas: selo, musica: musica, cota: cota,
+                perguntas: selo, musica: musica, cota: cota, uso: uso,
                 largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
                 gatilho: modelo.pedidosDeAbrir + modelo.pulsosDaReuniao, reduzirMovimento: reduzirMovimento,
                 aoTocarNaCota: aoAbrirContas, aoTocarNasPerguntas: aoAbrirPerguntas, aoTocarNosAlertas: aoAbrirAlertas,
-                aoTocarNaMusica: aoAbrirMusica)
+                aoTocarNaMusica: aoAbrirMusica, aoTocarNoUso: aoAbrirUso)
             .frame(height: estado.alturaFechada)
             .opacity(aberta ? 0 : 1)
             .animation(.easeOut(duration: aberta ? 0.12 : 0.2), value: aberta)
@@ -142,6 +149,7 @@ struct IlhaView: View {
                 iconeDaAba("questionmark.bubble", .perguntas, tr("Perguntas", "Questions"), curto: tr("Perguntas", "Questions"), numero: modelo.perguntas.abertas)
             }
             if modelo.sessoes.disponivel { iconeDaAba("list.bullet.rectangle", .sessoes, tr("Sessões", "Sessions"), curto: tr("Sessões", "Sessions")) }
+            iconeDaAba("gauge.with.dots.needle.33percent", .uso, tr("Uso do computador", "Computer usage"), curto: tr("Uso", "Usage"))
             if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, tr("Música", "Music"), curto: tr("Música", "Music")) }
             iconeDaAba("person", .contas, tr("Contas", "Accounts"), curto: tr("Contas", "Accounts"))
             iconeDaAba("calendar.badge.clock", .agenda, tr("Agendados", "Scheduled"), curto: tr("Agenda", "Schedule"))
@@ -244,7 +252,7 @@ struct IlhaView: View {
         case .sessoes: .cenaDigitando
         case .agenda: .cenaAmpulheta
         case .contas: .lendoNotinha
-        case .musica, .ajustes: nil
+        case .uso, .musica, .ajustes: nil
         }
     }
 
@@ -310,6 +318,12 @@ struct IlhaView: View {
                 linha = hoje == 1 ? tr("1 entregue hoje", "1 delivered today") : tr("\(hoje) entregues hoje", "\(hoje) delivered today")
             }
             return ResumoDoPalco(numero: "\(painel.emAndamento)", rotulo: tr("em andamento", "running"), linha: linha)
+        case .uso:
+            guard let u = modelo.uso.amostra, u.erro == nil else { return ResumoDoPalco(rotulo: tr("medindo…", "measuring…")) }
+            let usada = textoDeBytes(u.memoria), total = textoDeBytes(u.memoriaTotal)
+            return ResumoDoPalco(
+                numero: textoDePorcento(u.cpu), rotulo: tr("de CPU", "CPU"),
+                linha: tr("memória \(usada) de \(total)", "memory \(usada) of \(total)"))
         case .musica:
             return ResumoDoPalco(rotulo: modelo.musica.situacao.tocando ? tr("tocando", "playing") : tr("pausada", "paused"))
         case .contas:
@@ -366,6 +380,9 @@ struct IlhaView: View {
                 SessoesView(modelo: modelo.sessoes, modo: modo, aberta: aberta)
                     .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
             }
+        case .uso:
+            UsoDoComputadorView(modelo: modelo.uso)
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         case .musica:
             if let faixa = modelo.musica.situacao.faixa {
                 AbaDaMusica(
@@ -484,7 +501,7 @@ struct IlhaView: View {
     }
 }
 
-/// A faixa da direita da pílula fechada: título, selo do sino, selo de perguntas e o anel de cota.
+/// A faixa da direita da pílula fechada: título, selo do sino, selo de perguntas, CPU e memória e o anel de cota.
 struct DireitaDaPilula: View {
     let titulo: String?
     let avisos: Int
@@ -493,6 +510,8 @@ struct DireitaDaPilula: View {
     /// A música tocando; `nil` esconde. Sem `titulo`, ocupa o lugar dele; com `soBarrinhas`, só as barras.
     var musica: MusicaNaPilula? = nil
     let cota: CotaDaBarra?
+    /// CPU e memória do sistema (INA-F73); `nil` esconde. Largura fixa, para o texto não empurrar a cota.
+    var uso: CargaDoSistema? = nil
     /// Largura da pílula: a faixa se alinha à direita dela.
     let largura: CGFloat
     let notch: CGFloat
@@ -502,6 +521,7 @@ struct DireitaDaPilula: View {
     var aoTocarNasPerguntas: () -> Void = {}
     var aoTocarNosAlertas: () -> Void = {}
     var aoTocarNaMusica: () -> Void = {}
+    var aoTocarNoUso: () -> Void = {}
 
     /// O letreiro da música (fora do modo reunião, que mostra só as barrinhas).
     private var letreiro: MusicaNaPilula? {
@@ -543,6 +563,22 @@ struct DireitaDaPilula: View {
                     .onTapGesture(perform: aoTocarNasPerguntas)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(tr("Abre a aba Perguntas", "Opens the Questions tab"))
+            }
+            if let uso {
+                // Informativo, não alerta: cinza. O toque vence o da pílula e abre em Uso (INA-F73).
+                let texto = textoDaCargaNaBarra(uso)
+                Text(texto)
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Paleta.secundario)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: MedidasDoUsoNaPilula.largura, alignment: .trailing)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: aoTocarNoUso)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel(tr("Uso do computador: \(texto)", "Computer usage: \(texto)"))
+                    .accessibilityHint(tr("Abre a aba Uso", "Opens the Usage tab"))
             }
             if let cota {
                 // O toque aqui vence o da pílula (que abre na última aba): a cota abre em Contas.
@@ -660,4 +696,10 @@ extension View {
     fileprivate func entrada(_ indice: Int, aberta: Bool, reduzir: Bool) -> some View {
         modifier(Entrada(indice: indice, aberta: aberta, reduzir: reduzir))
     }
+}
+
+/// Quais coletas do uso devem rodar; a `IlhaView` observa e liga ou desliga (INA-F73).
+private struct ColetasDoUso: Equatable {
+    var aba: Bool
+    var barra: Bool
 }

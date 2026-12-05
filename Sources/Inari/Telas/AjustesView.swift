@@ -63,6 +63,9 @@ struct AjustesView: View {
             linha(tr("Mostrar cota na barra", "Show quota in the bar")) {
                 Chave(ligada: $modelo.ajustes.mostrarCota, rotulo: tr("Mostrar a cota da conta em uso na barra", "Show the quota of the account in use in the bar"))
             }
+            linha(tr("CPU e memória na barra", "CPU and memory in the bar")) {
+                Chave(ligada: $modelo.ajustes.usoNaBarra, rotulo: tr("Mostrar CPU e memória com a ilha fechada", "Show CPU and memory with the island closed"))
+            }
             if LeitorDeReuniao.disponivel {
                 linha(tr("Discreta ao compartilhar a tela", "Low-key when sharing the screen")) {
                     Chave(ligada: $modelo.ajustes.reuniaoAutomatica, rotulo: tr("Ficar discreta ao compartilhar a tela", "Stay low-key when sharing the screen"))
