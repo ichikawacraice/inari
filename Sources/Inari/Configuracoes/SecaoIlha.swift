@@ -22,7 +22,7 @@ private struct SecaoIlhaView: View {
                 Toggle("Abrir sozinha com aviso", isOn: $modelo.ajustes.abrirSozinha)
                 Toggle("Fechar sozinha quando a lista esvazia", isOn: $modelo.ajustes.fecharSozinha)
                 Toggle("Mostrar cota na barra", isOn: $modelo.ajustes.mostrarCota)
-                Toggle("Discreta em chamada ou compartilhando a tela", isOn: $modelo.ajustes.reuniaoAutomatica)
+                Toggle("Discreta ao compartilhar a tela", isOn: $modelo.ajustes.reuniaoAutomatica)
             }
         }
         .formStyle(.grouped)

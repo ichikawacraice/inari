@@ -323,12 +323,10 @@ final class ModeloDoApp {
                 self.renovarLookSeVenceu(em: agora)
             }
         }
-        let meuId = Bundle.main.bundleIdentifier
         leituraDaReuniao = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.passoDaReuniao)
-                let ignorados = Set([meuId].compactMap { $0 })
-                let sinais = await Task.detached { LeitorDeReuniao.ler(ignorando: ignorados) }.value
+                let sinais = await Task.detached { LeitorDeReuniao.ler() }.value
                 guard let self, !Task.isCancelled else { return }
                 self.aplicarSinaisDaReuniao(sinais)
             }

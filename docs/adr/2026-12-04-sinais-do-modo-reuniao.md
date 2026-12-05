@@ -1,7 +1,7 @@
 # Modo reunião detecta chamada e tela compartilhada por câmera, microfone por processo e o indicador do Window Server
 
 **Data:** 2026-12-04
-**Status:** accepted
+**Status:** superseded por [Modo reunião liga só com a tela compartilhada, lida pelo SkyLight](2026-12-04-modo-reuniao-so-com-tela-compartilhada.md)
 
 ## Contexto
 A ilha abre sozinha, toca som e mostra o texto dos avisos (nome de cliente, trecho de código). Num compartilhamento de tela isso vaza e atrapalha a reunião (INA-F49). O Inari não tem, e não deve pedir, permissão de Gravação de Tela, Câmera ou Microfone só para isso. Medimos em 04/12/2026, com um app de teste sem nenhuma dessas permissões (`CGPreflightScreenCaptureAccess() == false`), o que o macOS entrega: câmera via CMIO, microfone por aparelho e por processo via CoreAudio, e a lista de janelas na tela. O detalhe está em `docs/planos/2026-12-04-modo-reuniao.md`, seção "Medição".

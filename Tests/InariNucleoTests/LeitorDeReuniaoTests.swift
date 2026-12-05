@@ -29,6 +29,6 @@ import Testing
     }
 
     @Test func lerNaoTrava() {
-        _ = LeitorDeReuniao.ler(ignorando: [])
+        _ = LeitorDeReuniao.ler()
     }
 }
