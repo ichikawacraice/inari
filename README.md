@@ -119,3 +119,7 @@ The work branch is `develop`. Code identifiers and interface strings are in Port
 - To keep a daily-use copy up to date with `origin/develop`, run `scripts/voltar-para-develop.sh`: it builds in its own worktree, copies the app to a fixed location, closes the running Inari and opens the new one (override the locations with `INARI_APP_DEVELOP` and `INARI_PASTA_DEVELOP`; the defaults are at the top of the script). Run it after testing a build of your own and after every merge into `develop`. Install the hooks from that copy, so they do not point at a worktree that disappears.
 - Icon: `scripts/icone/AppIcon.icns` is generated from `scripts/icone/raposinha-1024.png` by `swift scripts/icone/gerar-icone.swift scripts/icone/raposinha-1024.png scripts/icone/AppIcon.icns`. If the artwork changes, regenerate it and commit the `.icns`.
 - Original plan: [`docs/planos/2026-12-03-inari-v1.md`](docs/planos/2026-12-03-inari-v1.md) (in Portuguese).
+
+## License
+
+MIT ([LICENSE](LICENSE)).
