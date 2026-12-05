@@ -20,7 +20,8 @@ public struct PerguntaDoKit: Sendable, Equatable, Identifiable {
     public let arquivo: URL
 }
 
-public var respostaPadraoDoKit: String { tr("Sim, siga a recomendação.", "Yes, follow the recommendation.") }
+/// Valor gravado no arquivo do kit: contrato (docs/contratos.md), fica em português em qualquer idioma.
+public let respostaPadraoDoKit = "Sim, siga a recomendação."
 
 /// `ICHIKAWA_HOME` se definido e não vazio; senão `~/.claude/ichikawa`.
 public func raizDoKit(ambiente: [String: String] = ProcessInfo.processInfo.environment) -> URL {

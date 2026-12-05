@@ -77,4 +77,23 @@ import Testing
         #expect(esteira("execucao").map(\.nome).first == "planejamento")
         #expect(abreviarTokens(50_500_000) == "50,5 M")
     }
+
+    /// O valor gravado no arquivo do kit é contrato (docs/contratos.md): não muda com o idioma.
+    @Test func respostaGravadaNoKitFicaEmPortugues() {
+        IdiomaDoApp.$forcado.withValue(.ingles) {
+            #expect(respostaPadraoDoKit == "Sim, siga a recomendação.")
+            let aviso = CartaoDaCaixa(
+                id: "a", origem: "", titulo: "t", corpo: "", seNaoDecidir: nil, recomendacao: nil,
+                projeto: nil, resposta: .aviso, criadoEm: nil, expiraEm: nil)
+            #expect(respostaDaRecomendacao(aviso) == "Ciente")
+        }
+    }
+
+    /// Sistema em francês: a reserva do pacote (textos do próprio macOS) é a mesma do app, inglês.
+    @Test func reservaDoPacoteEIngles() throws {
+        let raiz = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let dados = try Data(contentsOf: raiz.appending(path: "scripts/Info.plist"))
+        let plist = try #require(try PropertyListSerialization.propertyList(from: dados, format: nil) as? [String: Any])
+        #expect(plist["CFBundleDevelopmentRegion"] as? String == "en")
+    }
 }

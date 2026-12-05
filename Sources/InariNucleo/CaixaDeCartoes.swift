@@ -54,7 +54,7 @@ public func respostaDaRecomendacao(_ c: CartaoDaCaixa) -> String? {
     case .opcoes(let opcoes, let padrao):
         guard let padrao, opcoes.contains(padrao) else { return nil }
         return padrao
-    case .aviso: return tr("Ciente", "Got it")
+    case .aviso: return "Ciente"  // contrato com o kit, não muda com o idioma
     }
 }
 

@@ -6,7 +6,7 @@ A macOS app that shows Claude Code's notifications and permission requests in a 
 
 Works best with **[ichikawa-plugins](https://github.com/ichikawacraice/ichikawa-plugins)**, a Claude Code kit that adds orchestrated sessions and a panel of questions waiting for your answer, which Inari also lists in its **Questions** tab.
 
-The interface is in English and Brazilian Portuguese. It follows the macOS language (Portuguese if that is your first language, English otherwise); **Settings** → **General** → **Language** picks one for good, and the change applies right away.
+The interface is in English and Brazilian Portuguese. It follows the macOS language (the first language in your macOS list that Inari speaks, English if none); the gear → **All settings** → **General** → **Language** picks one for good, and the change applies right away.
 
 ## What it does
 
@@ -18,7 +18,7 @@ A hook (`inari-hook`) talks to the app over a local socket, and a mascot, a litt
 - **Codex:** it also takes hooks from the Codex CLI.
 - **Small comforts:** reminders to drink water and stretch, the music now playing, and a discreet mode while you share your screen.
 
-Pressing **Create session**, **Do it here** and **Discard** in the Claude app from a suggested-session card needs the macOS Accessibility permission (asked once, or in **Settings** → **General**). Without it, the card only opens the session.
+Pressing **Create session**, **Do it here** and **Discard** in the Claude app from a suggested-session card needs the macOS Accessibility permission (asked once, or in **Settings** → **General**) and the Claude app in Portuguese, since Inari finds those buttons by their Portuguese labels. Otherwise the card only opens the session.
 
 Contracts and socket format: [`docs/contratos.md`](docs/contratos.md) (in Portuguese).
 
