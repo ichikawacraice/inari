@@ -6,6 +6,8 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
         case permissao, pergunta, sessaoParada, turnoFalhou
         /// Sessão que propõe outra (`start_session`): `PreToolUse` = oferta (`offer`), `PostToolUse` = iniciativa própria.
         case sessaoSugerida
+        /// Sessão em turno que parece travada ou em laço (INA-F51).
+        case sessaoTravada
     }
 
     public var id: UUID
@@ -27,6 +29,8 @@ public struct Pendencia: Identifiable, Sendable, Equatable {
     public var encomenda: BotaoDoApp? = nil
     /// De onde veio o aviso (INA-F41).
     public var produto: Produto
+    /// Só para `sessaoTravada`: por que a vigia desconfiou.
+    public var motivoDoTravamento: MotivoDeTravamento? = nil
 
     public init(
         id: UUID, tipo: Tipo, sessao: String, sessaoDoApp: String?, pasta: String,

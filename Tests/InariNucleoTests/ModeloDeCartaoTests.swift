@@ -29,6 +29,16 @@ private func pendencia(
         return p
     }
 
+    @Test func cartaoDeSessaoTravada() {
+        var p = pendencia(.sessaoTravada, nome: "PostToolUse", ferramenta: "Bash")
+        p.motivoDoTravamento = .semProgresso(minutos: 10)
+        let c = cartao(de: p, tituloDaSessao: "Migrar o cofre")
+        #expect(c.titulo == "Sessão travada?")
+        #expect(c.cabecalho == "Migrar o cofre")
+        #expect(c.corpo == "Nenhum passo novo há 10 min.")
+        #expect(c.acoes == [.abrirNoClaude, .dispensar])
+    }
+
     @Test func permissaoComSempre() {
         let c = cartao(de: comSugestao("swift test --help", regra: "swift test *"))
         #expect(c.acoes == [.permitir, .negar, .permitirSempre, .abrirNoClaude])

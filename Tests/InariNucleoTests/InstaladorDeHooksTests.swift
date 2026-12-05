@@ -9,12 +9,8 @@ import Testing
     static let eventos = [
         "PermissionRequest", "PreToolUse", "Notification", "Stop",
         "StopFailure", "SessionStart", "SessionEnd", "UserPromptSubmit",
-        "PostToolBatch", "PreToolUse", "PostToolUse",
+        "PostToolBatch", "PostToolUse", "PostToolUseFailure",
     ]
-
-    let matcherPerguntas = "AskUserQuestion"
-    let matcherSugestao = "mcp__ccd_session__start_session"
-    let matcherSugestaoFecha = "mcp__ccd_session__start_session|mcp__ccd_session__dismiss_task"
 
     /// Instalação de antes do INA-F13: os 9 eventos antigos.
     func instalacaoAntiga() -> Data {
@@ -57,18 +53,18 @@ import Testing
         let hooks = try #require(saida["hooks"] as? NSDictionary)
         #expect(Set(hooks.allKeys as! [String]) == Set(Self.eventos))
         let pre = try #require(hooks["PreToolUse"] as? [NSDictionary])
+        // Toda ferramenta, uma entrada só (INA-F51): a pergunta e a sessão sugerida vêm por ela.
         let esperado: NSDictionary = [
-            "matcher": "AskUserQuestion",
             "hooks": [["type": "command", "command": "\"\(hook)\"", "timeout": 130]],
         ]
-        let esperadoSugestao: NSDictionary = [
-            "matcher": "mcp__ccd_session__start_session",
-            "hooks": [["type": "command", "command": "\"\(hook)\"", "timeout": 5]],
-        ]
-        #expect(pre == [esperado, esperadoSugestao])
-        let pos = try #require(hooks["PostToolUse"] as? [NSDictionary])
-        #expect(pos.count == 1)
-        #expect(pos[0]["matcher"] as? String == "mcp__ccd_session__start_session|mcp__ccd_session__dismiss_task")
+        #expect(pre == [esperado])
+        for nome in ["PostToolUse", "PostToolUseFailure"] {
+            let pos = try #require(hooks[nome] as? [NSDictionary])
+            let esperadoPos: NSDictionary = [
+                "hooks": [["type": "command", "command": "\"\(hook)\"", "timeout": 5]],
+            ]
+            #expect(pos == [esperadoPos])
+        }
         let stop = try #require(hooks["Stop"] as? [NSDictionary])
         let esperadoStop: NSDictionary = [
             "hooks": [["type": "command", "command": "\"\(hook)\"", "timeout": 5]],
@@ -99,11 +95,10 @@ import Testing
         #expect(saida["permissions"] as? NSDictionary == ["allow": ["Bash(ls)"]])
         #expect(saida["statusLine"] != nil)
         let pre = try #require((saida["hooks"] as? NSDictionary)?["PreToolUse"] as? [NSDictionary])
-        #expect(pre.count == 3)
+        #expect(pre.count == 2)
         let primeiro = try #require((pre[0]["hooks"] as? [NSDictionary])?.first)
         #expect(primeiro["command"] as? String == "/usr/bin/outro")
-        #expect(pre[1]["matcher"] as? String == "AskUserQuestion")
-        #expect(pre[2]["matcher"] as? String == "mcp__ccd_session__start_session")
+        #expect(pre.last?["matcher"] == nil)
     }
 
     @Test func instalarDuasVezesEhIgualAUma() throws {
@@ -247,9 +242,10 @@ import Testing
         let comOutro = try outro.comHooks(nil)
         #expect(!instalador.estaInstalado(comOutro))
         #expect(outro.estaInstalado(comOutro))
-        let semMatcher = String(decoding: try instalador.comHooks(nil), as: UTF8.self)
-            .replacingOccurrences(of: "\"AskUserQuestion\"", with: "\"Outro\"")
-        #expect(!instalador.estaInstalado(json(semMatcher)))
+        // Hooks de antes do INA-F51 (sem o PostToolUseFailure) não contam como instalados.
+        let semFalha = String(decoding: try instalador.comHooks(nil), as: UTF8.self)
+            .replacingOccurrences(of: "\"PostToolUseFailure\"", with: "\"Outro\"")
+        #expect(!instalador.estaInstalado(json(semFalha)))
     }
 
     @Test func estruturaInesperadaEInvalida() {
@@ -262,8 +258,8 @@ import Testing
     @Test func duasEntradasDoMesmoEventoConvivem() throws {
         let uma = try instalador.comHooks(json(terceiros))
         let pre = try #require((try objeto(uma)["hooks"] as? NSDictionary)?["PreToolUse"] as? [NSDictionary])
-        #expect(pre.compactMap { $0["matcher"] as? String }
-                == ["Bash", matcherPerguntas, matcherSugestao])
+        #expect(pre.compactMap { $0["matcher"] as? String } == ["Bash"])
+        #expect(pre.count == 2)
         for bloco in pre.dropFirst() {
             let itens = try #require(bloco["hooks"] as? [NSDictionary])
             #expect(itens.first?["command"] as? String == "\"\(hook)\"")
@@ -285,19 +281,19 @@ import Testing
         #expect(instalador.estaInstalado(novo))
         let hooks = try #require(try objeto(novo)["hooks"] as? NSDictionary)
         let pre = try #require(hooks["PreToolUse"] as? [NSDictionary])
-        #expect(pre.compactMap { $0["matcher"] as? String } == ["Bash", matcherPerguntas, matcherSugestao])
+        #expect(pre.compactMap { $0["matcher"] as? String } == ["Bash"])
+        #expect(pre.count == 2)
         let pos = try #require(hooks["PostToolUse"] as? [NSDictionary])
-        #expect(pos.compactMap { $0["matcher"] as? String } == [matcherSugestaoFecha])
+        #expect(pos.count == 1 && pos[0]["matcher"] == nil)
         #expect(InstaladorDeHooks.eventosGravados.count == 11)
     }
 
     @Test func descreveOsEventosQueGrava() {
         let descricao = InstaladorDeHooks.eventosGravados
         #expect(descricao.map(\.nome) == Self.eventos)
-        #expect(descricao.first { $0.nome == "PreToolUse" }?.matcher == "AskUserQuestion")
+        #expect(descricao.allSatisfy { $0.matcher == nil })
+        #expect(descricao.first { $0.nome == "PreToolUse" }?.timeout == 130)
         #expect(descricao.first { $0.nome == "PermissionRequest" }?.timeout == 130)
-        #expect(descricao.filter { $0.nome == "PreToolUse" }.map(\.matcher)
-                == ["AskUserQuestion", "mcp__ccd_session__start_session"])
         #expect(Set(descricao).count == descricao.count)
     }
 
@@ -305,11 +301,11 @@ import Testing
 
     var instaladorCodex: InstaladorDeHooks { InstaladorDeHooks(caminhoDoHook: "/x/inari-hook", produto: .codex) }
 
-    @Test func codexInstalaSeteEventosComArgumento() throws {
+    @Test func codexInstalaOitoEventosComArgumento() throws {
         let saida = try objeto(instaladorCodex.comHooks(nil))
         let hooks = try #require(saida["hooks"] as? NSDictionary)
         let esperados: [(String, Int)] = [
-            ("PermissionRequest", 130), ("Stop", 5), ("Interrupt", 3), ("UserPromptSubmit", 5),
+            ("PermissionRequest", 130), ("PreToolUse", 5), ("Stop", 5), ("Interrupt", 3), ("UserPromptSubmit", 5),
             ("SessionStart", 5), ("SessionEnd", 3), ("PostToolUse", 5),
         ]
         #expect(Set(hooks.allKeys as! [String]) == Set(esperados.map(\.0)))

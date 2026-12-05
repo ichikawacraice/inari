@@ -118,6 +118,8 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         return m
     case .turnoFalhou:
         return montar("O turno falhou", p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
+    case .sessaoTravada:
+        return montar("Sessão travada?", p.motivoDoTravamento?.frase ?? "", soltas)
     case .sessaoSugerida:
         if let encomenda = p.encomenda {
             // Esperando a tarefa (o evento ainda é o pedido): Dispensar é a saída se ela nunca chegar.

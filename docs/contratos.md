@@ -4,7 +4,7 @@ Descreve o que o código faz hoje. Fontes: `EventoDeHook.swift`, `Decisao.swift`
 
 ## Eventos de hook e o que cada um vira
 
-O Claude Code chama o `inari-hook` com o JSON do evento no stdin. O hook só lê os campos `hook_event_name`, `session_id`, `cwd`, `transcript_path`, `permission_mode`, `agent_id`, `tool_name`, `tool_input`, `tool_response`, `notification_type`, `message`, `reason`, `source`, `last_assistant_message`, `error`, `error_details` e `permission_suggestions`; o resto é ignorado.
+O Claude Code chama o `inari-hook` com o JSON do evento no stdin. O hook só lê os campos `hook_event_name`, `session_id`, `cwd`, `transcript_path`, `permission_mode`, `agent_id`, `tool_name`, `tool_input`, `tool_response`, `notification_type`, `message`, `reason`, `source`, `last_assistant_message`, `error`, `error_details`, `permission_suggestions`, `tool_use_id` e `is_interrupt`; o resto é ignorado.
 
 Eventos que **esperam resposta** (o Claude Code fica parado até o hook responder):
 
@@ -36,6 +36,7 @@ Eventos que **não esperam** (o hook sai logo, sem escrever nada):
 | `PreToolUse` com `tool_name = mcp__ccd_session__start_session` e `tool_input.initiation = "offer"` | cria o cartão "Sessão sugerida" (corpo = `tool_input.title`; ações Abrir no Claude e Dispensar). Nasce aqui porque a chamada bloqueia até o operador escolher. Sai pelo `PostToolBatch` da mesma sessão e agente, `Stop`/`StopFailure`, `UserPromptSubmit`, `SessionEnd` (exceto `other`) ou Dispensar. Sem `initiation` ou com `user_asked`: ignorado |
 | `PostToolUse` de `start_session` com `initiation = "own_initiative"` | cria o mesmo cartão se `tool_response` traz `task_[0-9a-f]+` (a proposta espera até 7 dias); resposta sem `task_` (recusada) não cria; a mesma proposta (sessão + `task_id`) não duplica |
 | `PostToolUse` de `dismiss_task` (`tool_input.task_id`) ou de `start_session` com `tool_input.proposal_id` | fecha o cartão `own_initiative` com o `task_id` igual |
+| `PreToolUse`, `PostToolUse` e `PostToolUseFailure` de qualquer outra ferramenta | não criam cartão; alimentam a vigia de sessão travada (ver "Sessão travada") |
 | `UserPromptSubmit` | remove "sessão parada" e "turno falhou" da sessão (e o cartão `own_initiative` de sessão sugerida) |
 | `SessionEnd` | remove "sessão parada" e "turno falhou" da sessão (e o cartão de sessão sugerida), **exceto** com `reason = "other"` (no app desktop é o app encerrando o processo ocioso; a sessão continua esperando) |
 | `SessionStart` | ignorado |
@@ -129,12 +130,10 @@ Cada evento recebe uma entrada `{"type":"command","command":"\"<.app>/Contents/H
 | Evento | matcher | timeout |
 |---|---|---|
 | `PermissionRequest` | todos | 130 |
-| `PreToolUse` | `AskUserQuestion` | 130 |
-| `PreToolUse` | `mcp__ccd_session__start_session` | 5 |
-| `PostToolUse` | `mcp__ccd_session__start_session\|mcp__ccd_session__dismiss_task` | 5 |
-| `Notification`, `Stop`, `StopFailure`, `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PostToolBatch` | todos | 5 |
+| `PreToolUse` | todos | 130 |
+| `Notification`, `Stop`, `StopFailure`, `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PostToolBatch`, `PostToolUse`, `PostToolUseFailure` | todos | 5 |
 
-`PreToolUse` tem duas entradas (uma por matcher); o instalador limpa as do Inari uma vez por nome de evento e depois grava todas. Instalação anterior (9 eventos) conta como "não instalada" até o operador clicar Instalar de novo.
+Uma entrada por evento, todas sem matcher (INA-F51): a vigia de sessão travada precisa do começo, do fim e da falha de toda ferramenta. A pergunta (`AskUserQuestion`) e a sessão sugerida (`start_session`, `dismiss_task`) chegam pela mesma entrada; o hook decide pelo `tool_name`, e evento que não espera sai em ~5 ms. O instalador limpa as do Inari uma vez por nome de evento e depois grava todas. Instalação anterior (com matcher ou sem `PostToolUseFailure`) conta como "não instalada" até o operador clicar Instalar de novo. Decisão: `docs/adr/2026-12-04-hooks-de-toda-ferramenta-para-sessao-travada.md`.
 
 A tela de ajustes lista estes eventos (derivados de `InstaladorDeHooks.eventosGravados`) antes de instalar.
 
@@ -388,7 +387,7 @@ Hooks gravados, todos sem matcher, comando `"\"~/Library/Application Support/Ina
 | Evento | timeout |
 |---|---|
 | `PermissionRequest` | 130 |
-| `Stop`, `UserPromptSubmit`, `SessionStart`, `PostToolUse` | 5 |
+| `PreToolUse`, `Stop`, `UserPromptSubmit`, `SessionStart`, `PostToolUse` | 5 |
 | `Interrupt`, `SessionEnd` | 3 (máximo do Codex) |
 
 O que muda em relação ao Claude (só para envelope `codex`):
@@ -416,6 +415,19 @@ O cartão "Esperando você" (Claude e Codex) mostra, sem chamar modelo:
 - **Destaque:** a última frase da fala, quando termina em `?`, em laranja; não se repete no resumo. Na linha compacta, o destaque toma o lugar do resumo.
 - **Ver tudo:** o texto inteiro com markdown só inline (negrito, código, links `http(s)`); tabela vira linhas `a · b`, cerca de código perde as crases. Some quando resumo e destaque já dizem tudo.
 - **De onde vem a fala:** no Codex, `last_assistant_message` do `Stop`. No Claude, a última fala em texto do agente principal no fim do transcript (últimos 512 KiB; ignora `isSidechain` e `isMeta`); chegar ao pedido do operador sem fala = o turno só usou ferramentas, e o cartão diz "A sessão terminou o turno.".
+
+## Sessão travada (INA-F51)
+
+Cartão "Sessão travada?" quando uma sessão em turno empaca ou entra em laço. Limites medidos em `docs/medicoes/2026-12-04-sessao-travada.md`; mudam em `LimitesDeTravamento` (`VigiaDeTravamento.swift`).
+
+- **Turno:** começa no `UserPromptSubmit` (zera tudo, inclusive "ignorada") ou em qualquer evento de ferramenta (Inari aberto no meio do turno). Acaba em `Stop`, `StopFailure`, `Notification` `idle_prompt`, `SessionEnd`, `Interrupt` (Codex) e `PostToolUseFailure` com `is_interrupt`.
+- **Sem progresso:** nenhum evento da sessão (de qualquer agente) há **10 min**, e nenhuma ferramenta aberta dentro do próprio prazo. Prazo da ferramenta, contado do `PreToolUse`: `timeout`/`timeout_ms`/`wait_for_output_ms` (ms) + 60 s, com o `timeout` do `Bash` limitado a 10 min; `Bash` sem timeout, 120 s + 60 s; `Bash` em fundo e as outras, nenhum. Espera do operador ou declarada não alarma nunca: `AskUserQuestion`, `ExitPlanMode`, `EnterPlanMode`, `start_session`, pedidos de acesso do computer-use, `request_user_input*`; no Codex também `wait`, `wait_agent`, `sleep`. O relógio para com o Mac dormindo. Só vale depois que chegou algum `PreToolUse` da sessão: com os hooks de antes (sem o começo de cada ferramenta), um comando longo pareceria silêncio.
+- **Mesma ação:** rodada = lote de ferramentas de um agente (fecha no `PostToolBatch`; no Codex, em cada `PostToolUse`). Cinco rodadas seguidas com o mesmo conjunto de ferramenta + entrada, e as cinco mais recentes começando dentro de **5 min**. Chamadas iguais no mesmo lote não contam.
+- **Mesmo erro** (só Claude): cinco rodadas seguidas só com falha (`PostToolUseFailure`) e o mesmo conjunto de `error`; uma rodada com sucesso zera.
+- **Prioridade:** mesmo erro > mesma ação > sem progresso. O alarme de laço fica até uma rodada diferente ou o fim do turno; o de silêncio some no próximo evento.
+- **Cartão:** cabeçalho com o título da sessão, título "Sessão travada?", corpo numa linha: "Nenhum passo novo há N min.", "Repetiu <ferramenta> com a mesma entrada N vezes seguidas." ou "O mesmo erro N vezes seguidas: <primeira linha do erro, até 80 caracteres>". Botões **Abrir sessão** e **Ignorar**. Ignorar tira o cartão e cala a sessão até o próximo prompt.
+- **Não aparece** enquanto a sessão tem permissão ou pergunta aberta (na ilha ou solta no app): ela está esperando o operador.
+- **Verificação:** a cada 15 s enquanto houver sessão em turno, e a cada evento.
 
 ## Modo reunião (INA-F49)
 

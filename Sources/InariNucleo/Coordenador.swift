@@ -23,12 +23,32 @@ public actor Coordenador {
     /// Sinais de sessão para a raposinha (INA-F24): um por evento, na ordem em que chegam.
     public nonisolated let sinais: AsyncStream<SinalDoClaude>
     private let emissor: AsyncStream<SinalDoClaude>.Continuation
+    /// Vigia de sessão travada ou em laço (INA-F51) e o relógio que a alimenta.
+    private var vigia: VigiaDeTravamento
+    private let relogio: @Sendable () -> TimeInterval
+    private let intervaloDoTique: Duration
+    /// Último envelope de cada sessão em turno: de onde sai a pasta, a sessão do app e o produto do cartão.
+    private var ultimosEnvelopes: [String: Envelope] = [:]
+    private var tique: Task<Void, Never>?
+
+    private static let referenciaDoRelogio = SuspendingClock.now
+
+    /// Segundos desde uma referência fixa, sem contar o sono do Mac.
+    public static let relogioQueDorme: @Sendable () -> TimeInterval = {
+        referenciaDoRelogio.duration(to: SuspendingClock.now).emSegundos
+    }
 
     public init(
         esperaMaxima: Duration = Coordenador.esperaMaximaPadrao,
         esperaAteParada: Duration = Coordenador.esperaAteParadaPadrao,
-        agora: @Sendable @escaping () -> Date = Date.init
+        agora: @Sendable @escaping () -> Date = Date.init,
+        limitesDeTravamento: LimitesDeTravamento = .init(),
+        relogio: @Sendable @escaping () -> TimeInterval = Coordenador.relogioQueDorme,
+        intervaloDoTique: Duration = .seconds(15)
     ) {
+        self.vigia = VigiaDeTravamento(limites: limitesDeTravamento)
+        self.relogio = relogio
+        self.intervaloDoTique = intervaloDoTique
         self.esperaMaxima = esperaMaxima
         self.esperaAteParada = esperaAteParada
         self.agora = agora
@@ -60,6 +80,9 @@ public actor Coordenador {
         if continuacoes[envelope.id] != nil || lista.contains(where: { $0.id == envelope.id }) {
             return .semDecisao
         }
+        vigia.registrar(evento, produto: envelope.produtoEfetivo, em: relogio())
+        ultimosEnvelopes[evento.sessao] = envelope
+        defer { ligarTique() }
         if evento.esperaResposta {
             // A sessão voltou a trabalhar: o aviso de "parada" dela deixa de valer.
             if envelope.produtoEfetivo == .codex { cancelarParada(de: evento.sessao) }
@@ -68,6 +91,7 @@ public actor Coordenador {
             let criada = agora()
             lista.append(
                 criar(envelope, tipo: tipo, criadaEm: criada, expiraEm: criada.addingTimeInterval(esperaMaxima.emSegundos)))
+            _ = reconciliarTravamento(de: evento.sessao)
             notificar()
             let id = envelope.id
             return await withCheckedContinuation { continuacao in
@@ -80,7 +104,15 @@ public actor Coordenador {
             }
         }
         aplicarSemEspera(envelope)
+        if reconciliarTravamento(de: evento.sessao) { notificar() }
         return .semDecisao
+    }
+
+    /// Reconcilia o cartão "Sessão travada?" de todas as sessões em turno (chamado pelo tique de 15 s).
+    public func verificarTravamentos() {
+        var mudou = false
+        for sessao in vigia.sessoesEmTurno where reconciliarTravamento(de: sessao) { mudou = true }
+        if mudou { notificar() }
     }
 
     /// Entrega a decisão ao pedido que espera. Sem continuação (cartão de aviso), só remove a pendência.
@@ -138,6 +170,9 @@ public actor Coordenador {
     }
 
     private func encerrar(_ id: UUID, com decisao: Decisao) {
+        if let travada = lista.first(where: { $0.id == id && $0.tipo == .sessaoTravada }) {
+            vigia.ignorar(travada.sessao)
+        }
         expiracoes.removeValue(forKey: id)?.cancel()
         let continuacao = continuacoes.removeValue(forKey: id)
         let antes = lista.count
@@ -348,6 +383,52 @@ public actor Coordenador {
             sessaoDoApp: envelope.sessaoDoApp, pasta: envelope.evento.pasta,
             evento: envelope.evento, criadaEm: criadaEm, expiraEm: expiraEm,
             produto: envelope.produtoEfetivo)
+    }
+
+    /// Põe o cartão da sessão de acordo com a vigia; pedido de permissão ou pergunta aberto na ilha o segura.
+    /// Devolve `true` se a lista mudou (quem chama notifica).
+    private func reconciliarTravamento(de sessao: String) -> Bool {
+        let esperaOperador = lista.contains { ($0.tipo == .permissao || $0.tipo == .pergunta) && $0.sessao == sessao }
+        let motivo = esperaOperador ? nil : vigia.alarme(de: sessao, em: relogio())
+        defer { if !vigia.sessoesEmTurno.contains(sessao) { ultimosEnvelopes.removeValue(forKey: sessao) } }
+        let i = lista.firstIndex { $0.tipo == .sessaoTravada && $0.sessao == sessao }
+        switch (motivo, i) {
+        case (nil, nil):
+            return false
+        case (nil, let i?):
+            lista.remove(at: i)
+            return true
+        case (let motivo?, let i?):
+            guard lista[i].motivoDoTravamento != motivo else { return false }
+            lista[i].motivoDoTravamento = motivo
+            return true
+        case (let motivo?, nil):
+            guard let ultimo = ultimosEnvelopes[sessao] else { return false }
+            var cartao = criar(
+                Envelope(id: UUID(), evento: ultimo.evento, sessaoDoApp: ultimo.sessaoDoApp, produto: ultimo.produto),
+                tipo: .sessaoTravada, criadaEm: agora(), expiraEm: nil)
+            cartao.motivoDoTravamento = motivo
+            lista.append(cartao)
+            return true
+        }
+    }
+
+    /// Enquanto houver sessão em turno, confere o silêncio a cada `intervaloDoTique`.
+    private func ligarTique() {
+        guard tique == nil, !vigia.sessoesEmTurno.isEmpty else { return }
+        tique = Task { [weak self, intervaloDoTique] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: intervaloDoTique, clock: .suspending)
+                guard let self, !Task.isCancelled, await self.passoDoTique() else { return }
+            }
+        }
+    }
+
+    private func passoDoTique() -> Bool {
+        verificarTravamentos()
+        guard vigia.sessoesEmTurno.isEmpty else { return true }
+        tique = nil
+        return false
     }
 
     private func notificar() {

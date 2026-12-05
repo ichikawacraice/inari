@@ -239,7 +239,7 @@ struct CartaoView: View {
         case .negar: "Negar"
         case .responder: "Responder"
         case .abrirNoClaude: "Abrir no \(pendencia.produto.nome)"
-        case .dispensar: "Dispensar"
+        case .dispensar: pendencia.tipo == .sessaoTravada ? "Ignorar" : "Dispensar"
         case .criarSessao: "Criar sessão"
         case .fazerAqui: "Fazer aqui"
         case .descartarSugestao: "Descartar"

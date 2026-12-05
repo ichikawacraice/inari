@@ -23,6 +23,14 @@ let jsonPermissao = """
         #expect(e.resposta == .lista([.objeto(["type": .texto("text"), "text": .texto("ok task_ab12")])]))
     }
 
+    @Test func eventoDecodificaCamposDeFalha() throws {
+        let json = #"{"session_id":"s","cwd":"/x","hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_use_id":"toolu_1","error":"Command failed","is_interrupt":true}"#
+        let e = try JSONDecoder().decode(EventoDeHook.self, from: Data(json.utf8))
+        #expect(e.idDaFerramenta == "toolu_1")
+        #expect(e.erro == "Command failed")
+        #expect(e.interrompido == true)
+    }
+
     @Test func preToolUseComumNaoEspera() throws {
         let json = #"{"session_id":"s","cwd":"/x","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}"#
         let e = try JSONDecoder().decode(EventoDeHook.self, from: Data(json.utf8))

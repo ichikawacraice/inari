@@ -591,7 +591,7 @@ public struct HumorDaRaposinha: Sendable {
         switch tipo {
         case .permissao, .pergunta: tocar(.avisando)
         case .sessaoParada: tocar(.impaciente)
-        case .turnoFalhou: tocar(.assustada)
+        case .turnoFalhou, .sessaoTravada: tocar(.assustada)
         case .sessaoSugerida: tocar(.surpresa)
         }
     }

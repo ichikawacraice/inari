@@ -51,6 +51,14 @@ private func aguardar(
     return []
 }
 
+/// Relógio injetado que só anda quando o teste manda.
+private final class Relogio: @unchecked Sendable {
+    private let trava = NSLock()
+    private var _agora: TimeInterval = 0
+    var agora: TimeInterval { trava.withLock { _agora } }
+    func ir(para t: TimeInterval) { trava.withLock { _agora = t } }
+}
+
 private final class Marca: @unchecked Sendable {
     private let trava = NSLock()
     private var _valor = false
@@ -827,5 +835,112 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
         let c = Coordenador()
         _ = await c.receber(envelope("SessionEnd", motivo: "other", produto: .codex))
         #expect(await proximosSinais(c, 1) == [.sessaoTerminou(sessao: "s1")])
+    }
+}
+
+@Suite(.timeLimit(.minutes(1))) struct CoordenadorTravadaTests {
+    private func coordenador(_ relogio: Relogio) -> Coordenador {
+        Coordenador(relogio: { relogio.agora })
+    }
+
+    private func travadas(_ c: Coordenador) async -> [Pendencia] {
+        await c.pendencias.filter { $0.tipo == .sessaoTravada }
+    }
+
+    /// Prompt em 0 e uma ferramenta em 10: a sessão fica em turno, em silêncio.
+    private func comecarTurno(_ c: Coordenador, _ relogio: Relogio) async {
+        relogio.ir(para: 0)
+        _ = await c.receber(envelope("UserPromptSubmit"))
+        relogio.ir(para: 5)
+        _ = await c.receber(envelope("PreToolUse", ferramenta: "Bash"))
+        relogio.ir(para: 10)
+        _ = await c.receber(envelope("PostToolUse", ferramenta: "Bash"))
+    }
+
+    @Test func silencioViraCartaoTravada() async {
+        let relogio = Relogio()
+        let c = coordenador(relogio)
+        await comecarTurno(c, relogio)
+        relogio.ir(para: 611)
+        await c.verificarTravamentos()
+        let lista = await travadas(c)
+        #expect(lista.count == 1)
+        #expect(lista.first?.motivoDoTravamento == .semProgresso(minutos: 10))
+    }
+
+    @Test func eventoNovoTiraOCartaoDeSilencio() async {
+        let relogio = Relogio()
+        let c = coordenador(relogio)
+        await comecarTurno(c, relogio)
+        relogio.ir(para: 611)
+        await c.verificarTravamentos()
+        _ = await c.receber(envelope("PostToolUse", ferramenta: "Bash"))
+        #expect(await travadas(c).isEmpty)
+    }
+
+    @Test func lacoViraCartaoNaHora() async {
+        let relogio = Relogio()
+        let c = coordenador(relogio)
+        _ = await c.receber(envelope("UserPromptSubmit"))
+        for i in 0..<5 {
+            relogio.ir(para: Double(i) * 10)
+            _ = await c.receber(envelope("PreToolUse", ferramenta: "Bash", entrada: comando("ls")))
+            _ = await c.receber(envelope("PostToolUse", ferramenta: "Bash", entrada: comando("ls")))
+            _ = await c.receber(envelope("PostToolBatch"))
+        }
+        let lista = await travadas(c)
+        #expect(lista.count == 1)
+        #expect(lista.first?.motivoDoTravamento == .mesmaAcao(ferramenta: "Bash", vezes: 5))
+    }
+
+    @Test func pedidoAbertoSeguraOCartao() async {
+        let relogio = Relogio()
+        let c = coordenador(relogio)
+        _ = await c.receber(envelope("UserPromptSubmit"))
+        let pedido = envelope("PermissionRequest", ferramenta: "Bash")
+        let tarefa = Task { await c.receber(pedido) }
+        _ = await aguardar(c) { $0.count == 1 }
+        relogio.ir(para: 1200)
+        await c.verificarTravamentos()
+        #expect(await c.pendencias.map(\.tipo) == [.permissao])
+        await c.decidir(pedido.id, .permitir)
+        _ = await tarefa.value
+    }
+
+    @Test func ignorarSilenciaAteOProximoPrompt() async {
+        let relogio = Relogio()
+        let c = coordenador(relogio)
+        await comecarTurno(c, relogio)
+        relogio.ir(para: 611)
+        await c.verificarTravamentos()
+        let id = await travadas(c).first?.id
+        #expect(id != nil)
+        await c.decidir(id ?? UUID(), .semDecisao)
+        #expect(await c.pendencias.isEmpty)
+        relogio.ir(para: 2611)
+        await c.verificarTravamentos()
+        #expect(await c.pendencias.isEmpty)
+        _ = await c.receber(envelope("UserPromptSubmit"))
+        relogio.ir(para: 3300)
+        await c.verificarTravamentos()
+        #expect(await travadas(c).count == 1)
+    }
+
+    @Test func perguntaPeloPreToolUseSemMatcherNaoDuplica() async {
+        let c = Coordenador()
+        let pergunta = envelope("PreToolUse", ferramenta: "AskUserQuestion")
+        let tarefa = Task { await c.receber(pergunta) }
+        _ = await aguardar(c) { $0.count == 1 }
+        #expect(await c.pendencias.map(\.tipo) == [.pergunta])
+        await c.decidir(pergunta.id, .semDecisao)
+        _ = await tarefa.value
+    }
+
+    @Test func ferramentaComumNaoCriaPendencia() async {
+        let c = Coordenador()
+        let lista = await entregar(
+            c, envelope("PreToolUse", ferramenta: "Bash", entrada: comando("ls")),
+            envelope("PostToolUse", ferramenta: "Bash", entrada: comando("ls")))
+        #expect(lista.isEmpty)
     }
 }
