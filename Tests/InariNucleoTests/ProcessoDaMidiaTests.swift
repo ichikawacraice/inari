@@ -63,6 +63,20 @@ import Testing
         #expect(morto)
     }
 
+    /// Perl vivo que para de escrever (travou): passado o prazo sem linha, o stream manda `nil` e o perl morre.
+    @Test func leitorMudoSoltaAFaixa() async throws {
+        let codigo = #"$| = 1; print "{\"titulo\":\"A\",\"tocando\":true}\n"; sleep 100;"#
+        let processo = ProcessoDaMidia(dylib: URL(fileURLWithPath: "/dev/null"), codigo: codigo, prazoSemLinha: 1)
+        defer { processo.parar() }
+        let leituras = try await comPrazo(10) { () -> [String?] in
+            var it = processo.faixas().makeAsyncIterator()
+            let primeira = await it.next()
+            let segunda = await it.next()
+            return [primeira??.titulo, segunda??.titulo]
+        }
+        #expect(leituras == ["A", nil])
+    }
+
     @Test func scriptCarregaOSimbolo() {
         #expect(ScriptDaMidia.codigo.contains("inari_midia_rodar"))
     }

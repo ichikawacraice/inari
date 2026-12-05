@@ -16,16 +16,27 @@ public final class ProcessoDaMidia: @unchecked Sendable {
     static let esperaParaReiniciar: TimeInterval = 5
     /// Saídas seguidas sem nenhuma linha válida até desistir.
     static let saidasSeguidasMaximas = 3
+    /// Sem linha por mais que isto, o perl travou: morre e sobe de novo. A dylib repete a última linha a cada 15 s.
+    static let prazoSemLinhaPadrao: TimeInterval = 35
 
     private let dylib: URL
+    private let codigo: String
+    private let prazoSemLinha: TimeInterval
+    private var ultimaLinha = Date()
     private let trava = NSLock()
     private var processo: Process?
     private var entrada: Pipe?
     private var encerrado = false
     private let acordar = DispatchSemaphore(value: 0)
 
-    public init(dylib: URL) {
+    public convenience init(dylib: URL) {
+        self.init(dylib: dylib, codigo: ScriptDaMidia.codigo, prazoSemLinha: Self.prazoSemLinhaPadrao)
+    }
+
+    init(dylib: URL, codigo: String, prazoSemLinha: TimeInterval) {
         self.dylib = dylib
+        self.codigo = codigo
+        self.prazoSemLinha = prazoSemLinha
     }
 
     /// PID do perl vivo, se houver.
@@ -72,7 +83,7 @@ public final class ProcessoDaMidia: @unchecked Sendable {
         var anterior: FaixaTocando?
         while !parado {
             var recebeuLinha = false
-            rodar { linha in
+            let calou = rodar { linha in
                 let decodificada: FaixaTocando?
                 do {
                     decodificada = try LeituraDaMidia.decodificar(linha)
@@ -90,17 +101,25 @@ public final class ProcessoDaMidia: @unchecked Sendable {
                 continuacao.yield(nova)
             }
             if parado { return }
+            if calou, anterior != nil {
+                // Travou com uma faixa na tela: solta já, sem esperar o perl novo.
+                anterior = nil
+                continuacao.yield(nil)
+            }
             semLinha = recebeuLinha ? 0 : semLinha + 1
-            if semLinha >= Self.saidasSeguidasMaximas { return }
+            if semLinha >= Self.saidasSeguidasMaximas {
+                NSLog("Inari: leitor da música desistiu depois de %d saídas sem linha; vale a reserva", semLinha)
+                return
+            }
             _ = acordar.wait(timeout: .now() + Self.esperaParaReiniciar)
         }
     }
 
-    /// Sobe um perl e entrega cada linha até ele sair.
-    private func rodar(_ aoReceber: (Data) -> Void) {
+    /// Sobe um perl e entrega cada linha até ele sair. `true` se ele foi morto por ficar mudo além do prazo.
+    private func rodar(_ aoReceber: (Data) -> Void) -> Bool {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: ScriptDaMidia.perl)
-        p.arguments = ["-e", ScriptDaMidia.codigo, dylib.path]
+        p.arguments = ["-e", codigo, dylib.path]
         let entrada = Pipe()
         let saida = Pipe()
         p.standardInput = entrada
@@ -110,18 +129,35 @@ public final class ProcessoDaMidia: @unchecked Sendable {
         trava.lock()
         if encerrado {
             trava.unlock()
-            return
+            return false
         }
         do {
             try p.run()
         } catch {
             trava.unlock()
-            return
+            NSLog("Inari: o leitor da música não subiu: %@", "\(error)")
+            return false
         }
         processo = p
         self.entrada = entrada
+        ultimaLinha = Date()
         trava.unlock()
         try? saida.fileHandleForWriting.close()
+
+        // Vigia: sem linha além do prazo, mata o perl (o laço abaixo vê o EOF).
+        var calou = false
+        let vigia = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        let passo = min(1, prazoSemLinha / 2)
+        vigia.schedule(deadline: .now() + passo, repeating: passo)
+        vigia.setEventHandler { [self] in
+            trava.lock()
+            let mudo = Date().timeIntervalSince(ultimaLinha) > prazoSemLinha
+            if mudo { calou = true }
+            trava.unlock()
+            if mudo { p.terminate() }
+        }
+        vigia.resume()
+        defer { vigia.cancel() }
 
         var resto = Data()
         let leitura = saida.fileHandleForReading
@@ -132,7 +168,12 @@ public final class ProcessoDaMidia: @unchecked Sendable {
             while let fim = resto.firstIndex(of: 0x0A) {
                 let linha = resto[resto.startIndex..<fim]
                 resto = Data(resto[(fim + 1)...])
-                if !linha.isEmpty { aoReceber(Data(linha)) }
+                if !linha.isEmpty {
+                    trava.lock()
+                    ultimaLinha = Date()
+                    trava.unlock()
+                    aoReceber(Data(linha))
+                }
             }
         }
         p.waitUntilExit()
@@ -140,7 +181,9 @@ public final class ProcessoDaMidia: @unchecked Sendable {
         trava.lock()
         processo = nil
         self.entrada = nil
+        let foiMudo = calou
         trava.unlock()
+        return foiMudo
     }
 }
 

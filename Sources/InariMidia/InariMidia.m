@@ -4,6 +4,7 @@
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include <unistd.h>
+#include <errno.h>
 #include <pthread.h>
 #include "InariMidia.h"
 
@@ -14,6 +15,8 @@ typedef void (*FnPID)(dispatch_queue_t, void (^)(int));
 static const NSTimeInterval kEsperaPorResposta = 2.0;
 static const NSUInteger kCapaMaxima = 1000000;
 static const NSTimeInterval kToleranciaDoProgresso = 2.0;
+/// Sem mudança, repete a última linha (sem capa) a cada tanto: o app sabe que o leitor está vivo.
+static const NSTimeInterval kSinalDeVida = 15.0;
 
 /// Espera a resposta de uma chamada assíncrona por no máximo `kEsperaPorResposta`; `nil` se estourar.
 static id esperar(void (^iniciar)(void (^entregar)(id))) {
@@ -35,7 +38,8 @@ static NSString *texto(id v) {
 
 static void *ler_stdin(void *arg) {
     char buffer[256];
-    while (read(STDIN_FILENO, buffer, sizeof buffer) > 0) {}
+    ssize_t n;
+    while ((n = read(STDIN_FILENO, buffer, sizeof buffer)) > 0 || (n < 0 && errno == EINTR)) {}
     // EOF: o app fechou (ou parou o processo).
     _exit(0);
     return NULL;
@@ -89,6 +93,7 @@ void inari_midia_rodar(void *perl, void *cv) {
     FnPID getPID = h ? (FnPID)dlsym(h, "MRMediaRemoteGetNowPlayingApplicationPID") : NULL;
 
     NSDictionary *ultimo = nil;
+    NSDate *ultimaEscrita = [NSDate distantPast];
     NSString *capaEnviadaPara = @"";
     dispatch_queue_t fila = dispatch_get_global_queue(QOS_CLASS_UTILITY, 0);
 
@@ -150,6 +155,10 @@ void inari_midia_rodar(void *perl, void *cv) {
                 }
                 escrever(linha);
                 ultimo = estado;
+                ultimaEscrita = [NSDate date];
+            } else if (-[ultimaEscrita timeIntervalSinceNow] >= kSinalDeVida) {
+                escrever(ultimo);
+                ultimaEscrita = [NSDate date];
             }
         }
         sleep(1);

@@ -36,6 +36,9 @@ final class ModeloDaMusica {
 
     private static let nomeDaDylib = "libInariMidia.dylib"
     private static let notificacoes = ["com.apple.Music.playerInfo", "com.spotify.client.PlaybackStateChanged"]
+    /// Os apps da reserva: se um fecha (ou cai) tocando, nenhuma notificação diz que parou.
+    nonisolated private static let appsDaReserva: Set<String> = ["com.apple.Music", "com.spotify.client"]
+    @ObservationIgnored private var observadorDeFechamento: NSObjectProtocol?
 
     func ligar(_ sim: Bool) {
         guard sim != ligado else { return }
@@ -43,9 +46,13 @@ final class ModeloDaMusica {
         if sim { subir() } else { descer() }
     }
 
-    func tocarPausar() { ComandoDeMidia.tocarPausar.enviar() }
-    func proxima() { ComandoDeMidia.proxima.enviar() }
-    func anterior() { ComandoDeMidia.anterior.enviar() }
+    func tocarPausar() { enviar(.tocarPausar) }
+    func proxima() { enviar(.proxima) }
+    func anterior() { enviar(.anterior) }
+
+    private func enviar(_ comando: ComandoDeMidia) {
+        if !comando.enviar() { NSLog("Inari: o comando de mídia %u não foi aceito", comando.rawValue) }
+    }
 
     private func subir() {
         detector = DetectorDeMusica()
@@ -57,10 +64,10 @@ final class ModeloDaMusica {
             self.processo = processo
             leitura = Task { [weak self] in
                 for await faixa in processo.faixas() {
-                    guard let self, self.ligado else { return }
+                    guard let self, self.ligado, self.processo === processo else { return }
                     self.receber(faixa)
                 }
-                guard let self, self.ligado else { return }
+                guard let self, self.ligado, self.processo === processo else { return }
                 self.reservaAtiva = true
                 self.receber(nil)
             }
@@ -85,6 +92,8 @@ final class ModeloDaMusica {
         relogio = nil
         for o in observadores { DistributedNotificationCenter.default().removeObserver(o) }
         observadores = []
+        if let o = observadorDeFechamento { NSWorkspace.shared.notificationCenter.removeObserver(o) }
+        observadorDeFechamento = nil
         reservaAtiva = false
         ultimaFaixa = nil
         aplicar(.nada)
@@ -97,6 +106,13 @@ final class ModeloDaMusica {
                 let faixa = LeituraDaMidia.deNotificacao(n.userInfo ?? [:])
                 MainActor.assumeIsolated { self?.receberDaReserva(faixa) }
             }
+        }
+        observadorDeFechamento = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] n in
+            let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let bundle = app?.bundleIdentifier, Self.appsDaReserva.contains(bundle) else { return }
+            MainActor.assumeIsolated { self?.receberDaReserva(nil) }
         }
     }
 
