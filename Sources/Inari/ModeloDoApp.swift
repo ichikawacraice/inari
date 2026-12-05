@@ -285,7 +285,8 @@ final class ModeloDoApp {
     /// Lê o look gravado; ausente ou vencido, sorteia outro (nunca o mesmo acessório) e grava.
     private func vestirLookDoDiaNoInicio() {
         let agora = Date()
-        let guardado = GuardaRoupa.carregar(Caminhos.raposinha)
+        // Com a data forçada (prova), o look gravado não vale: a data dele é a de verdade.
+        let guardado = Self.diaForcado == nil ? GuardaRoupa.carregar(Caminhos.raposinha) : nil
         lookGravado = guardado
         if let guardado, !guardado.vencido(em: agora) {
             humor.vestirLook(guardado)
@@ -311,10 +312,34 @@ final class ModeloDoApp {
         gravarLookSeMudou()
     }
 
+    /// Sorteia entre as peças com arte. Com a data forçada, o calendário vê esse dia na hora real, e o
+    /// vencimento conta a partir de agora.
     private func sortearLook(em agora: Date, atual: LookDoDia?) -> LookDoDia {
         var gerador = SystemRandomNumberGenerator()
-        return GuardaRoupa.sortear(
-            em: agora, atual: atual, calendario: .current, fator: RaposinhaView.fatorDoRelogio, usando: &gerador)
+        let calendario = Calendar.current
+        let dia = Self.diaForcado.flatMap { Self.mesmaHora(de: agora, no: $0, calendario: calendario) } ?? agora
+        let look = GuardaRoupa.sortear(
+            em: dia, atual: atual, calendario: calendario, disponiveis: RaposinhaView.acessoriosComArte,
+            fator: RaposinhaView.fatorDoRelogio, usando: &gerador)
+        return LookDoDia(pecas: look.pecas, ate: agora.addingTimeInterval(look.ate.timeIntervalSince(dia)))
+    }
+
+    private static let variavelDaData = "INARI_DATA_DA_RAPOSINHA"
+
+    /// Dia que o guarda-roupa vê no lugar de hoje, para a prova (`AAAA-MM-DD`, INA-F44); nil sem a variável.
+    private static let diaForcado: DateComponents? = {
+        guard let texto = ProcessInfo.processInfo.environment[variavelDaData] else { return nil }
+        let partes = texto.split(separator: "-").compactMap { Int($0) }
+        guard partes.count == 3 else { return nil }
+        return DateComponents(year: partes[0], month: partes[1], day: partes[2])
+    }()
+
+    private static func mesmaHora(de agora: Date, no dia: DateComponents, calendario: Calendar) -> Date? {
+        var partes = calendario.dateComponents([.hour, .minute, .second], from: agora)
+        partes.year = dia.year
+        partes.month = dia.month
+        partes.day = dia.day
+        return calendario.date(from: partes)
     }
 
     /// Erro de gravação é ignorado: o look do dia é só um enfeite.

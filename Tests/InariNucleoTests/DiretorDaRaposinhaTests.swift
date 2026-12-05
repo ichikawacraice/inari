@@ -6,8 +6,8 @@ import Testing
 @Suite struct DiretorDaRaposinhaTests {
     private let base = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func contexto(_ i: Int, passo: TimeInterval = 10, hora: Int = 14, acessorio: Acessorio? = nil, troca: Bool = false) -> ContextoDoDiretor {
-        ContextoDoDiretor(agora: base.addingTimeInterval(Double(i) * passo), hora: hora, acessorio: acessorio, trocaPendente: troca)
+    private func contexto(_ i: Int, passo: TimeInterval = 10, hora: Int = 14, pecas: [Acessorio] = [], troca: Bool = false) -> ContextoDoDiretor {
+        ContextoDoDiretor(agora: base.addingTimeInterval(Double(i) * passo), hora: hora, pecas: pecas, trocaPendente: troca)
     }
 
     @Test func nuncaRepeteEmSeguida() {
@@ -50,7 +50,7 @@ import Testing
         var g = GeradorFixo(semente: 5)
         var d = DiretorDaRaposinha()
         for i in 0..<2000 {
-            let r = d.escolher(contexto(i, acessorio: .oculos), usando: &g)
+            let r = d.escolher(contexto(i, pecas: [.oculos]), usando: &g)
             for b in r.batidas {
                 if case .vista(let v, _, _) = b { #expect(Acessorio.oculos.arquivo(em: v) != nil, "\(r.id)") }
             }
@@ -60,7 +60,7 @@ import Testing
     @Test func musicaPoeOFoneSoSemFone() {
         var g = GeradorFixo(semente: 6)
         var d = DiretorDaRaposinha()
-        for i in 0..<2000 { #expect(d.escolher(contexto(i, acessorio: .fone), usando: &g).id != "musica") }
+        for i in 0..<2000 { #expect(d.escolher(contexto(i, pecas: [.fone]), usando: &g).id != "musica") }
         var g2 = GeradorFixo(semente: 6)
         var d2 = DiretorDaRaposinha()
         for i in 0..<2000 { #expect(d2.escolher(contexto(i), usando: &g2).id != "musica-de-fone") }
@@ -105,10 +105,10 @@ import Testing
     @Test func voltinhaSoComArteEmTodasAsVistas() {
         var g = GeradorFixo(semente: 9)
         var d = DiretorDaRaposinha(fator: 100)
-        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, acessorio: .bone), usando: &g).id != "voltinha") }
+        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, pecas: [.bone]), usando: &g).id != "voltinha") }
         var g2 = GeradorFixo(semente: 9)
         var d2 = DiretorDaRaposinha(fator: 100)
-        #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, acessorio: .coroa), usando: &g2).id == "voltinha" })
+        #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, pecas: [.coroa]), usando: &g2).id == "voltinha" })
     }
 
     @Test func musicaNaoRodaComFoneDeGatinho() {
@@ -116,7 +116,7 @@ import Testing
         var d = DiretorDaRaposinha(fator: 100)
         var viuMusicaDeFone = false
         for i in 0..<2000 {
-            let id = d.escolher(contexto(i, passo: 1000, acessorio: .foneDeGatinho), usando: &g).id
+            let id = d.escolher(contexto(i, passo: 1000, pecas: [.foneDeGatinho]), usando: &g).id
             #expect(id != "musica")
             if id == "musica-de-fone" { viuMusicaDeFone = true }
         }
@@ -135,14 +135,40 @@ import Testing
     @Test func neveSoComAcessorioDeFrio() {
         var g = GeradorFixo(semente: 12)
         var d = DiretorDaRaposinha(fator: 100)
-        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, acessorio: .oculos), usando: &g).id != "neve") }
+        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, pecas: [.oculos]), usando: &g).id != "neve") }
         var g2 = GeradorFixo(semente: 12)
         var d2 = DiretorDaRaposinha(fator: 100)
-        #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, acessorio: .cachecol), usando: &g2).id == "neve" })
+        #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, pecas: [.cachecol]), usando: &g2).id == "neve" })
     }
 
     @Test func catalogoTem33RoteirosComIdsUnicos() {
         #expect(CatalogoDeRoteiros.todos.count == 33)
         #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 33)
+    }
+}
+
+@Suite struct DiretorComVariasPecasTests {
+    private let base = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func contexto(_ i: Int, pecas: [Acessorio]) -> ContextoDoDiretor {
+        ContextoDoDiretor(agora: base.addingTimeInterval(Double(i) * 1000), hora: 14, pecas: pecas, trocaPendente: false)
+    }
+
+    @Test func musicaERainhaNuncaComPecaNaCabeca() {
+        var g = GeradorFixo(semente: 21)
+        var d = DiretorDaRaposinha()
+        for i in 0..<2000 {
+            let id = d.escolher(contexto(i, pecas: [.gorroDeNatal, .oculos]), usando: &g).id
+            #expect(id != "musica" && id != "rainha")
+        }
+    }
+
+    @Test func voltinhaSoComTodasAsVistas() {
+        var g = GeradorFixo(semente: 22)
+        var d = DiretorDaRaposinha()
+        for i in 0..<2000 { #expect(d.escolher(contexto(i, pecas: [.oculos, .cachecol]), usando: &g).id != "voltinha") }
+        var g2 = GeradorFixo(semente: 23)
+        var d2 = DiretorDaRaposinha()
+        #expect((0..<2000).contains { d2.escolher(contexto($0, pecas: [.coroa, .oculos]), usando: &g2).id == "voltinha" })
     }
 }

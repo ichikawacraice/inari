@@ -15,8 +15,8 @@ struct CorpoVivoView: NSViewRepresentable {
     let quadro: CGImage
     /// Onde está a cabeça neste quadro; nil esconde o acessório.
     let ancora: AncoraDaCabeca?
-    /// A arte na vista atual e qual acessório é: o puf só sai quando o acessório muda, não a vista.
-    let acessorio: (imagem: CGImage, tipo: Acessorio)?
+    /// O look composto na vista atual e as peças dele: o puf só sai quando as peças mudam, não a vista.
+    let acessorio: (imagem: CGImage, pecas: [Acessorio])?
     let efeito: (imagem: CGImage, tipo: Efeito, numero: Int)?
     let reduzirMovimento: Bool
     /// Duração do dissolve entre quadros; 0 troca seco.
@@ -27,7 +27,7 @@ struct CorpoVivoView: NSViewRepresentable {
     func updateNSView(_ vista: VistaDoCorpo, context: Context) {
         vista.reduzirMovimento = reduzirMovimento
         vista.mostrar(quadro, transicao: transicao)
-        vista.vestir(acessorio?.imagem, tipo: acessorio?.tipo, ancora: ancora)
+        vista.vestir(acessorio?.imagem, pecas: acessorio?.pecas, ancora: ancora)
         vista.tocar(efeito)
     }
 }
@@ -75,7 +75,7 @@ final class VistaDoCorpo: NSView {
     private let acessorio = CALayer()
     private let efeito = CALayer()
     private var acessorioAtual: CGImage?
-    private var tipoAtual: Acessorio?
+    private var pecasAtuais: [Acessorio]?
     private var ancora: AncoraDaCabeca?
     private var centroDaCabeca = AncoraDaCabeca.neutra.centro
     private var ultimoEfeito: Int?
@@ -260,7 +260,7 @@ final class VistaDoCorpo: NSView {
     private var opacidadeAlvo: Float { acessorioAtual != nil && ancora != nil ? 1 : 0 }
 
     /// Veste o acessório na âncora do quadro; sem âncora ele some (fade), com "Reduzir movimento" sem transição.
-    func vestir(_ nova: CGImage?, tipo novoTipo: Acessorio?, ancora novaAncora: AncoraDaCabeca?) {
+    func vestir(_ nova: CGImage?, pecas novasPecas: [Acessorio]?, ancora novaAncora: AncoraDaCabeca?) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         ancora = novaAncora
@@ -273,14 +273,14 @@ final class VistaDoCorpo: NSView {
         }
         let anterior = acessorioAtual
         let trocouImagem = nova !== anterior
-        let trocou = novoTipo != tipoAtual
+        let trocou = novasPecas != pecasAtuais
         if trocouImagem {
             acessorioAtual = nova
             if let nova { acessorio.contents = nova }
             acessorio.removeAnimation(forKey: Self.chaveDaSaida)
         }
-        tipoAtual = novoTipo
-        // Troca de vista (mesmo acessório, outra arte): só o `contents`, sem puf e sem fade.
+        pecasAtuais = novasPecas
+        // Troca de vista (mesmas peças, outra arte): só o `contents`, sem puf e sem fade.
         let saindo = trocou && nova == nil && anterior != nil
         if trocou { animarTroca(saindo: saindo) }
         ajustarOpacidade(comFade: !saindo)

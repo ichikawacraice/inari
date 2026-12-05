@@ -8,7 +8,7 @@ ou mexe no diretor. Plano de origem: `docs/planos/2026-12-04-raposinha-viva-f38.
 **Inari** é uma raposinha que mora na ilha do topo da tela e cuida das suas sessões do Claude enquanto você trabalha.
 
 - **Curiosa.** Olha para os lados, espia o canto da tela, fareja. Quando algo chama a atenção, a cabeça vai antes do corpo.
-- **Vaidosa, do jeito bom.** Escolhe um acessório por dia e gosta de como fica: de vez em quando olha para baixo,
+- **Vaidosa, do jeito bom.** Escolhe um look por dia (e se veste para as datas comemorativas) e gosta de como fica: de vez em quando olha para baixo,
   admira e solta um coração. Coroa é dia especial.
 - **Tem ideias.** Às vezes fica pensativa e — plim — acende uma lâmpada. Não explica qual foi a ideia.
 - **Gentil e discreta.** Nunca faz graça na hora errada: com aviso, pendência ou sessão trabalhando, ela está a
@@ -27,24 +27,67 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
 3. **Surpresa é rara.** No máximo uma surpresa **rara** a cada 6 min e uma **épica** a cada 40 min. O comum (piscar,
    olhar, coçar a orelha) preenche o resto.
 4. **Silêncio quando ninguém vê.** Ilha encoberta (tela cheia, outra Space, tela dormindo) ou "Reduzir movimento":
-   nada se mexe. Com "Reduzir movimento" o acessório do dia aparece parado e a troca acontece sem cena.
+   nada se mexe. Com "Reduzir movimento" o look do dia aparece parado e a troca acontece sem cena.
 5. **Nunca flutua.** O acessório acompanha a cabeça em cada quadro; onde a cabeça some (escondida, de costas, de
    perfil sem arte), ele some junto com um fade curto.
 
-## Acessório do dia
+## Look do dia
 
-- **Sorteio:** são 14 acessórios, mais a opção de ficar sem nada. Nunca repete o look que acabou de sair.
-  - Todo dia: sem nada (peso 2), fone (3), óculos de leitura (3), óculos escuros (2), boné (2), laço na orelha (2),
-    flor na orelha (2), fone de gatinho (2), coroa (1, rara), tiara de estrelas (1), chapéu de aniversário (1).
-  - De época: gorro de dormir (3) só entre 22 h e 6 h; gorro de Natal (4) só em dezembro; chapéu de bruxa (3) só em
-    outubro; cachecol (2) só de junho a agosto.
-- **Duração:** 2 a 5 horas. Guardado em `~/Library/Application Support/Inari/raposinha.json`: fechar e abrir o app
-  não troca o look.
+- **Encaixes.** Cada acessório ocupa um encaixe: **topo** (coroa, gorros, boné, tiara, chapéus, orelhas de coelho),
+  **olhos** (óculos de leitura, escuros, de Ano-Novo, de coração, máscara de Carnaval), **orelha** (laço, flor),
+  **pescoço** (cachecol, serpentina, lenço xadrez) e **ouvidos** (fone, fone de gatinho). Um look tem no máximo duas
+  peças, nunca duas no mesmo encaixe.
+- **Incompatíveis** (`RegrasDeEncaixe.incompativeis`, medidas compondo a arte): ouvidos com topo (o arco do fone passa
+  por cima da cabeça); gorro de Natal e gorro de dormir com a flor (o pompom cai em cima dela); fone de gatinho com o
+  laço e com a flor (as orelhinhas de gato ocupam o lugar).
+- **Sorteio num dia comum:** uma peça principal por peso, ou nada. Pesos: sem nada 2, fone 3, óculos de leitura 3,
+  óculos escuros 2, boné 2, laço 2, flor 2, fone de gatinho 2, coroa 1 (rara), tiara 1, chapéu de aniversário 1; gorro
+  de dormir 3 só entre 22 h e 6 h; cachecol 2 só de junho a agosto. Em 25 % das vezes vem uma segunda peça que combine.
+  Nunca repete uma peça do look que acabou de sair.
+- **Numa data comemorativa** (abaixo) a peça da data vai sempre; em metade das vezes vem uma segunda, com os extras da
+  data (cachecol no Natal, lenço xadrez na Festa Junina…) quatro vezes mais prováveis. Se o look que sai era só a peça
+  da data, o novo leva uma segunda peça.
+- **Peça sem arte** no bundle (`kit/acessorios/`) nunca é sorteada; data sem peça com arte é ignorada.
+- **Duração:** 2 a 5 horas. Guardado em `~/Library/Application Support/Inari/raposinha.json` (`pecas`; o formato
+  antigo, com `acessorio`, ainda abre): fechar e abrir o app não troca o look.
 - **Troca:** quando vence, o novo fica pendente e entra no próximo momento de repouso com o roteiro `troca-do-dia`:
   ela olha para baixo, *puf* (o velho encolhe, o novo cresce com mola), um coração sobe e ela pisca.
-- **Dormindo,** usa o gorro, seja qual for o look; ao acordar volta o do dia.
+- **Roteiro que veste** (fone na música, coroa na rainha) põe a peça por cima do look e tira só o que não combina com
+  ela; música e rainha só saem com o topo e os ouvidos livres, para nunca tirar a peça da data.
+- **Dormindo,** usa só o gorro de dormir, seja qual for o look; ao acordar volta o do dia.
 - **Em todas as animações:** a cabeça é medida em cada quadro pelos olhos (posição, escala e giro); de olho fechado,
-  pelo nariz. Arte nova entra ancorada sem configuração.
+  pelo nariz. As peças do look são compostas numa imagem só, de baixo para cima: pescoço, olhos, ouvidos, topo,
+  orelha. Arte nova entra ancorada sem configuração.
+
+## Calendário
+
+Tabela `CalendarioDeDatas.todas` (`Sources/InariNucleo/CalendarioDeDatas.swift`). Datas móveis saem da Páscoa,
+calculada para cada ano. Quando duas valem no mesmo dia, vence a de maior prioridade (empate: a primeira da tabela).
+
+| Data | Quando | Prioridade | Peça da data (uma delas) | Extras |
+|---|---|---|---|---|
+| Natal | dezembro inteiro | 1 | gorro de Natal | cachecol |
+| Halloween | outubro inteiro | 1 | chapéu de bruxa | — |
+| Ano-Novo | 1 a 7 de janeiro | 2 | óculos de Ano-Novo, chapéu de aniversário | os mesmos dois |
+| Carnaval | sábado de Carnaval à Quarta-Feira de Cinzas (Páscoa − 50 a − 46) | 2 | máscara de Carnaval | serpentina |
+| Páscoa | Domingo de Ramos ao Domingo de Páscoa (Páscoa − 7 a 0) | 2 | orelhas de coelho | — |
+| Festa Junina | junho inteiro | 1 | chapéu de palha | lenço xadrez |
+| Dia dos Namorados | 12 de junho | 3 | óculos de coração | chapéu de palha, lenço xadrez |
+
+As peças do pedido de arte P7 (óculos de Ano-Novo, máscara, serpentina, orelhas de coelho, chapéu de palha, lenço
+xadrez, óculos de coração) entram sozinhas quando o PNG chegar ao kit.
+
+**Ver uma data na ilha:** `INARI_DATA_DA_RAPOSINHA=2026-12-15 open Inari.app` faz o guarda-roupa achar que hoje é
+esse dia (a hora segue a real) e ignora o look gravado. Some com `INARI_RELOGIO_DA_RAPOSINHA=20` para trocar de look
+em minutos.
+
+### Acrescentar uma data
+
+1. Uma linha em `CalendarioDeDatas.todas`: `id`, nome, prioridade, período (`.mes`, `.dias` ou `.pascoa`), peças da
+   data e extras.
+2. Peça nova? Siga "Acrescentar um acessório" abaixo e peça a arte em `pedidos-de-arte.md`.
+3. Um teste em `CalendarioDeDatasTests` com o primeiro e o último dia e o dia seguinte; `swift test --filter
+   "CalendarioDeDatasTests|GuardaRoupaTests"`.
 
 ## Olhar e mover para o lado
 
@@ -83,17 +126,17 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 troux
 | curiosa | olha para o alto, interrogação, inclina a cabeça | rara |
 | ue | exclamação e cara de surpresa | rara |
 | passeio | vira ¾ e dá um passinho para um lado, depois para o outro | rara |
-| musica | põe o fone, notas musicais, curte a música, tira o fone | rara (sem fone) |
+| musica | põe o fone, notas musicais, curte a música, tira o fone | rara (topo e ouvidos livres) |
 | musica-de-fone | já de fone, notas musicais e dancinha | rara (de fone ou de fone de gatinho) |
 | vaidosa | admira o próprio acessório (rubor), solta um coração e pisca | rara (com acessório) |
-| voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica (sem acessório ou com um dos quatro originais) |
+| voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica (sem nada ou só com peças dos quatro originais) |
 | festa | confete e comemoração sem motivo | épica |
-| rainha | põe a coroa, estrelinhas, pisca, tira | épica (sem acessório) |
+| rainha | põe a coroa, estrelinhas, pisca, tira | épica (topo e ouvidos livres) |
 | espreguicar | estica as patinhas para cima e boceja | comum |
 | cafezinho | xícara de café, olha para baixo de lado, pisca | comum (só de manhã, 6 h a 11 h) |
 | alegria | pulinho de alegria | rara |
 | abraco | abraça um coração junto da bochecha | rara |
-| dancinha | notas musicais e balanço da cabeça no ritmo | rara (sem fone) |
+| dancinha | notas musicais e balanço da cabeça no ritmo | rara (topo e ouvidos livres) |
 | borboleta | uma borboleta pousa na orelha, ela olha e se surpreende | rara |
 | neve | olha para cima, flocos de neve caem, pisca | rara (de gorro, gorro de Natal ou cachecol) |
 | plim | olha para cima, brilho de ideia, pulinho | rara |
@@ -105,11 +148,13 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 troux
 2. Se usar arte nova, importe antes (abaixo). Batida `pose` precisa de `Reacao` com sequência do kit.
 3. Rode `swift test --filter DiretorDaRaposinhaTests`: os testes de ritmo valem para o catálogo inteiro.
 
-### Acrescentar um acessório do dia
+### Acrescentar um acessório
 
 1. PNG 1024² alinhado a `referencia/00-repouso.png` (ver `pedidos-de-arte.md`).
-2. Caso novo em `Acessorio` (`Sources/InariNucleo/GuardaRoupa.swift`) com `arquivo` e peso no sorteio. Se tiver arte de
-   perfil e costas (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`), entra também em `temTodasAsVistas`.
+2. Caso novo em `Acessorio` (`Sources/InariNucleo/GuardaRoupa.swift`) com `arquivo` e `encaixe`; peso no sorteio
+   comum (`GuardaRoupa.sortear`) ou lugar numa data (`CalendarioDeDatas`). Componha com as peças dos outros encaixes:
+   colidiu, acrescente o par em `RegrasDeEncaixe.incompativeis`. Se tiver arte de perfil e costas
+   (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`), entra também em `temTodasAsVistas`.
 3. `scripts/importar-modelo-do-kit.sh <pasta-do-kit>` reduz e copia para `kit/acessorios/`.
 
 ## O diretor
@@ -123,7 +168,7 @@ A troca do dia pendente passa na frente. Para ver muita coisa em pouco tempo (pr
 
 - **Diretor de ritmo** dos jogos (alterna calma e pico, nunca dois picos seguidos) → orçamento de raras e épicas.
 - **Pets de mesa e bichinhos virtuais** (Tamagotchi, os pets de mesa que voltaram em 2024–25): o bicho tem rotina,
-  sono e humor, e age sozinho enquanto você trabalha → acessório do dia, sono com gorro, roteiros parados.
+  sono e humor, e age sozinho enquanto você trabalha → look do dia, sono com gorro, roteiros parados.
 - **Mascotes com máquina de estados** (estilo Rive/Duolingo): estados de base + reações por cima, misturados em
   tempo real → base do humor + roteiros + corpo vivo.
 - **Recompensa variável:** surpresa rara e imprevisível dá vontade de olhar de novo; frequente demais vira ruído.

@@ -273,12 +273,14 @@ public struct HumorDaRaposinha: Sendable {
 
     public var emRoteiro: Bool { roteiroAtivo }
 
-    /// Dormindo, o gorro; senão o acessório da cena; senão o do look do dia.
-    public var acessorioVisivel: Acessorio? {
-        if base == .dormindo { return .gorro }
+    /// Dormindo, o gorro; senão o look do dia, com o acessório da cena vestido por cima (tira o que não combina).
+    public var pecasVisiveis: [Acessorio] {
+        if base == .dormindo { return [.gorro] }
         // A arte de trocar de chapéu já traz o chapéu desenhado.
-        if atual == .trocarChapeu { return nil }
-        return acessorioDaCena ?? look?.acessorio
+        if atual == .trocarChapeu { return [] }
+        let pecas = look?.pecas ?? []
+        guard let cena = acessorioDaCena else { return pecas }
+        return RegrasDeEncaixe.vestindo(cena, sobre: pecas)
     }
 
     public var reacao: Reacao { atual }
