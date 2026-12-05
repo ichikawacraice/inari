@@ -1,5 +1,7 @@
 # Inari
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ichikawacraice) [![Pix](https://img.shields.io/badge/Pix-QR%20code-32bcad?logo=pix&logoColor=white)](#support-inari)
+
 A macOS app that shows Claude Code's notifications and permission requests in a black island pinned to the top of your screen, which grows from a small pill into a full board.
 
 Works best with **[ichikawa-plugins](https://github.com/ichikawacraice/ichikawa-plugins)**, a Claude Code kit that adds orchestrated sessions and a panel of questions waiting for your answer, which Inari also lists in its **Perguntas** (Questions) tab.
@@ -107,6 +109,10 @@ If this project helps you, you can support the work:
 
 - **GitHub Sponsors:** [github.com/sponsors/ichikawacraice](https://github.com/sponsors/ichikawacraice) (card, from any country; one-time or monthly).
 - **Pix (Brazil):** random key `958e7deb-7a3b-4ebe-a67d-814492f398b7`.
+
+  <img src="docs/imagens/pix-qr.png" alt="Pix QR code for the key 958e7deb-7a3b-4ebe-a67d-814492f398b7, open amount" width="180">
+
+  Pix copy and paste: `00020126580014br.gov.bcb.pix0136958e7deb-7a3b-4ebe-a67d-814492f398b75204000053039865802BR5905INARI6009SAO PAULO62070503***6304B6AD`
 
 Any amount helps. Thank you! 🧡
 
