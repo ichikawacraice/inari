@@ -61,7 +61,7 @@ Desenho: dispensado — o brief fixa o que fazer (detectar, cartão com contagem
 - Produz:
   - `public enum ResultadoDoEnvio: Sendable, Equatable { case enviou, semPermissao, naoAchou, rascunho, sessaoInvalida }`
   - `public protocol EnviaMensagem: Sendable { func enviar(_ texto: String, para sessaoDoApp: String) async -> ResultadoDoEnvio }`
-  - `public func linkDaSessao(_ sessaoDoApp: String) -> URL?` — só `^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` → `claude://claude.ai/epitaxy/<id>`; senão `nil`.
+  - `public func linkSeguroDaSessao(_ sessaoDoApp: String) -> URL?` — só `^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` → `claude://claude.ai/epitaxy/<id>`; senão `nil`.
   - `public func mostraSessao(urlDaTela: String, sessaoDoApp: String) -> Bool` — `URL(string:)?.path == "/epitaxy/<id>"`, host `claude.ai`.
   - `public func campoVazio(_ valor: String) -> Bool` — vazio depois de tirar espaços e quebras de linha.
   - `public func linkDeVolta(urlDaTela: String) -> URL?` — `https://claude.ai/epitaxy/<id válido>` → `claude://claude.ai/epitaxy/<id>`; outra coisa → `nil`.
@@ -126,7 +126,7 @@ Desenho: dispensado — o brief fixa o que fazer (detectar, cartão com contagem
 **Interfaces:**
 - Consome: `EnviaMensagem`, regras da Tarefa 1; `RetomadaPorCota`, `ContagemDeRetomada`, `Caminhos.paradasPorCota`, `AjustesDoInari.retomarPorCota`.
 - Produz:
-  - `struct EnviadorDoClaude: EnviaMensagem` — sem `AXIsProcessTrusted` → `.semPermissao`; `linkDaSessao` nil → `.sessaoInvalida`; guarda a URL da tela; abre o link; a cada 150 ms por até 8 s procura `AXWebArea` com `mostraSessao` e o `AXTextArea` `Prompt` (senão `.naoAchou`); valor não vazio → `.rascunho`; `AXValue` = texto; por até 2 s procura, subindo 6 pais do campo, o `AXButton` com título ou descrição em `titulosDoBotaoEnviar`; `AXPress`; por até 2 s espera o campo vazio → `.enviou` (senão `.naoAchou`); reabre `linkDeVolta(urlAntes)` quando a conversa de antes era outra. A varredura roda fora do main actor, como no `ApertadorDoClaude`.
+  - `struct EnviadorDoClaude: EnviaMensagem` — sem `AXIsProcessTrusted` → `.semPermissao`; `linkSeguroDaSessao` nil → `.sessaoInvalida`; guarda a URL da tela; abre o link; a cada 150 ms por até 8 s procura `AXWebArea` com `mostraSessao` e o `AXTextArea` `Prompt` (senão `.naoAchou`); valor não vazio → `.rascunho`; `AXValue` = texto; por até 2 s procura, subindo 6 pais do campo, o `AXButton` com título ou descrição em `titulosDoBotaoEnviar`; `AXPress`; por até 2 s espera o campo vazio → `.enviou` (senão `.naoAchou`); reabre `linkDeVolta(urlAntes)` quando a conversa de antes era outra. A varredura roda fora do main actor, como no `ApertadorDoClaude`.
   - `@MainActor @Observable final class ModeloDeRetomada` — `private(set) var contagem: ContagemDeRetomada?`, `private(set) var resultado: String?`, `var ligado: Bool`; `init(enviador: any EnviaMensagem, arquivo: URL)`; `func receber(_ e: Envelope)`, `func contaTrocou()`, `func cotasMudaram(_ cota: Cota?)`, `func cancelar()`, `func iniciar()` (lê o arquivo; relógio de 1 s que chama `avaliar` e `concluir`), `var aoAbrirContagem: (() -> Void)?`. Grava `paradas` em JSON 0600 (`escreverAtomico`) a cada mudança. Ao concluir, envia em série e põe `resultado` por 6 s: todas → "Retomei N sessões."; parte → "Retomei X de N sessões; Y não achei." (rascunho conta como "não achei"; sem permissão: "Sem permissão de Acessibilidade: retome à mão.").
   - O `ModeloDoApp` repassa cada envelope ao `ModeloDeRetomada.receber` (no `aoReceber` do socket, antes de `coordenador.receber`), chama `contaTrocou()` no `aoTrocarDeConta`, `cotasMudaram(cota da conta ativa do Claude)` no `aoAtualizar` e abre a ilha (`pedirParaAbrir()`) no `aoAbrirContagem`.
   - `CartaoDeRetomadaView(contagem:resultado:modo:mudouEm:aoCancelar:)` — título "A cota voltou", texto `contagem.texto(agora:)` atualizado a cada segundo (`TimelineView(.periodic(from:by: 1))`), botão "Cancelar" (`BotaoContorno`); com `resultado`, só o texto. Compacto: linha como `CartaoDeTrocaView`.
@@ -151,3 +151,10 @@ Desenho: dispensado — o brief fixa o que fazer (detectar, cartão com contagem
 - Onda 1: Tarefas 1, 2
 - Onda 2: Tarefa 3
 - Onda 3: Tarefa 4
+
+## Andamento
+
+- Pré-voo: Tarefa 3 consome as duas da onda 1; nomes conferidos.
+- Decisão: a função nova chama `linkSeguroDaSessao` (não `linkDaSessao`) — já existe `linkDaSessao(_: String?)` em `ModeloDeCartao.swift`, a sobrecarga confundiria quem chama — custo: nenhum.
+- Tarefa 1: feita (onda 1, commit 8a232b4, `swift test --filter EnvioDeMensagemTests` → 6/6)
+- Tarefa 2: feita (onda 1, commit b09bf84, `swift test --filter "RetomadaPorCotaTests|AjustesDoInariTests|EventoDeHookTests|EnvioDeMensagemTests"` → 43/43, `swift build` ok)
