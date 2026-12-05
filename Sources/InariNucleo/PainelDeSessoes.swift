@@ -269,6 +269,14 @@ public func montarPainel(_ leitura: LeituraDoKit, agora: Date) -> PainelDeSessoe
         fresca: fresca, lidoEm: app.lidoEm, ausente: leitura.ausente)
 }
 
+/// Quantos itens foram entregues no mesmo dia de `agora` (pelo `calendario`): `entrega.em`, senão `atualizadoEm`.
+public func entreguesHoje(_ itens: [ItemDoKit], agora: Date, calendario: Calendar) -> Int {
+    itens.filter { i in
+        guard let quando = i.entrega?.em ?? i.atualizadoEm else { return false }
+        return calendario.isDate(quando, inSameDayAs: agora)
+    }.count
+}
+
 private func formatador(casas: Int) -> NumberFormatter {
     let f = NumberFormatter()
     f.locale = IdiomaDoApp.vigente.locale

@@ -230,4 +230,17 @@ import Testing
         let c = CustoDoItem(equivalente: 926_000, chamadas: 48, compactacoes: 0, contextoMax: 156_000)
         #expect(textoDoCusto(c) == "926k tokens-equivalentes · 48 chamadas · 0 compactações · contexto máx. 156k")
     }
+    /// `agora` é 05:00 em São Paulo: 1 h e 2 h antes ainda é hoje; 6 h antes já é ontem.
+    @Test func entreguesHojeContaSoODia() {
+        var sp = Calendar(identifier: .gregorian)
+        sp.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+        let itens = [
+            item("F1", etapa: "feito", entrega: entrega(em: antes(3600))),
+            item("F2", etapa: "feito", atualizadoEm: antes(2 * 3600),
+                 entrega: EntregaDoItem(desfecho: "ok", resultado: nil, medido: nil, naoMedido: nil, proximos: [], em: nil)),
+            item("F3", etapa: "feito", entrega: entrega(em: antes(6 * 3600))),
+            item("F4", etapa: "feito", entrega: EntregaDoItem(desfecho: "ok", resultado: nil, medido: nil, naoMedido: nil, proximos: [], em: nil)),
+        ]
+        #expect(entreguesHoje(itens, agora: agora, calendario: sp) == 2)
+    }
 }
