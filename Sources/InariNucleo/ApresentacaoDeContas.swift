@@ -24,6 +24,10 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
     /// Hora da última leitura sem erro; `nil` sem leitura.
     public var lidaEm: Date? = nil
     public var produto: Produto = .claude
+    /// Quando a janela de 5 h renova; alimenta a previsão do fim da cota.
+    public var cincoHorasRenovaEm: Date? = nil
+    /// `acaba ~21:40 no ritmo atual`; o modelo preenche.
+    public var previsaoDeFim: String? = nil
 
     public static let limiarVermelho = 85.0
 
@@ -144,7 +148,7 @@ public func linhasDeConta(
             renovaCincoHoras: cinco?.renovaEm.map { renovacao($0, agora: agora, fuso: fuso) },
             renovaSemana: sem?.renovaEm.map { diaDaRenovacao($0, agora: agora, fuso: fuso) },
             cincoHorasNoLimite: (cinco?.uso ?? 0) >= LinhaDeConta.limiarVermelho,
-            lidaEm: lida?.lidaEm, produto: conta.produto)
+            lidaEm: lida?.lidaEm, produto: conta.produto, cincoHorasRenovaEm: cinco?.renovaEm)
     }
 }
 
