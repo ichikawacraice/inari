@@ -426,8 +426,8 @@ import Testing
             semana: Janela(uso: 50, renovaEm: agora.addingTimeInterval(86400)), lidaEm: agora, erro: nil)
         IdiomaDoApp.$forcado.withValue(.ingles) {
             let l = linhasDeConta([conta], cotas: ["abcdefgh": cota], agora: agora, fuso: sp)[0]
-            #expect(l.cincoHoras == "5 h 30% · renews 18:22")
-            #expect(l.semana.hasPrefix("Week 50% · renews Fri "))
+            #expect(l.cincoHoras == "5 h 30% · resets 18:22")
+            #expect(l.semana.hasPrefix("Week 50% · resets Fri "))
             #expect(l.leitura == "read at 17:22")
             #expect(l.renovaSemana == "Fri")
             let sem = linhasDeConta([conta], cotas: [:], agora: agora, fuso: sp)[0]

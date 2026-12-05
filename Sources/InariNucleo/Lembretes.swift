@@ -20,8 +20,8 @@ public enum TipoDeLembrete: String, Sendable, CaseIterable, Codable {
 
     public var confirmar: String {
         switch self {
-        case .agua: tr("Bebi", "Drank")
-        case .alongar: tr("Alonguei", "Stretched")
+        case .agua: tr("Bebi", "Done")
+        case .alongar: tr("Alonguei", "Done")
         }
     }
 }

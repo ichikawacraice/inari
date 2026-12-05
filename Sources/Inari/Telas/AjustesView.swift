@@ -75,7 +75,7 @@ struct AjustesView: View {
                 }
             }
             linha(tr("Música tocando", "Now playing")) {
-                Chave(ligada: $modelo.ajustes.musica, rotulo: tr("Mostrar a música tocando na ilha", "Show the music playing in the island"))
+                Chave(ligada: $modelo.ajustes.musica, rotulo: tr("Mostrar a música tocando na ilha", "Show now playing in the island"))
             }
         }
     }

@@ -44,6 +44,11 @@ private var nomesDaEsteira: [String] {
 }
 private let ordemDasEtapas = ["planejamento", "execucao", "revisao", "pr"]
 
+/// O nome de uma etapa do kit (`"execucao"`) na língua do app; chave desconhecida sai como veio.
+public func nomeDaEtapa(_ chave: String) -> String {
+    ordemDasEtapas.firstIndex(of: chave).map { nomesDaEsteira[$0] } ?? chave
+}
+
 public func esteira(_ etapa: String?) -> [EtapaNaEsteira] {
     let pos = etapa.flatMap { ordemDasEtapas.firstIndex(of: $0) } ?? 0
     return nomesDaEsteira.enumerated().map { i, nome in

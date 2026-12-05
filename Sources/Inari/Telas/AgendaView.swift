@@ -93,8 +93,8 @@ struct AgendaView: View {
     }
 
     private var rotuloDaCota: String {
-        guard let renovacaoDaCota else { return tr("Quando a cota renovar", "When the quota renews") }
-        return tr("Quando a cota renovar (\(Self.horaDoPedido(.hora(renovacaoDaCota))))", "When the quota renews (\(Self.horaDoPedido(.hora(renovacaoDaCota))))")
+        guard let renovacaoDaCota else { return tr("Quando a cota renovar", "When the quota resets") }
+        return tr("Quando a cota renovar (\(Self.horaDoPedido(.hora(renovacaoDaCota))))", "When the quota resets (\(Self.horaDoPedido(.hora(renovacaoDaCota))))")
     }
 
     private func carregarSessoes() async {
@@ -186,7 +186,7 @@ struct AgendaView: View {
         let cal = Calendar.current
         switch q {
         case .cotaRenovar(let d):
-            return tr("quando a cota renovar · \(horaDoPedido(.hora(d)))", "when the quota renews · \(horaDoPedido(.hora(d)))")
+            return tr("quando a cota renovar · \(horaDoPedido(.hora(d)))", "when the quota resets · \(horaDoPedido(.hora(d)))")
         case .hora(let d):
             if cal.isDateInToday(d) { return tr("hoje \(hhmm(d))", "today \(hhmm(d))") }
             if cal.isDateInTomorrow(d) { return tr("amanhã \(hhmm(d))", "tomorrow \(hhmm(d))") }

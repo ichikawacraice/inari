@@ -19,7 +19,7 @@ private let fusoDeSaoPaulo = TimeZone(identifier: "America/Sao_Paulo") ?? .curre
         if let feitos = porIdioma[idioma] { return feitos }
         let feitos = (
             doDia: formatador("HH:mm", idioma),
-            deOutroDia: formatador(idioma == .ingles ? "MM/dd HH:mm" : "dd/MM HH:mm", idioma)
+            deOutroDia: formatador("dd/MM HH:mm", idioma)
         )
         porIdioma[idioma] = feitos
         return feitos
@@ -89,9 +89,9 @@ struct SessoesView: View {
         VStack(alignment: .leading, spacing: 4) {
             if let ausente = painel.ausente, ausente.ligado {
                 let desde = ausente.desde.map { tr(" · desde \(horaLegivel($0))", " · since \(horaLegivel($0))") } ?? ""
-                Text(tr("Ausente ligado\(desde)", "Away on\(desde)")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.laranja)
+                Text(tr("Ausente ligado\(desde)", "Away mode on\(desde)")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.laranja)
             } else {
-                Text(tr("Ausente desligado", "Away off")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
+                Text(tr("Ausente desligado", "Away mode off")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
             }
             Text(tr("\(painel.emAndamento) em andamento · \(painel.entregues.count) entregues em 30 dias", "\(painel.emAndamento) running · \(painel.entregues.count) delivered in 30 days"))
                 .font(.system(size: 13)).foregroundStyle(Paleta.texto)
@@ -231,7 +231,7 @@ struct SessoesView: View {
             if c.tempos.semRegistro {
                 Text(tr("Sem registro de etapas", "No stage record")).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
             } else {
-                let porEtapa = c.tempos.etapas.map { "\($0.etapa) \(duracaoLegivel($0.segundos))" }.joined(separator: " · ")
+                let porEtapa = c.tempos.etapas.map { "\(nomeDaEtapa($0.etapa)) \(duracaoLegivel($0.segundos))" }.joined(separator: " · ")
                 bloco(tr("Tempo por etapa", "Time per stage"), porEtapa)
             }
             if let total = c.tempos.total { bloco(tr("Total", "Total"), duracaoLegivel(total)) }

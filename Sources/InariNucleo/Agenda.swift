@@ -265,7 +265,7 @@ public func textoDoVencimento(_ v: Vencimento, resultado: ResultadoDoEnvio?, ago
     let nome = v.pedido.destino.nome
     guard let resultado else {
         let hora = horaDoPedido(v.pedido.quando.alvo, agora: agora, fuso: fuso)
-        return tr("Pedido para \(nome) das \(hora) não foi enviado: passou da hora há mais de 12 h.", "The request to \(nome) from \(hora) was not sent: it was more than 12 h past due.")
+        return tr("Pedido para \(nome) das \(hora) não foi enviado: passou da hora há mais de 12 h.", "The request to \(nome) scheduled for \(hora) was not sent: it was more than 12 h past due.")
     }
     switch resultado {
     case .enviou:

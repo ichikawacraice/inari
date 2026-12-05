@@ -96,4 +96,26 @@ import Testing
         let plist = try #require(try PropertyListSerialization.propertyList(from: dados, format: nil) as? [String: Any])
         #expect(plist["CFBundleDevelopmentRegion"] as? String == "en")
     }
+
+    /// A janela da cota é chave ("semana") até a hora de mostrar: trocar o idioma não mistura línguas no cartão.
+    @Test func janelaDaCotaFicaChave() {
+        let linha = LinhaDeConta(
+            id: "a", nome: "A", ativa: true, podeTrocar: false, cincoHoras: "", semana: "",
+            leitura: "", semLeitura: false, usoCincoHoras: 10, usoSemana: 90)
+        #expect(IdiomaDoApp.$forcado.withValue(.ingles) { linha.maiorCota?.rotulo } == "semana")
+        #expect(IdiomaDoApp.$forcado.withValue(.ingles) { rotuloDaJanela("semana") } == "week")
+    }
+
+    /// Inglês com hora de 24 h, como o resto do app.
+    @Test func localeDoInglesUsa24h() {
+        #expect(Idioma.ingles.locale.hourCycle == .zeroToTwentyThree)
+        #expect(Idioma.ingles.locale.language.languageCode == .english)
+    }
+
+    /// As etapas do kit chegam como chave ("execucao") e saem com o nome da esteira.
+    @Test func nomeDaEtapaTraduz() {
+        #expect(IdiomaDoApp.$forcado.withValue(.ingles) { nomeDaEtapa("execucao") } == "execution")
+        #expect(IdiomaDoApp.$forcado.withValue(.portugues) { nomeDaEtapa("execucao") } == "execução")
+        #expect(nomeDaEtapa("outra") == "outra")
+    }
 }

@@ -18,16 +18,16 @@ private struct SecaoIlhaView: View {
                     Text(tr("Normal", "Normal")).tag(ModoDaIlha.normal)
                 }
                 .pickerStyle(.segmented)
-                LabeledContent(tr("Tela", "Screen")) { SeletorDeTela(tela: $modelo.ajustes.tela) }
-                Toggle(tr("Abrir sozinha com aviso", "Open by itself on a notice"), isOn: $modelo.ajustes.abrirSozinha)
-                Toggle(tr("Fechar sozinha quando a lista esvazia", "Close by itself when the list empties"), isOn: $modelo.ajustes.fecharSozinha)
+                LabeledContent(tr("Tela", "Display")) { SeletorDeTela(tela: $modelo.ajustes.tela) }
+                Toggle(tr("Abrir sozinha com aviso", "Open on its own for alerts"), isOn: $modelo.ajustes.abrirSozinha)
+                Toggle(tr("Fechar sozinha quando a lista esvazia", "Close on its own when the list empties"), isOn: $modelo.ajustes.fecharSozinha)
                 Toggle(tr("Mostrar cota na barra", "Show quota in the bar"), isOn: $modelo.ajustes.mostrarCota)
                 if LeitorDeReuniao.disponivel {
-                    Toggle(tr("Discreta ao compartilhar a tela", "Discreet when sharing the screen"), isOn: $modelo.ajustes.reuniaoAutomatica)
+                    Toggle(tr("Discreta ao compartilhar a tela", "Low-key when sharing the screen"), isOn: $modelo.ajustes.reuniaoAutomatica)
                 } else {
-                    LabeledContent(tr("Discreta ao compartilhar a tela", "Discreet when sharing the screen"), value: tr("indisponível nesta versão do macOS", "unavailable on this macOS version"))
+                    LabeledContent(tr("Discreta ao compartilhar a tela", "Low-key when sharing the screen"), value: tr("indisponível nesta versão do macOS", "not available on this macOS version"))
                 }
-                Toggle(tr("Mostrar a música tocando", "Show the music playing"), isOn: $modelo.ajustes.musica)
+                Toggle(tr("Mostrar a música tocando", "Show now playing"), isOn: $modelo.ajustes.musica)
             }
         }
         .formStyle(.grouped)

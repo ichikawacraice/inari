@@ -150,9 +150,10 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
 
 private func rotuloNoApp(_ botao: BotaoDoApp) -> String {
     switch botao {
-    case .criarSessao: tr("Criar sessão", "Create session")
-    case .fazerAqui: tr("Fazer aqui", "Do it here")
-    case .descartar: tr("Descartar", "Discard")
+    // O rótulo que o Inari aperta no app do Claude: fica em português em qualquer idioma.
+    case .criarSessao: "Criar sessão"
+    case .fazerAqui: "Fazer aqui"
+    case .descartar: "Descartar"
     }
 }
 

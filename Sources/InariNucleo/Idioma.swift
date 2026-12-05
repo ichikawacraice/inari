@@ -9,7 +9,9 @@ public enum Idioma: String, Sendable, CaseIterable {
     public var locale: Locale {
         switch self {
         case .portugues: Locale(identifier: "pt_BR")
-        case .ingles: Locale(identifier: "en_US")
+        case .ingles:
+            // 24 h, como no português: a hora do app não muda de formato com a língua.
+            Locale(components: { var c = Locale.Components(identifier: "en_US"); c.hourCycle = .zeroToTwentyThree; return c }())
         }
     }
 

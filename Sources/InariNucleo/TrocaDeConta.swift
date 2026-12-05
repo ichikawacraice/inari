@@ -172,14 +172,14 @@ public struct TrocaDeConta: Sendable {
             orgsSaida = lista.organizacoes(da: ativaAntes)
             do { try salvarPerfil(ativaAntes) } catch { throw .falhou(tr("Não consegui guardar o login da conta atual.", "Could not save the current account's login.")) }
             do { try loja.registrar(ativaAntes, agora: relogio()) } catch {
-                throw .falhou(tr("Não consegui anotar a conta salva na lista.", "Could not note the saved account in the list."))
+                throw .falhou(tr("Não consegui anotar a conta salva na lista.", "Could not record the saved account in the list."))
             }
         }
-        do { try restaurarPerfil(id) } catch { throw .falhou(tr("Não consegui pôr o login da conta nova.", "Could not put in the new account's login.")) }
+        do { try restaurarPerfil(id) } catch { throw .falhou(tr("Não consegui pôr o login da conta nova.", "Could not restore the new account's login.")) }
         let (copiadas, removidas) = lista.copiar(para: id, orgsAlternativas: orgsSaida)
         // Falha ao gravar o resíduo não desfaz a troca (como no JS: só ia ao log).
         try? lista.gravarResiduo(conta: id, residuo: lista.faltamPeloNome(conta: id), agora: relogio())
-        do { try loja.marcarAtiva(id) } catch { throw .falhou(tr("Não consegui anotar a conta ativa.", "Could not note the active account.")) }
+        do { try loja.marcarAtiva(id) } catch { throw .falhou(tr("Não consegui anotar a conta ativa.", "Could not record the active account.")) }
         return (copiadas, removidas)
     }
 
