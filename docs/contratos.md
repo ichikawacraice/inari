@@ -388,7 +388,7 @@ Cartão do Codex: selo "Codex", link `codex://threads/<session_id>` (abre no app
 
 Decisão e alternativas: `docs/adr/2026-12-04-modo-reuniao-so-com-tela-compartilhada.md` (substitui `docs/adr/2026-12-04-sinais-do-modo-reuniao.md`).
 
-- **Entra** (lido a cada 2 s, sem permissão nova) só quando algum app grava ou compartilha a tela: `SLSIsScreenWatcherPresent` do SkyLight. Câmera e microfone sozinhos (chamada sem compartilhar) **não** ligam o modo. Se o símbolo faltar numa versão futura do macOS, a reserva é o indicador de privacidade (janela `StatusIndicator` do Window Server), que também acende com câmera.
+- **Entra** (lido a cada 2 s, sem permissão nova) só quando algum app grava ou compartilha a tela: `SLSIsScreenWatcherPresent` do SkyLight (API privada). Câmera e microfone sozinhos não ligam o modo. Compartilhar uma janela só também liga (o sinal não separa janela de tela inteira); compartilhar uma aba do Chrome não foi medido. Se o símbolo faltar numa versão do macOS, o automático fica desligado, o ajuste mostra "indisponível nesta versão do macOS" e só o manual liga.
 - **Sai** 10 s depois do último sinal (a espera evita piscar).
 - **Manual:** o botão de câmera riscada no topo da ilha liga por 1 h; tocar de novo desliga. Vale mesmo com o automático desligado.
 - **Ajuste** `reuniaoAutomatica` (padrão ligado): "Discreta ao compartilhar a tela" na ilha e nas configurações. Desligado, só o manual liga o modo.

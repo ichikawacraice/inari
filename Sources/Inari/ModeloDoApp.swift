@@ -185,7 +185,7 @@ final class ModeloDoApp {
     }
 
     private func reavaliarReuniao(em agora: Date) {
-        let nova = detector.avaliar(ultimosSinais, automatico: ajustes.reuniaoAutomatica, em: agora)
+        let nova = detector.avaliar(ultimosSinais, automatico: ajustes.reuniaoAutomatica && LeitorDeReuniao.disponivel, em: agora)
         if nova != reuniao { reuniao = nova }
     }
 
