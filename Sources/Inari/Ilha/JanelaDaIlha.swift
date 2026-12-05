@@ -37,6 +37,7 @@ final class JanelaDaIlha: NSPanel {
         var caixaVazia: Bool
         var abrirSozinha: Bool
         var fecharSozinha: Bool
+        var fixada: Bool
     }
 
     init(modelo: ModeloDoApp) {
@@ -77,7 +78,7 @@ final class JanelaDaIlha: NSPanel {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 
     override func cancelOperation(_ remetente: Any?) {
-        if estado.aberta { fechar() }
+        if estado.aberta { fechar(.esc) }
     }
 
     /// Mostra a pílula e começa a observar o modelo.
@@ -85,11 +86,13 @@ final class JanelaDaIlha: NSPanel {
         atualizarTela(seguirMouse: true)
         orderFrontRegardless()
         observar()
+        // Fixada, a ilha já nasce aberta, sem tirar o teclado de ninguém (INA-F70).
+        if modelo.ajustes.fixarAberta { abrir(sozinha: true, aba: nil) }
     }
 
     func alternar() {
         if estado.aberta {
-            fechar()
+            fechar(.recolher)
         } else {
             // Com o aviso "N perguntas pendentes" na pílula, o toque leva à aba Perguntas.
             abrir(sozinha: false, aba: modelo.perguntas.aviso != nil ? .perguntas : nil)
@@ -120,7 +123,7 @@ final class JanelaDaIlha: NSPanel {
     func atalhoGlobal() {
         if !estado.aberta { return abrir(sozinha: false, aba: nil) }
         if !isKeyWindow { return pegarTeclado() }
-        fechar()
+        fechar(.atalho)
     }
 
     // MARK: - Teclado
@@ -134,7 +137,7 @@ final class JanelaDaIlha: NSPanel {
     override func sendEvent(_ evento: NSEvent) {
         guard evento.type == .keyDown, let tecla = teclaDaIlha(evento) else { return super.sendEvent(evento) }
         switch gesto(para: tecla, em: modelo.cartaoDoTopo) {
-        case .fecharIlha: fechar()
+        case .fecharIlha: fechar(.esc)
         case .nada: break
         case .trocar:
             if modelo.executar(.trocar) { estado.aba = .contas } // como o botão "Trocar para…"
@@ -171,7 +174,7 @@ final class JanelaDaIlha: NSPanel {
         monitorDeCliques = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
             [weak self] _ in
             // O clique foi em outro app: ele já fica com o teclado.
-            Task { @MainActor in self?.fechar(devolverTeclado: false) }
+            Task { @MainActor in self?.fechar(.cliqueFora, devolverTeclado: false) }
         }
         estado.aberta = true
         modelo.ilhaAbriu()
@@ -185,11 +188,22 @@ final class JanelaDaIlha: NSPanel {
         makeKey()
     }
 
-    /// Fecha se estiver aberta (a janela de configurações chama antes de abrir).
-    func recolher() { fechar() }
-
-    private func fechar(devolverTeclado: Bool = true) {
+    /// A janela de configurações chama antes de abrir: fecha a ilha; fixada, só solta o teclado.
+    func recolher() {
         guard estado.aberta else { return }
+        guard fecha(por: .configuracoes, fixada: modelo.ajustes.fixarAberta) else { return soltarTeclado() }
+        fechar(.configuracoes)
+    }
+
+    /// A ilha fixada fica aberta, mas outra janela do app precisa do teclado.
+    private func soltarTeclado() {
+        podeSerChave = false
+        appAnterior = nil
+        if isKeyWindow { resignKey() }
+    }
+
+    private func fechar(_ motivo: MotivoDeFechar, devolverTeclado: Bool = true) {
+        guard estado.aberta, fecha(por: motivo, fixada: modelo.ajustes.fixarAberta) else { return }
         if let monitorDeCliques { NSEvent.removeMonitor(monitorDeCliques) }
         monitorDeCliques = nil
         fechoSozinho?.cancel()
@@ -289,7 +303,8 @@ final class JanelaDaIlha: NSPanel {
                 alturaFechada: estado.alturaFechada, alturaDoConteudo: estado.alturaDoConteudo,
                 aberta: estado.aberta, abertaSozinha: estado.abertaSozinha, aba: estado.aba,
                 avisos: modelo.avisosNaTela, caixaVazia: modelo.semCartoes,
-                abrirSozinha: modelo.ajustes.abrirSozinha, fecharSozinha: modelo.ajustes.fecharSozinha)
+                abrirSozinha: modelo.ajustes.abrirSozinha, fecharSozinha: modelo.ajustes.fecharSozinha,
+                fixada: modelo.ajustes.fixarAberta)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observar() }
         }
@@ -325,9 +340,9 @@ final class JanelaDaIlha: NSPanel {
         abrir(sozinha: true, aba: r.abaPedida ?? .precisaDeVoce)
     }
 
-    /// Aberta sozinha, com a lista vazia (na aba dos avisos) por 1,5 s e sem o mouse em cima: fecha.
+    /// Aberta sozinha e solta, com a lista vazia (na aba dos avisos) por 1,5 s e sem o mouse em cima: fecha.
     private func avaliarFechoSozinho(_ r: Retrato) {
-        let deve = r.aberta && r.abertaSozinha && r.fecharSozinha && r.avisos == 0 && r.caixaVazia
+        let deve = r.aberta && r.abertaSozinha && r.fecharSozinha && !r.fixada && r.avisos == 0 && r.caixaVazia
             && r.aba == .precisaDeVoce
         guard deve else {
             fechoSozinho?.cancel()
@@ -340,7 +355,7 @@ final class JanelaDaIlha: NSPanel {
                 try? await Task.sleep(for: Self.esperaParaFecharSozinha)
                 guard !Task.isCancelled, let self else { return }
                 if !mouseNaForma() {
-                    fechar()
+                    fechar(.listaVazia)
                     return
                 }
             }
