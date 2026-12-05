@@ -171,6 +171,23 @@ repouso. Pausada há 10 s, ela tira o fone e volta ao repouso. Aviso e reação 
    (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`), entra também em `temTodasAsVistas`.
 3. `scripts/importar-modelo-do-kit.sh <pasta-do-kit>` reduz e copia para `kit/acessorios/`.
 
+## Palco: uma cena por aba (INA-F71)
+
+Aberta, a ilha põe a raposinha num disco escuro, o palco. Embaixo dele ficam o número que resume a aba, o rótulo e uma linha. A linha só aparece no modo normal.
+
+Ao trocar de aba ela toca a cena da aba, uma vez, e volta à base:
+
+| Aba | Cena |
+|---|---|
+| Precisa de você | ouvindo |
+| Perguntas | pensando |
+| Sessões | digitando |
+| Agenda | segurando a ampulheta |
+| Contas | lendo a notinha |
+| Música, Ajustes | nenhuma |
+
+Aviso aberto, lembrete, birra e modo reunião vencem a cena: nesses casos a troca de aba não mexe nela (`HumorDaRaposinha.abaMudou`).
+
 ## O diretor
 
 `DiretorDaRaposinha` (núcleo, puro): a cada espera, filtra o catálogo pelo contexto (hora, acessório visível, troca

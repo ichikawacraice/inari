@@ -16,6 +16,7 @@ struct IlhaView: View {
     let aoAbrirMusica: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
+    @Namespace private var capsulaAtiva
 
     private var aberta: Bool { estado.aberta }
     private var modo: ModoDaIlha { modelo.ajustes.modo }
@@ -59,6 +60,11 @@ struct IlhaView: View {
             .onChange(of: modelo.reuniao != nil) { _, emReuniao in
                 if emReuniao { estado.revelarNaReuniao = false }
             }
+            // A raposinha toca a cena da aba (INA-F71); aviso aberto e modo reunião vencem a cena.
+            .onChange(of: estado.aba) { _, aba in
+                guard aberta, modelo.reuniao == nil else { return }
+                modelo.humor.abaMudou(para: Self.cena(da: aba))
+            }
             // Sem `perguntas/` a aba some; se era a aberta, volta para "Precisa de você".
             .onChange(of: modelo.perguntas.disponivel) { _, disponivel in
                 if !disponivel && estado.aba == .perguntas { estado.aba = .precisaDeVoce }
@@ -78,9 +84,10 @@ struct IlhaView: View {
     private var conteudoDaForma: some View {
         ZStack(alignment: .topLeading) {
             direitaDaPilula
+            discoDoPalco
             raposinha
             topo
-            nomeEEstado
+            palco
             colunaDoConteudo
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -130,20 +137,20 @@ struct IlhaView: View {
     private var topo: some View {
         HStack(spacing: 4) {
             // O número de alertas no sino, como o de perguntas (INA-F46).
-            iconeDaAba("bell", .precisaDeVoce, tr("Precisa de você", "Needs you"), numero: modelo.avisosNaTela, sufixo: tr("esperando", "waiting"))
+            iconeDaAba("bell", .precisaDeVoce, tr("Precisa de você", "Needs you"), curto: tr("Avisos", "Alerts"), numero: modelo.avisosNaTela, sufixo: tr("esperando", "waiting"))
             if modelo.perguntas.disponivel {
-                iconeDaAba("questionmark.bubble", .perguntas, tr("Perguntas", "Questions"), numero: modelo.perguntas.abertas)
+                iconeDaAba("questionmark.bubble", .perguntas, tr("Perguntas", "Questions"), curto: tr("Perguntas", "Questions"), numero: modelo.perguntas.abertas)
             }
-            if modelo.sessoes.disponivel { iconeDaAba("list.bullet.rectangle", .sessoes, tr("Sessões", "Sessions")) }
-            if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, tr("Música", "Music")) }
-            iconeDaAba("person", .contas, tr("Contas", "Accounts"))
-            iconeDaAba("calendar.badge.clock", .agenda, tr("Agendados", "Scheduled"))
+            if modelo.sessoes.disponivel { iconeDaAba("list.bullet.rectangle", .sessoes, tr("Sessões", "Sessions"), curto: tr("Sessões", "Sessions")) }
+            if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, tr("Música", "Music"), curto: tr("Música", "Music")) }
+            iconeDaAba("person", .contas, tr("Contas", "Accounts"), curto: tr("Contas", "Accounts"))
+            iconeDaAba("calendar.badge.clock", .agenda, tr("Agendados", "Scheduled"), curto: tr("Agenda", "Schedule"))
             Spacer(minLength: 0)
             Button { modelo.alternarReuniaoManual() } label: { icone("video.slash", ativo: modelo.reuniao != nil) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
                 .help(modelo.reuniao?.texto ?? tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
-            iconeDaAba("gearshape", .ajustes, tr("Ajustes", "Settings"))
+            iconeDaAba("gearshape", .ajustes, tr("Ajustes", "Settings"), curto: tr("Ajustes", "Settings"))
             alfinete
             Button(action: aoAlternar) { icone("chevron.up", ativo: false) }
                 .buttonStyle(.plain)
@@ -169,65 +176,157 @@ struct IlhaView: View {
         Image(systemName: nome)
             .font(.system(size: 15))
             .foregroundStyle(ativo ? Paleta.texto : Paleta.secundario)
-            .frame(width: 44, height: 30)
+            .frame(width: Self.larguraDoIcone, height: 30)
             .background(ativo ? Paleta.capsulaDaAba : .clear, in: Capsule())
             .contentShape(Capsule())
     }
 
+    /// Ícone do topo: 34 pt (era 44) para a aba ativa caber com o nome (INA-F71).
+    private static let larguraDoIcone: CGFloat = 34
+
+    /// A aba ativa mostra ícone + nome curto na cápsula; as outras, só o ícone com o número laranja.
     private func iconeDaAba(
-        _ nome: String, _ aba: Aba, _ rotulo: String, numero: Int = 0, sufixo: String = tr("abertas", "open")
+        _ nome: String, _ aba: Aba, _ rotulo: String, curto: String, numero: Int = 0,
+        sufixo: String = tr("abertas", "open")
     ) -> some View {
-        Button { estado.aba = aba } label: {
-            icone(nome, ativo: estado.aba == aba)
-                .overlay(alignment: .topTrailing) {
-                    if numero > 0 {
-                        Text("\(numero)").font(.system(size: 10, weight: .bold)).foregroundStyle(Paleta.laranja)
-                            .offset(x: -3, y: 1)
+        let ativa = estado.aba == aba
+        return Button {
+            if reduzirMovimento {
+                estado.aba = aba
+            } else {
+                withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) { estado.aba = aba }
+            }
+        } label: {
+            Group {
+                if ativa {
+                    HStack(spacing: 6) {
+                        Image(systemName: nome).font(.system(size: 14))
+                        Text(curto).font(.system(size: 12, weight: .semibold)).lineLimit(1).fixedSize()
                     }
+                    .foregroundStyle(Paleta.texto)
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background {
+                        Capsule().fill(Paleta.capsulaDaAba).matchedGeometryEffect(id: "aba", in: capsulaAtiva)
+                    }
+                    .contentShape(Capsule())
+                } else {
+                    icone(nome, ativo: false)
+                        .overlay(alignment: .topTrailing) {
+                            if numero > 0 {
+                                Text("\(numero)").font(.system(size: 10, weight: .bold)).foregroundStyle(Paleta.laranja)
+                                    .offset(x: -1, y: 1)
+                            }
+                        }
                 }
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(numero > 0 ? "\(rotulo), \(numero) \(sufixo)" : rotulo)
+        .accessibilityAddTraits(ativa ? .isSelected : [])
     }
 
-    private var nomeEEstado: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text("Inari").font(.system(size: 14, weight: .bold)).foregroundStyle(Paleta.texto)
-            Text(textoDoEstado).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+    // MARK: - Palco (INA-F71)
+
+    /// O que o palco mostra embaixo da raposinha: o número que resume a aba, o rótulo e uma linha.
+    private struct ResumoDoPalco {
+        var numero: String?
+        var rotulo: String
+        var linha: String?
+        var atencao = false
+    }
+
+    /// A cena que a raposinha toca ao abrir a aba; `nil` deixa como está.
+    private static func cena(da aba: Aba) -> Reacao? {
+        switch aba {
+        case .precisaDeVoce: .ouvindo
+        case .perguntas: .pensar
+        case .sessoes: .digitando
+        case .agenda: .ampulheta
+        case .contas: .lendoNotinha
+        case .musica, .ajustes: nil
         }
-        .offset(x: 22, y: 46 + medidas.raposinha + 6)
-        .entrada(1, aberta: aberta, reduzir: reduzirMovimento)
     }
 
-    private var textoDoEstado: String {
+    /// Disco escuro atrás da raposinha, só aberta.
+    private var discoDoPalco: some View {
+        let lado = medidas.raposinha + 8
+        return Circle()
+            .fill(Paleta.discoDoPalco)
+            .frame(width: lado, height: lado)
+            .offset(x: 22 - 4, y: 46 - 4)
+            .opacity(aberta ? 1 : 0)
+            .animation(reduzirMovimento ? nil : .easeOut(duration: 0.2), value: aberta)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private var palco: some View {
+        let r = resumoDoPalco
+        let normal = modo == .normal
+        return VStack(alignment: .leading, spacing: 2) {
+            if let numero = r.numero {
+                Text(numero)
+                    .font(.system(size: normal ? 30 : 24, weight: .heavy))
+                    .foregroundStyle(r.atencao ? Paleta.laranja : Paleta.texto)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
+            }
+            Text(r.rotulo).font(.system(size: 12)).foregroundStyle(Paleta.secundario).lineLimit(2)
+            if normal, let linha = r.linha {
+                Text(linha).font(.system(size: 11)).foregroundStyle(Paleta.secundario).lineLimit(2)
+                    .padding(.top, 2)
+            }
+        }
+        .frame(width: medidas.inicioDoConteudo - 30, alignment: .leading)
+        .offset(x: 22, y: 46 + medidas.raposinha + 8)
+        .animation(reduzirMovimento ? nil : .easeOut(duration: 0.2), value: r.numero)
+        .entrada(1, aberta: aberta, reduzir: reduzirMovimento)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([r.numero.map { "\($0) \(r.rotulo)" } ?? r.rotulo, r.linha].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    private var resumoDoPalco: ResumoDoPalco {
         switch estado.aba {
         case .precisaDeVoce:
-            if modelo.reuniao != nil {
-                tr("modo reunião", "meeting mode")
-            } else {
-                modelo.avisosNaTela > 0 ? tr("\(modelo.avisosNaTela) esperando", "\(modelo.avisosNaTela) waiting") : tr("tudo seguindo", "all good")
-            }
+            if modelo.reuniao != nil { return ResumoDoPalco(rotulo: tr("modo reunião", "meeting mode")) }
+            let n = modelo.avisosNaTela
+            return n > 0
+                ? ResumoDoPalco(numero: "\(n)", rotulo: tr("esperando você", "waiting for you"), atencao: true)
+                : ResumoDoPalco(rotulo: tr("tudo seguindo", "all good"))
         case .perguntas:
-            switch modelo.perguntas.abertas {
-            case 0: tr("nenhuma aberta", "none open")
-            case 1: tr("1 aberta", "1 open")
-            case let n: tr("\(n) abertas", "\(n) open")
-            }
+            let n = modelo.perguntas.abertas
+            return ResumoDoPalco(numero: "\(n)", rotulo: n == 1 ? tr("aberta", "open") : tr("abertas", "open"), atencao: n > 0)
         case .sessoes:
-            if modelo.sessoes.painel.ausente?.ligado == true {
-                tr("ausente", "away")
+            let painel = modelo.sessoes.painel
+            let linha: String
+            if painel.ausente?.ligado == true {
+                linha = tr("ausente ligado", "away mode on")
             } else {
-                modelo.sessoes.painel.emAndamento == 0 ? tr("nada em andamento", "nothing running") : tr("\(modelo.sessoes.painel.emAndamento) em andamento", "\(modelo.sessoes.painel.emAndamento) running")
+                var sp = Calendar(identifier: .gregorian)
+                sp.timeZone = TimeZone(identifier: "America/Sao_Paulo") ?? .current
+                let hoje = entreguesHoje(painel.entregues, agora: Date(), calendario: sp)
+                linha = hoje == 1 ? tr("1 entregue hoje", "1 delivered today") : tr("\(hoje) entregues hoje", "\(hoje) delivered today")
             }
-        case .musica: modelo.musica.situacao.tocando ? tr("tocando", "playing") : tr("pausada", "paused")
-        case .contas: tr("\(modelo.contas.linhas.count) contas", "\(modelo.contas.linhas.count) accounts")
+            return ResumoDoPalco(numero: "\(painel.emAndamento)", rotulo: tr("em andamento", "running"), linha: linha)
+        case .musica:
+            return ResumoDoPalco(rotulo: modelo.musica.situacao.tocando ? tr("tocando", "playing") : tr("pausada", "paused"))
+        case .contas:
+            if let texto = modelo.cotaNaBarra?.texto {
+                return ResumoDoPalco(numero: texto, rotulo: tr("da conta em uso", "of the account in use"))
+            }
+            let n = modelo.contas.linhas.count
+            return ResumoDoPalco(numero: "\(n)", rotulo: n == 1 ? tr("conta", "account") : tr("contas", "accounts"))
         case .agenda:
-            switch modelo.agenda.pedidos.count {
-            case 0: tr("nenhum agendado", "none scheduled")
-            case 1: tr("1 agendado", "1 scheduled")
-            case let n: tr("\(n) agendados", "\(n) scheduled")
-            }
-        case .ajustes: tr("ajustes", "settings")
+            let pedidos = modelo.agenda.pedidos
+            let proximo = pedidos.min { $0.quando.alvo < $1.quando.alvo }
+            return ResumoDoPalco(
+                numero: "\(pedidos.count)",
+                rotulo: pedidos.count == 1 ? tr("agendado", "scheduled") : tr("agendados", "scheduled"),
+                linha: proximo.map { tr("próximo \(textoDaHoraDoPedido($0.quando))", "next \(textoDaHoraDoPedido($0.quando))") })
+        case .ajustes:
+            return ResumoDoPalco(rotulo: tr("ajustes", "settings"))
         }
     }
 
