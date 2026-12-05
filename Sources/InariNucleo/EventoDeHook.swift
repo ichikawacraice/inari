@@ -23,13 +23,17 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
     public var resposta: ValorJSON?
     /// `permission_suggestions` do `PermissionRequest`: o que o Claude Code gravaria no "não perguntar de novo".
     public var sugestoes: ValorJSON?
+    /// `error` do `StopFailure`: `rate_limit` = cota acabada (INA-F47).
+    public var erro: String?
+    /// `error_details` do `StopFailure`.
+    public var detalhesDoErro: String?
 
     public init(
         nome: String, sessao: String, pasta: String, transcricao: String? = nil,
         modoDePermissao: String? = nil, ferramenta: String? = nil, entrada: ValorJSON? = nil,
         tipoDeAviso: String? = nil, mensagem: String? = nil,
         motivo: String? = nil, origem: String? = nil, ultimaMensagem: String? = nil, agente: String? = nil,
-        resposta: ValorJSON? = nil, sugestoes: ValorJSON? = nil
+        resposta: ValorJSON? = nil, sugestoes: ValorJSON? = nil, erro: String? = nil, detalhesDoErro: String? = nil
     ) {
         self.nome = nome
         self.sessao = sessao
@@ -46,6 +50,8 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         self.agente = agente
         self.resposta = resposta
         self.sugestoes = sugestoes
+        self.erro = erro
+        self.detalhesDoErro = detalhesDoErro
     }
 
     enum CodingKeys: String, CodingKey {
@@ -64,6 +70,8 @@ public struct EventoDeHook: Codable, Sendable, Equatable {
         case agente = "agent_id"
         case resposta = "tool_response"
         case sugestoes = "permission_suggestions"
+        case erro = "error"
+        case detalhesDoErro = "error_details"
     }
 
     /// Verdadeiro só quando o Claude Code fica esperando uma decisão do hook.

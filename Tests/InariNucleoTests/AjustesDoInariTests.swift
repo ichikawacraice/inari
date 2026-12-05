@@ -23,6 +23,14 @@ import Testing
         #expect(!volta.reuniaoAutomatica)
     }
 
+    @Test func retomarPorCotaAusenteEhVerdadeiro() throws {
+        #expect(try decodificar("{}").retomarPorCota)
+        var a = AjustesDoInari()
+        a.retomarPorCota = false
+        let volta = try JSONDecoder().decode(AjustesDoInari.self, from: JSONEncoder().encode(a))
+        #expect(!volta.retomarPorCota)
+    }
+
     @Test func padroes() {
         let a = AjustesDoInari()
         #expect(a.modo == .normal)

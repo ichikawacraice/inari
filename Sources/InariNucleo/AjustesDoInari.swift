@@ -22,12 +22,15 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// O pedido de permissão de Acessibilidade já apareceu uma vez.
     public var pediuAcessibilidade = false
 
+    /// Manda "continue" às sessões do app paradas por cota quando ela volta (INA-F47).
+    public var retomarPorCota = true
+
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, pediuAcessibilidade
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, pediuAcessibilidade, retomarPorCota
     }
 
     public init(from decoder: Decoder) throws {
@@ -47,6 +50,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         atalho = (try? c.decodeIfPresent(AtalhoDaIlha.self, forKey: .atalho)) ?? p.atalho
         reuniaoAutomatica = try c.decodeIfPresent(Bool.self, forKey: .reuniaoAutomatica) ?? p.reuniaoAutomatica
         pediuAcessibilidade = try c.decodeIfPresent(Bool.self, forKey: .pediuAcessibilidade) ?? p.pediuAcessibilidade
+        retomarPorCota = try c.decodeIfPresent(Bool.self, forKey: .retomarPorCota) ?? p.retomarPorCota
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -64,5 +68,6 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(atalho, forKey: .atalho)
         try c.encode(reuniaoAutomatica, forKey: .reuniaoAutomatica)
         try c.encode(pediuAcessibilidade, forKey: .pediuAcessibilidade)
+        try c.encode(retomarPorCota, forKey: .retomarPorCota)
     }
 }
