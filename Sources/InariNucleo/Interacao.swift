@@ -38,6 +38,9 @@ public struct Desfecho: Sendable, Equatable {
     /// Recuo quando o botão do cartão não foi achado no app.
     public static let naoAchouNoApp = Desfecho(rotulo: "Não achei o botão; abri a sessão")
 
+    /// Resposta enviada à sessão pelo campo do cartão (INA-F56).
+    public static let enviado = Desfecho(rotulo: "Enviado")
+
     private init(rotulo: String) {
         self.rotulo = rotulo
     }

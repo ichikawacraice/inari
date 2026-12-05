@@ -40,6 +40,10 @@ public struct ModeloDeCartao: Sendable, Equatable {
     public var regraSempre: String? = nil
     /// A regra pede atenção (comando destrutivo ou de rede): a tela a destaca.
     public var regraSempreArriscada: Bool = false
+    /// O cartão tem campo para responder à sessão (só Claude com id de app seguro, INA-F56).
+    public var aceitaResposta = false
+    /// Botões de resposta rápida deduzidos da pergunta final (INA-F56); vazio quando não há.
+    public var respostasRapidas: [String] = []
 
     public init(
         cabecalho: String, titulo: String, corpo: String, corpoCompleto: String,
@@ -107,13 +111,18 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         if p.soltoNoApp { return montar("Pergunta", "", soltas) }
         return montar("Pergunta", "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
     case .sessaoParada:
+        let aceita = p.produto == .claude && linkSeguroDaSessao(p.sessaoDoApp ?? "") != nil
         guard let fala = p.evento.ultimaMensagem, !fala.isEmpty else {
-            return montar("Esperando você", "A sessão terminou o turno.", [.abrirNoClaude, .dispensar])
+            var vazio = montar("Esperando você", "A sessão terminou o turno.", [.abrirNoClaude, .dispensar])
+            vazio.aceitaResposta = aceita
+            return vazio
         }
         // INA-F52: resumo sem markdown, a pergunta final em destaque e o texto legível no "Ver tudo".
         let r = resumirTurno(fala)
         var m = montar("Esperando você", r.legivel, resumo: r.resumo, [.abrirNoClaude, .dispensar])
         m.destaque = r.pergunta
+        m.aceitaResposta = aceita
+        if aceita { m.respostasRapidas = respostasRapidas(fala: fala, pergunta: r.pergunta) }
         if r.cobreTudo { m.corpoCompleto = m.corpo }
         return m
     case .turnoFalhou:
