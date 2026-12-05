@@ -197,3 +197,9 @@ Tarefa A (Risco: não) — `Sources/InariNucleo/ModoReuniao.swift`, `Sources/Ina
 - Testes: `ModoReuniaoTests` com `telaCompartilhada`; `LeitorDeReuniaoTests` mantém `indicadorAceso` e `lerNaoTrava`.
 Tarefa B — ADR novo `docs/adr/2026-12-04-modo-reuniao-so-com-tela-compartilhada.md` que substitui o anterior (no antigo só muda o Status); contrato.
 Prova: Meet com câmera sem compartilhar → ilha normal; gravação de tela → discreta.
+
+### Andamento do ajuste
+- Medição (04/12/2026, 23:06 SP): `SLSIsScreenWatcherPresent` acende com tela inteira **e** com uma janela só (captura ScreenCaptureKit). Nenhuma outra fonte sem permissão separa os dois (notificações do SkyLight, indicador, lista de janelas). Aba do Chrome: não medida.
+- Decisão: sem o símbolo, o automático desliga e o ajuste mostra "indisponível nesta versão do macOS"; o indicador saiu da reserva (acende com a câmera) — pedido da orquestradora em nome do operador.
+- Decisão: janela compartilhada também deixa a ilha discreta — INA-Q58, *assumida, a confirmar* — o erro é para o lado discreto — custo se errado: a ilha esconde sem precisar ao compartilhar uma janela.
+- Prova (23:2x SP, com a vez): gravando a tela inteira, pergunta nova não mostrou título na pílula; 14 s depois, outra mostrou "2 perguntas pendentes". Gate: 837 testes, build, montar-app.
