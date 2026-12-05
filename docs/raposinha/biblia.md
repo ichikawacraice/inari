@@ -175,7 +175,7 @@ repouso. Pausada há 10 s, ela tira o fone e volta ao repouso. Aviso e reação 
 
 Aberta, a ilha põe a raposinha num disco escuro, o palco. Embaixo dele ficam o número que resume a aba, o rótulo e uma linha. A linha só aparece no modo normal.
 
-Ao trocar de aba ela toca a cena da aba, uma vez, e volta à base:
+Ao trocar de aba ela toca a cena da aba e volta à base. Ouvindo, digitando e ampulheta são laços no kit: como cena de aba tocam só 3 s (`Reacao.cenaOuvindo`, `.cenaDigitando`, `.cenaAmpulheta`, `duracaoDaCenaDeAba`), senão ela ficaria presa na cena:
 
 | Aba | Cena |
 |---|---|

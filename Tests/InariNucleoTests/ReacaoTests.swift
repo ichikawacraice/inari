@@ -720,3 +720,21 @@ struct GeradorFixo: RandomNumberGenerator {
         return z ^ (z >> 31)
     }
 }
+
+@Suite struct CenasDeAbaTests {
+    private static let catalogo = CatalogoDoKit(
+        url: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/Inari/Recursos/raposinha/kit/sequencias.json"))
+
+    /// Laço do kit sem `duracaoAlvo` nunca chama `animacaoTerminou`: a raposinha ficaria presa na cena.
+    @Test func cenaDeAbaTerminaSozinha() throws {
+        let catalogo = try #require(Self.catalogo)
+        for cena in Reacao.cenasDeAba {
+            let fonte = try #require(cena.fontes.first, "\(cena)")
+            let nome = try #require(fonte.sequencia, "\(cena)")
+            let sequencia = try #require(catalogo[nome], "\(cena)")
+            #expect(!sequencia.laco || fonte.duracaoAlvo != nil, "\(cena) fica presa no laço \(nome)")
+        }
+    }
+}

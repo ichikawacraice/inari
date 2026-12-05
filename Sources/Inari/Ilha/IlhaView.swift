@@ -239,10 +239,10 @@ struct IlhaView: View {
     /// A cena que a raposinha toca ao abrir a aba; `nil` deixa como está.
     private static func cena(da aba: Aba) -> Reacao? {
         switch aba {
-        case .precisaDeVoce: .ouvindo
+        case .precisaDeVoce: .cenaOuvindo
         case .perguntas: .pensar
-        case .sessoes: .digitando
-        case .agenda: .ampulheta
+        case .sessoes: .cenaDigitando
+        case .agenda: .cenaAmpulheta
         case .contas: .lendoNotinha
         case .musica, .ajustes: nil
         }

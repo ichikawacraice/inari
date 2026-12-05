@@ -9,12 +9,17 @@ public enum Reacao: String, Sendable, CaseIterable {
     case acenarTchau, cansada, resmungoFalando, escondendo, trocarChapeu, lendoNotinha
     case bocejo, cocarOrelha, farejar, espiar, pensar, ouvirMusica, acordar
     case digitarSozinha
+    /// Cenas de aba (INA-F71): o laço do kit tocado só por `duracaoDaCenaDeAba`, para voltar à base.
+    case cenaOuvindo, cenaDigitando, cenaAmpulheta
     /// Base enquanto toca música (INA-F53): de fone, repete a dancinha com notas a cada volta.
     case dancarComMusica
     // Arte v1.5 (INA-F38): poses novas dos roteiros.
     case trocarAcessorio, pulinho, abracarCoracao, admirar, dancinha, espreguicar
     /// Batida de olhar, vista ou pausa de um roteiro (INA-F38): a tela mostra `HumorDaRaposinha.cena`.
     case cena
+
+    /// Cenas que o palco toca ao trocar de aba (INA-F71); cada uma termina sozinha e volta à base.
+    public static let cenasDeAba: [Reacao] = [.cenaOuvindo, .pensar, .cenaDigitando, .cenaAmpulheta, .lendoNotinha]
 
     /// Gestos que um clique sorteia (ver `HumorDaRaposinha.clique`).
     public static let gestosDeCarinho: [Reacao] = [.carinho, .comemoracao, .acenarOi, .comemorarComTrofeu]
@@ -35,7 +40,8 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
              .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha,
-             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar, .dancarComMusica:
+             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar, .dancarComMusica,
+             .cenaOuvindo, .cenaDigitando, .cenaAmpulheta:
             "00-repouso"
         }
     }
@@ -43,7 +49,7 @@ public enum Reacao: String, Sendable, CaseIterable {
     /// Sequência do kit que a reação toca (pasta em `Recursos/raposinha/kit/`).
     private var sequenciaDoKit: String? {
         switch self {
-        case .ouvindo: "ouvindo"
+        case .ouvindo, .cenaOuvindo: "ouvindo"
         case .carinho: "carinho"
         case .resmungo, .brava: "resmungo"
         case .comemoracao: "comemoracao"
@@ -52,8 +58,8 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .triste: "triste"
         case .beberAgua: "bebendo-agua"
         case .alongar: "levantando-e-alongando"
-        case .digitando, .digitarSozinha: "digitando"
-        case .ampulheta: "segurando-a-ampulheta"
+        case .digitando, .digitarSozinha, .cenaDigitando: "digitando"
+        case .ampulheta, .cenaAmpulheta: "segurando-a-ampulheta"
         case .dormindo: "dormindo"
         case .impaciente: "impaciente-tamborilando"
         case .assustada: "assustada"
@@ -91,6 +97,7 @@ public enum Reacao: String, Sendable, CaseIterable {
     public static let duracaoDoImpaciente: TimeInterval = 3
     public static let duracaoDaMusica: TimeInterval = 20
     public static let duracaoDeDigitarSozinha: TimeInterval = 8
+    public static let duracaoDaCenaDeAba: TimeInterval = 3
     /// Dez voltas da dancinha (8 quadros × 160 ms) por ciclo da base com música.
     public static let duracaoDaDancaComMusica: TimeInterval = 12.8
 
@@ -134,6 +141,9 @@ public enum Reacao: String, Sendable, CaseIterable {
             [FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: Self.duracaoDaMusica), Self.reservaParada]
         case .digitarSozinha:
             [FonteDeReacao(sequencia: "digitando", duracaoAlvo: Self.duracaoDeDigitarSozinha), Self.reservaParada]
+        case .cenaOuvindo, .cenaDigitando, .cenaAmpulheta:
+            [sequenciaDoKit.map { FonteDeReacao(sequencia: $0, duracaoAlvo: Self.duracaoDaCenaDeAba) }, Self.reservaParada]
+                .compactMap { $0 }
         case .dancarComMusica:
             [FonteDeReacao(sequencia: "dancinha", duracaoAlvo: Self.duracaoDaDancaComMusica), Self.reservaParada]
         case .digitando, .ampulheta, .dormindo, .assustada, .surpresa, .acenarTchau, .cansada, .resmungoFalando,
@@ -156,7 +166,8 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
              .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha,
-             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar, .dancarComMusica:
+             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar, .dancarComMusica,
+             .cenaOuvindo, .cenaDigitando, .cenaAmpulheta:
             ["v13-repouso.png", "00-repouso.png"]
         default:
             // A pose do kit vem do catálogo (`TocadorDeReacao.parada(reacao:url:catalogo:)`); aqui, o PNG antigo de reserva.
