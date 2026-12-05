@@ -151,35 +151,90 @@ public enum GuardaRoupa {
     public static let duracaoMinima: TimeInterval = 2 * 3600
     public static let duracaoMaxima: TimeInterval = 5 * 3600
 
-    /// Pesos: nil 2, fone 3, oculos 3, coroa 1, oculosEscuros 2, bone 2, laco 2, flor 2, tiara 1,
-    /// foneDeGatinho 2, chapeuDeAniversario 1. Sazonais (hora e mês de `calendario`): gorro 3 se hora >= 22 ou < 6;
-    /// gorroDeNatal 4 no mês 12; chapeuDeBruxa 3 no mês 10; cachecol 2 nos meses 6, 7 e 8.
-    /// Nunca devolve o mesmo acessório de `atual`. Duração sorteada entre mín e máx, dividida por `fator` (< 1 vale 1).
+    public static let chanceDeSegundaPeca = 0.25
+    public static let chanceDeSegundaPecaNaData = 0.5
+    public static let pesoDoExtraDaData = 4
+
+    /// Sorteia o look. Pool comum (só o que está em `disponiveis`): fone 3, oculos 3, coroa 1, oculosEscuros 2,
+    /// bone 2, laco 2, flor 2, tiara 1, foneDeGatinho 2, chapeuDeAniversario 1; gorro 3 se hora >= 22 ou < 6;
+    /// cachecol 2 nos meses 6 a 8 (hora e mês de `calendario`).
+    /// - Sem data comemorativa ativa: principal por peso entre nada (2) e o pool, sem nenhuma peça de `atual`
+    ///   (e sem "nada" se `atual` já está vazio); segunda peça com chance 25 %, entre o pool que combina.
+    /// - Com data: a principal é uma peça da data (por igual); a segunda vem do pool mais os extras da data
+    ///   (peso 4) que combinam e não estão em `atual`, com chance de 50 %, ou obrigatória se `atual` era só a
+    ///   principal.
+    /// Pool vazio numa etapa não trava: sem principal, look vazio; sem candidata, só a principal.
+    /// Duração sorteada entre mín e máx, dividida por `fator` (< 1 vale 1).
     public static func sortear<G: RandomNumberGenerator>(
-        em agora: Date, atual: LookDoDia?, calendario: Calendar, fator: Double, usando gerador: inout G
+        em agora: Date, atual: LookDoDia?, calendario: Calendar, disponiveis: Set<Acessorio>,
+        fator: Double, usando gerador: inout G
     ) -> LookDoDia {
         let hora = calendario.component(.hour, from: agora)
         let mes = calendario.component(.month, from: agora)
-        var pesos: [(Acessorio?, Int)] = [
-            (nil, 2), (.fone, 3), (.oculos, 3), (.coroa, 1), (.oculosEscuros, 2), (.bone, 2),
+        var pool: [(Acessorio, Int)] = [
+            (.fone, 3), (.oculos, 3), (.coroa, 1), (.oculosEscuros, 2), (.bone, 2),
             (.laco, 2), (.flor, 2), (.tiara, 1), (.foneDeGatinho, 2), (.chapeuDeAniversario, 1),
         ]
-        if hora >= 22 || hora < 6 { pesos.append((.gorro, 3)) }
-        if mes == 12 { pesos.append((.gorroDeNatal, 4)) }
-        if mes == 10 { pesos.append((.chapeuDeBruxa, 3)) }
-        if (6...8).contains(mes) { pesos.append((.cachecol, 2)) }
-        if let atual { pesos.removeAll { $0.0 == atual.pecas.first } }
+        if hora >= 22 || hora < 6 { pool.append((.gorro, 3)) }
+        if (6...8).contains(mes) { pool.append((.cachecol, 2)) }
+        pool.removeAll { !disponiveis.contains($0.0) }
 
-        let total = pesos.reduce(0) { $0 + $1.1 }
-        var ponto = Int.random(in: 0..<total, using: &gerador)
-        var escolhido: Acessorio?
-        for (acessorio, peso) in pesos {
-            if ponto < peso { escolhido = acessorio; break }
-            ponto -= peso
+        let pecasAtuais = atual?.pecas ?? []
+        var pecas: [Acessorio] = []
+        if let data = CalendarioDeDatas.ativa(em: agora, calendario: calendario, disponiveis: disponiveis) {
+            let principais = data.pecas.filter(disponiveis.contains)
+            if let principal = principais.randomElement(using: &gerador) {
+                var candidatas = pool
+                for extra in data.extras where disponiveis.contains(extra) {
+                    if let i = candidatas.firstIndex(where: { $0.0 == extra }) {
+                        candidatas[i].1 = max(candidatas[i].1, pesoDoExtraDaData)
+                    } else {
+                        candidatas.append((extra, pesoDoExtraDaData))
+                    }
+                }
+                candidatas.removeAll {
+                    pecasAtuais.contains($0.0) || !RegrasDeEncaixe.combinam($0.0, principal)
+                }
+                pecas = [principal]
+                if !candidatas.isEmpty {
+                    let obrigatoria = pecasAtuais == [principal]
+                    if obrigatoria || Double.random(in: 0..<1, using: &gerador) < chanceDeSegundaPecaNaData,
+                        let segunda = porPeso(candidatas, usando: &gerador)
+                    {
+                        pecas.append(segunda)
+                    }
+                }
+            }
+        } else {
+            var principais: [(Acessorio?, Int)] = pool.filter { !pecasAtuais.contains($0.0) }.map { ($0.0, $0.1) }
+            if !(atual?.pecas.isEmpty ?? false) { principais.append((nil, 2)) }
+            if let escolhida = porPeso(principais, usando: &gerador), let principal = escolhida {
+                pecas = [principal]
+                let candidatas = pool.filter { RegrasDeEncaixe.combinam($0.0, principal) }
+                if Double.random(in: 0..<1, using: &gerador) < chanceDeSegundaPeca,
+                    let segunda = porPeso(candidatas, usando: &gerador)
+                {
+                    pecas.append(segunda)
+                }
+            }
         }
 
         let duracao = Double.random(in: duracaoMinima...duracaoMaxima, using: &gerador) / max(fator, 1)
-        return LookDoDia(acessorio: escolhido, ate: agora.addingTimeInterval(duracao))
+        return LookDoDia(pecas: pecas, ate: agora.addingTimeInterval(duracao))
+    }
+
+    /// Sorteio por peso; nil se não há candidatos.
+    private static func porPeso<T, G: RandomNumberGenerator>(
+        _ candidatos: [(T, Int)], usando gerador: inout G
+    ) -> T? {
+        let total = candidatos.reduce(0) { $0 + $1.1 }
+        guard total > 0 else { return nil }
+        var ponto = Int.random(in: 0..<total, using: &gerador)
+        for (item, peso) in candidatos {
+            if ponto < peso { return item }
+            ponto -= peso
+        }
+        return nil
     }
 
     /// nil se o arquivo faltar ou não decodificar.

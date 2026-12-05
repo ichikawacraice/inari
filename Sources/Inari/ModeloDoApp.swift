@@ -314,7 +314,8 @@ final class ModeloDoApp {
     private func sortearLook(em agora: Date, atual: LookDoDia?) -> LookDoDia {
         var gerador = SystemRandomNumberGenerator()
         return GuardaRoupa.sortear(
-            em: agora, atual: atual, calendario: .current, fator: RaposinhaView.fatorDoRelogio, usando: &gerador)
+            em: agora, atual: atual, calendario: .current, disponiveis: Set(Acessorio.allCases),
+            fator: RaposinhaView.fatorDoRelogio, usando: &gerador)
     }
 
     /// Erro de gravação é ignorado: o look do dia é só um enfeite.
