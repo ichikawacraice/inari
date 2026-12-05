@@ -373,6 +373,18 @@ Sem equivalente no Codex: responder a pergunta pela ilha (`AskUserQuestion`), tu
 
 Cartão do Codex: selo "Codex", link `codex://threads/<session_id>` (abre no app ChatGPT/Codex), título da conversa lido de `~/.codex/session_index.jsonl` (`thread_name` da última linha com o `id` da sessão).
 
+## Modo reunião (INA-F49)
+
+Decisão e alternativas: `docs/adr/2026-12-04-sinais-do-modo-reuniao.md`.
+
+- **Entra** (lido a cada 2 s, sem permissão nova): câmera ligada em qualquer aparelho; algum processo, menos o Inari, gravando do microfone; ou o indicador de privacidade do macOS aceso (janela `StatusIndicator` do Window Server, que é como se vê a tela compartilhada). Motivo mostrado na ordem câmera → microfone → tela.
+- **Sai** 10 s depois do último sinal (o indicador apaga 3–6 s depois da câmera; a espera evita piscar).
+- **Manual:** o botão de câmera riscada no topo da ilha liga por 1 h; tocar de novo desliga. Vale mesmo com o automático desligado.
+- **Ajuste** `reuniaoAutomatica` (padrão ligado): "Discreta em chamada" na ilha e nas configurações. Desligado, só o manual liga o modo.
+- **No modo:** a ilha não abre sozinha (nenhum `pedirParaAbrir`: aviso, lembrete, cota, GitHub, caixa) e não toca som; a pílula mostra só o ponto e o número, sem título; aberta à mão, as abas "Precisa de você" e "Perguntas" mostram o véu "N avisos escondidos" com "Mostrar", que vale até a ilha fechar; a raposinha fica no repouso, sem roteiro, reação nem efeito.
+- **Exceção:** pedido de permissão ou pergunta esperando há 5 min ou mais faz o ponto da pílula pulsar a cada 30 s, sem som.
+- **Ao sair:** com aviso na tela, a ilha abre uma vez (se "abrir sozinha" estiver ligado), sem som.
+
 ## O que desinstalar garante
 
 - Remove só os itens cujo comando, sem aspas, termina em `inari-hook` (`inari-hook-log.sh` não conta). Hook de terceiros no mesmo bloco ou no mesmo evento fica; bloco que ficou vazio some; `hooks` vazio some.

@@ -171,3 +171,10 @@ Onda 4: Tarefa 5
 3. Gravar a tela (`screencapture -v`) sem câmera → mesmo efeito (motivo "tela compartilhada").
 4. Fechar → em ≤ 12 s a ilha abre uma vez, sem som.
 5. `scripts/voltar-para-develop.sh` e avisar.
+
+## Andamento
+- Decisão: Tarefas 1 e 2 numa só executora, em sequência; a 3 feita pela coordenadora — tarefas pequenas, mandar custa mais que fazer — custo se errado: nenhum.
+- Tarefa 1: feita (commit 92cbd7f, `swift test --filter ModoReuniaoTests` → 8 passando)
+- Tarefa 2: feita (commit a1d0ff5, `swift test --filter LeitorDeReuniaoTests` → 3 passando)
+- Tarefa 3: feita (commit 3b90c8b, `swift test --filter AjustesDoInariTests` → verde; 22/22 nas três suítes, `swift build` ok)
+- Tarefa 5 adiantada: contrato e ADR escritos antes da Tarefa 4 (conteúdo já decidido pela medição).
