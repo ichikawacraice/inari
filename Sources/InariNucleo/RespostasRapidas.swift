@@ -17,13 +17,13 @@ public func respostasRapidas(fala: String, pergunta: String?) -> [String] {
         return ["A", "B"]
     }
     let minuscula = pergunta.lowercased()
-    if minuscula.contains("(sim/não)") || minuscula.contains("(s/n)") { return ["Sim", "Não"] }
+    if minuscula.contains("(sim/não)") || minuscula.contains("(s/n)") { return simENao() }
     if !pergunta.contains(" ou "),
         let primeira = pergunta.split(whereSeparator: \.isWhitespace).first,
         primeirasPalavrasDeSimNao.contains(
             primeira.lowercased().trimmingCharacters(in: .punctuationCharacters))
     {
-        return ["Sim", "Não"]
+        return simENao()
     }
     return []
 }
@@ -50,3 +50,6 @@ private func letraDaOpcao(_ linha: String) -> UInt8? {
 private func temTokenSolto(_ token: String, em texto: String) -> Bool {
     texto.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains { $0 == token }
 }
+
+/// Rótulo e texto enviado ao Claude: os dois seguem o idioma do app.
+private func simENao() -> [String] { [tr("Sim", "Yes"), tr("Não", "No")] }

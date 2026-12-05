@@ -68,7 +68,7 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         ? String(p.sessao.suffix(6)) : idCurtoDaSessao(sessaoDoApp: p.sessaoDoApp, sessao: p.sessao)
     let reserva = idCurto.isEmpty ? p.projeto : "\(p.projeto) · \(idCurto)"
     let cabecalho = tituloDaSessao ?? reserva
-    let dica = "\(p.pasta)\nSessão \(p.sessaoDoApp ?? p.sessao)"
+    let dica = "\(p.pasta)\n" + tr("Sessão", "Session") + " \(p.sessaoDoApp ?? p.sessao)"
     func montar(
         _ titulo: String, _ completo: String, resumo: String? = nil,
         perguntas: [Pergunta] = [], _ acoes: [Acao]
@@ -78,7 +78,7 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
             perguntas: perguntas, acoes: acoes, link: link)
         m.dica = dica
         m.produto = p.produto
-        if p.soltoNoApp { m.nota = "Esperando você no app do \(p.produto.nome)" }
+        if p.soltoNoApp { m.nota = tr("Esperando você no app do \(p.produto.nome)", "Waiting for you in the \(p.produto.nome) app") }
         return m
     }
     let soltas: [Acao] = [.abrirNoClaude, .dispensar]
@@ -89,13 +89,15 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
             // O "Ver tudo" mostra modelo e entrada inteira: o clique já cria a sessão (revisão INA-F20).
             let (_, _, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
             return montar(
-                "Sessão sugerida", completo, resumo: proposta, [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude])
+                tr("Sessão sugerida", "Suggested session"), completo, resumo: proposta, [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude])
         }
         let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
         if !p.soltoNoApp, let sempre = regraParaSempre(de: p.evento, produto: p.produto) {
             var m = montar(titulo, completo, resumo: resumo, [.permitir, .negar, .permitirSempre, .abrirNoClaude])
             let textos = sempre.regras.map(\.texto).joined(separator: ", ")
-            m.regraSempre = "Sempre permitir grava \(textos) em \(arquivoDaRegraSempre) — vale no projeto inteiro, em todos os worktrees"
+            m.regraSempre = tr(
+                "Sempre permitir grava \(textos) em \(arquivoDaRegraSempre) — vale no projeto inteiro, em todos os worktrees",
+                "Always allow writes \(textos) to \(arquivoDaRegraSempre) — applies to the whole project, in every worktree")
             m.regraSempreArriscada = sempre.arriscada
             return m
         }
@@ -103,52 +105,54 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
     case .pergunta:
         if p.ehPerguntaNoApp {
             let completo = perguntasDoCodex(de: p.evento.entrada)
-            var m = montar("Pergunta", completo, soltas)
+            var m = montar(tr("Pergunta", "Question"), completo, soltas)
             // As opções ficam no fim do corpo e precisam aparecer mesmo quando o enunciado é longo.
             m.corpo = completo
             return m
         }
-        if p.soltoNoApp { return montar("Pergunta", "", soltas) }
-        return montar("Pergunta", "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
+        if p.soltoNoApp { return montar(tr("Pergunta", "Question"), "", soltas) }
+        return montar(tr("Pergunta", "Question"), "", perguntas: perguntas(de: p.evento.entrada), [.responder, .abrirNoClaude])
     case .sessaoParada:
         let aceita = p.produto == .claude && linkSeguroDaSessao(p.sessaoDoApp ?? "") != nil
         guard let fala = p.evento.ultimaMensagem, !fala.isEmpty else {
-            var vazio = montar("Esperando você", "A sessão terminou o turno.", [.abrirNoClaude, .dispensar])
+            var vazio = montar(
+                tr("Esperando você", "Waiting for you"), tr("A sessão terminou o turno.", "The session finished its turn."),
+                [.abrirNoClaude, .dispensar])
             vazio.aceitaResposta = aceita
             return vazio
         }
         // INA-F52: resumo sem markdown, a pergunta final em destaque e o texto legível no "Ver tudo".
         let r = resumirTurno(fala)
-        var m = montar("Esperando você", r.legivel, resumo: r.resumo, [.abrirNoClaude, .dispensar])
+        var m = montar(tr("Esperando você", "Waiting for you"), r.legivel, resumo: r.resumo, [.abrirNoClaude, .dispensar])
         m.destaque = r.pergunta
         m.aceitaResposta = aceita
         if aceita { m.respostasRapidas = respostasRapidas(fala: fala, pergunta: r.pergunta) }
         if r.cobreTudo { m.corpoCompleto = m.corpo }
         return m
     case .turnoFalhou:
-        return montar("O turno falhou", p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
+        return montar(tr("O turno falhou", "The turn failed"), p.evento.mensagem ?? "", [.abrirNoClaude, .dispensar])
     case .sessaoTravada:
-        return montar("Sessão travada?", p.motivoDoTravamento?.frase ?? "", soltas)
+        return montar(tr("Sessão travada?", "Session stuck?"), p.motivoDoTravamento?.frase ?? "", soltas)
     case .sessaoSugerida:
         if let encomenda = p.encomenda {
             // Esperando a tarefa (o evento ainda é o pedido): Dispensar é a saída se ela nunca chegar.
             let esperando = p.evento.nome == "PermissionRequest"
-            var m = montar("Sessão sugerida", tituloDaProposta(p) ?? "", esperando ? [.dispensar] : [])
-            m.nota = "Aprovado; apertando \"\(rotuloNoApp(encomenda))\" no app…"
+            var m = montar(tr("Sessão sugerida", "Suggested session"), tituloDaProposta(p) ?? "", esperando ? [.dispensar] : [])
+            m.nota = tr("Aprovado; apertando \"\(rotuloNoApp(encomenda))\" no app…", "Approved; pressing \"\(rotuloNoApp(encomenda))\" in the app…")
             return m
         }
         let proposta = propostaDeSessao(p.evento)
         let acoes: [Acao] = apertaNoClaude && proposta?.tarefa != nil
             ? [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude] : [.abrirNoClaude, .dispensar]
-        return montar("Sessão sugerida", proposta?.titulo ?? "", acoes)
+        return montar(tr("Sessão sugerida", "Suggested session"), proposta?.titulo ?? "", acoes)
     }
 }
 
 private func rotuloNoApp(_ botao: BotaoDoApp) -> String {
     switch botao {
-    case .criarSessao: "Criar sessão"
-    case .fazerAqui: "Fazer aqui"
-    case .descartar: "Descartar"
+    case .criarSessao: tr("Criar sessão", "Create session")
+    case .fazerAqui: tr("Fazer aqui", "Do it here")
+    case .descartar: tr("Descartar", "Discard")
     }
 }
 
@@ -194,14 +198,14 @@ private func encurtar(_ texto: String) -> String {
 
 /// Título, resumo (o que o cartão mostra fechado; `nil` = o próprio texto completo) e texto completo.
 private func tituloECorpo(ferramenta: String?, entrada: ValorJSON?) -> (String, String?, String) {
-    let nome = ferramenta ?? "Ferramenta"
+    let nome = ferramenta ?? tr("Ferramenta", "Tool")
     func campo(_ chave: String, em objeto: ValorJSON? = entrada) -> String? {
         if case .objeto(let o)? = objeto, case .texto(let t)? = o[chave] { return t }
         return nil
     }
     func troca(_ objeto: ValorJSON?) -> String? {
         guard let velho = campo("old_string", em: objeto), let novo = campo("new_string", em: objeto) else { return nil }
-        return "Trocar:\n\(velho)\n\nPor:\n\(novo)"
+        return tr("Trocar:", "Replace:") + "\n\(velho)\n\n" + tr("Por:", "With:") + "\n\(novo)"
     }
     func comConteudo(_ caminho: String, _ conteudo: String?) -> (String?, String) {
         guard let conteudo, !conteudo.isEmpty else { return (nil, caminho) }
@@ -209,11 +213,11 @@ private func tituloECorpo(ferramenta: String?, entrada: ValorJSON?) -> (String, 
     }
     switch nome {
     case "Bash":
-        if let c = campo("command") { return ("Rodar comando", nil, c) }
+        if let c = campo("command") { return (tr("Rodar comando", "Run command"), nil, c) }
     case "Edit":
         if let c = campo("file_path") {
             let (r, completo) = comConteudo(c, troca(entrada))
-            return ("Editar arquivo", r, completo)
+            return (tr("Editar arquivo", "Edit file"), r, completo)
         }
     case "MultiEdit":
         if let c = campo("file_path") {
@@ -222,30 +226,33 @@ private func tituloECorpo(ferramenta: String?, entrada: ValorJSON?) -> (String, 
                 trocas = edicoes.compactMap(troca)
             }
             let (r, completo) = comConteudo(c, trocas.isEmpty ? nil : trocas.joined(separator: "\n\n"))
-            return ("Editar arquivo", r, completo)
+            return (tr("Editar arquivo", "Edit file"), r, completo)
         }
     case "Write":
         if let c = campo("file_path") {
             let (r, completo) = comConteudo(c, campo("content"))
-            return ("Criar arquivo", r, completo)
+            return (tr("Criar arquivo", "Create file"), r, completo)
         }
     case "Read":
-        if let c = campo("file_path") { return ("Ler arquivo", nil, c) }
+        if let c = campo("file_path") { return (tr("Ler arquivo", "Read file"), nil, c) }
     case "WebFetch":
-        if let c = campo("url") { return ("Abrir página", nil, c) }
+        if let c = campo("url") { return (tr("Abrir página", "Open page"), nil, c) }
     case "mcp__ccd_session__start_session":
         // O título do cartão já diz "Iniciar sessão": o corpo é só o nome da sessão e o modelo; o JSON fica no "Ver tudo" (INA-F13, INA-F30).
         if let t = campo("title") {
-            var modelo = campo("model").map(nomeLegivelDoModelo) ?? "modelo padrão"
-            if let esforco = campo("effort") { modelo += " · esforço \(nomeLegivelDoEsforco(esforco))" }
+            var modelo = campo("model").map(nomeLegivelDoModelo) ?? tr("modelo padrão", "default model")
+            if let esforco = campo("effort") { modelo += " · " + tr("esforço", "effort") + " \(nomeLegivelDoEsforco(esforco))" }
             let frase = "\(t)\n\(modelo)"
-            return ("Iniciar sessão", frase, "\(frase)\n\n\(jsonLegivel(entrada))")
+            return (tr("Iniciar sessão", "Start session"), frase, "\(frase)\n\n\(jsonLegivel(entrada))")
         }
     default:
         break
     }
-    let titulos = ["Bash": "Rodar comando", "Edit": "Editar arquivo", "MultiEdit": "Editar arquivo",
-                   "Write": "Criar arquivo", "Read": "Ler arquivo", "WebFetch": "Abrir página"]
+    let titulos = [
+        "Bash": tr("Rodar comando", "Run command"), "Edit": tr("Editar arquivo", "Edit file"),
+        "MultiEdit": tr("Editar arquivo", "Edit file"), "Write": tr("Criar arquivo", "Create file"),
+        "Read": tr("Ler arquivo", "Read file"), "WebFetch": tr("Abrir página", "Open page"),
+    ]
     return (titulos[nome] ?? nome, nil, jsonLegivel(entrada))
 }
 
@@ -259,7 +266,11 @@ func nomeLegivelDoModelo(_ id: String) -> String {
 }
 
 func nomeLegivelDoEsforco(_ esforco: String) -> String {
-    ["low": "baixo", "medium": "médio", "high": "alto", "xhigh": "muito alto", "max": "máximo"][esforco] ?? esforco
+    let nomes = [
+        "low": tr("baixo", "low"), "medium": tr("médio", "medium"), "high": tr("alto", "high"),
+        "xhigh": tr("muito alto", "very high"), "max": tr("máximo", "max"),
+    ]
+    return nomes[esforco] ?? esforco
 }
 
 private func jsonLegivel(_ valor: ValorJSON?) -> String {

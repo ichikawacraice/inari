@@ -7,9 +7,9 @@ public enum AtalhoDaIlha: String, Codable, Sendable, CaseIterable {
     public var rotulo: String {
         switch self {
         case .controleOpcaoI: "⌃⌥I"
-        case .controleOpcaoEspaco: "⌃⌥Espaço"
+        case .controleOpcaoEspaco: tr("⌃⌥Espaço", "⌃⌥Space")
         case .controleOpcaoComandoI: "⌃⌥⌘I"
-        case .desligado: "Desligado"
+        case .desligado: tr("Desligado", "Off")
         }
     }
 

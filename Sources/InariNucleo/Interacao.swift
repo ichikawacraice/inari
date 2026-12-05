@@ -36,12 +36,14 @@ public struct Desfecho: Sendable, Equatable {
     public var rotulo: String
 
     /// Recuo quando o botão do cartão não foi achado no app.
-    public static let naoAchouNoApp = Desfecho(rotulo: "Não achei o botão; abri a sessão")
+    public static var naoAchouNoApp: Desfecho {
+        Desfecho(rotulo: tr("Não achei o botão; abri a sessão", "Could not find the button; opened the session"))
+    }
 
     /// Resposta enviada à sessão pelo campo do cartão (INA-F56).
-    public static let enviado = Desfecho(rotulo: "Enviado")
+    public static var enviado: Desfecho { Desfecho(rotulo: tr("Enviado", "Sent")) }
     /// Resposta pela ilha a caminho da sessão (INA-F56); o cartão fica segurado até o resultado.
-    public static let enviando = Desfecho(rotulo: "Enviando…")
+    public static var enviando: Desfecho { Desfecho(rotulo: tr("Enviando…", "Sending…")) }
 
     private init(rotulo: String) {
         self.rotulo = rotulo
@@ -49,15 +51,15 @@ public struct Desfecho: Sendable, Equatable {
 
     public init(_ acao: Acao) {
         rotulo = switch acao {
-        case .permitir: "Permitido"
-        case .permitirSempre: "Sempre permitido"
-        case .negar: "Negado"
-        case .responder: "Respondido"
-        case .abrirNoClaude: "Aberto no Claude"
-        case .dispensar: "Dispensado"
-        case .criarSessao: "Sessão criada"
-        case .fazerAqui: "Feito aqui"
-        case .descartarSugestao: "Descartada"
+        case .permitir: tr("Permitido", "Allowed")
+        case .permitirSempre: tr("Sempre permitido", "Always allowed")
+        case .negar: tr("Negado", "Denied")
+        case .responder: tr("Respondido", "Answered")
+        case .abrirNoClaude: tr("Aberto no Claude", "Opened in Claude")
+        case .dispensar: tr("Dispensado", "Dismissed")
+        case .criarSessao: tr("Sessão criada", "Session created")
+        case .fazerAqui: tr("Feito aqui", "Done here")
+        case .descartarSugestao: tr("Descartada", "Discarded")
         }
     }
 }

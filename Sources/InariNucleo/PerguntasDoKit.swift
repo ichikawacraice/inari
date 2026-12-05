@@ -20,7 +20,7 @@ public struct PerguntaDoKit: Sendable, Equatable, Identifiable {
     public let arquivo: URL
 }
 
-public let respostaPadraoDoKit = "Sim, siga a recomendação."
+public var respostaPadraoDoKit: String { tr("Sim, siga a recomendação.", "Yes, follow the recommendation.") }
 
 /// `ICHIKAWA_HOME` se definido e não vazio; senão `~/.claude/ichikawa`.
 public func raizDoKit(ambiente: [String: String] = ProcessInfo.processInfo.environment) -> URL {
@@ -316,7 +316,9 @@ public struct RegraDoAvisoDePerguntas: Sendable {
 }
 
 public func textoDoAvisoDePerguntas(_ n: Int) -> String {
-    n == 1 ? "1 pergunta pendente" : "\(n) perguntas pendentes"
+    n == 1
+        ? tr("1 pergunta pendente", "1 pending question")
+        : tr("\(n) perguntas pendentes", "\(n) pending questions")
 }
 
 // MARK: - Selo na pílula fechada (INA-F42)

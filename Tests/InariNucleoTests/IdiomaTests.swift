@@ -43,4 +43,19 @@ import Testing
         #expect(IdiomaDoApp.$forcado.withValue(.ingles) { tr("Olá", "Hello") } == "Hello")
         #expect(IdiomaDoApp.$forcado.withValue(.portugues) { tr("Olá", "Hello") } == "Olá")
     }
+
+    @Test func cartaoSaiEmIngles() {
+        let p = Pendencia(
+            id: UUID(), tipo: .permissao, sessao: "s1", sessaoDoApp: nil, pasta: "/Users/x/proj",
+            evento: EventoDeHook(
+                nome: "PermissionRequest", sessao: "s1", pasta: "/Users/x/proj", ferramenta: "Bash",
+                entrada: .objeto(["command": .texto("swift test")]), ultimaMensagem: nil),
+            criadaEm: Date(), expiraEm: nil, soltoNoApp: true, produto: .claude)
+        let ingles = IdiomaDoApp.$forcado.withValue(.ingles) { cartao(de: p) }
+        #expect(ingles.titulo == "Run command")
+        #expect(ingles.nota == "Waiting for you in the Claude app")
+        let portugues = IdiomaDoApp.$forcado.withValue(.portugues) { cartao(de: p) }
+        #expect(portugues.titulo == "Rodar comando")
+        #expect(portugues.nota == "Esperando você no app do Claude")
+    }
 }

@@ -31,13 +31,16 @@ public enum MotivoDeTravamento: Sendable, Equatable {
     public var frase: String {
         switch self {
         case .semProgresso(let minutos):
-            return "Nenhum passo novo há \(minutos) min."
+            return tr("Nenhum passo novo há \(minutos) min.", "No new step for \(minutos) min.")
         case .mesmaAcao(let ferramenta, let vezes):
-            return "Repetiu \(ferramenta) com a mesma entrada \(vezes) vezes seguidas."
+            return tr(
+                "Repetiu \(ferramenta) com a mesma entrada \(vezes) vezes seguidas.",
+                "Repeated \(ferramenta) with the same input \(vezes) times in a row.")
         case .mesmoErro(let erro, let vezes):
             let linha = erro.split(separator: "\n", omittingEmptySubsequences: false).first.map(String.init) ?? ""
             let corte = linha.count > 80 ? String(linha.prefix(80)) + "…" : linha
-            return "O mesmo erro \(vezes) vezes seguidas: \(corte)"
+            return tr(
+                "O mesmo erro \(vezes) vezes seguidas: \(corte)", "The same error \(vezes) times in a row: \(corte)")
         }
     }
 }

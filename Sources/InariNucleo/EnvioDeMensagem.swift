@@ -74,11 +74,11 @@ public final class EnvioEmSerie: EnviaMensagem {
 public func mensagemDoEnvio(_ r: ResultadoDoEnvio) -> String? {
     switch r {
     case .enviou: nil
-    case .semPermissao: "Sem permissão de Acessibilidade: responda no app."
-    case .rascunho: "Há um rascunho na sessão: responda no app."
-    case .ocupado: "Você estava digitando no Claude: tente de novo."
-    case .naoAchou: "Não achei a sessão no app: responda por lá."
-    case .sessaoInvalida: "Esta sessão não aceita resposta pela ilha."
-    case .semConfirmacao: "Enviei, mas não consegui confirmar: confira no app."
+    case .semPermissao: tr("Sem permissão de Acessibilidade: responda no app.", "No Accessibility permission: reply in the app.")
+    case .rascunho: tr("Há um rascunho na sessão: responda no app.", "There is a draft in the session: reply in the app.")
+    case .ocupado: tr("Você estava digitando no Claude: tente de novo.", "You were typing in Claude: try again.")
+    case .naoAchou: tr("Não achei a sessão no app: responda por lá.", "Could not find the session in the app: reply there.")
+    case .sessaoInvalida: tr("Esta sessão não aceita resposta pela ilha.", "This session does not accept replies from the island.")
+    case .semConfirmacao: tr("Enviei, mas não consegui confirmar: confira no app.", "Sent, but could not confirm: check the app.")
     }
 }
