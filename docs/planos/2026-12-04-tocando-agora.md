@@ -41,7 +41,11 @@ Detalhe no ADR `docs/adr/2026-12-04-tocando-agora-pelo-perl.md`. Resumo:
 
 - *Assumida, a confirmar:* o ajuste "Mostrar a música tocando" vem **ligado** (brief). Custo se errado: um toque no ajuste.
 - *Assumida, a confirmar:* a música vence `digitando`, `triste`, `dormindo` e `repouso`, e perde para `ampulheta` e `ouvindo` (pedem o operador). Custo: com Claude trabalhando ela dança em vez de digitar.
-- *Assumida, a confirmar:* o cartão da música fica no topo da aba "Precisa de você", acima dos avisos; some no véu do modo reunião (já é parte da lista).
+- **Escopo novo do operador (04/12, 23:1x, pela orquestradora):** pílula fechada mostra a música (capa mini + título) ao lado da raposinha; clique abre a ilha na aba nova **"Música"** (capa grande, título, artista, álbum, progresso, anterior/tocar-pausar/próxima); Spotify app e Spotify Web no Chrome têm de funcionar. Substitui o cartão na aba "Precisa de você".
+- *Assumida, a confirmar:* a aba se chama "Música" e vale para qualquer app (Spotify, Music, navegador); aparece só enquanto há faixa (como a de Perguntas); se some com ela aberta, volta para "Precisa de você".
+- *Assumida, a confirmar:* na pílula, o título de aviso vence: com aviso, a música vira só as barrinhas; sem aviso, capa mini + "título · artista". Selos de alerta e de pergunta ficam sempre.
+- *Assumida, a confirmar:* sem volume: o volume do player exige AppleScript (Automação) no Spotify e não existe no navegador; o do sistema não é o que se pede. Registrado no ADR.
+- *Assumida, a confirmar:* no modo reunião a pílula não mostra o título da música (só as barrinhas) e a aba "Música" segue normal (o operador abriu de propósito).
 - *Assumida, a confirmar:* pausada, a faixa fica no cartão por 5 min (para retomar pela ilha); o fone sai em 10 s; as barrinhas só com a música tocando.
 - *Assumida, a confirmar:* ritmo fixo da sequência `dancinha` do kit (160 ms por quadro); notas musicais a cada volta de ~13 s. Sem BPM, sem sincronia inventada.
 - O caminho do perl usa uma brecha (o MediaRemote confia em binário da Apple) que a Apple pode fechar. Mitigação: reserva pelas notificações do Music/Spotify; o ADR registra.
@@ -55,7 +59,7 @@ Detalhe no ADR `docs/adr/2026-12-04-tocando-agora-pelo-perl.md`. Resumo:
 - `Package.swift`, `scripts/montar-app.sh` (mudam): alvo e produto `InariMidia`, cópia e assinatura do dylib.
 - `Sources/Inari/ModeloDaMusica.swift` (novo): estado observável da música no app.
 - `Sources/InariNucleo/AjustesDoInari.swift`, `Sources/Inari/ModeloDoApp.swift`, `Sources/Inari/Telas/AjustesView.swift`, `Sources/Inari/Configuracoes/SecaoIlha.swift` (mudam): ajuste e ligação.
-- `Sources/InariNucleo/GeometriaDaIlha.swift`, `Sources/Inari/Ilha/IlhaView.swift` (mudam), `Sources/Inari/Ilha/CartaoDaMusica.swift` (novo): barrinhas e cartão.
+- `Sources/InariNucleo/GeometriaDaIlha.swift`, `Sources/Inari/Ilha/IlhaView.swift`, `Sources/Inari/Ilha/JanelaDaIlha.swift`, `Sources/Inari/Ilha/EstadoDaIlha.swift` (mudam), `Sources/Inari/Ilha/MusicaNaPilula.swift`, `Sources/Inari/Ilha/AbaDaMusica.swift` (novos): música na pílula e aba Música.
 - Docs: ADR, `docs/contratos.md` (seção "Tocando agora"), `docs/raposinha/biblia.md` (linha da música).
 
 ### Tarefa 1: tipos e detector da música (núcleo)
@@ -69,6 +73,7 @@ Detalhe no ADR `docs/adr/2026-12-04-tocando-agora-pelo-perl.md`. Resumo:
 **Interfaces:**
 - Produz:
   - `public struct FaixaTocando: Sendable, Equatable { public var titulo: String; public var artista: String; public var album: String; public var tocando: Bool; public var pid: Int32; public var id: String; public var capa: Data? }` com `init` público de todos os campos (padrões: `album: ""`, `pid: 0`, `id: ""`, `capa: nil`).
+  - Acréscimo do escopo novo: `duracao: TimeInterval?`, `decorrido: TimeInterval?`, `instante: Date?` (JSON `duracao`, `decorrido`, `instante` em segundos desde 1970) e `public func progresso(em agora: Date) -> TimeInterval?` (decorrido + tempo desde `instante` se tocando, limitado a `[0, duracao]`; nil sem decorrido). Testes `decodificaProgresso` e `progressoAndaSoTocando`.
   - `public enum LeituraDaMidia`:
     - `public static let capaMaxima = 1_000_000` (bytes)
     - `public static func decodificar(_ linha: Data) throws -> FaixaTocando?` — JSON `{"titulo","artista","album","tocando","pid","id","capa"}`; `capa` em base64, opcional; `{}` → `nil`; título e artista vazios → `nil`; capa acima de `capaMaxima` → `capa = nil`; JSON inválido → `throw`.
@@ -134,10 +139,10 @@ Detalhe no ADR `docs/adr/2026-12-04-tocando-agora-pelo-perl.md`. Resumo:
 - Consome: `LeituraDaMidia.decodificar(_:)`, `LeituraDaMidia.capaMaxima`, `FaixaTocando`.
 - Produz:
   - `Package.swift`: `products: [.library(name: "InariMidia", type: .dynamic, targets: ["InariMidia"])]` e `.target(name: "InariMidia", linkerSettings: [.linkedFramework("Foundation")])`. Ninguém depende dele em Swift (é carregado pelo perl). Os produtos executáveis seguem sendo construídos como hoje (confira que `swift build -c release` ainda gera `Inari`, `inari-hook`, `inari-cofre`).
-  - C: `void inari_midia_rodar(void *perl, void *cv);` — assinatura de XSUB, ignora os argumentos. Carrega `MediaRemote` por `dlopen`, e a cada 1 s chama `MRMediaRemoteGetNowPlayingInfo`, `MRMediaRemoteGetNowPlayingApplicationIsPlaying` e `MRMediaRemoteGetNowPlayingApplicationPID` (espera de no máximo 2 s por resposta). Monta `{"titulo","artista","album","tocando","pid","id"}` com `NSJSONSerialization` (chaves `kMRMediaRemoteNowPlayingInfoTitle`, `…Artist`, `…Album`, `…ContentItemIdentifier`, `…ArtworkData`); sem título nem artista escreve `{}`. Escreve a linha só quando muda; a primeira sempre. `capa` (base64 de `…ArtworkData`) só vai quando o `id` mudou desde a última capa enviada e o dado tem até 1 000 000 bytes. `fflush` a cada linha. Uma thread lê o stdin e chama `exit(0)` no EOF (o app fechou).
+  - C: `void inari_midia_rodar(void *perl, void *cv);` — assinatura de XSUB, ignora os argumentos. Carrega `MediaRemote` por `dlopen`, e a cada 1 s chama `MRMediaRemoteGetNowPlayingInfo`, `MRMediaRemoteGetNowPlayingApplicationIsPlaying` e `MRMediaRemoteGetNowPlayingApplicationPID` (espera de no máximo 2 s por resposta). Monta `{"titulo","artista","album","tocando","pid","id","duracao","decorrido","instante"}` (`…Duration`, `…ElapsedTime`, `…Timestamp` em segundos desde 1970; ausentes ficam fora) com `NSJSONSerialization` (chaves `kMRMediaRemoteNowPlayingInfoTitle`, `…Artist`, `…Album`, `…ContentItemIdentifier`, `…ArtworkData`); sem título nem artista escreve `{}`. Escreve a linha só quando muda (o `instante` e o `decorrido` sozinhos não contam como mudança se o `tocando` não mudou e o salto de `decorrido` bate com o tempo passado ± 2 s); a primeira sempre. `capa` (base64 de `…ArtworkData`) só vai quando o `id` mudou desde a última capa enviada e o dado tem até 1 000 000 bytes. `fflush` a cada linha. Uma thread lê o stdin e chama `exit(0)` no EOF (o app fechou).
   - `public enum ScriptDaMidia { public static let perl = "/usr/bin/perl"; public static let codigo: String }` — o script do `-e`: `use DynaLoader; my $l = DynaLoader::dl_load_file($ARGV[0], 0) or die; my $s = DynaLoader::dl_find_symbol($l, "inari_midia_rodar") or die; DynaLoader::dl_install_xsub("main::rodar", $s); rodar();`
   - `public final class ProcessoDaMidia: @unchecked Sendable` — `public init(dylib: URL)`; `public func faixas() -> AsyncStream<FaixaTocando?>` (cada linha decodificada; linha inválida é ignorada; quando a faixa nova tem o mesmo `id` da anterior e `capa == nil`, herda a capa anterior); `public func parar()`. Reinicia o perl 5 s depois de ele sair; depois de 3 saídas seguidas sem nenhuma linha válida, termina o stream (o chamador passa para a reserva). O stdin do filho é um `Pipe` que o processo do app segura aberto.
-  - `public enum ComandoDeMidia: UInt32, Sendable { case tocarPausar = 2, proxima = 4; @discardableResult public func enviar() -> Bool }` — `dlopen` do MediaRemote e `MRMediaRemoteSendCommand(valor, nil)`.
+  - `public enum ComandoDeMidia: UInt32, Sendable { case tocarPausar = 2, proxima = 4, anterior = 5; @discardableResult public func enviar() -> Bool }` — `dlopen` do MediaRemote e `MRMediaRemoteSendCommand(valor, nil)`.
   - `scripts/montar-app.sh`: depois do `swift build -c release`, `swift build -c release --product InariMidia`; copiar `"$produtos/libInariMidia.dylib"` para `"$app/Contents/Helpers/libInariMidia.dylib"`; assinar com a mesma identidade antes do app (junto do `inari-hook`).
 
 - [ ] **Passo 1: testes que falham** (suíte `ProcessoDaMidiaTests`; localizar o dylib em `<pasta do bundle de teste>/../libInariMidia.dylib` — o `swift build` o põe em `.build/debug/`; sem o arquivo, o teste falha com mensagem dizendo para rodar `swift build --product InariMidia`):
@@ -179,36 +184,58 @@ Detalhe no ADR `docs/adr/2026-12-04-tocando-agora-pelo-perl.md`. Resumo:
 - [ ] **Passo 4: ver passar** — `swift test --filter AjustesDoInariTests` + `swift build` → PASS.
 - [ ] **Passo 5: commit** — `feat: modelo da música no app e ajuste para ligar (INA-F53)`
 
-### Tarefa 5: barrinhas na pílula e cartão na ilha aberta
+### Tarefa 5: música na pílula fechada
 
 **Risco:** não
 **Depende de:** Tarefa 4
 **Arquivos:**
-- Criar: `Sources/Inari/Ilha/CartaoDaMusica.swift`
-- Mudar: `Sources/InariNucleo/GeometriaDaIlha.swift`, `Sources/Inari/Ilha/IlhaView.swift`, `Sources/Inari/ModeloDoApp.swift` (só `larguraDaPilula`)
+- Mudar: `Sources/InariNucleo/GeometriaDaIlha.swift`, `Sources/Inari/Ilha/IlhaView.swift` (só `direitaDaPilula` e `DireitaDaPilula`), `Sources/Inari/Ilha/JanelaDaIlha.swift` (callback), `Sources/Inari/ModeloDoApp.swift` (só `larguraDaPilula` e `musicaNaPilula`)
+- Criar: `Sources/Inari/Ilha/MusicaNaPilula.swift`
 - Teste: `Tests/InariNucleoTests/GeometriaDaIlhaTests.swift`, `Tests/InariTests/PilulaFechadaTests.swift`
 
 **Interfaces:**
-- Consome: `ModeloDoApp.musica` (`situacao`, `capa`, `app`, `tocarPausar()`, `proxima()`).
+- Consome: `ModeloDoApp.musica` (`situacao`, `capa`).
 - Produz:
-  - `larguraFechada(comAviso:comCota:comSelo:comMusica: Bool = false)` e a versão com título ganham `comMusica` (conta como mais um elemento; na conta do título, `direitaDaMusica: CGFloat = 26`).
-  - `ModeloDoApp.larguraDaPilula` passa `comMusica: musica.situacao.tocando`.
-  - `DireitaDaPilula` ganha `var musica = false` (logo depois de `avisos` na ordem dos parâmetros); com ela, `BarrinhasDeMusica(reduzirMovimento:)` é o **primeiro** item do `HStack` depois do título (antes do sino): 3 barras de 2,5 pt de largura, até 12 pt de altura, cor `Paleta.secundario`, alturas animando em fases diferentes (~0,9 s por ciclo); com "Reduzir movimento", paradas em alturas fixas. `accessibilityLabel("Música tocando")`. A condição que mostra a `DireitaDaPilula` em `IlhaView` passa a incluir `modelo.musica.situacao.tocando`.
-  - `CartaoDaMusica(faixa: FaixaTocando, capa: NSImage?, icone: NSImage?, aoTocarPausar: () -> Void, aoProxima: () -> Void)`: linha com capa 40×40 (cantos 8; sem capa, o ícone do app; sem os dois, `music.note` em `Paleta.secundario`), título (13, semibold, `Paleta.texto`, 1 linha) e artista (12, `Paleta.secundario`, 1 linha), e à direita os botões `pause.fill`/`play.fill` (conforme `faixa.tocando`) e `forward.fill`, 30×30, `.plain`, com `accessibilityLabel` "Pausar"/"Tocar" e "Próxima". Fundo no estilo dos cartões da lista (siga o fundo usado pelos cartões de aviso em `IlhaView`).
-  - Em `IlhaView.avisos`, o cartão entra como primeiro bloco quando `modelo.musica.situacao.faixa != nil` (fica dentro do véu da reunião porque o véu substitui `avisos`).
+  - `larguraFechada(comAviso:comCota:comSelo:comMusica: Bool = false)` e a versão com título ganham `comMusica` (conta como mais um elemento; na conta do título, `direitaDaMusica: CGFloat = 26` quando só as barrinhas aparecem).
+  - `struct MusicaNaPilula: Equatable { let texto: String; let capa: NSImage?; let soBarrinhas: Bool }` e `ModeloDoApp.musicaNaPilula: MusicaNaPilula?` — nil sem `situacao.tocando`; `soBarrinhas` quando há título de aviso (`tituloDaPilula != nil`) ou modo reunião; `texto` = `"\(titulo) · \(artista)"` (só o título se o artista é vazio).
+  - `ModeloDoApp.larguraDaPilula`: com `musicaNaPilula` sem `soBarrinhas`, `caracteresDoTitulo` = caracteres do `texto` + 3 (a capa mini), e `comMusica: true`.
+  - `DireitaDaPilula` ganha `var musica: MusicaNaPilula? = nil` e `var aoTocarNaMusica: () -> Void = {}`. Sem `titulo` e com `musica` não-`soBarrinhas`: no lugar do título, capa 16×16 (cantos 4; sem capa, `music.note` 11 pt em `Paleta.secundario`) + `texto` (12, semibold, `Paleta.texto`, 1 linha, corta no fim), mesmo alinhamento do título. Com `soBarrinhas`: `BarrinhasDeMusica(reduzirMovimento:)` como primeiro item depois do título (antes do sino): 3 barras de 2,5 pt, até 12 pt de altura, `Paleta.secundario`, fases diferentes (~0,9 s por ciclo); paradas com "Reduzir movimento". Os dois têm `onTapGesture(aoTocarNaMusica)`, `accessibilityLabel("Tocando: \(texto)")`, `.isButton`, dica "Abre a aba Música".
+  - `IlhaView` ganha `let aoAbrirMusica: () -> Void`; a condição que mostra a `DireitaDaPilula` inclui `modelo.musicaNaPilula != nil`.
+  - `JanelaDaIlha.abrirEmMusica()` (como `abrirEmPerguntas`, com `.musica`) — a aba `.musica` é criada na Tarefa 6; nesta tarefa já acrescente o caso `musica` ao `enum Aba` em `EstadoDaIlha.swift` (inclua o arquivo) e trate-o no `switch` de `IlhaView` com `EmptyView()` provisório.
 
 - [ ] **Passo 1: testes que falham**:
   - `GeometriaDaIlhaTests.musicaContaComoElemento`: `larguraFechada(comAviso: true, comCota: false, comMusica: true) == larguraFechada(comAviso: true, comCota: true)`; `larguraFechada(comAviso: false, comCota: false, comMusica: true) == MedidasDaIlha.larguraFechada`.
-  - `PilulaFechadaTests.barrinhasFicamDentroDaPilula`: no mesmo arranjo de `anelDeCotaFicaDentroDaPilula`, `DireitaDaPilula(titulo: nil, avisos: 1, musica: true, cota: cota, …)` com a largura de `larguraFechada(comAviso: true, comCota: true, comMusica: true)` → nenhum pixel claro fora da pílula (copie a forma de conferir do teste existente).
+  - `PilulaFechadaTests.musicaFicaDentroDaPilula`: no arranjo de `anelDeCotaFicaDentroDaPilula`, `DireitaDaPilula(titulo: nil, avisos: 1, musica: MusicaNaPilula(texto: "Faixa · Banda", capa: nil, soBarrinhas: false), cota: cota, …)` com a largura de `larguraFechada(comAviso: true, comCota: true, comMusica: true, caracteresDoTitulo: 16, notch: 0)` → nenhum pixel claro fora da pílula (mesma conferência do teste existente).
 - [ ] **Passo 2: ver falhar** — `swift test --filter "GeometriaDaIlhaTests|PilulaFechadaTests"` → compilação falha.
 - [ ] **Passo 3: implementar**.
 - [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: barrinhas na pílula e cartão da música na ilha (INA-F53)`
+- [ ] **Passo 5: commit** — `feat: música na pílula fechada abre a aba Música (INA-F53)`
 
-### Tarefa 6: docs (a dona escreve)
+### Tarefa 6: aba "Música"
 
 **Risco:** não
-**Depende de:** Tarefas 1–5
+**Depende de:** Tarefa 5
+**Arquivos:**
+- Criar: `Sources/Inari/Ilha/AbaDaMusica.swift`
+- Mudar: `Sources/Inari/Ilha/IlhaView.swift` (ícone da aba, `textoDoEstado`, `blocos`, volta à aba de alertas)
+
+**Interfaces:**
+- Consome: `ModeloDoApp.musica` (`situacao`, `capa`, `app`, `tocarPausar()`, `proxima()`, `anterior()` — acrescente `anterior()` ao `ModeloDaMusica`, inclua o arquivo).
+- Produz:
+  - Ícone da aba no `topo`: `iconeDaAba("music.note", .musica, "Música")` depois de Perguntas, só com `modelo.musica.situacao.faixa != nil`. `onChange` da faixa: virou nil com `estado.aba == .musica` → `.precisaDeVoce`.
+  - `textoDoEstado` para `.musica`: `"tocando"` / `"pausada"`.
+  - `AbaDaMusica(faixa: FaixaTocando, capa: NSImage?, icone: NSImage?, nomeDoApp: String?, aoAnterior:, aoTocarPausar:, aoProxima:)`: capa 120×120 (cantos 12; sem capa, o ícone do app; sem os dois, `music.note` grande em `Paleta.secundario` sobre `Paleta.capsulaDaAba`) à esquerda; à direita título (16, bold, 2 linhas), artista (13, `Paleta.secundario`), álbum (12, `Paleta.secundario`, some se vazio), "no <nomeDoApp>" (11, `Paleta.secundario`); embaixo a barra de progresso (fina, 4 pt, `Paleta.laranja` sobre `Paleta.capsulaDaAba`) com tempos `m:ss` à esquerda e à direita, atualizada por `TimelineView(.periodic(from: .now, by: 1))` com `faixa.progresso(em:)` (sem duração, a barra some); e os botões `backward.fill`, `pause.fill`/`play.fill`, `forward.fill` (20 pt, 44×36, `.plain`, `accessibilityLabel` "Anterior", "Pausar"/"Tocar", "Próxima"). Com "Reduzir movimento" nada muda além do que o sistema já faz.
+  - `blocos` com `.musica`: `AbaDaMusica` com `.entrada(2, …)`; sem faixa, `EmptyView()`.
+
+- [ ] **Passo 1:** sem teste novo de unidade (é vista); o progresso já está testado na Tarefa 1. Conferência: `swift build` e prova no app.
+- [ ] **Passo 2: implementar.**
+- [ ] **Passo 3: ver passar** — `swift build` + `swift test --filter "PilulaFechadaTests|GeometriaDaIlhaTests"` → PASS.
+- [ ] **Passo 4: commit** — `feat: aba Música com capa, progresso e controles (INA-F53)`
+
+### Tarefa 7: docs (a dona escreve)
+
+**Risco:** não
+**Depende de:** Tarefas 1–6
 **Arquivos:**
 - Criar: `docs/adr/2026-12-04-tocando-agora-pelo-perl.md`
 - Mudar: `docs/contratos.md` (seção "Tocando agora": linha JSON, comandos, reserva, ajuste), `docs/raposinha/biblia.md` (base `.dancarComMusica`)
@@ -221,12 +248,18 @@ Detalhe no ADR `docs/adr/2026-12-04-tocando-agora-pelo-perl.md`. Resumo:
 - Onda 2: Tarefa 3
 - Onda 3: Tarefa 4
 - Onda 4: Tarefa 5
-- Onda 5: Tarefa 6, depois gate (`swift test` + `swift build` + `scripts/montar-app.sh`) e a prova no app (pedir a vez à orquestradora).
+- Onda 5: Tarefa 6
+- Onda 6: Tarefa 7, depois gate (`swift test` + `swift build` + `scripts/montar-app.sh`) e a prova no app (pedir a vez à orquestradora).
 
 ## Andamento
 
-- [ ] Onda 1
+- [x] Onda 1
+Tarefa 1: feita (onda 1, commit 55adf26, swift test --filter TocandoAgoraTests → 15/15)
+Tarefa 2: feita (onda 1, commit 436e7e0, swift test --filter "HumorComMusica|Reacao|HumorComRoteiro|Diretor…" → 128/128 com a onda; swift build ok)
+Decisão: contador de efeitos monotônico (`numeroDoEfeito`) — a interrupção zerava `efeito` e as notas voltavam ao número 1, que a tela não retocava — custo se errado: nenhum.
+Decisão: pausada que nunca tocou conta os 5 min da primeira vista e não dança — sem música tocando não há fone — custo: nenhum.
 - [ ] Onda 2
 - [ ] Onda 3
 - [ ] Onda 4
 - [ ] Onda 5
+- [ ] Onda 6
