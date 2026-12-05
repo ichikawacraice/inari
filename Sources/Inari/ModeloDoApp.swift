@@ -26,6 +26,7 @@ final class ModeloDoApp {
             if ajustes.atalho != oldValue.atalho { aoMudarAtalho(ajustes.atalho) }
             repassarLimiteDaSugestao()
             github.ligado = ajustes.github
+            if ajustes.musica != oldValue.musica { musica.ligar(ajustes.musica) }
         }
     }
     /// O app tem a permissão de Acessibilidade: o cartão de sessão sugerida ganha os botões do app (INA-F19).
@@ -87,6 +88,8 @@ final class ModeloDoApp {
     let github = ModeloDoGitHub()
     /// Retomar as sessões paradas por cota quando ela volta (INA-F47).
     let retomada = ModeloDeRetomada(enviador: EnviadorDoClaude(), arquivo: Caminhos.paradasPorCota, ligado: { false })
+    /// A música tocando (INA-F53): leitor do sistema e reserva por notificações.
+    let musica = ModeloDaMusica()
 
     @ObservationIgnored private let coordenador = Coordenador()
     @ObservationIgnored private var servidor: ServidorDeSocket?
@@ -166,10 +169,28 @@ final class ModeloDoApp {
             abertas: perguntas.abertas, disponivel: perguntas.disponivel, avisoNaTela: perguntas.aviso != nil)
     }
 
+    /// O título que a pílula fechada mostra de fato: só com aviso na tela ou o aviso de perguntas.
+    var tituloVisivelNaPilula: String? {
+        avisosNaTela > 0 || perguntas.textoDoAviso != nil ? tituloDaPilula : nil
+    }
+
+    /// A música na pílula fechada; `nil` sem música tocando. Com título de aviso ou modo reunião, só as barrinhas.
+    var musicaNaPilula: MusicaNaPilula? {
+        let situacao = musica.situacao
+        guard situacao.tocando, let faixa = situacao.faixa else { return nil }
+        let texto = faixa.artista.isEmpty ? faixa.titulo : "\(faixa.titulo) - \(faixa.artista)"
+        return MusicaNaPilula(
+            texto: texto, capa: musica.capa, soBarrinhas: reuniao != nil)
+    }
+
     var larguraDaPilula: CGFloat {
-        larguraFechada(
+        let daMusica = musicaNaPilula
+        let letreiro = daMusica.map { !$0.soBarrinhas } ?? false
+        return larguraFechada(
             comAviso: avisosNaTela > 0, comCota: cotaNaBarra != nil, comSelo: seloDePerguntas != nil,
-            caracteresDoTitulo: tituloDaPilula?.count ?? 0, notch: larguraDoNotch)
+            comMusica: daMusica != nil,
+            direitaDaMusica: letreiro ? MedidasDoLetreiro.naFaixa : MedidasDoLetreiro.barrinhasNaFaixa,
+            caracteresDoTitulo: tituloVisivelNaPilula?.count ?? 0, notch: larguraDoNotch)
     }
 
     func pedirParaAbrir(aba: Aba? = nil) {
@@ -342,6 +363,8 @@ final class ModeloDoApp {
                 self.renovarLookSeVenceu(em: agora)
             }
         }
+        musica.aoMudarDanca = { [weak self] in self?.humor.musicaMudou(dancando: $0) }
+        musica.ligar(ajustes.musica)
         leituraDaReuniao = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.passoDaReuniao)
@@ -441,6 +464,7 @@ final class ModeloDoApp {
         sinais?.cancel()
         relogioDoSono?.cancel()
         leituraDaReuniao?.cancel()
+        musica.ligar(false)
         servidor?.parar()
     }
 

@@ -65,9 +65,11 @@ public func alturaFechada(notch: CGFloat) -> CGFloat {
 }
 
 /// 300 com até um elemento na faixa direita (aviso, cota, selo de perguntas); +40 por elemento além do primeiro
-/// (aviso e cota: 340; os três: 380).
-public func larguraFechada(comAviso: Bool, comCota: Bool, comSelo: Bool = false) -> CGFloat {
-    let elementos = [comAviso, comCota, comSelo].filter { $0 }.count
+/// (aviso e cota: 340; os três: 380). A música tocando conta como mais um elemento.
+public func larguraFechada(
+    comAviso: Bool, comCota: Bool, comSelo: Bool = false, comMusica: Bool = false
+) -> CGFloat {
+    let elementos = [comAviso, comCota, comSelo, comMusica].filter { $0 }.count
     let acrescimo = MedidasDaIlha.larguraFechadaComAvisoECota - MedidasDaIlha.larguraFechada
     return MedidasDaIlha.larguraFechada + CGFloat(max(0, elementos - 1)) * acrescimo
 }
@@ -82,17 +84,32 @@ private enum MedidasDoTitulo {
     static let direitaDoSelo: CGFloat = 34
 }
 
+/// Espaço fixo do letreiro da música na pílula fechada: capa mini, folga e a janela do texto que rola.
+public enum MedidasDoLetreiro {
+    public static let capa: CGFloat = 16
+    public static let folga: CGFloat = 6
+    public static let janela: CGFloat = 118
+    public static var largura: CGFloat { capa + folga + janela }
+    /// O que o letreiro soma à faixa direita (largura + o espaçamento da faixa).
+    public static var naFaixa: CGFloat { largura + 10 }
+    /// O que as barrinhas (modo reunião) somam à faixa direita.
+    public static let barrinhasNaFaixa: CGFloat = 26
+}
+
 /// Largura da pílula com o título: cresce com os caracteres, nunca abaixo da largura sem título nem acima de 640.
-/// Com notch, o título fica à direita dele e a pílula cresce simétrica.
+/// Com notch, o título fica à direita dele e a pílula cresce simétrica. `direitaDaMusica` é o que a música
+/// ocupa na faixa direita: o letreiro (`MedidasDoLetreiro.naFaixa`) ou as barrinhas.
 public func larguraFechada(
-    comAviso: Bool, comCota: Bool, comSelo: Bool = false, caracteresDoTitulo: Int, notch: CGFloat
+    comAviso: Bool, comCota: Bool, comSelo: Bool = false, comMusica: Bool = false,
+    direitaDaMusica: CGFloat = MedidasDoLetreiro.barrinhasNaFaixa, caracteresDoTitulo: Int, notch: CGFloat
 ) -> CGFloat {
-    let base = larguraFechada(comAviso: comAviso, comCota: comCota, comSelo: comSelo)
-    guard caracteresDoTitulo > 0 else { return base }
+    let base = larguraFechada(comAviso: comAviso, comCota: comCota, comSelo: comSelo, comMusica: comMusica)
+    guard caracteresDoTitulo > 0 || comMusica else { return base }
     let texto = CGFloat(caracteresDoTitulo) * MedidasDoTitulo.porCaractere
     let direita = MedidasDoTitulo.direitaBase + (comAviso ? MedidasDoTitulo.direitaDoAviso : 0)
         + (comCota ? MedidasDoTitulo.direitaDaCota : 0)
         + (comSelo ? MedidasDoTitulo.direitaDoSelo : 0)
+        + (comMusica ? direitaDaMusica : 0)
     let bruta = notch > 0
         ? 2 * (notch / 2 + MedidasDoTitulo.folgaDoNotch + texto + direita)
         : MedidasDoTitulo.inicioSemNotch + texto + direita

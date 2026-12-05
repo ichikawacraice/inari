@@ -9,6 +9,8 @@ public enum Reacao: String, Sendable, CaseIterable {
     case acenarTchau, cansada, resmungoFalando, escondendo, trocarChapeu, lendoNotinha
     case bocejo, cocarOrelha, farejar, espiar, pensar, ouvirMusica, acordar
     case digitarSozinha
+    /// Base enquanto toca música (INA-F53): de fone, repete a dancinha com notas a cada volta.
+    case dancarComMusica
     // Arte v1.5 (INA-F38): poses novas dos roteiros.
     case trocarAcessorio, pulinho, abracarCoracao, admirar, dancinha, espreguicar
     /// Batida de olhar, vista ou pausa de um roteiro (INA-F38): a tela mostra `HumorDaRaposinha.cena`.
@@ -33,7 +35,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
              .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha,
-             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar:
+             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar, .dancarComMusica:
             "00-repouso"
         }
     }
@@ -73,7 +75,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .pulinho: "pulinho"
         case .abracarCoracao: "abracando-coracao"
         case .admirar: "admirando"
-        case .dancinha: "dancinha"
+        case .dancinha, .dancarComMusica: "dancinha"
         case .espreguicar: "espreguicando"
         default: nil
         }
@@ -89,6 +91,8 @@ public enum Reacao: String, Sendable, CaseIterable {
     public static let duracaoDoImpaciente: TimeInterval = 3
     public static let duracaoDaMusica: TimeInterval = 20
     public static let duracaoDeDigitarSozinha: TimeInterval = 8
+    /// Dez voltas da dancinha (8 quadros × 160 ms) por ciclo da base com música.
+    public static let duracaoDaDancaComMusica: TimeInterval = 12.8
 
     /// Quadro da cara brava (resmungo) e da cara triste (triste) que fica no ar entre uma ação e outra.
     static let poseSustentada = 3
@@ -121,6 +125,8 @@ public enum Reacao: String, Sendable, CaseIterable {
             [FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: Self.duracaoDaMusica), Self.reservaParada]
         case .digitarSozinha:
             [FonteDeReacao(sequencia: "digitando", duracaoAlvo: Self.duracaoDeDigitarSozinha), Self.reservaParada]
+        case .dancarComMusica:
+            [FonteDeReacao(sequencia: "dancinha", duracaoAlvo: Self.duracaoDaDancaComMusica), Self.reservaParada]
         case .digitando, .ampulheta, .dormindo, .assustada, .surpresa, .acenarTchau, .cansada, .resmungoFalando,
              .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar, .espiar, .pensar, .acordar,
              .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar:
@@ -141,7 +147,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .digitando, .ampulheta, .dormindo, .impaciente, .assustada, .surpresa, .acenarTchau, .cansada,
              .resmungoFalando, .escondendo, .trocarChapeu, .lendoNotinha, .bocejo, .cocarOrelha, .farejar,
              .espiar, .pensar, .ouvirMusica, .acordar, .digitarSozinha,
-             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar:
+             .trocarAcessorio, .pulinho, .abracarCoracao, .admirar, .dancinha, .espreguicar, .dancarComMusica:
             ["v13-repouso.png", "00-repouso.png"]
         default:
             // A pose do kit vem do catálogo (`TocadorDeReacao.parada(reacao:url:catalogo:)`); aqui, o PNG antigo de reserva.
@@ -248,7 +254,10 @@ public struct HumorDaRaposinha: Sendable {
     private var repeticao = 0
     private var fila: [Batida] = []
     private var roteiroAtivo = false
+    private var tocandoMusica = false
     private var acessorioDaCena: Acessorio?
+    /// Sobe a cada efeito e nunca volta, nem quando a interrupção zera `efeito`: a tela toca de novo.
+    private var numeroDoEfeito = 0
     public private(set) var fimDaBirra: Date?
 
     /// Muda a cada reação nova, inclusive quando o mesmo lembrete ou aviso toca de novo: é o que a tela observa.
@@ -278,7 +287,8 @@ public struct HumorDaRaposinha: Sendable {
         if base == .dormindo { return [.gorro] }
         // A arte de trocar de chapéu já traz o chapéu desenhado.
         if atual == .trocarChapeu { return [] }
-        let pecas = look?.pecas ?? []
+        var pecas = look?.pecas ?? []
+        if tocandoMusica, !pecas.contains(where: \.ehFone) { pecas = RegrasDeEncaixe.vestindo(.fone, sobre: pecas) }
         guard let cena = acessorioDaCena else { return pecas }
         return RegrasDeEncaixe.vestindo(cena, sobre: pecas)
     }
@@ -301,7 +311,14 @@ public struct HumorDaRaposinha: Sendable {
         }
         if fimDaBirra != nil { atual = .brava; return }
         let proximo = lembretes.first { $0 != ultimoLembrete } ?? lembretes.first
-        guard let proximo else { atual = base; return }
+        guard let proximo else {
+            atual = base
+            if base == .dancarComMusica {
+                repeticao += 1
+                tocarNotas()
+            }
+            return
+        }
         tocarLembrete(proximo)
     }
 
@@ -316,6 +333,7 @@ public struct HumorDaRaposinha: Sendable {
     private var baseSemSono: Reacao {
         if esperando { return .ampulheta }
         if haPendencia { return .ouvindo }
+        if tocandoMusica { return .dancarComMusica }
         if !sessoesTrabalhando.isEmpty { return .digitando }
         return cotaPerto ? .triste : .repouso
     }
@@ -361,6 +379,19 @@ public struct HumorDaRaposinha: Sendable {
     public mutating func esperandoNoApp(_ sim: Bool) {
         esperando = sim
         recalcularBase()
+    }
+
+    /// A música começou ou parou de tocar (INA-F53). Tocando, a base vira `.dancarComMusica` (abaixo da
+    /// ampulheta e do ouvindo) e o fone entra em `pecasVisiveis`; as notas sobem ao entrar e a cada volta.
+    public mutating func musicaMudou(dancando: Bool) {
+        guard dancando != tocandoMusica else { return }
+        tocandoMusica = dancando
+        recalcularBase()
+        if dancando, base == .dancarComMusica, atual == .dancarComMusica { tocarNotas() }
+    }
+
+    private mutating func tocarNotas() {
+        dispararEfeito(.notas)
     }
 
     private mutating func recalcularBase() {
@@ -485,7 +516,7 @@ public struct HumorDaRaposinha: Sendable {
             let batida = fila.removeFirst()
             switch batida {
             case .efeito(let e):
-                efeito = ToqueDeEfeito(efeito: e, numero: (efeito?.numero ?? 0) + 1)
+                dispararEfeito(e)
             case .vestir(let a):
                 acessorioDaCena = a
             case .tirar:
@@ -509,6 +540,11 @@ public struct HumorDaRaposinha: Sendable {
         }
         largarRoteiro()
         voltarAoRepouso()
+    }
+
+    private mutating func dispararEfeito(_ e: Efeito) {
+        numeroDoEfeito += 1
+        efeito = ToqueDeEfeito(efeito: e, numero: numeroDoEfeito)
     }
 
     /// Fim ou interrupção: some a fila, a cena e o acessório da cena. Só a interrupção (evento, clique, base)

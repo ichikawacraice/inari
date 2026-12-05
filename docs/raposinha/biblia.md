@@ -142,6 +142,14 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 troux
 | plim | olha para cima, brilho de ideia, pulinho | rara |
 | arco-iris | olha para cima, arco-íris sobre a cabeça, pulinho | épica |
 
+### Dançando com a música (base, não roteiro)
+
+Com música tocando em qualquer app (INA-F53), a base vira `.dancarComMusica`: fone na cabeça (o look já de fone fica
+como está) e a sequência `dancinha` em laço, 8 quadros de 160 ms (12,8 s por volta, ritmo fixo: o sistema não diz o
+BPM), com notas musicais ao entrar e a cada volta. Prioridade: ampulheta > ouvindo > **música** > digitando > triste >
+repouso. Pausada há 10 s, ela tira o fone e volta ao repouso. Aviso e reação passam na frente como sempre; a regra 4
+(silêncio quando ninguém vê) vale também aqui.
+
 ### Acrescentar um roteiro
 
 1. Uma linha no `CatalogoDeRoteiros.todos`: `id`, batidas, peso, raridade, cooldown, condições (`Condicao`).

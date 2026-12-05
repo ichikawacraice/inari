@@ -74,6 +74,26 @@ import Testing
         #expect(larguraFechada(comAviso: true, comCota: false, comSelo: true, caracteresDoTitulo: 40, notch: 0) == 388)
     }
 
+    @Test func musicaContaComoElemento() {
+        #expect(
+            larguraFechada(comAviso: true, comCota: false, comMusica: true)
+                == larguraFechada(comAviso: true, comCota: true))
+        #expect(larguraFechada(comAviso: false, comCota: false, comMusica: true) == MedidasDaIlha.larguraFechada)
+    }
+
+    /// O letreiro tem espaço fixo: com título, soma a largura dele à faixa direita; sem título, cabe na base.
+    @Test func letreiroDaMusicaTemEspacoFixo() {
+        #expect(MedidasDoLetreiro.largura == 140)
+        let semTitulo = larguraFechada(
+            comAviso: false, comCota: true, comMusica: true, direitaDaMusica: MedidasDoLetreiro.naFaixa,
+            caracteresDoTitulo: 0, notch: 0)
+        #expect(semTitulo == 340)
+        let comTitulo = larguraFechada(
+            comAviso: true, comCota: false, comMusica: true, direitaDaMusica: MedidasDoLetreiro.naFaixa,
+            caracteresDoTitulo: 40, notch: 0)
+        #expect(comTitulo == 354 + MedidasDoLetreiro.naFaixa)
+    }
+
     @Test func larguraFechadaComTitulo() {
         for notch: CGFloat in [0, 200] {
             #expect(larguraFechada(comAviso: true, comCota: false, caracteresDoTitulo: 0, notch: notch) == 300)

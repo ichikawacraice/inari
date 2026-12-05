@@ -27,6 +27,7 @@ private struct SecaoIlhaView: View {
                 } else {
                     LabeledContent("Discreta ao compartilhar a tela", value: "indisponível nesta versão do macOS")
                 }
+                Toggle("Mostrar a música tocando", isOn: $modelo.ajustes.musica)
             }
         }
         .formStyle(.grouped)

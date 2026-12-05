@@ -18,6 +18,8 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public var atalho: AtalhoDaIlha = .controleOpcaoI
     /// Ilha discreta sozinha quando a tela é gravada ou compartilhada (INA-F49).
     public var reuniaoAutomatica = true
+    /// Mostra a música tocando na ilha e deixa a raposinha dançar (INA-F53).
+    public var musica = true
 
     /// O pedido de permissão de Acessibilidade já apareceu uma vez.
     public var pediuAcessibilidade = false
@@ -30,7 +32,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, pediuAcessibilidade, retomarPorCota
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota
     }
 
     public init(from decoder: Decoder) throws {
@@ -49,6 +51,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         github = try c.decodeIfPresent(Bool.self, forKey: .github) ?? p.github
         atalho = (try? c.decodeIfPresent(AtalhoDaIlha.self, forKey: .atalho)) ?? p.atalho
         reuniaoAutomatica = try c.decodeIfPresent(Bool.self, forKey: .reuniaoAutomatica) ?? p.reuniaoAutomatica
+        musica = try c.decodeIfPresent(Bool.self, forKey: .musica) ?? p.musica
         pediuAcessibilidade = try c.decodeIfPresent(Bool.self, forKey: .pediuAcessibilidade) ?? p.pediuAcessibilidade
         retomarPorCota = try c.decodeIfPresent(Bool.self, forKey: .retomarPorCota) ?? p.retomarPorCota
     }
@@ -67,6 +70,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(github, forKey: .github)
         try c.encode(atalho, forKey: .atalho)
         try c.encode(reuniaoAutomatica, forKey: .reuniaoAutomatica)
+        try c.encode(musica, forKey: .musica)
         try c.encode(pediuAcessibilidade, forKey: .pediuAcessibilidade)
         try c.encode(retomarPorCota, forKey: .retomarPorCota)
     }

@@ -31,6 +31,15 @@ import Testing
         #expect(!volta.retomarPorCota)
     }
 
+    @Test func musicaVemLigadaEAusenteVaiParaOPadrao() throws {
+        #expect(AjustesDoInari().musica)
+        #expect(try decodificar("{}").musica)
+        var a = AjustesDoInari()
+        a.musica = false
+        let volta = try JSONDecoder().decode(AjustesDoInari.self, from: JSONEncoder().encode(a))
+        #expect(!volta.musica)
+    }
+
     @Test func padroes() {
         let a = AjustesDoInari()
         #expect(a.modo == .normal)
