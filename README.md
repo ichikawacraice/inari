@@ -83,6 +83,15 @@ Para acrescentar uma seção: crie `Sources/Inari/Configuracoes/Secao<Nome>.swif
 - A identidade local não é da Apple: em outro Mac o Gatekeeper pede confirmação, como no ad hoc.
 - Backups no mesmo segundo falham; a gravação do `settings.json` pelo Claude Code ao mesmo tempo que o Inari pode perder uma das duas.
 
+## Apoie o Inari
+
+Se este projeto te ajuda, você pode apoiar o trabalho:
+
+- **GitHub Sponsors:** [github.com/sponsors/ichikawacraice](https://github.com/sponsors/ichikawacraice) (cartão, de qualquer país; avulso ou mensal).
+- **Pix:** chave aleatória `958e7deb-7a3b-4ebe-a67d-814492f398b7`.
+
+Qualquer valor ajuda. Obrigado! 🧡
+
 ## Desenvolver
 
 - Ícone: `scripts/icone/AppIcon.icns`, gerado de `scripts/icone/raposinha-1024.png` por `swift scripts/icone/gerar-icone.swift scripts/icone/raposinha-1024.png scripts/icone/AppIcon.icns`. Trocou a arte, gere de novo e faça commit do `.icns`.
