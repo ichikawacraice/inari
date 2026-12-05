@@ -67,6 +67,9 @@ struct AjustesView: View {
                         .foregroundStyle(Paleta.secundario)
                 }
             }
+            linha("Música tocando") {
+                Chave(ligada: $modelo.ajustes.musica, rotulo: "Mostrar a música tocando na ilha")
+            }
         }
     }
 

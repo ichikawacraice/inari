@@ -26,6 +26,7 @@ final class ModeloDoApp {
             if ajustes.atalho != oldValue.atalho { aoMudarAtalho(ajustes.atalho) }
             repassarLimiteDaSugestao()
             github.ligado = ajustes.github
+            if ajustes.musica != oldValue.musica { musica.ligar(ajustes.musica) }
         }
     }
     /// O app tem a permissão de Acessibilidade: o cartão de sessão sugerida ganha os botões do app (INA-F19).
@@ -87,6 +88,8 @@ final class ModeloDoApp {
     let github = ModeloDoGitHub()
     /// Retomar as sessões paradas por cota quando ela volta (INA-F47).
     let retomada = ModeloDeRetomada(enviador: EnviadorDoClaude(), arquivo: Caminhos.paradasPorCota, ligado: { false })
+    /// A música tocando (INA-F53): leitor do sistema e reserva por notificações.
+    let musica = ModeloDaMusica()
 
     @ObservationIgnored private let coordenador = Coordenador()
     @ObservationIgnored private var servidor: ServidorDeSocket?
@@ -342,6 +345,8 @@ final class ModeloDoApp {
                 self.renovarLookSeVenceu(em: agora)
             }
         }
+        musica.aoMudarDanca = { [weak self] in self?.humor.musicaMudou(dancando: $0) }
+        musica.ligar(ajustes.musica)
         leituraDaReuniao = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.passoDaReuniao)
@@ -441,6 +446,7 @@ final class ModeloDoApp {
         sinais?.cancel()
         relogioDoSono?.cancel()
         leituraDaReuniao?.cancel()
+        musica.ligar(false)
         servidor?.parar()
     }
 
