@@ -64,31 +64,54 @@ import Testing
         #expect(abs(soma - 2.24) < 1e-9)
     }
 
-    /// Brava (birra) e triste (cota perto) ficam no ar sem prazo: laço vivo, nunca o último quadro parado.
+    /// Brava (birra) e triste (cota perto) ficam no ar sem prazo: laço vivo do kit com a ação de vez em quando.
     @Test func estadosSustentadosFicamVivosEmLaco() throws {
         let catalogo = try #require(Self.catalogo)
-        for (reacao, nome) in [(Reacao.brava, "resmungo"), (.triste, "triste")] {
+        for (reacao, nomeDoLaco, nomeDaAcao) in [
+            (Reacao.brava, "brava-em-repouso", "resmungo"), (.triste, "triste-em-repouso", "triste"),
+        ] {
             let aberta = try #require(TocadorDeReacao.abrir(reacao.fontes, url: Self.url, catalogo: catalogo))
-            #expect(aberta.fonte.sequencia == nome, "\(reacao)")
+            #expect(aberta.fonte.sequencia == nomeDoLaco, "\(reacao)")
             #expect(aberta.laco, "\(reacao)")
-            let sequencia = try #require(catalogo[nome])
-            let (ida, ciclo) = try #require(RitmoDoApp.sustentado(sequencia, pose: 3))
-            #expect(ida.map(\.quadro) == [0, 1, 2], "\(reacao)")
-            // O ciclo parte da pose, passa pela ação e volta para perto da pose.
-            #expect(ciclo.first?.quadro == 3)
-            #expect(ciclo.first?.duracao == RitmoDoApp.pausaDaPose)
-            #expect(ciclo.contains { $0.quadro == 7 })
-            #expect(ciclo.last?.quadro == 4)
-            let acao = ciclo.filter { (5...7).contains($0.quadro) }.reduce(0) { $0 + $1.duracao }
-            #expect(acao >= RitmoDoApp.sustentacao)
-            #expect(aberta.quadros.quantidade == ida.count + ciclo.count)
+            let laco = try #require(catalogo[nomeDoLaco])
+            let acao = try #require(catalogo[nomeDaAcao])
+            let (ida, ciclo) = try #require(RitmoDoApp.repousoComAcao(
+                laco: laco, nomeDoLaco: nomeDoLaco, acao: acao, nomeDaAcao: nomeDaAcao, pose: 3
+            ))
+            #expect(ida.map(\.arquivo) == ["01.png", "02.png", "03.png"].map { "\(nomeDaAcao)/\($0)" }, "\(reacao)")
+            let n = laco.quadros.count
+            let passosDoLaco = n * RitmoDoApp.lacosEntreAcoes
+            let doLaco = ciclo.prefix(passosDoLaco)
+            let esperados = (0..<RitmoDoApp.lacosEntreAcoes).flatMap { _ in
+                laco.quadros.indices.map { "\(nomeDoLaco)/\(laco.quadros[$0])" }
+            }
+            #expect(doLaco.map(\.arquivo) == esperados, "\(reacao)")
+            let duracoes = (0..<RitmoDoApp.lacosEntreAcoes).flatMap { _ in laco.duracoesMs.map { Double($0) / 1000 } }
+            #expect(doLaco.map(\.duracao) == duracoes, "\(reacao)")
+            let resto = ciclo.dropFirst(passosDoLaco).map(\.arquivo)
+            #expect(resto.contains("\(nomeDaAcao)/08.png"), "\(reacao)")
+            #expect(ciclo.last?.arquivo == "\(nomeDaAcao)/05.png", "\(reacao)")
+            #expect(aberta.quadros.quantidade == ida.count + ciclo.count, "\(reacao)")
         }
     }
 
-    @Test func paradaDoSustentadoEhAPose() throws {
+    @Test func repousoSemAcaoCaiNoSustentado() throws {
+        let real = try #require(Self.catalogo)
+        let semLaco = CatalogoDoKit(["resmungo": try #require(real["resmungo"])])
+        let aberta = try #require(TocadorDeReacao.abrir(Reacao.brava.fontes, url: Self.url, catalogo: semLaco))
+        #expect(aberta.fonte == FonteDeReacao(sequencia: "resmungo", pose: 3))
+        let semKit = try #require(TocadorDeReacao.abrir(
+            Reacao.brava.fontes, url: { $0 == "kit" || $0 == "kit/resmungo" ? nil : Self.url($0) }, catalogo: real
+        ))
+        #expect(semKit.fonte.arquivo == "07-resmungo.webp")
+    }
+
+    @Test func paradaDoSustentadoEhOQuadroUmDoLaco() throws {
         let catalogo = try #require(Self.catalogo)
         let parada = try #require(TocadorDeReacao.parada(reacao: .brava, url: Self.url, catalogo: catalogo))
-        let pose = try #require(AnimacaoWebP(url: Self.pasta.appendingPathComponent("kit/resmungo/04.png"))?.proximo()?.imagem)
+        let pose = try #require(
+            AnimacaoWebP(url: Self.pasta.appendingPathComponent("kit/brava-em-repouso/01.png"))?.proximo()?.imagem
+        )
         #expect(parada.dataProvider?.data as Data? == pose.dataProvider?.data as Data?)
     }
 

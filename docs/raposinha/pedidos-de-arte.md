@@ -1,7 +1,8 @@
 # Pedidos de arte da raposinha
 
 Arte que falta para a raposinha viva (INA-F38). Cada pedido traz o nome do arquivo e o prompt pronto para colar no
-gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 (04/12/2026) e já estão no app; P5, P6 e P7 estão pedidos. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
+gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 e P5 a P7 na arte v1.6, junto com o fone v2 (todos em 04/12/2026); tudo já está
+no app. Não há pedido aberto. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
 
 ## Como devolver
 
@@ -109,10 +110,17 @@ Ressalvas do Codex (usáveis, ligadas assim mesmo; só vale refazer se incomodar
 | `dancinha/` | 8 | Balança a cabeça de um lado para o outro no ritmo, olhos fechados, sorriso; patinhas batendo alternadas. |
 | `espreguicando/` | 6 | Estica as duas patinhas para cima, boca de bocejo, volta ao repouso. |
 
-## P5 · Acessórios novos nas outras vistas (30 imagens)
+## P5 · Acessórios novos nas outras vistas (30 imagens) · entregue na v1.6 (04/12/2026)
 
-Os dez acessórios do P2 só têm frente e ¾; de perfil e de costas eles somem com um fade, e o diretor não sorteia a
-`voltinha` com eles. Com estas imagens, os dez passam a aparecer em todas as vistas. Mesmo formato e mesmos prompts do
+Antes desta entrega os dez acessórios do P2 só tinham frente e ¾. Agora aparecem em todas as vistas, e a `voltinha`
+sai com eles (INA-F54).
+
+Ressalvas do Codex (usáveis, ligadas assim mesmo): `laco-na-orelha-perfil-esq` mostra o laço só em parte (está na orelha
+mais distante) e `laco-na-orelha-costas` só uma dobra junto à orelha direita; em `flor-na-orelha-perfil-dir` a orelha
+distante encobre parte das pétalas; `tiara-de-estrelas-perfil-dir` tem a curva lateral mais longa que a do perfil
+esquerdo. As outras 26 estão ok.
+
+Pedido original: Mesmo formato e mesmos prompts do
 P1: para cada acessório, três arquivos `<nome>-perfil-esq.png`, `<nome>-perfil-dir.png` e `<nome>-costas.png`
 (`<nome>` = o arquivo do P2 sem `.png`). Anexe a vista correspondente (`modelo/vista-perfil-esq.png`,
 `vista-perfil-dir.png`, `vista-costas.png`) e o PNG frontal do acessório.
@@ -130,9 +138,14 @@ P1: para cada acessório, três arquivos `<nome>-perfil-esq.png`, `<nome>-perfil
 | `chapeu-de-aniversario` | cone levemente torto, pompom na ponta |
 | `fone-de-gatinho` | concha na orelha do lado de quem olha, orelhinha de gato por cima; de costas, as duas conchas |
 
-## P6 · Brava e triste em repouso vivo (2 laços)
+## P6 · Brava e triste em repouso vivo (2 laços) · entregue na v1.6 (04/12/2026)
 
-Hoje a brava (birra de 2 min) e a triste (cota perto do fim) se mantêm vivas com o que já existe: o corpo respira por
+Ligado na INA-F54: a brava e a triste ficam no laço do kit e, a cada três voltas, tocam a ação antiga (bufo, lágrima).
+Ressalvas do Codex: a subida das bochechas da brava no quadro 02 não deu exatamente 4 px; o olhar lateral (04) é
+discreto; na triste a respiração é discreta e as orelhas descem cerca de 6 px nos quadros 06–07, com variação entre os
+lados. O quadro 08 é igual ao 01 nos dois laços.
+
+Pedido original: hoje a brava (birra de 2 min) e a triste (cota perto do fim) se mantêm vivas com o que já existe: o corpo respira por
 baixo, a cara fica no quadro 04 de `resmungo/` ou de `triste/` por 2,5 s e de tempo em tempo repete a ação do
 kit (bufar com fumacinha; lágrima). Funciona, mas a cara fica parada entre uma ação e outra. Com estes dois laços,
 ela pisca, olha para os lados e mexe o rabo sem sair do humor.
@@ -146,7 +159,13 @@ manifesto (o último quadro emenda no primeiro). Anexe a referência, `quadros/r
 | `brava-em-repouso/` | 8 | Mesma cara de `resmungo/04` (sobrancelhas franzidas, boca fechada torta) do começo ao fim. Quadros 1–2: parada, respirando (bochechas sobem 4 px no 2). Quadro 3: pisca brava (pálpebras a meio, sobrancelhas ainda franzidas). Quadros 4–5: olha de lado para a esquerda de quem vê, desconfiada, e volta. Quadros 6–7: rabo bate uma vez atrás do corpo (aparece à direita de quem vê). Quadro 8: igual ao 1. Sem fumacinha, sem lágrima. |
 | `triste-em-repouso/` | 8 | Mesma cara de `triste/04` (sobrancelhas caídas, boquinha para baixo). Quadros 1–2: respirando devagar, orelhas um pouco caídas. Quadro 3: pisca lenta. Quadros 4–5: olha para baixo e volta. Quadros 6–7: orelhas descem 6 px e sobem. Quadro 8: igual ao 1. Sem lágrima (a lágrima fica na sequência `triste`). |
 
-## P7 · Peças das datas comemorativas (7 imagens, só frente)
+## P7 · Peças das datas comemorativas (7 imagens, só frente) · entregue na v1.6 (04/12/2026)
+
+As sete chegaram sem ressalvas e com a conferência de encaixe feita pelo Codex (75 pares, nenhum pixel em comum).
+Entram no sorteio sozinhas desde a importação; `ArteDoLookTests` confere com a arte real que cada data veste a sua
+peça e que as peças das datas não colidem com nada que a regra deixa juntar, fora o fone (que se desenha por cima).
+
+Pedido original:
 
 Desde a INA-F44 o acessório do dia virou um **look do dia**: uma peça por encaixe (topo da cabeça, olhos, orelha,
 pescoço, ouvidos), às vezes duas peças juntas, e nas datas comemorativas ela veste a peça da data (bíblia, "Look do
@@ -178,12 +197,21 @@ Depois de importar: o arquivo já está ligado no código (`Acessorio` e `Calend
 sozinha assim que o PNG existe em `kit/acessorios/`. Confira na ilha forçando a data
 (`INARI_DATA_DA_RAPOSINHA=2027-06-12`, bíblia "Calendário").
 
+## Fone v2 · entregue em 04/12/2026
+
+O fone de ouvido foi refeito maior, de concha (conchas azul-índigo, almofadas lilás, arco acolchoado), nas quatro
+vistas, com os mesmos nomes de arquivo; só a troca do PNG. Os antigos ficaram no kit em `acessorios/_antigos/` (não
+entram no app). Ressalva do Codex: a concha do perfil esquerdo chega a ~223 px na parte mais larga, e os perfis têm
+pequenas diferenças na curva do arco.
+
 ## Depois de importar
 
-- P5: importar com `scripts/importar-modelo-do-kit.sh`, passar `temTodasAsVistas` para os casos novos em `Acessorio`
-  (`GuardaRoupa.swift`) e ajustar o teste `arquivoPorVista`.
+- P5 (feito na v1.6): importar com `scripts/importar-modelo-do-kit.sh`, passar `temTodasAsVistas` para os casos novos
+  em `Acessorio` (`GuardaRoupa.swift`) e ajustar o teste `arquivoPorVista`.
 - P2 (já feito na v1.5, vale para acessório novo): caso novo em `Acessorio` + peso no `GuardaRoupa.sortear` (+ teste de pesos).
 - P3: caso novo em `Efeito` + roteiro que o use.
 - P4: `Reacao` com a sequência + roteiro no `CatalogoDeRoteiros`.
-- P6: em `Reacao.fontes`, `.brava` e `.triste` passam a usar `FonteDeReacao(sequencia: "brava-em-repouso")` e
-  `"triste-em-repouso"` (laço do kit), com o `pose:` atual de reserva; o bufar e a lágrima entram como roteiro da birra.
+- P6 (feito na v1.6): `.brava` e `.triste` usam `FonteDeReacao(sequencia: "brava-em-repouso", acaoDe: "resmungo",
+  poseDaAcao: 3)` (e `"triste-em-repouso"`/`"triste"`): o laço do kit, e a cada `RitmoDoApp.lacosEntreAcoes` voltas a
+  ação da sequência antiga; o laço montado sobre o quadro 04 ficou de reserva. Sequência nova importa com
+  `scripts/importar-sequencias-do-kit.sh <kit> <nome>`.

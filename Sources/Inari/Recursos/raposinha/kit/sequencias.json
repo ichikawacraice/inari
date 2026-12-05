@@ -210,6 +210,29 @@
       "12.png"
     ]
   },
+  "brava-em-repouso": {
+    "duracoesMs": [
+      480,
+      420,
+      95,
+      240,
+      200,
+      135,
+      130,
+      420
+    ],
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
   "cansada-suando": {
     "acao": [
       5,
@@ -1034,6 +1057,29 @@
       "10.png",
       "11.png",
       "12.png"
+    ]
+  },
+  "triste-em-repouso": {
+    "duracoesMs": [
+      540,
+      480,
+      130,
+      300,
+      225,
+      260,
+      235,
+      460
+    ],
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
     ]
   },
   "trocando-de-acessorio": {

@@ -20,6 +20,19 @@ import Foundation
     /// Laço com `entrada`: a primeira fonte é entrada + ciclo; `reabrir` devolve só o ciclo.
     public static func abrir(_ fontes: [FonteDeReacao], url: (String) -> URL?, catalogo: CatalogoDoKit?) -> Aberta? {
         for fonte in fontes {
+            if let nome = fonte.sequencia, let nomeDaAcao = fonte.acaoDe, let pose = fonte.poseDaAcao {
+                // Repouso vivo: laço e ação são subpastas de `kit`, então os arquivos levam o prefixo da sequência.
+                guard let laco = catalogo?[nome], let acao = catalogo?[nomeDaAcao], let pasta = url("kit"),
+                      let vivo = RitmoDoApp.repousoComAcao(
+                          laco: laco, nomeDoLaco: nome, acao: acao, nomeDaAcao: nomeDaAcao, pose: pose
+                      ),
+                      let png = QuadrosPNG(pasta: pasta, roteiro: vivo.ida + vivo.ciclo)
+                else { continue }
+                return Aberta(
+                    fonte: fonte, quadros: png, laco: true, suave: false,
+                    reabrir: { QuadrosPNG(pasta: pasta, roteiro: vivo.ciclo) }
+                )
+            }
             if let nome = fonte.sequencia {
                 guard let sequencia = catalogo?[nome], let pasta = url("kit/\(nome)") else { continue }
                 if let pose = fonte.pose, let vivo = RitmoDoApp.sustentado(sequencia, pose: pose) {

@@ -48,11 +48,13 @@ public enum Acessorio: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Só os quatro acessórios originais têm arte de perfil e de costas.
+    /// Só as peças das datas (P7) não têm arte de perfil e de costas.
     public var temTodasAsVistas: Bool {
         switch self {
-        case .fone, .oculos, .coroa, .gorro: true
-        default: false
+        case .oculosDeAnoNovo, .mascaraDeCarnaval, .serpentina, .orelhasDeCoelho, .chapeuDePalha, .lencoXadrez,
+            .oculosDeCoracao:
+            false
+        default: true
         }
     }
 

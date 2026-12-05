@@ -161,9 +161,17 @@ import Testing
         #expect(h.reacao == .repouso)
     }
 
-    @Test func bravaUsaAPoseDoResmungo() {
-        #expect(Reacao.brava.fontes.first == FonteDeReacao(sequencia: "resmungo", pose: 3))
-        #expect(Reacao.triste.fontes.first == FonteDeReacao(sequencia: "triste", pose: 3))
+    @Test func bravaETristeUsamOLacoDoKit() {
+        #expect(Reacao.brava.fontes == [
+            FonteDeReacao(sequencia: "brava-em-repouso", acaoDe: "resmungo", poseDaAcao: 3),
+            FonteDeReacao(sequencia: "resmungo", pose: 3),
+            FonteDeReacao("07-resmungo.webp"),
+        ])
+        #expect(Reacao.triste.fontes == [
+            FonteDeReacao(sequencia: "triste-em-repouso", acaoDe: "triste", poseDaAcao: 3),
+            FonteDeReacao(sequencia: "triste", pose: 3),
+            FonteDeReacao("04-triste.webp"),
+        ])
     }
 
     @Test func piscadaEhUmTrechoSoDoArquivoAntigo() {
@@ -178,7 +186,7 @@ import Testing
         let esperadas: [(Reacao, String, String)] = [
             (.ouvindo, "ouvindo", "03-ouvindo.webp"), (.carinho, "carinho", "06-carinho.webp"),
             (.resmungo, "resmungo", "07-resmungo.webp"), (.comemoracao, "comemoracao", "02-comemoracao.webp"),
-            (.triste, "triste", "04-triste.webp"), (.beberAgua, "bebendo-agua", "09-beber-agua.webp"),
+            (.beberAgua, "bebendo-agua", "09-beber-agua.webp"),
             (.alongar, "levantando-e-alongando", "10-levantar-e-alongar.webp"),
         ]
         for (reacao, nome, webp) in esperadas {
