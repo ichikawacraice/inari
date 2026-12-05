@@ -260,8 +260,9 @@ struct SessoesView: View {
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("etapa atual: \(etapas.first(where: { $0.passo == .agora })?.nome ?? "-")",
-                               "current stage: \(etapas.first(where: { $0.passo == .agora })?.nome ?? "-")"))
+        .accessibilityLabel(etapas.first(where: { $0.passo == .agora }).map {
+            tr("etapa atual: \($0.nome)", "current stage: \($0.nome)")
+        } ?? tr("sem etapa", "no stage"))
     }
 
     private func corDoPasso(_ p: PassoNaEsteira) -> Color {
@@ -316,7 +317,7 @@ struct SessoesView: View {
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(Paleta.secundario)
-                .frame(minHeight: 30)
+                .frame(minHeight: 24)
                 .padding(.horizontal, 12)
                 .contentShape(Rectangle())
             }
@@ -403,7 +404,7 @@ private struct UsoDoComputadorView: View {
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(Paleta.secundario)
-                .frame(minHeight: 30)
+                .frame(minHeight: 24)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

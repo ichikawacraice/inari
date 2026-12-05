@@ -331,3 +331,13 @@ public func atalhosDeHora(agora: Date, calendario: Calendar) -> [AtalhoDeHora]
 - Decisão: escolhida a hora em "Quando ▾ → Escolher hora", o seletor de data fica visível até agendar — sem ele não há como corrigir a hora — custo se errado: o cartão cresce 30 pt.
 - Decisão: o atalho "hoje 22:00" some a partir das 21:00 — com menos de 1 h ele duplica "em 1 h" — custo se errado: falta o atalho entre 21:00 e 22:00.
 - Prova: renders fora da tela (ImageRenderer) de Sessões, Agendar e topo; o build abriu no app, mas a captura de tela real não foi feita (sem permissão de gravação de tela na sessão).
+- Revisão (revisor, diff inteiro): 1 Crítico e 1 Importante corrigidos; menores 3, 4, 10 e 12 corrigidos junto, por custarem uma linha cada.
+  - Crítico: ouvindo, digitando e ampulheta são laços sem `duracaoAlvo` no kit, então a raposinha ficava presa na cena da aba. Agora as cenas são `cenaOuvindo`, `cenaDigitando` e `cenaAmpulheta`, de 3 s. O teste `CenasDeAbaTests.cenaDeAbaTerminaSozinha` lê o `sequencias.json`; antes falhava nas 3 cenas, agora passa.
+  - Importante: a pílula "Para" estourava a largura com título longo. Agora o título é cortado em 24 letras.
+- Decisão: o "Nada agendado." continua só sem pedido e sem marco, como no plano — custo se errado: a aba vazia mostra só o marco da cota.
+- Menor (adiado): Perguntas em laranja no palco quando há abertas (fora do plano, que só põe Avisos em laranja).
+- Menor (adiado): o palco de Contas usa `cotaNaBarra`, que fica nil com "Mostrar cota na barra" desligado.
+- Menor (adiado): a linha do palco "próximo quando a cota renovar · amanhã 14:05" ocupa 2 linhas.
+- Menor (adiado): em inglês, o dia da agenda sai `dd/MM` e o de Sessões `MM/dd`.
+- Menor (adiado): o palco monta um `Calendar` de SP a cada desenho.
+- Menor (adiado): `abaMudou` não reinicia o relógio do sono.

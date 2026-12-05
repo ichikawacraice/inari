@@ -84,6 +84,10 @@ struct AgendaView: View {
         .task { await carregarSessoes() }
     }
 
+    /// Teto do rótulo da pílula "Para": título de sessão longo é cortado em vez de estourar a linha do compor
+    /// (o `.fixedSize()` do menu ignora a largura proposta, então o corte é no texto).
+    private static let letrasNaPilula = 24
+
     private func pilula(_ rotulo: String, prefixo: String? = nil) -> some View {
         HStack(spacing: 4) {
             if let prefixo { Text(prefixo).foregroundStyle(Paleta.secundario) }
@@ -101,7 +105,8 @@ struct AgendaView: View {
     private var nomeDoDestino: String {
         if destino.hasPrefix("s:") {
             let id = String(destino.dropFirst(2))
-            return sessoes.first(where: { $0.sessaoDoApp == id })?.titulo ?? tr("Escolha", "Choose")
+            guard let titulo = sessoes.first(where: { $0.sessaoDoApp == id })?.titulo else { return tr("Escolha", "Choose") }
+            return titulo.count > Self.letrasNaPilula ? titulo.prefix(Self.letrasNaPilula - 1) + "…" : titulo
         }
         if destino.hasPrefix("p:") { return URL(fileURLWithPath: String(destino.dropFirst(2))).lastPathComponent }
         return tr("Escolha", "Choose")
@@ -125,12 +130,13 @@ struct AgendaView: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .frame(maxWidth: 200)
     }
 
     private var pilulaQuando: some View {
         Menu {
             Button(tr("Escolher hora", "Pick a time")) {
+                hora = alvoDaHora
+                escolhido = nil
                 opcao = .hora
                 mostraRelogio = true
             }
@@ -250,6 +256,8 @@ struct AgendaView: View {
         } else {
             recusa = nil
             texto = ""
+            escolhido = nil
+            mostraRelogio = false
         }
     }
 
