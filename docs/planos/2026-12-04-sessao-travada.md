@@ -194,3 +194,6 @@ Detalhe e scripts: `docs/medicoes/2026-12-04-sessao-travada.md`.
 - Decisão: a janela da mesma ação desliza com as últimas 5 rodadas iguais (a executora fixara no início da 1ª) — um laço que começa devagar e acelera tem de alarmar — custo: nenhum; teste `lacoQueAceleraAlarma`.
 - Decisão (executora): com vários erros/ações no conjunto, a frase mostra o menor em ordem alfabética; alarme da sessão vem do primeiro agente em ordem alfabética — custo: frase menos exata em lote misto.
 - Tarefa 1: feita (onda 1, commit da3aac5, `swift test --filter "VigiaDeTravamentoTests|EventoDeHookTests"` → 31 passaram, `swift build` → ok)
+- Decisão (executora): `intervaloDoTique` injetável no init (padrão 15 s); "pedido aberto" = pendência `.permissao`/`.pergunta` da sessão; vigia só registra depois dos guards de id repetido — custo: cartão volta até 15 s depois de a permissão sair.
+- Tarefa 3: feita (onda 2, commit 4b2eb80, `swift test` → 899 passaram, `swift build` → ok)
+- Tarefa 4: feita (onda 3, commits 74834b6 e 9de410a: ADR, medição com scripts, contratos.md)
