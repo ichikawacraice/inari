@@ -66,14 +66,52 @@ struct PilulaFechadaTests {
         #expect(LetreiroDeMusica.deslocamento(em: 5, larguraDoTexto: 100, janela: janela) == 0)
     }
 
-    /// Conta os pixels perto de `Paleta.laranja` (#F47B20).
-    private func pixelsLaranja(_ imagem: CGImage) -> Int {
+    /// O letreiro encosta à direita, antes dos ícones (INA-F61): sem ícones, no canto direito, mesmo com
+    /// nome curto; nunca por baixo do notch.
+    @Test(arguments: [CGFloat(0), 180])
+    func letreiroEncostaNaDireita(notch: CGFloat) throws {
+        let largura = larguraFechada(
+            comAviso: false, comCota: false, comMusica: true, direitaDaMusica: MedidasDoLetreiro.naFaixa,
+            caracteresDoTitulo: 0, notch: notch)
+        let pilula = DireitaDaPilula(
+            titulo: nil, avisos: 0, musica: MusicaNaPilula(texto: "Oi - Eu", capa: nil, soBarrinhas: false),
+            cota: nil, largura: largura, notch: notch, gatilho: 0, reduzirMovimento: true)
+            .frame(width: largura, height: Self.alturaDaPilula)
+            .background(Color.black)
+
+        let renderizador = ImageRenderer(content: pilula)
+        renderizador.scale = 1
+        let colunas = colunasAcesas(try #require(renderizador.cgImage))
+        let ultima = try #require(colunas.last), primeira = try #require(colunas.first)
+        // 14 pt de margem à direita, com folga para o desenho da última letra.
+        #expect(CGFloat(ultima) >= largura - 14 - 4, "o texto termina em \(ultima) de \(largura)")
+        if notch > 0 {
+            #expect(CGFloat(primeira) >= largura / 2 + notch / 2, "começa em \(primeira), sob o notch")
+        }
+    }
+
+    /// Colunas com algum pixel claro sobre o fundo preto.
+    private func colunasAcesas(_ imagem: CGImage) -> [Int] {
+        let dados = pixels(imagem)
+        return (0..<imagem.width).filter { x in
+            (0..<imagem.height).contains { y in dados[(y * imagem.width + x) * 4] > 90 }
+        }
+    }
+
+    private func pixels(_ imagem: CGImage) -> [UInt8] {
         let largura = imagem.width, altura = imagem.height
         var dados = [UInt8](repeating: 0, count: largura * altura * 4)
         let contexto = CGContext(
             data: &dados, width: largura, height: altura, bitsPerComponent: 8, bytesPerRow: largura * 4,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         contexto?.draw(imagem, in: CGRect(x: 0, y: 0, width: largura, height: altura))
+        return dados
+    }
+
+    /// Conta os pixels perto de `Paleta.laranja` (#F47B20).
+    private func pixelsLaranja(_ imagem: CGImage) -> Int {
+        let largura = imagem.width, altura = imagem.height
+        let dados = pixels(imagem)
         var total = 0
         for i in stride(from: 0, to: dados.count, by: 4)
         where dados[i] > 200 && (90...160).contains(dados[i + 1]) && dados[i + 2] < 80 {

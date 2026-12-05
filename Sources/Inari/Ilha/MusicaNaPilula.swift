@@ -41,7 +41,8 @@ struct LetreiroDeMusica: View {
             capa
             janela
         }
-        .frame(width: MedidasDoLetreiro.largura, alignment: .leading)
+        // Encostado à direita, antes dos ícones: nome curto não deixa vão depois dele (INA-F61).
+        .frame(width: MedidasDoLetreiro.largura, alignment: .trailing)
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture(perform: aoTocar)
@@ -96,7 +97,8 @@ struct LetreiroDeMusica: View {
                 texto.truncationMode(.tail)
             }
         }
-        .frame(width: MedidasDoLetreiro.janela, alignment: .leading)
+        // Só o que rola ocupa a janela inteira; parado, o texto fica na própria largura (até a janela).
+        .frame(width: rola ? MedidasDoLetreiro.janela : nil, alignment: .leading)
         .clipped()
         .background(
             texto.fixedSize().hidden()
