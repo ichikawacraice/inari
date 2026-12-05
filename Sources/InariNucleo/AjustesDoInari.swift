@@ -36,12 +36,15 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// Quando o lembrete apareceu (ou começou a contar); `nil` antes disso.
     public var ultimoLembreteDeApoio: Date?
 
+    /// CPU e memória do sistema na pílula fechada (INA-F73).
+    public var usoNaBarra = false
+
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio
+        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra
     }
 
     public init(from decoder: Decoder) throws {
@@ -67,6 +70,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         idioma = (try? c.decodeIfPresent(PreferenciaDeIdioma.self, forKey: .idioma)) ?? p.idioma
         lembrarDeApoiar = try c.decodeIfPresent(Bool.self, forKey: .lembrarDeApoiar) ?? p.lembrarDeApoiar
         ultimoLembreteDeApoio = try c.decodeIfPresent(Date.self, forKey: .ultimoLembreteDeApoio)
+        usoNaBarra = try c.decodeIfPresent(Bool.self, forKey: .usoNaBarra) ?? p.usoNaBarra
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -90,5 +94,6 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(idioma, forKey: .idioma)
         try c.encode(lembrarDeApoiar, forKey: .lembrarDeApoiar)
         try c.encodeIfPresent(ultimoLembreteDeApoio, forKey: .ultimoLembreteDeApoio)
+        try c.encode(usoNaBarra, forKey: .usoNaBarra)
     }
 }
