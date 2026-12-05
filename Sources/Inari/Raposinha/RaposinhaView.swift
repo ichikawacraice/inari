@@ -15,6 +15,8 @@ struct RaposinhaView: View {
     @State private var suave = false
     /// Cabeça do quadro mostrado em relação ao olhar-centro; nil esconde o acessório.
     @State private var ancora: AncoraDaCabeca?
+    /// Patas e objetos da pose que vão por cima do acessório (INA-F75); nil sem nada à frente.
+    @State private var frente: CGImage?
     /// Quadros seguidos em que a medida falhou e a âncora anterior foi mantida.
     @State private var faltasDeAncora = 0
     /// Vista do quadro mostrado; escolhe a arte do acessório (frente fora das vistas).
@@ -65,19 +67,22 @@ struct RaposinhaView: View {
         return max(valor, 1)
     }()
 
-    /// Medida do olhar-centro: tudo é comparado com ela.
-    private static let referencia: MedidaDaCabeca? = {
+    /// O olhar-centro: o modelo sobre o qual a arte dos acessórios foi desenhada.
+    private static let modelo: CGImage? = {
         guard let base = Bundle.module.resourceURL else { return nil }
         let u = base.appendingPathComponent("\(subpasta)/\(quadroDeReferencia)")
-        return AnimacaoWebP(url: u)?.proximo().map { MedidorDaCabeca.medir($0.imagem) }
+        return AnimacaoWebP(url: u)?.proximo()?.imagem
     }()
+
+    /// Medida do olhar-centro: tudo é comparado com ela.
+    private static let referencia: MedidaDaCabeca? = modelo.map { MedidorDaCabeca.medir($0) }
 
     var body: some View {
         Group {
             if let quadro {
                 // Corpo vivo por baixo; os gestos (INA-F17) se somam por cima.
                 CorpoVivoView(
-                    quadro: quadro, ancora: ancora, acessorio: acessorioDaCena, efeito: efeitoDaCena,
+                    quadro: quadro, ancora: ancora, acessorio: acessorioDaCena, frente: frente, efeito: efeitoDaCena,
                     reduzirMovimento: reduzirMovimento,
                     transicao: suave && !reduzirMovimento ? Self.dissolve : 0
                 )
@@ -136,9 +141,14 @@ struct RaposinhaView: View {
 
     /// Mostra o quadro e mede a cabeça dele; vista sem acessório (perfil, costas) deixa a âncora nula.
     /// Sem acessório na cena não mede. Um quadro solto sem âncora segura a anterior por poucos quadros.
-    private func mostrar(_ imagem: CGImage, comAcessorio: Bool = true, vista: Vista = .frente) {
+    /// `comFrente`: quadro de sequência do kit, que pode trazer patas ou objeto à frente do acessório (INA-F75);
+    /// os quadros do modelo (olhares, vistas) não trazem e a ¾ daria falso positivo.
+    private func mostrar(_ imagem: CGImage, comAcessorio: Bool = true, vista: Vista = .frente, comFrente: Bool = false) {
         quadro = imagem
         vistaAtual = vista
+        defer {
+            frente = comFrente ? ancora.flatMap { imagens.frente(de: imagem, ancora: $0, modelo: Self.modelo) } : nil
+        }
         guard comAcessorio, !humor.pecasVisiveis.isEmpty, let referencia = Self.referencia else {
             ancora = nil
             faltasDeAncora = 0
@@ -174,7 +184,9 @@ struct RaposinhaView: View {
         defer { voltarAoLugar() }
         suave = false
         voltarAoLugar()
-        if let parada = TocadorDeReacao.parada(reacao: .repouso, url: url, catalogo: Self.catalogo) { mostrar(parada) }
+        if let parada = TocadorDeReacao.parada(reacao: .repouso, url: url, catalogo: Self.catalogo) {
+            mostrar(parada, comFrente: true)
+        }
         while !Task.isCancelled { try? await Task.sleep(for: Self.esperaQuieta) }
     }
 
@@ -189,26 +201,33 @@ struct RaposinhaView: View {
         if passoDaVista != 0 { withAnimation(Self.molaDaVista) { passoDaVista = 0 } }
         if let movimento = reacao.movimento, !reduzirMovimento {
             if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) {
-                if let primeiro = aberta.quadros.proximo()?.imagem { mostrar(primeiro) }
+                if let primeiro = aberta.quadros.proximo()?.imagem {
+                    mostrar(primeiro, comFrente: aberta.fonte.sequencia != nil)
+                }
             }
             await mover(movimento)
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
         if reduzirMovimento {
-            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { mostrar(parada) }
+            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) {
+                mostrar(parada, comFrente: true)
+            }
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
         guard let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) else {
             // Sem animação que decodifique: a imagem parada, como antes.
-            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) { mostrar(parada) }
+            if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) {
+                mostrar(parada, comFrente: true)
+            }
             humor.animacaoTerminou()
             return
         }
         suave = aberta.suave
-        let terminou = await TocadorDeReacao.tocar(aberta) { mostrar($0) }
+        let doKit = aberta.fonte.sequencia != nil
+        let terminou = await TocadorDeReacao.tocar(aberta) { mostrar($0, comFrente: doKit) }
         if terminou, !Task.isCancelled { humor.animacaoTerminou() }
     }
 
@@ -294,6 +313,20 @@ private struct IdDoToque: Hashable {
 @MainActor
 final class CacheDeImagens {
     private var porNome: [String: CGImage] = [:]
+    /// Frente de cada quadro (INA-F75), pelo quadro e pela âncora; guarda o quadro para o id não ser reusado.
+    private var frentes: [ObjectIdentifier: (quadro: CGImage, ancora: AncoraDaCabeca, frente: CGImage?)] = [:]
+    /// As sequências reabrem e decodificam de novo: acima disto, a guarda das frentes recomeça.
+    private static let limiteDeFrentes = 64
+
+    func frente(de quadro: CGImage, ancora: AncoraDaCabeca, modelo: CGImage?) -> CGImage? {
+        let id = ObjectIdentifier(quadro)
+        if let guardada = frentes[id], guardada.ancora == ancora { return guardada.frente }
+        guard let modelo else { return nil }
+        let nova = FrenteDaPose.frente(quadro, modelo: modelo, ancora: ancora)
+        if frentes.count >= Self.limiteDeFrentes { frentes.removeAll() }
+        frentes[id] = (quadro, ancora, nova)
+        return nova
+    }
 
     func imagem(_ nome: String, url: (String) -> URL?) -> CGImage? {
         if let guardada = porNome[nome] { return guardada }
