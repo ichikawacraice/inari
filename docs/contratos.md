@@ -237,6 +237,33 @@ A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36).
 - A leitura da pasta roda fora da thread principal e guarda o resultado por arquivo (data de modificação + tamanho): só relê o arquivo que mudou, porque o kit nunca apaga pergunta.
 - Sem a pasta `perguntas/` (kit não instalado) a aba e o aviso não aparecem; se ela passa a existir, a aba aparece sem reiniciar o app.
 
+## Sessões do kit (INA-F60)
+
+A aba "Sessões" mostra o que o painel web do kit (`perguntas pagina`) mostrava: itens com a etapa, entregues, custo por item, uso do computador e o estado do modo ausente. O Inari **só lê**: não grava nada em `<raiz>/` (nem `sessoes-procuradas.json`). Por que a regra foi portada: [ADR](adr/2026-12-05-sessoes-e-uso-portados-do-painel.md).
+
+### Fonte
+
+- `itens/<projeto>/F<n>.json`: `id`, `titulo`, `etapa`, `sessao`, `pr`, `historico[].{etapa,em}`, `criadoEm`, `atualizadoEm`, `andamento.{feito,falta,em}`, `entrega.{desfecho,resultado,medido,naoMedido,proximos[],em}`. Mesmas exclusões das perguntas (`arquivo/`, nome fora de `^F\d+\.json$`, acima de 256 KiB, JSON inválido). Cache por caminho, data e tamanho: só relê o arquivo que mudou.
+- `custo/<projeto>/F<n>.json`: `totais.{equivalente,chamadas,compactacoes,contextoMax}`.
+- `sessoes-do-app.json` (gravado pela barra do mod): `lidoEm` e `sessoes[].{sessionId,title,cwd,originCwd,isArchived,isRunning,prNumber,prState,lastActivityAt,link}`. Projeto da sessão = último nome da pasta (`…/.claude/worktrees/<n>` conta como o repositório). `link` só vale `claude://…`.
+- `ausente.json` (gravado pela barra do mod): `ligado`, `desde`, `ate`, `por`. O interruptor fica na barra; a aba só mostra o estado.
+- `perguntas/` abertas, para o estado "esperando você".
+- Vigia por FSEvents na raiz do kit (filtra `itens/`, `custo/`, `perguntas/`, `sessoes-do-app.json`, `ausente.json`) e releitura a cada 60 s. A aba só existe com `<raiz>/itens/`.
+
+### Regras (porte de `lib/sessoes.mjs`)
+
+- Entregue: item com `entrega` de até 30 dias (data `entrega.em`, senão `atualizadoEm`), do mais recente; 10 visíveis e "Ver mais".
+- Vivo: etapa fora de `feito|parado|descartado`. Sem `sessao`: "na fila · sem dona".
+- Estado, a primeira regra que casa: pergunta aberta do item → esperando você; com o status do app fresco (`lidoEm` até 3 min): dona arquivada com PR mergeado → falta fechar; arquivada → parada; fora do app → parada; não rodando e quieta há mais de 30 min → parada; depois a etapa: `pr` → no PR, `revisao` → em revisão, senão trabalhando.
+- Dona: a sessão do `item.sessao`, se não arquivada; senão a sessão aberta do mesmo projeto cujo título começa por `SIG-F<n>` (sem continuar em dígito).
+- Tempo por etapa: pelo `historico`; etapa que volta soma; a atual conta até agora.
+- Custo: "926k tokens-equivalentes · 48 chamadas · 0 compactações · contexto máx. 156k".
+
+### Uso do computador (porte de `lib/uso.mjs`)
+
+- Seção recolhida no fim da aba. Só coleta com a ilha aberta, na aba Sessões e a seção aberta: `ps -A -o pid=,ppid=,pcpu=,rss=,etime=,args=` a cada 5 s (amostra vale 4 s, prazo 5 s).
+- Agrupa por responsável: a sessão do Claude dona da árvore (pela variável `CLAUDE_CODE_HOST_SESSION_ID` lida com `ps -E` só das raízes; nada além do id sai do ambiente), App Claude, Docker, máquina virtual, apps, Sistema (macOS) e o próprio Inari. CPU em % da máquina (dividida pelos núcleos), memória pelo RSS. Até 8 grupos e "mais N grupos".
+
 ## Contas
 
 A aba Contas lê e grava os logins do app do Claude. Durante o período em paralelo com o plugin, a pasta de logins é a do Claude Account Switcher (`~/.claude-account-switcher/`), para a página de contas do plugin e o Inari enxergarem as mesmas contas.

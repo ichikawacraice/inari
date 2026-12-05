@@ -59,6 +59,10 @@ struct IlhaView: View {
             .onChange(of: modelo.perguntas.disponivel) { _, disponivel in
                 if !disponivel && estado.aba == .perguntas { estado.aba = .precisaDeVoce }
             }
+            // Sem `itens/` a aba Sessões some, como a de Perguntas.
+            .onChange(of: modelo.sessoes.disponivel) { _, disponivel in
+                if !disponivel && estado.aba == .sessoes { estado.aba = .precisaDeVoce }
+            }
             // A faixa sumiu com a aba Música aberta: volta para "Precisa de você".
             .onChange(of: modelo.musica.situacao.faixa == nil) { _, sumiu in
                 if sumiu && estado.aba == .musica { estado.aba = .precisaDeVoce }
@@ -126,6 +130,7 @@ struct IlhaView: View {
             if modelo.perguntas.disponivel {
                 iconeDaAba("questionmark.bubble", .perguntas, "Perguntas", numero: modelo.perguntas.abertas)
             }
+            if modelo.sessoes.disponivel { iconeDaAba("list.bullet.rectangle", .sessoes, "Sessões") }
             if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, "Música") }
             iconeDaAba("person", .contas, "Contas")
             iconeDaAba("calendar.badge.clock", .agenda, "Agendados")
@@ -193,6 +198,12 @@ struct IlhaView: View {
             case 1: "1 aberta"
             case let n: "\(n) abertas"
             }
+        case .sessoes:
+            if modelo.sessoes.painel.ausente?.ligado == true {
+                "ausente"
+            } else {
+                modelo.sessoes.painel.emAndamento == 0 ? "nada em andamento" : "\(modelo.sessoes.painel.emAndamento) em andamento"
+            }
         case .musica: modelo.musica.situacao.tocando ? "tocando" : "pausada"
         case .contas: "\(modelo.contas.linhas.count) contas"
         case .agenda:
@@ -232,6 +243,13 @@ struct IlhaView: View {
                 veu(motivo, avisos: modelo.perguntas.abertas)
             } else {
                 PerguntasView(modelo: modelo.perguntas, modo: modo, aoPedirTeclado: { modelo.pedirTeclado() })
+                    .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+            }
+        case .sessoes:
+            if let motivo = modelo.reuniao, !estado.revelarNaReuniao {
+                veu(motivo, avisos: modelo.sessoes.painel.emAndamento)
+            } else {
+                SessoesView(modelo: modelo.sessoes, modo: modo, aberta: aberta)
                     .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
             }
         case .musica:

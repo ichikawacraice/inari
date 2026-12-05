@@ -51,7 +51,7 @@ public func dataISOdoKit(_ d: Date) -> String {
     return f.string(from: d)
 }
 
-private func lerDataDoKit(_ s: String) -> Date? {
+func lerDataDoKit(_ s: String) -> Date? {
     let f = ISO8601DateFormatter()
     f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     if let d = f.date(from: s) { return d }
@@ -103,12 +103,12 @@ public struct PastaDePerguntas: Sendable {
     public let raiz: URL
     public var perguntas: URL { raiz.appending(path: "perguntas", directoryHint: .isDirectory) }
 
-    private static let limiteDeBytes = 256 * 1024
+    static let limiteDeBytes = 256 * 1024
     private let cache = CacheDeLeitura()
 
     public init(raiz: URL) { self.raiz = raiz }
 
-    private static func nomeDePastaValido(_ n: String) -> Bool {
+    static func nomeDePastaValido(_ n: String) -> Bool {
         guard !n.isEmpty, !n.hasPrefix(".") else { return false }
         return n.utf8.allSatisfy {
             ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5A) || ($0 >= 0x61 && $0 <= 0x7A)
@@ -122,7 +122,7 @@ public struct PastaDePerguntas: Sendable {
         return !miolo.isEmpty && miolo.utf8.allSatisfy { $0 >= 0x30 && $0 <= 0x39 }
     }
 
-    private func siglasConfiguradas() -> [String: String] {
+    func siglasConfiguradas() -> [String: String] {
         let url = raiz.appending(path: "siglas.json", directoryHint: .notDirectory)
         guard let texto = try? String(contentsOf: url, encoding: .utf8),
               case let .objeto(pares)? = try? JSONOrdenado.ler(texto) else { return [:] }
@@ -167,7 +167,7 @@ public struct PastaDePerguntas: Sendable {
         return p
     }
 
-    private static func lerJSON(_ url: URL) -> JSONOrdenado? {
+    static func lerJSON(_ url: URL) -> JSONOrdenado? {
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
               (attrs[.size] as? Int ?? 0) <= limiteDeBytes,
               let texto = try? String(contentsOf: url, encoding: .utf8),
