@@ -128,6 +128,7 @@ struct IlhaView: View {
             }
             if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, "Música") }
             iconeDaAba("person", .contas, "Contas")
+            iconeDaAba("calendar.badge.clock", .agenda, "Agendados")
             Spacer(minLength: 0)
             Button { modelo.alternarReuniaoManual() } label: { icone("video.slash", ativo: modelo.reuniao != nil) }
                 .buttonStyle(.plain)
@@ -194,6 +195,12 @@ struct IlhaView: View {
             }
         case .musica: modelo.musica.situacao.tocando ? "tocando" : "pausada"
         case .contas: "\(modelo.contas.linhas.count) contas"
+        case .agenda:
+            switch modelo.agenda.pedidos.count {
+            case 0: "nenhum agendado"
+            case 1: "1 agendado"
+            case let n: "\(n) agendados"
+            }
         case .ajustes: "ajustes"
         }
     }
@@ -242,6 +249,12 @@ struct IlhaView: View {
         case .contas:
             ContasView(modelo: modelo.contas, modo: modo)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        case .agenda:
+            AgendaView(
+                modelo: modelo.agenda, renovacaoDaCota: modelo.agenda.renovacaoDaCota, modo: modo,
+                aoPedirTeclado: { modelo.pedirTeclado() }
+            )
+            .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         case .ajustes:
             AjustesView(modelo: modelo, modo: modo)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
@@ -257,7 +270,8 @@ struct IlhaView: View {
     @ViewBuilder private var avisos: some View {
         let sugestao = modelo.contas.sugestao
         let comRetomada = modelo.temCartaoDeRetomada
-        let antes = (sugestao == nil ? 0 : 1) + (comRetomada ? 1 : 0)
+        let daAgenda = modelo.agenda.avisos
+        let antes = (sugestao == nil ? 0 : 1) + (comRetomada ? 1 : 0) + daAgenda.count
         let lembretes = modelo.lembretes
         let itens = modelo.caixa.itens
         if let erro = modelo.erroDaCaixa {
@@ -269,7 +283,7 @@ struct IlhaView: View {
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         let daCaixa = modelo.cartoesDaCaixa
-        if sugestao == nil && !comRetomada && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
+        if sugestao == nil && !comRetomada && daAgenda.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
             Text("Tudo seguindo").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
@@ -280,6 +294,13 @@ struct IlhaView: View {
             )
             .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
+        ForEach(Array(daAgenda.enumerated()), id: \.element.id) { i, aviso in
+            CartaoDaAgendaView(
+                aviso: aviso, modo: modo, mudouEm: modelo.ultimaMudancaNaLista,
+                aoDispensar: { modelo.agenda.dispensar(aviso.id) }
+            )
+            .entrada(2 + (comRetomada ? 1 : 0) + i, aberta: aberta, reduzir: reduzirMovimento)
+        }
         if let sugestao {
             CartaoDeTrocaView(
                 sugestao: sugestao, modo: modo, mudouEm: modelo.ultimaMudancaNaLista,
@@ -289,7 +310,7 @@ struct IlhaView: View {
                 },
                 aoDispensar: { modelo.contas.dispensarSugestao() }
             )
-            .entrada(2 + (comRetomada ? 1 : 0), aberta: aberta, reduzir: reduzirMovimento)
+            .entrada(2 + (comRetomada ? 1 : 0) + daAgenda.count, aberta: aberta, reduzir: reduzirMovimento)
         }
         ForEach(Array(lembretes.enumerated()), id: \.element) { i, tipo in
             CartaoDeLembreteView(

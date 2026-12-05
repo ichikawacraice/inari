@@ -99,6 +99,9 @@ final class ModeloDoApp {
     /// A música tocando (INA-F53): leitor do sistema e reserva por notificações.
     let musica = ModeloDaMusica()
 
+    /// Pedidos agendados para uma sessão (INA-F57).
+    let agenda = ModeloDaAgenda(enviador: EnviadorDoClaude(), criador: CriadorDeSessaoDoClaude(), arquivo: Caminhos.agenda)
+
     @ObservationIgnored private let coordenador = Coordenador()
     @ObservationIgnored private var servidor: ServidorDeSocket?
     @ObservationIgnored private var espelho: Task<Void, Never>?
@@ -135,14 +138,14 @@ final class ModeloDoApp {
     /// Quantos avisos a pílula conta: pendências mais lembretes.
     /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
     var ultimaMudancaNaLista: Date? {
-        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm, retomada.mudouEm)
+        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm, retomada.mudouEm, agenda.mudouEm)
     }
     /// Última vez que o cartão da troca sugerida entrou ou saiu: entra na trava de clique.
     private(set) var sugestaoMudouEm = Date.distantPast
 
     var avisosNaTela: Int {
         pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) + cartoesDaCaixaAbertos
-            + github.avisos.count + (temCartaoDeRetomada ? 1 : 0)
+            + github.avisos.count + (temCartaoDeRetomada ? 1 : 0) + agenda.avisos.count
     }
 
     /// Há contagem ou resultado de retomada na tela.
@@ -315,10 +318,12 @@ final class ModeloDoApp {
     func iniciar() {
         retomada.ligado = { [weak self] in self?.ajustes.retomarPorCota ?? false }
         retomada.aoAbrirContagem = { [weak self] in self?.pedirParaAbrir() }
+        agenda.aoAvisar = { [weak self] in self?.pedirParaAbrir() }
         contas.aoAtualizar = { [weak self] in
             guard let self else { return }
             self.atualizarTristeza()
             self.retomada.cotasMudaram(self.cotaDaContaAtivaDoClaude())
+            self.agenda.renovacaoDaCota = self.renovacaoDaCotaDoClaude()
         }
         contas.aoTrocarDeConta = { [weak self] in
             self?.humor.contaTrocou(em: Date())
@@ -332,6 +337,7 @@ final class ModeloDoApp {
         self.relogio = relogio
         relogio.iniciar()
         retomada.iniciar()
+        agenda.iniciar()
         let coordenador = coordenador
         let retomada = retomada
         let servidor = ServidorDeSocket(
@@ -463,6 +469,7 @@ final class ModeloDoApp {
         gravarLookSeMudou()
         github.parar()
         retomada.parar()
+        agenda.parar()
         perguntas.parar()
         vigiaDaCaixa?.parar()
         releituraDaCaixa?.cancel()
@@ -482,6 +489,14 @@ final class ModeloDoApp {
         return Cota(
             cincoHoras: l.usoCincoHoras.map { Janela(uso: $0) }, semana: l.usoSemana.map { Janela(uso: $0) },
             lidaEm: l.lidaEm)
+    }
+
+    /// Quando a cota da conta em uso do Claude renova (com margem), para "Quando a cota renovar"; sem leitura, `nil`.
+    private func renovacaoDaCotaDoClaude() -> Date? {
+        guard let l = contas.linhas.first(where: { $0.ativa && $0.produto == .claude }) else { return nil }
+        return alvoDaCotaRenovar(
+            cincoHoras: l.usoCincoHoras.map { Janela(uso: $0, renovaEm: l.cincoHorasRenovaEm) },
+            semana: l.usoSemana.map { Janela(uso: $0, renovaEm: l.semanaRenovaEm) }, agora: Date())
     }
 
     /// A raposinha fica triste com a cota da conta ativa perto do fim ou sem leitura.
