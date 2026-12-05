@@ -260,7 +260,7 @@ import Testing
     }
 
     @Test func semCotaOuComErroNaoTemNumeros() {
-        for c in [nil, Cota(cincoHoras: Janela(uso: 50), semana: Janela(uso: 50), lidaEm: agora, erro: .rede)] {
+        for c in [nil, Cota(cincoHoras: Janela(uso: 50), semana: Janela(uso: 50), lidaEm: agora, erro: .formato)] {
             let l = linha(c)
             #expect(l.usoCincoHoras == nil)
             #expect(l.usoSemana == nil)
@@ -339,6 +339,29 @@ import Testing
         #expect(b?.uso == nil)
         #expect(b?.texto == nil)
         #expect(b?.noLimite == false)
+    }
+
+    /// INA-F68: a conta em uso (Ultra, sem janela de 5 h) leva 429 da API; o último uso bom continua na pílula e na linha.
+    @Test func ativaSemCincoHorasComLimiteDaAPIMantemOUltimoUso() {
+        let lida = agora.addingTimeInterval(-120)
+        let c = Cota(
+            semana: Janela(uso: 37, renovaEm: agora.addingTimeInterval(6 * 86400)), lidaEm: lida, erro: .limite)
+        let ls = linhas(c)
+        #expect(ls[0].usoSemana == 37)
+        #expect(ls[0].usoCincoHoras == nil)
+        #expect(ls[0].lidaEm == lida)
+        #expect(ls[0].renovaSemana != nil)
+        let b = cotaDaBarra(ls, agora: agora, fuso: sp)
+        #expect(b?.uso == 37)
+        #expect(b?.texto == "37%")
+        #expect(b?.parada == false)
+    }
+
+    @Test func ativaSemRedeMantemOUltimoUsoEFicaParadaDepoisDeDezMinutos() {
+        let c = Cota(cincoHoras: Janela(uso: 40), semana: Janela(uso: 20), lidaEm: agora.addingTimeInterval(-11 * 60), erro: .rede)
+        let b = cotaDaBarra(linhas(c), agora: agora, fuso: sp)
+        #expect(b?.uso == 40)
+        #expect(b?.parada == true)
     }
 
     @Test func nenhumaAtiva() {
