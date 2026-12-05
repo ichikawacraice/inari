@@ -98,11 +98,13 @@ import Testing
     @Test func arquivoPorVista() {
         #expect(Acessorio.fone.arquivo(em: .perfilEsq) == "fone-de-ouvido-perfil-esq.png")
         #expect(Acessorio.coroa.arquivo(em: .costas) == "coroa-costas.png")
-        #expect(Acessorio.bone.arquivo(em: .perfilDir) == nil)
+        #expect(Acessorio.bone.arquivo(em: .perfilDir) == "bone-perfil-dir.png")
+        #expect(Acessorio.chapeuDePalha.arquivo(em: .costas) == nil)
+        #expect(Acessorio.chapeuDePalha.arquivo(em: .tresQuartosDir) == "chapeu-de-palha.png")
         #expect(Acessorio.bone.arquivo(em: .tresQuartosEsq) == "bone.png")
         #expect(Acessorio.gorro.arquivo(em: .frente) == "gorro-de-dormir.png")
         #expect(Acessorio.fone.temTodasAsVistas)
-        #expect(!Acessorio.foneDeGatinho.temTodasAsVistas)
+        #expect(Acessorio.foneDeGatinho.temTodasAsVistas)
     }
 
     @Test func foneDeGatinhoEhFone() {
