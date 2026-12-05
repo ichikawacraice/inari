@@ -6,7 +6,7 @@ import Testing
     @Test func medidasNormais() {
         let m = MedidasDaIlha.de(.normal)
         #expect(m.largura == 700)
-        #expect(m.alturaMinima == 190)
+        #expect(m.alturaMinima == 236)
         #expect(m.raposinha == 100)
         #expect(m.inicioDoConteudo == 148)
         #expect(m.botao == 28)
@@ -19,7 +19,7 @@ import Testing
     @Test func medidasCompactas() {
         let m = MedidasDaIlha.de(.compacto)
         #expect(m.largura == 620)
-        #expect(m.alturaMinima == 152)
+        #expect(m.alturaMinima == 184)
         #expect(m.raposinha == 68)
         #expect(m.inicioDoConteudo == 112)
         #expect(m.botao == 26)
@@ -40,8 +40,8 @@ import Testing
     }
 
     @Test func alturaAbertaComClamp() {
-        #expect(alturaAberta(conteudo: 50, modo: .normal) == 190)
-        #expect(alturaAberta(conteudo: 50, modo: .compacto) == 152)
+        #expect(alturaAberta(conteudo: 50, modo: .normal) == 236)
+        #expect(alturaAberta(conteudo: 50, modo: .compacto) == 184)
         #expect(alturaAberta(conteudo: 300, modo: .normal) == 354)
         #expect(alturaAberta(conteudo: 900, modo: .normal) == 560)
     }

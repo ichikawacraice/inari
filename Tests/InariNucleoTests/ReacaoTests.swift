@@ -72,6 +72,52 @@ import Testing
         #expect(h.reacao == .ouvindo)
     }
 
+    // MARK: aba da ilha (INA-F71)
+
+    @Test func abaMudouTocaACena() {
+        var h = HumorDaRaposinha()
+        h.abaMudou(para: .pensar)
+        #expect(h.reacao == .pensar)
+    }
+
+    @Test func abaMudouSemCenaNaoMexe() {
+        var h = HumorDaRaposinha()
+        h.abaMudou(para: nil)
+        #expect(h.reacao == .repouso)
+    }
+
+    @Test func abaMudouComPendenciaNaoMexe() {
+        var h = HumorDaRaposinha()
+        h.pendenciasMudaram(para: 1)
+        h.abaMudou(para: .digitando)
+        #expect(h.reacao == .ouvindo)
+    }
+
+    @Test func abaMudouNaBirraNaoMexe() {
+        var h = HumorDaRaposinha()
+        _ = cliquesDemais(&h, inicio: base)
+        let antes = h.reacao
+        h.abaMudou(para: .pensar)
+        #expect(h.reacao == antes)
+        h.animacaoTerminou()
+        #expect(h.reacao == .brava)
+    }
+
+    @Test func abaMudouComLembreteAbertoNaoMexe() {
+        var h = HumorDaRaposinha()
+        h.lembretesMudaram(para: [.agua])
+        let antes = h.reacao
+        h.abaMudou(para: .pensar)
+        #expect(h.reacao == antes)
+    }
+
+    @Test func cenaDaAbaVoltaParaABase() {
+        var h = HumorDaRaposinha()
+        h.abaMudou(para: .pensar)
+        h.animacaoTerminou()
+        #expect(h.reacao == .repouso)
+    }
+
     // MARK: birra (INA-F28)
 
     /// Seis cliques rápidos a partir de `inicio`; devolve o instante do último.
@@ -672,5 +718,23 @@ struct GeradorFixo: RandomNumberGenerator {
         z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
         z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
+    }
+}
+
+@Suite struct CenasDeAbaTests {
+    private static let catalogo = CatalogoDoKit(
+        url: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/Inari/Recursos/raposinha/kit/sequencias.json"))
+
+    /// Laço do kit sem `duracaoAlvo` nunca chama `animacaoTerminou`: a raposinha ficaria presa na cena.
+    @Test func cenaDeAbaTerminaSozinha() throws {
+        let catalogo = try #require(Self.catalogo)
+        for cena in Reacao.cenasDeAba {
+            let fonte = try #require(cena.fontes.first, "\(cena)")
+            let nome = try #require(fonte.sequencia, "\(cena)")
+            let sequencia = try #require(catalogo[nome], "\(cena)")
+            #expect(!sequencia.laco || fonte.duracaoAlvo != nil, "\(cena) fica presa no laço \(nome)")
+        }
     }
 }
