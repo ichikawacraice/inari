@@ -23,6 +23,7 @@ private struct SecaoIlhaView: View {
                 Toggle(tr("Fechar sozinha quando a lista esvazia", "Close on its own when the list empties"), isOn: $modelo.ajustes.fecharSozinha)
                 Toggle(tr("Fixar aberta (só o Recolher fecha)", "Keep open (only Collapse closes it)"), isOn: $modelo.ajustes.fixarAberta)
                 Toggle(tr("Mostrar cota na barra", "Show quota in the bar"), isOn: $modelo.ajustes.mostrarCota)
+                Toggle(tr("Mostrar CPU e memória com a ilha fechada", "Show CPU and memory with the island closed"), isOn: $modelo.ajustes.usoNaBarra)
                 if LeitorDeReuniao.disponivel {
                     Toggle(tr("Discreta ao compartilhar a tela", "Low-key when sharing the screen"), isOn: $modelo.ajustes.reuniaoAutomatica)
                 } else {

@@ -31,6 +31,30 @@ struct PilulaFechadaTests {
         #expect(pixelsLaranja(imagem) > 0, "o anel e o 62% devem aparecer dentro dos 300 pt da pílula")
     }
 
+    /// O uso do computador (INA-F73) entra na pílula sem empurrar a cota para fora.
+    @Test func usoFicaDentroDaPilula() throws {
+        let cota = CotaDaBarra(uso: 62, noLimite: false, texto: "62%", dica: "")
+        let carga = CargaDoSistema(cpu: 12, memoria: 18 << 30, memoriaTotal: 36 << 30)
+        let largura = larguraFechada(
+            comAviso: false, comCota: true, comUso: true, caracteresDoTitulo: 0, notch: 0)
+        let pilula = ZStack(alignment: .topLeading) {
+            DireitaDaPilula(
+                titulo: nil, avisos: 0, cota: cota, uso: carga, largura: largura, notch: 0,
+                gatilho: 0, reduzirMovimento: true)
+                .frame(height: Self.alturaDaPilula)
+            Color.clear.frame(width: Self.larguraDaIlhaAberta, height: 1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(width: largura, height: Self.alturaDaPilula, alignment: .topLeading)
+        .clipped()
+        .background(Color.black)
+
+        let renderizador = ImageRenderer(content: pilula)
+        renderizador.scale = 1
+        let imagem = try #require(renderizador.cgImage)
+        #expect(pixelsLaranja(imagem) > 0, "o anel da cota segue visível com o uso na pílula")
+    }
+
     /// Com a música e o resto da faixa direita, nada claro vaza para fora da pílula.
     @Test func musicaFicaDentroDaPilula() throws {
         let cota = CotaDaBarra(uso: 62, noLimite: false, texto: "62%", dica: "")
