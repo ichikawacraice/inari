@@ -128,4 +128,4 @@ The work branch is `develop`. Code identifiers and interface strings are in Port
 
 ## License
 
-MIT ([LICENSE](LICENSE)).
+The code is MIT ([LICENSE](LICENSE)). The fox character and its artwork (`Sources/Inari/Recursos/raposinha/`, `scripts/icone/`) are **all rights reserved**: they ship with Inari but may not be reused elsewhere without permission.
