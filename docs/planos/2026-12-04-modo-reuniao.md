@@ -178,3 +178,7 @@ Onda 4: Tarefa 5
 - Tarefa 2: feita (commit a1d0ff5, `swift test --filter LeitorDeReuniaoTests` → 3 passando)
 - Tarefa 3: feita (commit 3b90c8b, `swift test --filter AjustesDoInariTests` → verde; 22/22 nas três suítes, `swift build` ok)
 - Tarefa 5 adiantada: contrato e ADR escritos antes da Tarefa 4 (conteúdo já decidido pela medição).
+- Tarefa 4: feita (commit 7f3f9b8, `swift build` ok, `swift test` → 816 passando, `scripts/montar-app.sh` ok)
+- Decisão (executora): o laço espera 2 s antes da primeira leitura; na aba Perguntas o véu conta `perguntas.abertas`; o pulso começa no primeiro passo com pedido de 5 min — custo se errado: ajuste de uma linha.
+- Prova real (22:54–22:57 SP, vez dada pela orquestradora): Meet no Chrome e gravação de tela; detalhes no ADR. Teams não instalado; compartilhar aba do Chrome sem câmera/microfone não medido.
+- Tarefa 5: feita (contrato e ADR; ADR com a medição do Meet/Teams)

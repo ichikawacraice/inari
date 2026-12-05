@@ -14,6 +14,12 @@ O modo reunião entra quando qualquer um destes sinais acende, lidos a cada 2 s,
 
 Há também o modo manual de 1 h (botão na ilha) e o ajuste `reuniaoAutomatica` para desligar a detecção.
 
+## Medido por app de reunião (04/12/2026, 22:55 SP)
+- **Google Meet (Chrome), tela de entrada do meet.new:** câmera `true`, microfone `["com.google.Chrome.helper", ""]` (o áudio sai de um processo auxiliar do Chrome, que conta como qualquer outro), indicador aceso. No build do Inari: a ilha não abriu com um aviso novo, a pílula ficou só com "● 1", aberta à mão mostrou o véu, e ~15 s depois de fechar a aba a ilha abriu uma vez.
+- **Gravação de tela sozinha** (`screencapture -v`, sem câmera nem microfone): indicador aceso → modo `.tela`; pílula sem título.
+- **Microsoft Teams:** não está instalado nesta máquina (sobrou só o aparelho de áudio virtual "Microsoft Teams Audio", parado). Não medido. Pela mesma via, uma chamada no Teams liga câmera ou microfone e é pega; o aparelho virtual dele não interfere porque o microfone é lido por processo.
+- **Compartilhar uma aba ou janela pelo Chrome** sem câmera nem microfone: não medido (Claude in Chrome desconectado na prova). A captura de aba é feita dentro do Chrome e, até onde se sabe, não acende o indicador do sistema; numa chamada do Meet o microfone ou a câmera normalmente seguem ligados e cobrem o caso. Sem nenhum dos dois, o botão manual é o caminho.
+
 ## Alternativas consideradas
 ### Microfone por aparelho (`kAudioDevicePropertyDeviceIsRunningSomewhere`)
 - **Prós:** uma leitura por aparelho, API mais antiga.
