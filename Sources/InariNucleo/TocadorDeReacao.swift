@@ -22,6 +22,18 @@ import Foundation
         for fonte in fontes {
             if let nome = fonte.sequencia {
                 guard let sequencia = catalogo?[nome], let pasta = url("kit/\(nome)") else { continue }
+                if let pose = fonte.pose, let vivo = RitmoDoApp.sustentado(sequencia, pose: pose) {
+                    let arquivos = { (passos: [(quadro: Int, duracao: TimeInterval)]) in
+                        passos.map { (arquivo: sequencia.quadros[$0.quadro], duracao: $0.duracao) }
+                    }
+                    guard vivo.ciclo.allSatisfy({ sequencia.quadros.indices.contains($0.quadro) }),
+                          let png = QuadrosPNG(pasta: pasta, roteiro: arquivos(vivo.ida + vivo.ciclo))
+                    else { continue }
+                    return Aberta(
+                        fonte: fonte, quadros: png, laco: true, suave: false,
+                        reabrir: { QuadrosPNG(pasta: pasta, roteiro: arquivos(vivo.ciclo)) }
+                    )
+                }
                 let ciclo = RitmoDoApp.roteiro(sequencia).compactMap { passo -> (arquivo: String, duracao: TimeInterval)? in
                     sequencia.quadros.indices.contains(passo.quadro) ? (sequencia.quadros[passo.quadro], passo.duracao) : nil
                 }
@@ -48,7 +60,7 @@ import Foundation
     public static func parada(reacao: Reacao, url: (String) -> URL?, catalogo: CatalogoDoKit?) -> CGImage? {
         for fonte in reacao.fontes {
             guard let nome = fonte.sequencia, let sequencia = catalogo?[nome], let pasta = url("kit/\(nome)") else { continue }
-            let i = RitmoDoApp.quadroParado(sequencia)
+            let i = RitmoDoApp.quadroParado(sequencia, pose: fonte.pose)
             guard sequencia.quadros.indices.contains(i) else { continue }
             let arquivo = pasta.appendingPathComponent(sequencia.quadros[i])
             if let imagem = AnimacaoWebP(url: arquivo)?.proximo()?.imagem { return imagem }

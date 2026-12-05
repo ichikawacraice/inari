@@ -162,7 +162,8 @@ import Testing
     }
 
     @Test func bravaUsaAPoseDoResmungo() {
-        #expect(Reacao.brava.fontes.first == FonteDeReacao(sequencia: "resmungo"))
+        #expect(Reacao.brava.fontes.first == FonteDeReacao(sequencia: "resmungo", pose: 3))
+        #expect(Reacao.triste.fontes.first == FonteDeReacao(sequencia: "triste", pose: 3))
     }
 
     @Test func piscadaEhUmTrechoSoDoArquivoAntigo() {
