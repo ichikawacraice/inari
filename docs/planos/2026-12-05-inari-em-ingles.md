@@ -158,3 +158,10 @@ public func tr(_ portugues: String, _ ingles: String) -> String
 - Onda 3: Tarefa 5
 - Onda 4: Tarefa 6 (quando a INA-F60 mergear)
 - Onda 5: Tarefa 7
+
+## Andamento
+- Tarefa 1: feita (feita pela coordenadora, `swift test --filter "IdiomaTests|AjustesDoInari"` → 20 passando)
+- Tarefa 2: feita (coordenadora; `swift build` limpo). Decisão: o idioma gravado é aplicado em `AppInari.main()` antes do `ModeloDoApp` nascer (`AplicadorDeIdioma.aplicarGravado`), lendo `inari.ajustes` direto — o `carregarAjustes` do modelo é privado — custo se errado: chave duplicada em dois lugares.
+- Tarefas 3, 4, 5: feitas (onda 2; Tarefa 5 dividida em duas executoras; suíte inteira 1019 passando).
+- Decisão: rótulos procurados no app do Claude pela Acessibilidade (`CartaoDoApp`, `EnvioDeMensagem`, `SessaoNova`, `CriadorDeSessaoDoClaude`) ficam em português — são do app do Claude, não do Inari — custo se errado: com o app do Claude em inglês, apertar botões pela ilha já não funcionava antes e segue não funcionando.
+- Tarefa 6: feita depois do merge da INA-F60 (#75), em duas executoras; `tipoEmIngles` na SessoesView mostra em inglês os tipos de trabalho que o núcleo compara em português. Suíte inteira 1057 passando. INA-F58 ainda não mergeou: os textos dela ficam para quem mergear depois (`tr` já existe).

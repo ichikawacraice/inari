@@ -4,9 +4,9 @@
 
 A macOS app that shows Claude Code's notifications and permission requests in a black island pinned to the top of your screen, which grows from a small pill into a full board.
 
-Works best with **[ichikawa-plugins](https://github.com/ichikawacraice/ichikawa-plugins)**, a Claude Code kit that adds orchestrated sessions and a panel of questions waiting for your answer, which Inari also lists in its **Perguntas** (Questions) tab.
+Works best with **[ichikawa-plugins](https://github.com/ichikawacraice/ichikawa-plugins)**, a Claude Code kit that adds orchestrated sessions and a panel of questions waiting for your answer, which Inari also lists in its **Questions** tab.
 
-The app's interface is in Brazilian Portuguese. Below, button and screen names are given in Portuguese with the translation in parentheses.
+The interface is in English and Brazilian Portuguese. It follows the macOS language (Portuguese if that is your first language, English otherwise); **Settings** → **General** → **Language** picks one for good, and the change applies right away.
 
 ## What it does
 
@@ -18,7 +18,7 @@ A hook (`inari-hook`) talks to the app over a local socket, and a mascot, a litt
 - **Codex:** it also takes hooks from the Codex CLI.
 - **Small comforts:** reminders to drink water and stretch, the music now playing, and a discreet mode while you share your screen.
 
-Pressing **Criar sessão** (Create session), **Fazer aqui** (Do it here) and **Descartar** (Dismiss) in the Claude app from a suggested-session card needs the macOS Accessibility permission (asked once, or in **Ajustes** (Settings) → **Geral** (General)). Without it, the card only opens the session.
+Pressing **Create session**, **Do it here** and **Discard** in the Claude app from a suggested-session card needs the macOS Accessibility permission (asked once, or in **Settings** → **General**). Without it, the card only opens the session.
 
 Contracts and socket format: [`docs/contratos.md`](docs/contratos.md) (in Portuguese).
 
@@ -29,7 +29,7 @@ Requires macOS 15 or later and a Swift 6 toolchain. Xcode itself is not needed. 
 1. Once per Mac: `scripts/criar-identidade.sh` (see **Code signing**). Without it the app is signed ad hoc and loses the Accessibility permission on every build.
 2. `scripts/montar-app.sh` produces `build/Inari.app`, signed with the local identity if it exists.
 3. Copy it to `/Applications` and open it.
-4. Click the island at the top of the screen → gear → **Todas as configurações** (All settings) → **Geral** (General) → **Instalar hooks** (Install hooks). The screen lists the events before writing to `~/.claude/settings.json` and shows the backup path afterwards.
+4. Click the island at the top of the screen → gear → **All settings** → **General** → **Install hooks**. The screen lists the events before writing to `~/.claude/settings.json` and shows the backup path afterwards.
 5. Start new Claude Code sessions: hooks are read when a session starts.
 
 The install button is disabled outside an `.app` (for example with `swift run`), because the path written into the hook is that of the `inari-hook` inside the running `.app`. If you move the app, install the hooks again.
@@ -38,7 +38,7 @@ The install button is disabled outside an `.app` (for example with `swift run`),
 
 macOS ties the Accessibility permission to the app's signature. With ad hoc signing every build gets a new signature and the permission is lost. With a fixed local identity, later builds keep the same signing requirement and the permission stays.
 
-- **Create (once):** run `scripts/criar-identidade.sh` in Terminal. It generates a self-signed certificate named "Inari Dev Local" (code signing only, 10 years), adds it to the login keychain and trusts it for code signing only; macOS asks for your password. Run the first build yourself, in Terminal: if macOS asks whether `codesign` may use the key, choose **Always Allow** (in a build run by an agent the dialog would just sit there).
+- **Create (once):** run `scripts/criar-identidade.sh` in Terminal. It generates a self-signed certificate named "Inari Dev Local" (code signing only, 10 years), adds it to the login keychain and trusts it for code signing only; macOS asks for your password. Run the first build yourself, in Terminal: if macOS asks whether `codesign` may use the key, choose **in a build run by an agent the dialog would just sit there**.
 - **Then:** run `scripts/montar-app.sh` and open the app. Remove the entries an ad hoc Inari left in Accessibility: turning on the switch of an old entry keeps the old signature, and macOS keeps refusing the new app.
 
   ```bash
@@ -61,21 +61,21 @@ macOS ties the Accessibility permission to the app's signature. With ad hoc sign
 
 ## Uninstall
 
-1. In **Todas as configurações** (All settings) → **Geral** (General), click **Remover hooks** (Remove hooks). It removes only Inari's entries and makes a backup first.
-2. If it was on, turn off **Abrir ao ligar o Mac** (Open at login).
+1. In **All settings** → **General**, click **Remove hooks**. It removes only Inari's entries and makes a backup first.
+2. If it was on, turn off **Open at login**.
 3. Quit Inari and delete `/Applications/Inari.app` and, if you like, `~/Library/Application Support/Inari/`.
 
 The `~/.claude/settings.json.bak-inari-*` backups stay; delete them whenever you want.
 
 ## The island
 
-- There is no menu bar icon: the pill at the top (on the notch, on MacBooks that have one) plays that role. Click it to open; **Recolher** (Collapse), Esc or a click outside closes it.
-- Closed, the pill shows the title of the top card (the one Enter acts on, e.g. "Permitir Bash · inari", Allow Bash), the number of notifications and the highest quota of the account in use, 5-hour or weekly (orange ring; red from 90%; grey when the reading is more than 10 minutes old; the tooltip says which window). With a notch, the title sits to its right; the pill widens up to 640 pt and truncates the rest with "…". The orange dot pulses when a new notification arrives. **Mostrar cota na barra** (Show quota in the bar) turns the quota off.
-- An unanswered permission request or question does not disappear: after 115 s Inari releases the hook (the Claude app's own prompt takes over) and the card stays as **Esperando você no app do Claude** (Waiting for you in the Claude app), with **Abrir sessão** (Open session) and **Dispensar** (Dismiss), until the request is decided in the app.
-- Tabs include **Precisa de você** (Needs you: reminders and notifications), **Contas** (Accounts) and **Ajustes** (Settings, the most used ones), plus **Perguntas** (Questions) when ichikawa-plugins is installed and **Música** (Music) while something is playing.
-- **Agendados** (Scheduled) tab: schedule a request for a session, or for a new session in a folder, at a set time or when the quota renews. If the Mac was asleep, it is sent when it wakes.
-- **Compacto** (Compact) and **Normal** sizes. Screen: the one with the notch, a screen by name, the one under the mouse or the main one. If the chosen screen is disconnected the island moves to the main one, and returns when the screen comes back.
-- **Water** and **stretch** reminders: set interval, hours and days in **Todas as configurações** (All settings) → **Lembretes** (Reminders). **Bebi** (I drank) and **Alonguei** (I stretched) reset the timer; **Adiar 10 min** (Snooze 10 min) pushes it back.
+- There is no menu bar icon: the pill at the top (on the notch, on MacBooks that have one) plays that role. Click it to open; **Collapse**, Esc or a click outside closes it.
+- Closed, the pill shows the title of the top card (the one Enter acts on, e.g. "Allow Bash · inari"), the number of notifications and the highest quota of the account in use, 5-hour or weekly (orange ring; red from 90%; grey when the reading is more than 10 minutes old; the tooltip says which window). With a notch, the title sits to its right; the pill widens up to 640 pt and truncates the rest with "…". The orange dot pulses when a new notification arrives. **Show quota in the bar** turns the quota off.
+- An unanswered permission request or question does not disappear: after 115 s Inari releases the hook (the Claude app's own prompt takes over) and the card stays as **Waiting for you in the Claude app**, with **Open session** and **Dismiss**, until the request is decided in the app.
+- Tabs include **Needs you** (reminders and notifications), **Accounts** and **Settings** (the most used ones), plus **Questions** when ichikawa-plugins is installed and **Music** while something is playing.
+- **Scheduled** tab: schedule a request for a session, or for a new session in a folder, at a set time or when the quota renews. If the Mac was asleep, it is sent when it wakes.
+- **Compact** and **Normal** sizes. Screen: the one with the notch, a screen by name, the one under the mouse or the main one. If the chosen screen is disconnected the island moves to the main one, and returns when the screen comes back.
+- **Water** and **stretch** reminders: set interval, hours and days in **All settings** → **Reminders**. **Drank** and **Stretched** reset the timer; **Snooze 10 min** pushes it back.
 - To test reminders without waiting: `INARI_LEMBRETE_SEGUNDOS=20 build/Inari.app/Contents/MacOS/Inari` makes both fire every 20 s, at any hour (a testing tool, not for daily use).
 
 ### The fox
@@ -91,7 +91,7 @@ The `~/.claude/settings.json.bak-inari-*` backups stay; delete them whenever you
 
 ## Settings
 
-A separate window (gear on the island → **Todas as configurações**, All settings) with a sidebar: **Geral** (General: open at login, sound, hooks, quit), **Ilha** (Island), **Lembretes** (Reminders), **Contas** (Accounts) and **GitHub**.
+A separate window (gear on the island → **All settings**) with a sidebar: **General** (language, open at login, sound, hooks, quit), **Island**, **Reminders**, **Accounts** and **GitHub**.
 
 To add a section: create `Sources/Inari/Configuracoes/Secao<Name>.swift` with an `extension SecaoDeConfiguracao { static let … }` and add it to the list in `Configuracoes/Catalogo.swift`. `ordem` (order) sets the position (Geral 10, Ilha 20, Lembretes 30, Contas 40, GitHub 45).
 
@@ -100,7 +100,7 @@ To add a section: create `Sources/Inari/Configuracoes/Secao<Name>.swift` with an
 - If Inari is closed, frozen, or the hook gives up (300 ms without acknowledgement, 120 s of waiting), Claude Code shows its native prompt. Nothing gets stuck.
 - Cards live only in memory: restarting the app clears them.
 - The Claude desktop app kills idle processes, so `SessionEnd` with `reason: "other"` does not clear a stopped session.
-- The **Abrir no Claude** (Open in Claude) link only reaches the right session in the desktop app (`local_...`); otherwise it just opens the app.
+- The **Open in Claude** link only reaches the right session in the desktop app (`local_...`); otherwise it just opens the app.
 - The local identity is not from Apple: on another Mac, Gatekeeper asks for confirmation, as with ad hoc signing.
 - Two backups within the same second fail; if Claude Code writes `settings.json` at the same time as Inari, one of the two writes may be lost.
 
