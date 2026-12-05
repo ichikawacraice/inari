@@ -35,7 +35,9 @@ public struct InstaladorDeHooks {
 
     private static let eventosDoClaude: [Evento] = [
         Evento(nome: "PermissionRequest", matcher: nil, timeout: 130),
-        Evento(nome: "PreToolUse", matcher: "AskUserQuestion", timeout: 130),
+        // Toda ferramenta: a vigia de sessão travada (INA-F51) precisa do começo, do fim e da falha.
+        // A entrada sem matcher já cobre a pergunta (AskUserQuestion) e a sessão sugerida.
+        Evento(nome: "PreToolUse", matcher: nil, timeout: 130),
         Evento(nome: "Notification", matcher: nil, timeout: 5),
         Evento(nome: "Stop", matcher: nil, timeout: 5),
         Evento(nome: "StopFailure", matcher: nil, timeout: 5),
@@ -44,13 +46,14 @@ public struct InstaladorDeHooks {
         Evento(nome: "UserPromptSubmit", matcher: nil, timeout: 5),
         // Fecha o pedido decidido no app do Claude, que não derruba o hook (INA-F11).
         Evento(nome: "PostToolBatch", matcher: nil, timeout: 5),
-        // Sessão sugerida (INA-F13).
-        Evento(nome: "PreToolUse", matcher: "mcp__ccd_session__start_session", timeout: 5),
-        Evento(nome: "PostToolUse", matcher: "mcp__ccd_session__start_session|mcp__ccd_session__dismiss_task", timeout: 5),
+        Evento(nome: "PostToolUse", matcher: nil, timeout: 5),
+        Evento(nome: "PostToolUseFailure", matcher: nil, timeout: 5),
     ]
 
     private static let eventosDoCodex: [Evento] = [
         Evento(nome: "PermissionRequest", matcher: nil, timeout: 130),
+        // Começo de toda ferramenta, para a vigia de sessão travada (INA-F51).
+        Evento(nome: "PreToolUse", matcher: nil, timeout: 5),
         Evento(nome: "Stop", matcher: nil, timeout: 5),
         Evento(nome: "Interrupt", matcher: nil, timeout: 3),
         Evento(nome: "UserPromptSubmit", matcher: nil, timeout: 5),
