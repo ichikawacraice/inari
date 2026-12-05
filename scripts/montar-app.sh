@@ -5,6 +5,7 @@ raiz="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$raiz"
 
 swift build -c release
+swift build -c release --product InariMidia
 produtos="$(swift build -c release --show-bin-path)"
 
 app="$raiz/build/Inari.app"
@@ -14,6 +15,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources"
 cp "$produtos/Inari" "$app/Contents/MacOS/Inari"
 cp "$produtos/inari-hook" "$app/Contents/Helpers/inari-hook"
 cp "$produtos/inari-cofre" "$app/Contents/Helpers/inari-cofre"
+cp "$produtos/libInariMidia.dylib" "$app/Contents/Helpers/libInariMidia.dylib"
 cp -R "$produtos/Inari_Inari.bundle" "$app/Contents/Resources/"
 cp "$raiz/scripts/Info.plist" "$app/Contents/Info.plist"
 cp "$raiz/scripts/icone/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
@@ -33,6 +35,7 @@ fi
 
 assinar() {
     codesign --force -s "$1" "$app/Contents/Helpers/inari-hook" \
+        && codesign --force -s "$1" "$app/Contents/Helpers/libInariMidia.dylib" \
         && codesign --force -s "$1" -i dev.ichikawa.inari.cofre "$app/Contents/Helpers/inari-cofre" \
         && codesign --force -s "$1" "$app"
 }
