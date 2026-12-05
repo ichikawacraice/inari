@@ -31,7 +31,7 @@ private func pendencia(
 
     @Test func permissaoComSempre() {
         let c = cartao(de: comSugestao("swift test --help", regra: "swift test *"))
-        #expect(c.acoes == [.permitir, .permitirSempre, .negar, .abrirNoClaude])
+        #expect(c.acoes == [.permitir, .negar, .permitirSempre, .abrirNoClaude])
         #expect(c.regraSempre == "Sempre permitir grava Bash(swift test *) em .claude/settings.local.json — vale no projeto inteiro, em todos os worktrees")
         #expect(c.regraSempreArriscada == false)
     }
@@ -330,15 +330,15 @@ private func pendencia(
     }
 
     @Test func permissaoPropriaSemAcessibilidadeOuSoltaFicaComoHoje() {
-        // Ferramenta MCP ganha "Sempre permitir" com aviso (INA-F48).
-        #expect(cartao(de: pedidoProprio()).acoes == [.permitir, .permitirSempre, .negar, .abrirNoClaude])
+        // start_session nunca ganha "Sempre permitir": a regra apagaria o cartão "Sessão sugerida" (INA-F20/F48).
+        #expect(cartao(de: pedidoProprio()).acoes == [.permitir, .negar, .abrirNoClaude])
         #expect(cartao(de: pedidoProprio(solto: true), apertaNoClaude: true).acoes == [.abrirNoClaude, .dispensar])
     }
 
     @Test func permissaoDeOfferFicaComoHoje() {
         let c = cartao(de: pedidoProprio(initiation: "offer"), apertaNoClaude: true)
         #expect(c.titulo == "Iniciar sessão")
-        #expect(c.acoes == [.permitir, .permitirSempre, .negar, .abrirNoClaude])
+        #expect(c.acoes == [.permitir, .negar, .abrirNoClaude])
     }
 
     @Test func encomendaEsperandoATarefaSoDispensa() {

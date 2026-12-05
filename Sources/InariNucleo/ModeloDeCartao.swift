@@ -87,7 +87,7 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
         }
         let (titulo, resumo, completo) = tituloECorpo(ferramenta: p.evento.ferramenta, entrada: p.evento.entrada)
         if !p.soltoNoApp, let sempre = regraParaSempre(de: p.evento, produto: p.produto) {
-            var m = montar(titulo, completo, resumo: resumo, [.permitir, .permitirSempre, .negar, .abrirNoClaude])
+            var m = montar(titulo, completo, resumo: resumo, [.permitir, .negar, .permitirSempre, .abrirNoClaude])
             let textos = sempre.regras.map(\.texto).joined(separator: ", ")
             m.regraSempre = "Sempre permitir grava \(textos) em \(arquivoDaRegraSempre) — vale no projeto inteiro, em todos os worktrees"
             m.regraSempreArriscada = sempre.arriscada

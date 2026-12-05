@@ -174,8 +174,24 @@ Onda 1: Tarefa 1 · Onda 2: Tarefa 2 · Onda 3: Tarefas 3, 5 · Onda 4: Tarefa 4
 
 ## Prova real (depois do gate, com a vez da orquestradora)
 
-1. Abrir o build; numa sessão do app do Claude num worktree, pedir um comando que pergunta (ex.: `swift --version`).
-2. Cartão mostra "Sempre permitir" e a linha da regra; clicar.
-3. Conferir `.claude/settings.local.json` do checkout principal com a regra; repetir o comando → sem cartão.
-4. Pedir `rm -rf` de uma pasta de teste → cartão sem "Sempre permitir".
-5. Remover a regra de prova do arquivo e rodar `scripts/voltar-para-develop.sh`.
+1. Copiar `build/Inari.app` desta branch para `~/Applications/Inari.app` (os hooks do Claude apontam para o `inari-hook` de lá) e abrir.
+2. Num repositório descartável com worktree (scratchpad), rodar o Claude Code do app em modo `default` com os hooks do usuário e pedir `swift --version`.
+3. Cartão mostra Permitir, Negar, Sempre permitir e a linha cinza da regra; clicar Sempre permitir.
+4. Conferir `.claude/settings.local.json` do repositório principal descartável com a regra; repetir o comando no worktree → sem cartão.
+5. Pedir `git push origin nada` → linha laranja; clicar Negar.
+6. Rodar `scripts/voltar-para-develop.sh` e avisar a orquestradora.
+
+## Andamento
+
+Tarefa 1: feita (commit 0367899, `swift test --filter "RegraDeSempreTests|EventoDeHookTests|DecisaoTests"` → 37 passando)
+Tarefa 2: feita (commit 1434f4b, mesmo comando)
+Tarefa 5: feita (commit 622f5b2)
+Tarefa 3: feita (commit e7599b1, `swift test --filter "ModeloDeCartaoTests|InteracaoTests|TecladoDaIlhaTests"` → 54 passando)
+Tarefa 4: feita (commit 17a5aa7, `swift build` + `scripts/montar-app.sh` ok; `swift test` 798/798)
+Revisão (orquestracao:revisor): 1 crítico (curinga no caminho alarga a regra), 4 importantes (maiúsculas no APFS, aviso que falha com invólucros/atribuições, premissa do hook no ADR, Sempre no lugar do Negar) — corrigidos na rodada seguinte.
+Decisão: `start_session` sem botão — o cartão "Sessão sugerida" (INA-F20) depende desse pedido — custo se errado: um `if` a menos.
+Decisão: arquivos que o Claude Code trata como perigosos (`.mcp.json`, `.husky`, `.vscode`, `.gitconfig`, `.gitmodules`) entram na lista sem botão — mesmo motivo de `.claude`/`.git` — custo se errado: operador aprova esses um a um.
+Menor (adiado): sugestão do Claude Code com destino `session` vira `localSettings` (só Bash é lido; não medido quando ocorre).
+Menor (adiado): regra divergente no hook responde só `allow` e o cartão diz "Sempre permitido".
+Menor (adiado): medir se o `cwd` do hook acompanha um `cd` (âncora de `/caminho` nas regras de arquivo).
+Decisão: os menores 1 (`Bash(*)` vazio), 5 (symlink) e 7 (arquivos perigosos do Claude Code) foram corrigidos na mesma rodada — fecham regra mais larga que a mostrada, que é o critério do item — custo se errado: nenhum além de menos botões.

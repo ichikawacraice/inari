@@ -10,7 +10,7 @@ Eventos que **esperam resposta** (o Claude Code fica parado até o hook responde
 
 | Evento | Quando | Vira |
 |---|---|---|
-| `PermissionRequest` (qualquer ferramenta, menos `AskUserQuestion`) | permissão pedida | cartão "permissão": Permitir, Sempre permitir (quando há regra segura, ver abaixo), Negar, Abrir no Claude |
+| `PermissionRequest` (qualquer ferramenta, menos `AskUserQuestion`) | permissão pedida | cartão "permissão": Permitir, Negar, Sempre permitir (quando há regra, ver abaixo), Abrir no Claude |
 | `PreToolUse` com `tool_name = AskUserQuestion` | pergunta ao operador | cartão "pergunta": Responder, Abrir no Claude |
 
 O `PermissionRequest` de `AskUserQuestion` **não decide e não espera**: a pergunta vai pelo `PreToolUse`. Um "permitir" no `PermissionRequest` liberaria a ferramenta sem resposta.
@@ -18,8 +18,8 @@ O `PermissionRequest` de `AskUserQuestion` **não decide e não espera**: a perg
 **Sempre permitir (INA-F48).** Fonte: `RegraDeSempre.swift`; decisão em `docs/adr/2026-12-04-sempre-permitir-pelas-regras-locais.md`. O botão aparece só no cartão normal (não na linha compacta) de um `PermissionRequest` do **Claude** ainda esperando, quando `regraParaSempre` acha regra:
 
 - `Bash`: as entradas `addRules` + `allow` de `permission_suggestions` (o que o próprio Claude Code gravaria). Sem botão se não há nenhuma ou se alguma regra não é `Bash` com conteúdo. A regra vem **com aviso** (texto em laranja, sem confirmação extra) quando ela ou o comando cru (trecho por trecho, separado por `&&`, `||`, `;`, `|`, `&`) começa por comando destrutivo, de rede, de elevação ou interpretador (`rm`, `mv`, `cp`, `sudo`, `curl`, `ssh`, `bash`, `python3`, `npx`, `docker`…), tem `` ` ``, `$(` ou `>` para arquivo, ou é `git`/`gh`/`npm` fora dos subcomandos seguros (`git status|diff|log|show|add|commit|fetch|…`, `gh pr|run|issue|repo view|list|diff|checks|status|watch`, `npm test|run <script>|lint|build|typecheck`).
-- `Edit`/`Write`/`MultiEdit`/`NotebookEdit` (regra `Edit`) e `Read` (regra `Read`): o Inari monta `/<pasta do arquivo relativa ao cwd>/**`, ou `/<arquivo>` na raiz. Sem botão fora do `cwd` ou em `.claude`, `.git`, `.env*`.
-- Ferramenta MCP (`mcp__…`): regra da ferramenta inteira, sem `ruleContent`, com aviso. `WebFetch`: `domain:<host da url>`, com aviso.
+- `Edit`/`Write`/`MultiEdit`/`NotebookEdit` (regra `Edit`) e `Read` (regra `Read`): o Inari monta `/<pasta do arquivo relativa ao cwd>/**`, ou `/<arquivo>` na raiz. Sem botão fora do `cwd` (symlink resolvido, sem diferenciar maiúsculas), com curinga (`* ? [ ] { } \`) no caminho, ou em `.claude`, `.git`, `.gitconfig`, `.gitmodules`, `.mcp.json`, `.husky`, `.vscode`, `.env*`.
+- Ferramenta MCP (`mcp__…`): regra da ferramenta inteira, sem `ruleContent`, com aviso. Exceção: `…__start_session` fica sem botão (o cartão "Sessão sugerida" depende desse pedido). `WebFetch`: `domain:<host da url>`, com aviso.
 - `WebSearch`, `Skill`, `Task` e outras, e o Codex: sem botão. Com aviso, o botão continua: quem decide é o operador (INA-F48). O Codex reserva `updatedPermissions` e falha fechado.
 
 A linha acima dos botões diz o que será gravado: `Sempre permitir grava Bash(swift test *) em .claude/settings.local.json — vale no projeto inteiro, em todos os worktrees`. Quem grava é o Claude Code (destino `localSettings`); numa sessão em worktree, o arquivo é o do checkout principal (medido no 2.1.335), e a regra vale nos outros worktrees.
