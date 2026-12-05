@@ -369,7 +369,14 @@ Peça reaproveitável: `EnviaMensagem` (núcleo, `EnvioDeMensagem.swift`) e `Env
 - Passos: guarda a conversa que está na tela (`AXWebArea.AXURL`); abre `claude://claude.ai/epitaxy/<id>`; a cada 150 ms, por até 8 s, espera haver exatamente uma `AXWebArea` com `AXURL` = `https://claude.ai/epitaxy/<id>` e, dentro dela, exatamente um `AXTextArea` de título `Prompt` (senão `naoAchou`); campo com texto além de espaços e quebras de linha → `rascunho`, sem escrever; põe o texto no `AXValue`; por até 2 s procura o `AXButton` `Enviar` (ou `Send`, por título ou descrição) até 6 níveis acima do campo, sem sair dessa `AXWebArea`, e dá `AXPress`; por até 2 s espera o campo esvaziar → `enviou` (senão `naoAchou`, e o campo é limpo se ainda tiver só o texto do Inari).
 - Depois de abrir o link, em qualquer desfecho, reabre a conversa que estava na tela, se era outra `/epitaxy/…`.
 - Nunca `AXRaise`, foco, posição ou tamanho de janela. O link abre com `OpenConfiguration.activates = false` (o Claude não vem para a frente); ~0,5 s até a conversa, ~0,9 s no total.
-- Um envio por vez. Só os textos do app em PT-BR ou inglês (`Prompt`, `Enviar`/`Send`).
+- Um envio por vez: o app passa todo envio pelo `EnvioEmSerie` (núcleo), que a retomada e a resposta pela ilha dividem. Só os textos do app em PT-BR ou inglês (`Prompt`, `Enviar`/`Send`).
+
+## Responder pela ilha (INA-F56)
+
+- **Quem tem o campo:** o cartão "Esperando você" (cartão normal, não a linha do compacto) de sessão do app do Claude com `sessaoDoApp` `local_<uuid>` (`ModeloDeCartao.aceitaResposta`). Codex e CLI no terminal não têm: a peça da F47 não envia para eles (não há campo `Prompt` nem deep link `local_…` a conferir).
+- **Foco:** o campo "Responder…" só pega o teclado no clique (a ilha aberta sozinha vira janela-chave nesse momento, como o campo da caixa por arquivo). Enter envia; Esc limpa e solta o campo; outro Esc fecha a ilha e devolve o teclado. O envio abre o deep link com `activates = false`: o Claude não vem para a frente.
+- **Respostas rápidas** (`respostasRapidas(fala:pergunta:)`), só com pergunta final (`?`): linhas `A)`, `(A)`, `A.`, `A:` ou `A -` em sequência a partir de A (2 a 4, com marcador de lista e `**` opcionais) → botões `A`…`D`; senão `A` e `B` soltos na pergunta com ` ou ` → `A`, `B`; senão `(sim/não)`/`(s/n)` ou primeira palavra numa lista fixa de verbos (posso, sigo, mergeio…) sem ` ou ` → `Sim`, `Não`. O clique envia o rótulo como está.
+- **Desfechos:** durante o envio o cartão fica segurado em "Enviando…" (`Caixa.segurar`): o `UserPromptSubmit` da própria resposta o tiraria da lista antes do fim. Enviou → "Enviado" e sai em 1 s. Falhou → volta ao campo, com o texto, e uma linha laranja (`mensagemDoEnvio`): sem permissão de Acessibilidade, rascunho na sessão, operador digitando no Claude, sessão não achada.
 
 ## Retomar quando a cota volta (INA-F47)
 

@@ -310,7 +310,11 @@ struct IlhaView: View {
         ForEach(Array(itens.enumerated()), id: \.element.id) { i, item in
             CartaoView(
                 pendencia: item.pendencia, desfecho: item.desfecho, modo: modo,
-                apertaNoClaude: modelo.apertaNoClaude
+                apertaNoClaude: modelo.apertaNoClaude, falhaDoEnvio: modelo.falhasDoEnvio[item.id],
+                aoResponder: { texto in
+                    modelo.responderNaSessao(item.pendencia, texto: texto, mudouEm: modelo.ultimaMudancaNaLista)
+                },
+                aoPedirTeclado: { modelo.pedirTeclado() }
             ) {
                 acao, escolhas in
                 modelo.agir(acao, em: item.pendencia, escolhas: escolhas, mudouEm: modelo.ultimaMudancaNaLista)

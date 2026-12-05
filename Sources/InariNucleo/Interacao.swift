@@ -40,6 +40,8 @@ public struct Desfecho: Sendable, Equatable {
 
     /// Resposta enviada à sessão pelo campo do cartão (INA-F56).
     public static let enviado = Desfecho(rotulo: "Enviado")
+    /// Resposta pela ilha a caminho da sessão (INA-F56); o cartão fica segurado até o resultado.
+    public static let enviando = Desfecho(rotulo: "Enviando…")
 
     private init(rotulo: String) {
         self.rotulo = rotulo
@@ -89,6 +91,21 @@ public struct Caixa: Sendable {
     public mutating func decidido(_ id: UUID, _ desfecho: Desfecho, agora: Date) {
         guard decididos[id] == nil, itens.contains(where: { $0.id == id }) else { return }
         decididos[id] = (desfecho, agora)
+        recompor(agora: agora)
+    }
+
+    /// Segura o cartão `id` com `desfecho` até `soltar`: fica no lugar mesmo saindo da lista e o `limpar` não o tira.
+    /// Id fora da caixa ou já decidido: nada.
+    public mutating func segurar(_ id: UUID, _ desfecho: Desfecho, agora: Date) {
+        guard decididos[id] == nil, itens.contains(where: { $0.id == id }) else { return }
+        decididos[id] = (desfecho, .distantFuture)
+        recompor(agora: agora)
+    }
+
+    /// Solta o cartão segurado: com `desfecho`, ele sai `permanencia` depois; sem, volta aos botões (se ainda estiver na lista).
+    public mutating func soltar(_ id: UUID, _ desfecho: Desfecho?, agora: Date) {
+        guard decididos[id] != nil else { return }
+        decididos[id] = desfecho.map { ($0, agora) }
         recompor(agora: agora)
     }
 

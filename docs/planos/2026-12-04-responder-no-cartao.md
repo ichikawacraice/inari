@@ -84,3 +84,11 @@ Desenho: dispensado — o brief da orquestradora já decide o que construir (cam
 
 ## Ondas
 Onda 1: Tarefas 1, 2 · Onda 2: Tarefa 3 · Onda 3: Tarefa 4
+
+## Andamento
+- Tarefa 1: feita (onda 1, commit 6d9725f, `swift test --filter EnvioDeMensagemTests` → 8 passando)
+- Tarefa 2: feita (onda 1, commit 2ebb03f, `swift test --filter "RespostasRapidasTests|ModeloDeCartaoTests"` → 42 passando)
+- Decisão: o cartão fica segurado em "Enviando…" (`Caixa.segurar`/`soltar`) em vez de só um estado no modelo — o `UserPromptSubmit` da própria resposta tira a pendência da lista (`Coordenador.swift:66`) antes do envio terminar, e o "Enviado" nunca apareceria — custo se errado: nenhum além de duas funções na `Caixa`.
+- Decisão: Tarefa 3 feita pela coordenadora (UI pequena, presa a detalhes de foco já lidos) — custo: nenhum.
+- Tarefa 3: feita (commit abaixo, `swift test --filter "CaixaTests|…"` + `swift build`)
+- Tarefa 4: feita (mesmo commit)

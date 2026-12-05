@@ -10,6 +10,10 @@ final class ModeloDoApp {
             atualizarHumor()
             avisarHumorDosNovos(depoisDe: oldValue)
             apertaNoClaude = ApertadorDoClaude.temPermissao
+            let ids = Set(pendencias.map(\.id))
+            if falhasDoEnvio.keys.contains(where: { !ids.contains($0) }) {
+                falhasDoEnvio = falhasDoEnvio.filter { ids.contains($0.key) }
+            }
             if chegada.chegou(pendencias.map(\.id)) {
                 pedirPermissaoDeAcessibilidadeSePrecisar()
                 pedirParaAbrir()
@@ -87,7 +91,11 @@ final class ModeloDoApp {
     let perguntas = ModeloDePerguntas()
     let github = ModeloDoGitHub()
     /// Retomar as sessões paradas por cota quando ela volta (INA-F47).
-    let retomada = ModeloDeRetomada(enviador: EnviadorDoClaude(), arquivo: Caminhos.paradasPorCota, ligado: { false })
+    let retomada = ModeloDeRetomada(enviador: ModeloDoApp.enviador, arquivo: Caminhos.paradasPorCota, ligado: { false })
+    /// Um envio por vez ao app do Claude: a retomada (INA-F47) e a resposta pela ilha (INA-F56) dividem a fila.
+    private static let enviador = EnvioEmSerie(EnviadorDoClaude())
+    /// Resposta pela ilha que falhou, por cartão (INA-F56): o motivo fica no cartão até ele sair ou um novo envio.
+    private(set) var falhasDoEnvio: [UUID: String] = [:]
     /// A música tocando (INA-F53): leitor do sistema e reserva por notificações.
     let musica = ModeloDaMusica()
 
@@ -682,6 +690,36 @@ final class ModeloDoApp {
         pedidosDeTeclado += 1
     }
 
+    /// Manda `texto` à sessão do cartão "Esperando você" (INA-F56) pela peça da F47, sem trazer o Claude para a frente.
+    /// O cartão fica segurado em "Enviando…" (o `UserPromptSubmit` da própria resposta o tiraria da lista antes do fim).
+    /// Enviou: "Enviado" e sai. Falhou: volta aos botões com o motivo. Dentro da trava, texto vazio, cartão já
+    /// decidido ou que não aceita resposta: nada, devolve `false`.
+    @discardableResult
+    func responderNaSessao(_ p: Pendencia, texto: String, mudouEm: Date?) -> Bool {
+        let limpo = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        let agora = Date()
+        guard !limpo.isEmpty, aceitaClique(agora: agora, ultimaMudanca: mudouEm),
+            caixa.itens.contains(where: { $0.id == p.id && $0.desfecho == nil }),
+            cartao(de: p).aceitaResposta, let sessaoDoApp = p.sessaoDoApp
+        else { return false }
+        falhasDoEnvio[p.id] = nil
+        caixa.segurar(p.id, .enviando, agora: agora)
+        Task { @MainActor [weak self] in
+            let resultado = await Self.enviador.enviar(limpo, para: sessaoDoApp)
+            guard let self else { return }
+            let motivo = mensagemDoEnvio(resultado)
+            self.caixa.soltar(p.id, motivo == nil ? .enviado : nil, agora: Date())
+            guard let motivo else {
+                self.humor.operador(.aprovou, em: Date())
+                self.agendarLimpeza()
+                await self.coordenador.decidir(p.id, .semDecisao)
+                return
+            }
+            self.falhasDoEnvio[p.id] = motivo
+        }
+        return true
+    }
+
     /// O cartão decidido sai depois de `Caixa.permanencia`.
     private func agendarLimpeza() {
         Task { [weak self] in
@@ -701,3 +739,4 @@ final class ModeloDoApp {
         }
     }
 }
+
