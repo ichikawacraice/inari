@@ -197,3 +197,4 @@ Detalhe e scripts: `docs/medicoes/2026-12-04-sessao-travada.md`.
 - Decisão (executora): `intervaloDoTique` injetável no init (padrão 15 s); "pedido aberto" = pendência `.permissao`/`.pergunta` da sessão; vigia só registra depois dos guards de id repetido — custo: cartão volta até 15 s depois de a permissão sair.
 - Tarefa 3: feita (onda 2, commit 4b2eb80, `swift test` → 899 passaram, `swift build` → ok)
 - Tarefa 4: feita (onda 3, commits 74834b6 e 9de410a: ADR, medição com scripts, contratos.md)
+- Decisão (autorrevisão): silêncio só alarma em sessão de que já chegou um `PreToolUse` — com hooks antigos ainda instalados, um build de 10 min pareceria trava — custo: sessão sem nenhuma ferramenta não ganha alarme de silêncio; teste `semPreToolUseOSilencioNaoAlarma`.

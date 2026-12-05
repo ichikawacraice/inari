@@ -65,7 +65,7 @@ public struct VigiaDeTravamento: Sendable {
         defer { sessoes[evento.sessao] = estado }
 
         if ehPrompt {
-            estado = Estado()
+            estado = Estado(viuPreToolUse: estado.viuPreToolUse)
             estado.emTurno = true
             estado.ultimoEvento = t
             return
@@ -81,6 +81,7 @@ public struct VigiaDeTravamento: Sendable {
         let agente = evento.agente ?? ""
         switch evento.nome {
         case "PreToolUse":
+            estado.viuPreToolUse = true
             let ferramenta = evento.ferramenta ?? ""
             estado.abrir(ferramenta: ferramenta, id: evento.idDaFerramenta, em: t, folga: folga(evento, produto))
             estado.rodadas[agente, default: Rodada(inicio: t)].acoes.insert(Self.acao(evento))
@@ -116,7 +117,8 @@ public struct VigiaDeTravamento: Sendable {
                 return .mesmaAcao(ferramenta: ferramenta, vezes: c.acoes)
             }
         }
-        guard !estado.abertas.contains(where: { $0.folga == nil }) else { return nil }
+        // Sem `PreToolUse` (hooks de antes do INA-F51) não se sabe se um comando longo roda: silêncio não alarma.
+        guard estado.viuPreToolUse, !estado.abertas.contains(where: { $0.folga == nil }) else { return nil }
         let limite = estado.abertas.reduce(estado.ultimoEvento + limites.silencio) {
             max($0, $1.inicio + ($1.folga ?? 0))
         }
@@ -201,6 +203,8 @@ public struct VigiaDeTravamento: Sendable {
     private struct Estado {
         var emTurno = false
         var ignorada = false
+        /// Já chegou um `PreToolUse` desta sessão: os hooks de toda ferramenta estão instalados.
+        var viuPreToolUse = false
         var ultimoEvento: TimeInterval = 0
         var abertas: [Aberta] = []
         var contadorSemId = 0

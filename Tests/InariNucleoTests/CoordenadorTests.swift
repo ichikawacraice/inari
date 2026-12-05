@@ -851,6 +851,8 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
     private func comecarTurno(_ c: Coordenador, _ relogio: Relogio) async {
         relogio.ir(para: 0)
         _ = await c.receber(envelope("UserPromptSubmit"))
+        relogio.ir(para: 5)
+        _ = await c.receber(envelope("PreToolUse", ferramenta: "Bash"))
         relogio.ir(para: 10)
         _ = await c.receber(envelope("PostToolUse", ferramenta: "Bash"))
     }

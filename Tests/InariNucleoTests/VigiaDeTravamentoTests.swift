@@ -17,10 +17,13 @@ import Testing
         ["command": .texto(comando)].merging(extra) { a, _ in a }
     }
 
-    /// Prompt em 0 e um `PostToolUse` em 10: base dos testes de silêncio.
+    /// Prompt em 0 e uma rodada de `Read` no mesmo instante (prova que os hooks de toda ferramenta estão instalados).
     private func vigiaComPrompt() -> VigiaDeTravamento {
         var v = VigiaDeTravamento()
         v.registrar(ev("UserPromptSubmit"), produto: .claude, em: 0)
+        v.registrar(ev("PreToolUse", "Read"), produto: .claude, em: 0)
+        v.registrar(ev("PostToolUse", "Read"), produto: .claude, em: 0)
+        v.registrar(ev("PostToolBatch"), produto: .claude, em: 0)
         return v
     }
 
@@ -29,6 +32,14 @@ import Testing
         v.registrar(ev("PreToolUse", "Bash", bash(comando)), produto: .claude, em: t)
         v.registrar(ev("PostToolUse", "Bash", bash(comando)), produto: .claude, em: t + 1)
         v.registrar(ev("PostToolBatch"), produto: .claude, em: t + 2)
+    }
+
+    /// Hooks antigos (sem `PreToolUse` de toda ferramenta): não dá para saber se um comando roda, então o silêncio não alarma.
+    @Test func semPreToolUseOSilencioNaoAlarma() {
+        var v = VigiaDeTravamento()
+        v.registrar(ev("UserPromptSubmit"), produto: .claude, em: 0)
+        v.registrar(ev("PostToolUse", "Read"), produto: .claude, em: 10)
+        #expect(v.alarme(de: "s1", em: 5000) == nil)
     }
 
     @Test func silencioDeDezMinutosAlarma() {
