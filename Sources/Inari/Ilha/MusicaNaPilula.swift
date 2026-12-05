@@ -12,14 +12,12 @@ struct MusicaNaPilula: Equatable {
 }
 
 /// Capa mini e o letreiro "Título - Artista" num espaço fixo (`MedidasDoLetreiro`): o texto que não cabe rola
-/// em laço, com uma pausa no começo; com "Reduzir movimento" fica parado, cortado com reticências.
+/// em laço contínuo (o texto, o intervalo e o texto de novo, sem pausa); com "Reduzir movimento" fica parado, cortado com reticências.
 struct LetreiroDeMusica: View {
     let musica: MusicaNaPilula
     let reduzirMovimento: Bool
     let aoTocar: () -> Void
 
-    /// Pausa com o começo do texto à vista, a cada volta.
-    static let pausa: Double = 1.5
     /// Velocidade da rolagem, em pontos por segundo.
     static let velocidade: Double = 30
     /// Espaço entre o fim do texto e a cópia que entra atrás dele.
@@ -27,13 +25,12 @@ struct LetreiroDeMusica: View {
 
     @State private var larguraDoTexto: CGFloat = 0
 
-    /// Deslocamento do texto no instante `t` (segundos): parado na pausa, depois rola uma volta inteira.
+    /// Deslocamento do texto no instante `t` (segundos). No fim da volta a cópia está onde o texto começou,
+    /// então voltar a zero não aparece.
     static func deslocamento(em t: Double, larguraDoTexto: CGFloat, janela: CGFloat) -> CGFloat {
         guard larguraDoTexto > janela else { return 0 }
         let volta = Double(larguraDoTexto + intervalo)
-        let periodo = pausa + volta / velocidade
-        let fase = t.truncatingRemainder(dividingBy: periodo)
-        return fase < pausa ? 0 : -CGFloat((fase - pausa) * velocidade)
+        return -CGFloat((t * velocidade).truncatingRemainder(dividingBy: volta))
     }
 
     var body: some View {

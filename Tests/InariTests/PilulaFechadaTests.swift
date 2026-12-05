@@ -56,13 +56,15 @@ struct PilulaFechadaTests {
         #expect(pixelsLaranja(imagem) > 0, "o anel da cota segue visível com o letreiro e o selo")
     }
 
-    /// O letreiro fica parado antes da pausa, rola depois e volta ao começo a cada volta; texto curto não rola.
-    @Test func letreiroRolaEmLacoComPausa() {
-        let janela: CGFloat = 118
-        #expect(LetreiroDeMusica.deslocamento(em: 1, larguraDoTexto: 300, janela: janela) == 0)
-        #expect(LetreiroDeMusica.deslocamento(em: 2.5, larguraDoTexto: 300, janela: janela) == -30)
-        let volta = LetreiroDeMusica.pausa + Double(300 + LetreiroDeMusica.intervalo) / LetreiroDeMusica.velocidade
-        #expect(LetreiroDeMusica.deslocamento(em: volta + 0.5, larguraDoTexto: 300, janela: janela) == 0)
+    /// O letreiro rola sem parar, também no começo do nome, e emenda uma volta na outra; texto curto não rola.
+    @Test func letreiroRolaEmLacoContinuo() {
+        let janela = MedidasDoLetreiro.janela
+        let volta = Double(300 + LetreiroDeMusica.intervalo) / LetreiroDeMusica.velocidade
+        func x(_ t: Double) -> CGFloat { LetreiroDeMusica.deslocamento(em: t, larguraDoTexto: 300, janela: janela) }
+        #expect(x(0) == 0)
+        #expect(x(0.5) == -15)
+        #expect(x(2.5) == -75)
+        #expect(abs(x(volta + 0.5) - -15) < 0.001)
         #expect(LetreiroDeMusica.deslocamento(em: 5, larguraDoTexto: 100, janela: janela) == 0)
     }
 
