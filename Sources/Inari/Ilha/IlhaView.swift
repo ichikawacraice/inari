@@ -59,6 +59,10 @@ struct IlhaView: View {
             .onChange(of: modelo.perguntas.disponivel) { _, disponivel in
                 if !disponivel && estado.aba == .perguntas { estado.aba = .precisaDeVoce }
             }
+            // A faixa sumiu com a aba Música aberta: volta para "Precisa de você".
+            .onChange(of: modelo.musica.situacao.faixa == nil) { _, sumiu in
+                if sumiu && estado.aba == .musica { estado.aba = .precisaDeVoce }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .preferredColorScheme(.dark)
     }
@@ -122,6 +126,7 @@ struct IlhaView: View {
             if modelo.perguntas.disponivel {
                 iconeDaAba("questionmark.bubble", .perguntas, "Perguntas", numero: modelo.perguntas.abertas)
             }
+            if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, "Música") }
             iconeDaAba("person", .contas, "Contas")
             Spacer(minLength: 0)
             Button { modelo.alternarReuniaoManual() } label: { icone("video.slash", ativo: modelo.reuniao != nil) }
@@ -223,7 +228,17 @@ struct IlhaView: View {
                     .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
             }
         case .musica:
-            EmptyView() // provisório: a aba vem na Tarefa 6
+            if let faixa = modelo.musica.situacao.faixa {
+                AbaDaMusica(
+                    faixa: faixa, capa: modelo.musica.capa, icone: modelo.musica.app?.icon,
+                    nomeDoApp: modelo.musica.app?.localizedName,
+                    aoAnterior: { modelo.musica.anterior() }, aoTocarPausar: { modelo.musica.tocarPausar() },
+                    aoProxima: { modelo.musica.proxima() }
+                )
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+            } else {
+                EmptyView()
+            }
         case .contas:
             ContasView(modelo: modelo.contas, modo: modo)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
