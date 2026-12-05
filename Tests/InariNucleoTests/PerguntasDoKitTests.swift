@@ -212,20 +212,27 @@ import Testing
         AvisoDePerguntas(quantidade: n, ateQuando: t0.addingTimeInterval(s))
     }
 
-    @Test func primeiraLeituraMostra() {
+    @Test func primeiraLeituraSoRegistra() {
         var r = RegraDoAvisoDePerguntas()
-        r.contagem(2, agora: t0)
-        #expect(r.aviso == aviso(2, 5))
-        var vazia = RegraDoAvisoDePerguntas()
-        vazia.contagem(0, agora: t0)
-        #expect(vazia.aviso == nil)
+        r.contagem(1, agora: t0)
+        #expect(r.aviso == nil)
+        r.contagem(1, agora: t0.addingTimeInterval(1))
+        #expect(r.aviso == nil)
+        r.contagem(2, agora: t0.addingTimeInterval(2))
+        #expect(r.aviso == aviso(2, 7))
+        r.contagem(0, agora: t0.addingTimeInterval(3))
+        #expect(r.aviso == nil)
+    }
+
+    /// Leitura inicial já feita, com `n` abertas.
+    private func regra(com n: Int) -> RegraDoAvisoDePerguntas {
+        var r = RegraDoAvisoDePerguntas()
+        r.contagem(n, agora: t0)
+        return r
     }
 
     @Test func subirMostraEDescerNao() {
-        var r = RegraDoAvisoDePerguntas()
-        r.contagem(2, agora: t0)
-        r.tempo(t0.addingTimeInterval(5))
-        #expect(r.aviso == nil)
+        var r = regra(com: 2)
         r.contagem(1, agora: t0.addingTimeInterval(6))
         #expect(r.aviso == nil)
         r.contagem(3, agora: t0.addingTimeInterval(7))
@@ -233,7 +240,7 @@ import Testing
     }
 
     @Test func visivelTrocaON() {
-        var r = RegraDoAvisoDePerguntas()
+        var r = regra(com: 0)
         r.contagem(1, agora: t0)
         r.contagem(2, agora: t0.addingTimeInterval(2))
         #expect(r.aviso == aviso(2, 7))
@@ -244,10 +251,12 @@ import Testing
     }
 
     @Test func tempoAntesDoPrazoNaoEsconde() {
-        var r = RegraDoAvisoDePerguntas()
+        var r = regra(com: 0)
         r.contagem(1, agora: t0)
         r.tempo(t0.addingTimeInterval(4.9))
         #expect(r.aviso == aviso(1, 5))
+        r.tempo(t0.addingTimeInterval(5))
+        #expect(r.aviso == nil)
     }
 
     @Test func texto() {

@@ -100,7 +100,7 @@ final class ModeloDePerguntas {
         if existe {
             regra.contagem(lidas.count, agora: Date())
         } else {
-            // Kit sumiu: aviso fora e regra zerada, para o aviso voltar quando ele reaparecer.
+            // Kit sumiu: aviso fora e regra zerada; se ele reaparecer, a primeira leitura vale como a do início.
             regra = RegraDoAvisoDePerguntas()
             decididas = [:]
             desfechos = [:]
