@@ -89,6 +89,8 @@ final class ModeloDoApp {
     let contas = ModeloDeContas()
     /// Perguntas do kit `orquestracao` (INA-F36): aba Perguntas e o aviso na pílula.
     let perguntas = ModeloDePerguntas()
+    /// Aba Sessões: itens, sessões do app e uso do computador (INA-F60).
+    let sessoes = ModeloDeSessoes()
     let github = ModeloDoGitHub()
     /// Retomar as sessões paradas por cota quando ela volta (INA-F47).
     let retomada = ModeloDeRetomada(enviador: ModeloDoApp.enviador, arquivo: Caminhos.paradasPorCota, ligado: { false })
@@ -362,6 +364,7 @@ final class ModeloDoApp {
         github.iniciar(ligado: ajustes.github)
         perguntas.aoMudarDisponivel = { [weak self] _ in self?.recarregarCaixa() }
         perguntas.iniciar()
+        sessoes.iniciar()
         sinais = Task { [weak self] in
             for await sinal in coordenador.sinais {
                 guard let self else { return }
@@ -471,6 +474,7 @@ final class ModeloDoApp {
         retomada.parar()
         agenda.parar()
         perguntas.parar()
+        sessoes.parar()
         vigiaDaCaixa?.parar()
         releituraDaCaixa?.cancel()
         contas.parar()
