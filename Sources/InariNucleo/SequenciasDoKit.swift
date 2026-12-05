@@ -93,6 +93,31 @@ public enum RitmoDoApp {
         return ((0..<pose).map(passo), ciclo)
     }
 
+    /// Quantos laços do repouso vivo (brava, triste) passam entre uma ação e outra.
+    public static let lacosEntreAcoes = 3
+
+    /// Repouso vivo de um estado sem prazo com arte própria: a `ida` é a da ação (`sustentado`); o `ciclo` repete o
+    /// laço `lacosEntreAcoes` vezes e faz a ação (sem a pausa na pose, que o laço já cobre). Os arquivos levam a
+    /// subpasta da sequência (`"brava-em-repouso/01.png"`), para tocar da pasta `kit`.
+    /// Nil se `laco` não é laço, a ação não tem `sustentado` na pose ou algum índice não existe no catálogo.
+    public static func repousoComAcao(
+        laco: SequenciaDoKit, nomeDoLaco: String, acao: SequenciaDoKit, nomeDaAcao: String, pose: Int
+    ) -> (ida: [(arquivo: String, duracao: TimeInterval)], ciclo: [(arquivo: String, duracao: TimeInterval)])? {
+        guard laco.laco, let vivo = sustentado(acao, pose: pose),
+              (vivo.ida + vivo.ciclo).allSatisfy({ acao.quadros.indices.contains($0.quadro) })
+        else { return nil }
+        let doLaco = roteiro(laco)
+        guard doLaco.allSatisfy({ laco.quadros.indices.contains($0.quadro) }) else { return nil }
+        let voltas = doLaco.map { (arquivo: "\(nomeDoLaco)/\(laco.quadros[$0.quadro])", duracao: $0.duracao) }
+        let daAcao = { (passos: ArraySlice<(quadro: Int, duracao: TimeInterval)>) in
+            passos.map { (arquivo: "\(nomeDaAcao)/\(acao.quadros[$0.quadro])", duracao: $0.duracao) }
+        }
+        return (
+            daAcao(vivo.ida[...]),
+            Array((0..<lacosEntreAcoes).map { _ in voltas }.joined()) + daAcao(vivo.ciclo.dropFirst())
+        )
+    }
+
     /// (índice em quadros, duração). Laço: um ciclo. Ação com `acao`: ida + sustentação alternada + volta.
     /// Sem `acao`: a regra antiga (0,25 / meio divide 1,4 / 0,9). Laço < 6 quadros: ×2,5.
     public static func roteiro(_ s: SequenciaDoKit) -> [(quadro: Int, duracao: TimeInterval)] {

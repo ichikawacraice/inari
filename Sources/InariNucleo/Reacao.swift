@@ -94,7 +94,8 @@ public enum Reacao: String, Sendable, CaseIterable {
     /// Dez voltas da dancinha (8 quadros × 160 ms) por ciclo da base com música.
     public static let duracaoDaDancaComMusica: TimeInterval = 12.8
 
-    /// Quadro da cara brava (resmungo) e da cara triste (triste) que fica no ar entre uma ação e outra.
+    /// Quadro da cara brava (resmungo) e da cara triste (triste) usado na ação do repouso vivo (`acaoDe`) e na
+    /// reserva sem o laço do kit (`pose`).
     static let poseSustentada = 3
 
     /// Fontes da animação, em ordem de preferência: o kit primeiro, a arte antiga de reserva.
@@ -116,9 +117,17 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .respondeu:
             [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeResposta), FonteDeReacao("05-falando.webp")]
         case .brava:
-            [FonteDeReacao(sequencia: "resmungo", pose: Self.poseSustentada), FonteDeReacao("07-resmungo.webp")]
+            [
+                FonteDeReacao(sequencia: "brava-em-repouso", acaoDe: "resmungo", poseDaAcao: Self.poseSustentada),
+                FonteDeReacao(sequencia: "resmungo", pose: Self.poseSustentada),
+                FonteDeReacao("07-resmungo.webp"),
+            ]
         case .triste:
-            [FonteDeReacao(sequencia: "triste", pose: Self.poseSustentada), FonteDeReacao("04-triste.webp")]
+            [
+                FonteDeReacao(sequencia: "triste-em-repouso", acaoDe: "triste", poseDaAcao: Self.poseSustentada),
+                FonteDeReacao(sequencia: "triste", pose: Self.poseSustentada),
+                FonteDeReacao("04-triste.webp"),
+            ]
         case .impaciente:
             [FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: Self.duracaoDoImpaciente), Self.reservaParada]
         case .ouvirMusica:
@@ -172,9 +181,13 @@ public struct FonteDeReacao: Equatable, Sendable {
     public let sequencia: String?
     public let trecho: ClosedRange<Int>?
     public let duracaoAlvo: TimeInterval?
-    /// Estado sem prazo (birra, cota perto): laço vivo que segura este quadro e repete a ação de vez em quando
-    /// (`RitmoDoApp.sustentado`), em vez de tocar uma vez e parar no último quadro.
+    /// Reserva de estado sem prazo (birra, cota perto) sem o laço do kit: segura este quadro da própria sequência e
+    /// repete a ação de vez em quando (`RitmoDoApp.sustentado`), em vez de tocar uma vez e parar no último quadro.
     public let pose: Int?
+    /// Repouso vivo: `sequencia` é o laço do kit e `acaoDe` a sequência da ação, que volta a cada
+    /// `RitmoDoApp.lacosEntreAcoes` laços (`RitmoDoApp.repousoComAcao`), a partir de `poseDaAcao`.
+    public let acaoDe: String?
+    public let poseDaAcao: Int?
 
     public init(_ arquivo: String, trecho: ClosedRange<Int>? = nil, duracaoAlvo: TimeInterval? = nil) {
         self.arquivo = arquivo
@@ -182,6 +195,8 @@ public struct FonteDeReacao: Equatable, Sendable {
         self.trecho = trecho
         self.duracaoAlvo = duracaoAlvo
         self.pose = nil
+        self.acaoDe = nil
+        self.poseDaAcao = nil
     }
 
     public init(sequencia: String, duracaoAlvo: TimeInterval? = nil, pose: Int? = nil) {
@@ -190,6 +205,18 @@ public struct FonteDeReacao: Equatable, Sendable {
         self.trecho = nil
         self.duracaoAlvo = duracaoAlvo
         self.pose = pose
+        self.acaoDe = nil
+        self.poseDaAcao = nil
+    }
+
+    public init(sequencia: String, acaoDe: String, poseDaAcao: Int) {
+        self.arquivo = ""
+        self.sequencia = sequencia
+        self.trecho = nil
+        self.duracaoAlvo = nil
+        self.pose = nil
+        self.acaoDe = acaoDe
+        self.poseDaAcao = poseDaAcao
     }
 
     /// 1 sem alvo; senão max(1, round(alvo / duracaoDoCiclo)).
