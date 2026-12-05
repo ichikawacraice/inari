@@ -15,7 +15,8 @@ struct CorpoVivoView: NSViewRepresentable {
     let quadro: CGImage
     /// Onde está a cabeça neste quadro; nil esconde o acessório.
     let ancora: AncoraDaCabeca?
-    let acessorio: CGImage?
+    /// A arte na vista atual e qual acessório é: o puf só sai quando o acessório muda, não a vista.
+    let acessorio: (imagem: CGImage, tipo: Acessorio)?
     let efeito: (imagem: CGImage, tipo: Efeito, numero: Int)?
     let reduzirMovimento: Bool
     /// Duração do dissolve entre quadros; 0 troca seco.
@@ -26,7 +27,7 @@ struct CorpoVivoView: NSViewRepresentable {
     func updateNSView(_ vista: VistaDoCorpo, context: Context) {
         vista.reduzirMovimento = reduzirMovimento
         vista.mostrar(quadro, transicao: transicao)
-        vista.vestir(acessorio, ancora: ancora)
+        vista.vestir(acessorio?.imagem, tipo: acessorio?.tipo, ancora: ancora)
         vista.tocar(efeito)
     }
 }
@@ -60,6 +61,9 @@ final class VistaDoCorpo: NSView {
         .estrelinhas: CGPoint(x: 0.49, y: 0.47), .confete: CGPoint(x: 0.49, y: 0.38),
         .interrogacao: CGPoint(x: 0.90, y: 0.36), .exclamacao: CGPoint(x: 0.90, y: 0.36),
         .nuvem: CGPoint(x: 0.84, y: 0.35), .sono: CGPoint(x: 0.85, y: 0.33),
+        .notas: CGPoint(x: 0.86, y: 0.40), .cafe: CGPoint(x: 0.85, y: 0.40),
+        .neve: CGPoint(x: 0.51, y: 0.35), .borboleta: CGPoint(x: 0.21, y: 0.19),
+        .arcoIris: CGPoint(x: 0.49, y: 0.23), .brilho: CGPoint(x: 0.85, y: 0.33),
     ]
 
     private let atencao = CALayer()
@@ -71,6 +75,7 @@ final class VistaDoCorpo: NSView {
     private let acessorio = CALayer()
     private let efeito = CALayer()
     private var acessorioAtual: CGImage?
+    private var tipoAtual: Acessorio?
     private var ancora: AncoraDaCabeca?
     private var centroDaCabeca = AncoraDaCabeca.neutra.centro
     private var ultimoEfeito: Int?
@@ -255,7 +260,7 @@ final class VistaDoCorpo: NSView {
     private var opacidadeAlvo: Float { acessorioAtual != nil && ancora != nil ? 1 : 0 }
 
     /// Veste o acessório na âncora do quadro; sem âncora ele some (fade), com "Reduzir movimento" sem transição.
-    func vestir(_ nova: CGImage?, ancora novaAncora: AncoraDaCabeca?) {
+    func vestir(_ nova: CGImage?, tipo novoTipo: Acessorio?, ancora novaAncora: AncoraDaCabeca?) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         ancora = novaAncora
@@ -267,12 +272,15 @@ final class VistaDoCorpo: NSView {
             acessorio.transform = transformacao(novaAncora)
         }
         let anterior = acessorioAtual
-        let trocou = nova !== anterior
-        if trocou {
+        let trocouImagem = nova !== anterior
+        let trocou = novoTipo != tipoAtual
+        if trocouImagem {
             acessorioAtual = nova
             if let nova { acessorio.contents = nova }
             acessorio.removeAnimation(forKey: Self.chaveDaSaida)
         }
+        tipoAtual = novoTipo
+        // Troca de vista (mesmo acessório, outra arte): só o `contents`, sem puf e sem fade.
         let saindo = trocou && nova == nil && anterior != nil
         if trocou { animarTroca(saindo: saindo) }
         ajustarOpacidade(comFade: !saindo)
@@ -368,7 +376,7 @@ final class VistaDoCorpo: NSView {
         switch novo.tipo {
         case .lampada:
             pontos = [(0, 0), (0.1, 1), (0.25, 0.4), (0.5, 1), (total - Self.fimDoEfeito, 1), (total, 0)]
-        case .estrelinhas:
+        case .estrelinhas, .brilho:
             pontos = [(0, 0), (0.1, 1), (0.3, 0.5), (0.5, 1), (total - Self.fimDoEfeito, 1), (total, 0)]
         default: break
         }
@@ -377,7 +385,7 @@ final class VistaDoCorpo: NSView {
         opacidade.keyTimes = pontos.map { NSNumber(value: $0.0 / total) }
         opacidade.duration = total
 
-        let sobe = (novo.tipo == .coracao ? Self.subidaDoCoracao : Self.subidaDoEfeito) * l
+        let sobe = (novo.tipo == .coracao || novo.tipo == .notas ? Self.subidaDoCoracao : Self.subidaDoEfeito) * l
         let y = efeito.position.y
         let subida = CAKeyframeAnimation(keyPath: "position.y")
         subida.values = [y, y, y + sobe]

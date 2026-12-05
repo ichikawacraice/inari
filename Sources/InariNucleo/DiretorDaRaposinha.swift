@@ -91,9 +91,12 @@ public struct DiretorDaRaposinha: Sendable {
         switch condicao {
         case .comAcessorio: c.acessorio != nil
         case .semAcessorioNaCabeca: c.acessorio == nil
-        case .semFone: c.acessorio != .fone
-        case .deFone: c.acessorio == .fone
+        case .semFone: !(c.acessorio?.ehFone ?? false)
+        case .deFone: c.acessorio?.ehFone ?? false
         case .noite: c.hora >= 22 || c.hora < 6
+        case .manha: c.hora >= 6 && c.hora < 11
+        case .deFrio: c.acessorio.map { [.gorro, .gorroDeNatal, .cachecol].contains($0) } ?? false
+        case .todasAsVistas: c.acessorio?.temTodasAsVistas ?? true
         case .trocaPendente: c.trocaPendente
         }
     }

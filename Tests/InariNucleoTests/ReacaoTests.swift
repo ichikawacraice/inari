@@ -339,6 +339,17 @@ import Testing
         #expect(Reacao.ouvirMusica.fontes[0] == FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: 20))
     }
 
+    @Test func posesV15TemSequencia() {
+        let esperadas: [(Reacao, String)] = [
+            (.trocarAcessorio, "trocando-de-acessorio"), (.pulinho, "pulinho"), (.abracarCoracao, "abracando-coracao"),
+            (.admirar, "admirando"), (.dancinha, "dancinha"), (.espreguicar, "espreguicando"),
+        ]
+        for (reacao, nome) in esperadas {
+            #expect(reacao.fontes.first?.sequencia == nome, "\(reacao)")
+            #expect(reacao.paradas == ["v13-repouso.png", "00-repouso.png"], "\(reacao)")
+        }
+    }
+
     @Test func falasCurtasUsamAFalaNovaComAlvo() {
         #expect(Reacao.avisando.fontes[0] == FonteDeReacao("v13-fala.webp", duracaoAlvo: 2))
         #expect(Reacao.respondeu.fontes[0] == FonteDeReacao("v13-fala.webp", duracaoAlvo: 3))

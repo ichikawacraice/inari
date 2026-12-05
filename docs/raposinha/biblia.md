@@ -32,8 +32,11 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
 
 ## Acessório do dia
 
-- **Sorteio:** sem nada (peso 2), fone (3), óculos de leitura (3), coroa (1, rara); gorro de dormir (3) só entre 22 h e
-  6 h. Nunca repete o look que acabou de sair.
+- **Sorteio:** são 14 acessórios, mais a opção de ficar sem nada. Nunca repete o look que acabou de sair.
+  - Todo dia: sem nada (peso 2), fone (3), óculos de leitura (3), óculos escuros (2), boné (2), laço na orelha (2),
+    flor na orelha (2), fone de gatinho (2), coroa (1, rara), tiara de estrelas (1), chapéu de aniversário (1).
+  - De época: gorro de dormir (3) só entre 22 h e 6 h; gorro de Natal (4) só em dezembro; chapéu de bruxa (3) só em
+    outubro; cachecol (2) só de junho a agosto.
 - **Duração:** 2 a 5 horas. Guardado em `~/Library/Application Support/Inari/raposinha.json`: fechar e abrir o app
   não troca o look.
 - **Troca:** quando vence, o novo fica pendente e entra no próximo momento de repouso com o roteiro `troca-do-dia`:
@@ -46,19 +49,23 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
 
 - **Olhares** (9 direções, `kit/modelo/olhar-*.png`): o rosto acompanha o olhar. Batida `olhar(direção, segundos)`.
 - **Vistas** (frente, ¾ esq/dir, perfil esq/dir, costas): batida `vista(vista, segundos, passo)`; `passo` anda uma
-  fração da largura para o lado, com mola. Perfil e costas ainda não têm o acessório desenhado: o diretor só os usa
-  quando ela está sem nada na cabeça.
+  fração da largura para o lado, com mola.
+- **Acessório em cada vista:** os quatro originais (fone, óculos de leitura, coroa, gorro de dormir) têm arte de perfil
+  esquerdo, perfil direito e costas; aparecem parados sobre a vista, sem *puf*. Os dez novos só têm frente e ¾: de perfil
+  ou de costas o acessório some com um fade curto, e o diretor não sorteia a `voltinha` com um deles.
 - O corpo vivo (F18) continua por baixo de tudo: respira, balança e inclina para o mouse.
 
 ## Efeitos
 
 Aparecem perto da cabeça e somem sozinhos (2,2 s): **lâmpada** (acende piscando), **coração** (sobe mais),
-**estrelinhas** (cintilam), **confete**, **interrogação**, **exclamação**, **nuvem de pensamento**, **três zês**.
-Não bloqueiam a batida seguinte.
+**estrelinhas** (cintilam), **confete**, **interrogação**, **exclamação**, **nuvem de pensamento**, **três zês** e,
+desde a arte v1.5, **notas musicais** (sobem como o coração), **xícara de café**, **flocos de neve**, **borboleta**,
+**arco-íris** e **brilho de ideia** (pisca como as estrelinhas). Não bloqueiam a batida seguinte.
 
 ## Roteiros
 
-Um roteiro é uma lista de batidas: `pose` (sequência do kit), `olhar`, `vista`, `pausa`, `efeito`, `vestir`/`tirar`
+Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 trouxe `trocando-de-acessorio`, `pulinho`, `abracando-coracao`, `admirando`,
+`dancinha` e `espreguicando`), `olhar`, `vista`, `pausa`, `efeito`, `vestir`/`tirar`
 (acessório temporário), `vestirDoDia`. O catálogo vive em `Sources/InariNucleo/Roteiro.swift` (`CatalogoDeRoteiros`).
 
 | Roteiro | O que acontece | Raridade |
@@ -69,18 +76,27 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit), `olhar`, `vista`
 | de-canto | olha para baixo de lado, depois para cima do outro | comum |
 | bocejo, coceira, farejar, espiar, notinha, digitar | as poses do kit, cada uma com o seu descanso | comum |
 | soneca | três zês e um bocejo (só à noite) | comum |
-| troca-do-dia | olha para baixo, troca de acessório com *puf*, coração, piscada | comum, passa na frente |
+| troca-do-dia | veste o look novo com *puf*, as patinhas ajeitam o acessório, coração, piscada | comum, passa na frente |
 | ideia | olha para cima, a lâmpada acende, piscadinha | rara |
 | pensando | fica pensativa até a ideia (pose do kit) | rara |
 | curiosa | olha para o alto, interrogação, inclina a cabeça | rara |
 | ue | exclamação e cara de surpresa | rara |
 | passeio | vira ¾ e dá um passinho para um lado, depois para o outro | rara |
-| musica | põe o fone, estrelinhas, curte a música, tira o fone | rara (sem fone) |
-| musica-de-fone | já de fone, só curte | rara (de fone) |
-| vaidosa | olha para o próprio acessório e solta um coração | rara (com acessório) |
-| voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica (sem acessório) |
+| musica | põe o fone, notas musicais, curte a música, tira o fone | rara (sem fone) |
+| musica-de-fone | já de fone, notas musicais e dancinha | rara (de fone ou de fone de gatinho) |
+| vaidosa | admira o próprio acessório (rubor), solta um coração e pisca | rara (com acessório) |
+| voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica (sem acessório ou com um dos quatro originais) |
 | festa | confete e comemoração sem motivo | épica |
 | rainha | põe a coroa, estrelinhas, pisca, tira | épica (sem acessório) |
+| espreguicar | estica as patinhas para cima e boceja | comum |
+| cafezinho | xícara de café, olha para baixo de lado, pisca | comum (só de manhã, 6 h a 11 h) |
+| alegria | pulinho de alegria | rara |
+| abraco | abraça um coração junto da bochecha | rara |
+| dancinha | notas musicais e balanço da cabeça no ritmo | rara (sem fone) |
+| borboleta | uma borboleta pousa na orelha, ela olha e se surpreende | rara |
+| neve | olha para cima, flocos de neve caem, pisca | rara (de gorro, gorro de Natal ou cachecol) |
+| plim | olha para cima, brilho de ideia, pulinho | rara |
+| arco-iris | olha para cima, arco-íris sobre a cabeça, pulinho | épica |
 
 ### Acrescentar um roteiro
 
@@ -91,7 +107,8 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit), `olhar`, `vista`
 ### Acrescentar um acessório do dia
 
 1. PNG 1024² alinhado a `referencia/00-repouso.png` (ver `pedidos-de-arte.md`).
-2. Caso novo em `Acessorio` (`Sources/InariNucleo/GuardaRoupa.swift`) com `arquivo` e peso no sorteio.
+2. Caso novo em `Acessorio` (`Sources/InariNucleo/GuardaRoupa.swift`) com `arquivo` e peso no sorteio. Se tiver arte de
+   perfil e costas (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`), entra também em `temTodasAsVistas`.
 3. `scripts/importar-modelo-do-kit.sh <pasta-do-kit>` reduz e copia para `kit/acessorios/`.
 
 ## O diretor

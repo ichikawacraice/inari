@@ -77,10 +77,58 @@ import Testing
     }
 
     @Test func arquivosDosAcessorios() {
-        #expect(Acessorio.fone.arquivo == "fone-de-ouvido.png")
-        #expect(Acessorio.oculos.arquivo == "oculos-de-leitura.png")
-        #expect(Acessorio.coroa.arquivo == "coroa.png")
-        #expect(Acessorio.gorro.arquivo == "gorro-de-dormir.png")
+        let esperado: [Acessorio: String] = [
+            .fone: "fone-de-ouvido.png", .oculos: "oculos-de-leitura.png", .coroa: "coroa.png",
+            .gorro: "gorro-de-dormir.png", .gorroDeNatal: "gorro-de-natal.png",
+            .oculosEscuros: "oculos-escuros.png", .laco: "laco-na-orelha.png",
+            .cachecol: "cachecol.png", .flor: "flor-na-orelha.png", .bone: "bone.png",
+            .tiara: "tiara-de-estrelas.png", .chapeuDeBruxa: "chapeu-de-bruxa.png",
+            .chapeuDeAniversario: "chapeu-de-aniversario.png", .foneDeGatinho: "fone-de-gatinho.png",
+        ]
+        #expect(Acessorio.allCases.count == 14)
+        for (acessorio, arquivo) in esperado { #expect(acessorio.arquivo == arquivo) }
+    }
+
+    @Test func arquivoPorVista() {
+        #expect(Acessorio.fone.arquivo(em: .perfilEsq) == "fone-de-ouvido-perfil-esq.png")
+        #expect(Acessorio.coroa.arquivo(em: .costas) == "coroa-costas.png")
+        #expect(Acessorio.bone.arquivo(em: .perfilDir) == nil)
+        #expect(Acessorio.bone.arquivo(em: .tresQuartosEsq) == "bone.png")
+        #expect(Acessorio.gorro.arquivo(em: .frente) == "gorro-de-dormir.png")
+        #expect(Acessorio.fone.temTodasAsVistas)
+        #expect(!Acessorio.foneDeGatinho.temTodasAsVistas)
+    }
+
+    @Test func foneDeGatinhoEhFone() {
+        #expect(Acessorio.fone.ehFone)
+        #expect(Acessorio.foneDeGatinho.ehFone)
+        #expect(!Acessorio.oculos.ehFone)
+    }
+
+    @Test func sazonais() {
+        func sortear(mes: Int, hora: Int) -> Set<Acessorio?> {
+            let agora = calendario().date(
+                from: DateComponents(year: 2026, month: mes, day: 15, hour: hora, minute: 0))!
+            var g = GeradorFixo(semente: 11)
+            var vistos = Set<Acessorio?>()
+            for _ in 0..<2000 {
+                vistos.insert(
+                    GuardaRoupa.sortear(em: agora, atual: nil, calendario: calendario(), fator: 1, usando: &g)
+                        .acessorio)
+            }
+            return vistos
+        }
+        let dezembro = sortear(mes: 12, hora: 12)
+        #expect(dezembro.contains(.gorroDeNatal))
+        #expect(!dezembro.contains(.chapeuDeBruxa))
+        #expect(!dezembro.contains(.cachecol))
+        let marco = sortear(mes: 3, hora: 12)
+        for proibido in [Acessorio.gorroDeNatal, .chapeuDeBruxa, .cachecol, .gorro] {
+            #expect(!marco.contains(proibido))
+        }
+        #expect(sortear(mes: 10, hora: 12).contains(.chapeuDeBruxa))
+        #expect(sortear(mes: 7, hora: 12).contains(.cachecol))
+        #expect(marco.contains(.bone))
     }
 
     @Test func gravarECarregarIdaEVolta() throws {
