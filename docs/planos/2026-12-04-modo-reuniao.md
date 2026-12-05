@@ -182,3 +182,24 @@ Onda 4: Tarefa 5
 - Decisão (executora): o laço espera 2 s antes da primeira leitura; na aba Perguntas o véu conta `perguntas.abertas`; o pulso começa no primeiro passo com pedido de 5 min — custo se errado: ajuste de uma linha.
 - Prova real (22:54–22:57 SP, vez dada pela orquestradora): Meet no Chrome e gravação de tela; detalhes no ADR. Teams não instalado; compartilhar aba do Chrome sem câmera/microfone não medido.
 - Tarefa 5: feita (contrato e ADR; ADR com a medição do Meet/Teams)
+
+## Ajuste: só a tela compartilhada liga o modo (decisão do operador, 04/12 ~23:00 SP)
+
+Operador, repassado pela orquestradora: "o modo reunião só ativa se compartilhar a tela … só a camera estando ativa não precisa esconder nada".
+
+Medição (23:01 SP, app de teste sem permissão): o indicador `StatusIndicator` e o item extra do Control Center (48×30) aparecem **iguais** com câmera sozinha e com gravação de tela — não separam. `SLSIsScreenWatcherPresent()` (SkyLight, privada, via `dlsym`) dá `true` só com captura de tela: câmera sozinha → false; gravação → true; câmera + gravação → true; < 0,01 ms por leitura.
+
+Tarefa A (Risco: não) — `Sources/InariNucleo/ModoReuniao.swift`, `Sources/InariNucleo/LeitorDeReuniao.swift`, testes de ambos, `Sources/Inari/ModeloDoApp.swift`, `Sources/Inari/Telas/AjustesView.swift`, `Sources/Inari/Configuracoes/SecaoIlha.swift`:
+- `MotivoDaReuniao`: só `.manual` e `.tela`.
+- `SinaisDeReuniao`: só `telaCompartilhada: Bool` (`init(telaCompartilhada: Bool = false)`).
+- `LeitorDeReuniao.ler() -> SinaisDeReuniao`: `SLSIsScreenWatcherPresent` resolvido uma vez por `dlsym`; símbolo ausente → reserva `indicadorAceso(janelas)` (exagera para o lado discreto). Sai o código de câmera e microfone.
+- Ajuste: texto "Discreta ao compartilhar a tela" (chave `reuniaoAutomatica` igual).
+- Testes: `ModoReuniaoTests` com `telaCompartilhada`; `LeitorDeReuniaoTests` mantém `indicadorAceso` e `lerNaoTrava`.
+Tarefa B — ADR novo `docs/adr/2026-12-04-modo-reuniao-so-com-tela-compartilhada.md` que substitui o anterior (no antigo só muda o Status); contrato.
+Prova: Meet com câmera sem compartilhar → ilha normal; gravação de tela → discreta.
+
+### Andamento do ajuste
+- Medição (04/12/2026, 23:06 SP): `SLSIsScreenWatcherPresent` acende com tela inteira **e** com uma janela só (captura ScreenCaptureKit). Nenhuma outra fonte sem permissão separa os dois (notificações do SkyLight, indicador, lista de janelas). Aba do Chrome: não medida.
+- Decisão: sem o símbolo, o automático desliga e o ajuste mostra "indisponível nesta versão do macOS"; o indicador saiu da reserva (acende com a câmera) — pedido da orquestradora em nome do operador.
+- Decisão: janela compartilhada também deixa a ilha discreta — INA-Q58, *assumida, a confirmar* — o erro é para o lado discreto — custo se errado: a ilha esconde sem precisar ao compartilhar uma janela.
+- Prova (23:2x SP, com a vez): gravando a tela inteira, pergunta nova não mostrou título na pílula; 14 s depois, outra mostrou "2 perguntas pendentes". Gate: 837 testes, build, montar-app.

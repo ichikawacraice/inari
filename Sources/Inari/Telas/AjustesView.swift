@@ -56,8 +56,16 @@ struct AjustesView: View {
             linha("Mostrar cota na barra") {
                 Chave(ligada: $modelo.ajustes.mostrarCota, rotulo: "Mostrar a cota da conta em uso na barra")
             }
-            linha("Discreta em chamada") {
-                Chave(ligada: $modelo.ajustes.reuniaoAutomatica, rotulo: "Ficar discreta em chamada ou compartilhando a tela")
+            if LeitorDeReuniao.disponivel {
+                linha("Discreta ao compartilhar a tela") {
+                    Chave(ligada: $modelo.ajustes.reuniaoAutomatica, rotulo: "Ficar discreta ao compartilhar a tela")
+                }
+            } else {
+                linha("Discreta ao compartilhar a tela") {
+                    Text("indisponível nesta versão do macOS")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Paleta.secundario)
+                }
             }
         }
     }

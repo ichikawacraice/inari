@@ -2,31 +2,24 @@ import Foundation
 
 /// Por que o modo reunião está ligado.
 public enum MotivoDaReuniao: String, Sendable, Equatable {
-    case manual, camera, microfone, tela
+    case manual, tela
 
     /// Texto curto para a interface.
     public var texto: String {
         switch self {
         case .manual: "modo reunião"
-        case .camera: "câmera ligada"
-        case .microfone: "microfone em uso"
         case .tela: "tela compartilhada"
         }
     }
 }
 
-/// O que o macOS diz estar em uso agora.
+/// O que o macOS diz estar em uso agora. Câmera e microfone não contam (decisão do operador, 04/12/2026).
 public struct SinaisDeReuniao: Sendable, Equatable {
-    public var camera: Bool
-    /// Bundle ids dos processos gravando pelo microfone.
-    public var microfone: [String]
-    /// Indicador de privacidade do sistema aceso.
-    public var indicador: Bool
+    /// Algum app grava ou compartilha a tela.
+    public var telaCompartilhada: Bool
 
-    public init(camera: Bool = false, microfone: [String] = [], indicador: Bool = false) {
-        self.camera = camera
-        self.microfone = microfone
-        self.indicador = indicador
+    public init(telaCompartilhada: Bool = false) {
+        self.telaCompartilhada = telaCompartilhada
     }
 }
 
@@ -55,15 +48,7 @@ public struct DetectorDeReuniao: Sendable {
     public mutating func avaliar(_ sinais: SinaisDeReuniao, automatico: Bool, em agora: Date) -> MotivoDaReuniao? {
         if let ate = manualAte, agora < ate { return .manual }
         guard automatico else { return nil }
-        let motivo: MotivoDaReuniao? = if sinais.camera {
-            .camera
-        } else if !sinais.microfone.isEmpty {
-            .microfone
-        } else if sinais.indicador {
-            .tela
-        } else {
-            nil
-        }
+        let motivo: MotivoDaReuniao? = sinais.telaCompartilhada ? .tela : nil
         if let motivo {
             ultimoSinal = (agora, motivo)
             return motivo

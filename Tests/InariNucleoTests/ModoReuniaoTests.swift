@@ -10,30 +10,21 @@ import Testing
         #expect(d.avaliar(SinaisDeReuniao(), automatico: true, em: t0) == nil)
     }
 
-    @Test func cameraEntraNaHora() {
+    @Test func telaCompartilhadaEntraNaHora() {
         var d = DetectorDeReuniao()
-        #expect(d.avaliar(SinaisDeReuniao(camera: true), automatico: true, em: t0) == .camera)
-    }
-
-    @Test func microfoneEIndicador() {
-        var d = DetectorDeReuniao()
-        #expect(d.avaliar(SinaisDeReuniao(microfone: ["us.zoom.xos"]), automatico: true, em: t0) == .microfone)
-        var e = DetectorDeReuniao()
-        #expect(e.avaliar(SinaisDeReuniao(indicador: true), automatico: true, em: t0) == .tela)
-        var f = DetectorDeReuniao()
-        #expect(f.avaliar(SinaisDeReuniao(camera: true, microfone: ["us.zoom.xos"]), automatico: true, em: t0) == .camera)
+        #expect(d.avaliar(SinaisDeReuniao(telaCompartilhada: true), automatico: true, em: t0) == .tela)
     }
 
     @Test func saidaEsperaDezSegundos() {
         var d = DetectorDeReuniao()
-        _ = d.avaliar(SinaisDeReuniao(camera: true), automatico: true, em: t0)
-        #expect(d.avaliar(SinaisDeReuniao(), automatico: true, em: t0.addingTimeInterval(9)) == .camera)
+        _ = d.avaliar(SinaisDeReuniao(telaCompartilhada: true), automatico: true, em: t0)
+        #expect(d.avaliar(SinaisDeReuniao(), automatico: true, em: t0.addingTimeInterval(9)) == .tela)
         #expect(d.avaliar(SinaisDeReuniao(), automatico: true, em: t0.addingTimeInterval(10)) == nil)
     }
 
     @Test func automaticoDesligadoIgnoraSinais() {
         var d = DetectorDeReuniao()
-        #expect(d.avaliar(SinaisDeReuniao(camera: true), automatico: false, em: t0) == nil)
+        #expect(d.avaliar(SinaisDeReuniao(telaCompartilhada: true), automatico: false, em: t0) == nil)
     }
 
     @Test func manualDuraUmaHora() {
@@ -54,8 +45,6 @@ import Testing
 
     @Test func textosDosMotivos() {
         #expect(MotivoDaReuniao.manual.texto == "modo reunião")
-        #expect(MotivoDaReuniao.camera.texto == "câmera ligada")
-        #expect(MotivoDaReuniao.microfone.texto == "microfone em uso")
         #expect(MotivoDaReuniao.tela.texto == "tela compartilhada")
     }
 }

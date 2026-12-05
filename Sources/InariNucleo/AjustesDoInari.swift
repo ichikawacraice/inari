@@ -16,7 +16,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public var github = true
     /// Atalho global que abre e fecha a ilha.
     public var atalho: AtalhoDaIlha = .controleOpcaoI
-    /// Ilha discreta sozinha em chamada (câmera ou microfone) ou com a tela compartilhada (INA-F49).
+    /// Ilha discreta sozinha quando a tela é gravada ou compartilhada (INA-F49).
     public var reuniaoAutomatica = true
 
     /// O pedido de permissão de Acessibilidade já apareceu uma vez.
