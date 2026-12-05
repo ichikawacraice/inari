@@ -28,13 +28,14 @@ Desenho: dispensado — o brief do INA-F48 decide o quê (botão, regra mais est
 
 - Textos da interface em PT-BR; identificadores em português sem acento.
 - Destino sempre `localSettings`; nunca `userSettings`/`projectSettings`/`session`.
-- Na dúvida, não oferecer: qualquer regra que não passe nos filtros abaixo tira o botão inteiro (tudo ou nada).
+- Comando destrutivo ou de rede **não** tira o botão: o cartão mostra a regra com destaque de aviso, sem confirmação extra (decisão do operador, 04/12 22:4x, repassada pela orquestradora: "pode aparecer, decisão da pessoa se aceita o sempre permitir ou não").
+- O que continua tirando o botão: Codex, sem sugestão `addRules` no Bash, regra que não é `Bash` na sugestão, regra sem conteúdo, arquivo fora do projeto ou em `.claude`/`.git`/`.env*`, outras ferramentas.
 - Nada de rede ou arquivo no núcleo: funções puras sobre `EventoDeHook`.
 
 ## Foco de revisão
 
-- `swift build && rm -rf .build` → nenhum botão (sugestão traz `rm`, e o comando cru também).
-- `git push origin x` com sugestão `git push *` → sem botão. `git status *` → com botão.
+- `swift build && rm -rf .build` → botão com aviso (`arriscada`).
+- `git push origin x` com sugestão `git push *` → botão com aviso. `git status *` → botão sem aviso.
 - `Write` em `<projeto>/.claude/settings.local.json` ou `.git/config` → sem botão (o agente não pode se dar permissão).
 - Decisão `.permitirSempre` com regra diferente da que o hook recalcula → hook responde só `allow`, sem `updatedPermissions`.
 - Codex → nunca botão, nunca `updatedPermissions`.
@@ -44,8 +45,13 @@ Desenho: dispensado — o brief do INA-F48 decide o quê (botão, regra mais est
 - *Assumida, a confirmar:* destino `localSettings` (regras locais do projeto; no worktree, as do checkout principal — medido). Custo se errado: trocar uma constante.
 - *Assumida, a confirmar:* Bash usa a sugestão do próprio Claude Code (é o que o "não perguntar de novo" dele gravaria), filtrada. Sem sugestão `addRules`, sem botão. Custo: comando que o Claude Code não sabe resumir fica sem "Sempre".
 - *Assumida, a confirmar:* ferramenta de arquivo (`Edit`, `Write`, `MultiEdit`, `NotebookEdit` → regra `Edit`; `Read` → regra `Read`) usa regra que o Inari monta: a pasta do arquivo relativa à pasta da sessão (`Edit(/notas/**)`); arquivo na raiz → o próprio arquivo (`Edit(/a.txt)`). Fora da pasta, ou tocando `.claude`, `.git` ou `.env*` → sem botão.
-- *Assumida, a confirmar:* outras ferramentas (MCP, `WebFetch`, `WebSearch`, `Skill`, `Task`, `start_session`…) não ganham botão: efeito desconhecido ou rede.
+- *Assumida, a confirmar (operador via orquestradora, 04/12):* ferramenta MCP ganha botão com aviso, regra por ferramenta sem conteúdo (`mcp__servidor__ferramenta`); `WebFetch` ganha botão com aviso, regra `domain:<host>`. `WebSearch`, `Skill`, `Task` e o resto seguem sem botão (não há regra estreita).
+- *Assumida, a confirmar:* `RegraDePermissao.conteudo` é opcional (MCP sem `ruleContent`, como manda a doc).
 - *Assumida, a confirmar:* no modo compacto o botão não aparece (a linha não tem onde mostrar a regra).
+- *Assumida, a confirmar:* em comando arriscado vale a sugestão do Claude Code tal como vem (ex.: `git push *`), não o comando exato: estreitar exigiria separar comando composto no Inari. O aviso mostra a regra inteira.
+- *Assumida, a confirmar:* `.claude`, `.git` e `.env*` continuam sem botão: não são "comando destrutivo", e sim o agente ganhando permissão sobre as próprias regras ou segredos.
+
+Decisão: `regraParaSempre` devolve `RegraDeSempre { regras, arriscada }` em vez de `[RegraDePermissao]?`; os filtros de comando viram o cálculo de `arriscada` — operador decidiu que destrutivo é aviso, não bloqueio — custo se errado: voltar o `nil`.
 
 ## Tarefas
 
@@ -132,7 +138,7 @@ Regras de `regraParaSempre`:
 - Produz: `Acao.permitirSempre`; `ModeloDeCartao.regraSempre: String?` (texto exibido); `Desfecho(.permitirSempre).rotulo == "Sempre permitido"`.
 
 - [ ] **Passo 1: testes que falham:**
-  - `ModeloDeCartaoTests.permissaoComSempre`: pendência `.permissao` com o evento do `bashComSugestao` → `acoes == [.permitir, .permitirSempre, .negar, .abrirNoClaude]`; `regraSempre == "Sempre permitir grava Bash(swift test *) em .claude/settings.local.json do projeto"`.
+  - `ModeloDeCartaoTests.permissaoComSempre`: pendência `.permissao` com o evento do `bashComSugestao` → `acoes == [.permitir, .permitirSempre, .negar, .abrirNoClaude]`; `regraSempre == "Sempre permitir grava Bash(swift test *) em .claude/settings.local.json — vale no projeto inteiro, em todos os worktrees"`.
   - `ModeloDeCartaoTests.permissaoSemSempre`: evento sem sugestão → `acoes == [.permitir, .negar, .abrirNoClaude]`, `regraSempre == nil`; com `soltoNoApp` → sem `.permitirSempre`.
   - `InteracaoTests.permitirSempreDecide`: `decisao(para: .permitirSempre, em: p)` → `.permitirSempre(regras: [Bash "swift test *"])`; pendência sem regra → `.permitir`.
 - [ ] **Passo 2: ver falhar** — `swift test --filter "ModeloDeCartaoTests|InteracaoTests"`.
