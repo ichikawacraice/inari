@@ -79,5 +79,6 @@ public func mensagemDoEnvio(_ r: ResultadoDoEnvio) -> String? {
     case .ocupado: "Você estava digitando no Claude: tente de novo."
     case .naoAchou: "Não achei a sessão no app: responda por lá."
     case .sessaoInvalida: "Esta sessão não aceita resposta pela ilha."
+    case .semConfirmacao: "Enviei, mas não consegui confirmar: confira no app."
     }
 }
