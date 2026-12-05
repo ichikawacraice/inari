@@ -163,10 +163,8 @@ import Testing
 
     @Test func semDonaVaiParaFila() {
         let p = montarPainel(leitura(itens: [item("F9", sessao: nil), item("F2", sessao: nil)]), agora: agora)
-        #expect(p.grupos.count == 1)
-        #expect(p.grupos[0].sessoes.isEmpty)
-        #expect(p.grupos[0].fila.map(\.numero) == ["F2", "F9"])
-        #expect(p.grupos[0].sigla == "INA")
+        #expect(p.grupos.isEmpty)
+        #expect(p.fila.map(\.numero) == ["F2", "F9"])
         #expect(p.emAndamento == 0)
     }
 
@@ -185,17 +183,59 @@ import Testing
         #expect(p.emAndamento == 2)
     }
 
-    @Test func outrasSoDeProjetoConhecidoENaoArquivada() {
+    @Test func outrasDeQualquerProjeto() {
         let sessoes = [
             sessao("O1", projeto: "inari", ultima: antes(100)),
             sessao("O2", projeto: "inari", ultima: antes(10)),
-            sessao("O3", projeto: "desconhecido"),
+            sessao("S1", projeto: "site"),
             sessao("O4", projeto: "inari", arquivada: true),
+            sessao("A1", projeto: "site", arquivada: true),
         ]
         let p = montarPainel(leitura(itens: [], sessoes: sessoes, lidoEm: antes(1)), agora: agora)
-        #expect(p.grupos.count == 1)
+        #expect(p.grupos.map(\.id) == ["inari", "site"])
         #expect(p.grupos[0].outras.map(\.id) == ["O2", "O1"])
-        #expect(p.grupos[0].sigla == "INA")
+        #expect(p.grupos[1].outras.map(\.id) == ["S1"])
+    }
+
+    @Test func semKitMostraSessoesPorProjeto() {
+        let sessoes = [
+            sessao("A", projeto: "inari"), sessao("B", projeto: "Izanagi"), sessao("C", projeto: "inari"),
+        ]
+        let p = montarPainel(leitura(itens: [], sessoes: sessoes, lidoEm: antes(1)), agora: agora)
+        #expect(p.grupos.map(\.projeto) == ["inari", "Izanagi"])
+        #expect(p.grupos[0].outras.count == 2)
+        #expect(p.fila.isEmpty)
+    }
+
+    @Test func projetoSemCaixaJunta() {
+        let p = montarPainel(
+            leitura(
+                itens: [item("F1", projeto: "izanagi", sessao: "D1")],
+                sessoes: [sessao("D1", projeto: "izanagi"), sessao("O1", projeto: "Izanagi")], lidoEm: antes(1)),
+            agora: agora)
+        #expect(p.grupos.count == 1)
+        #expect(p.grupos[0].id == "izanagi")
+        #expect(p.grupos[0].sessoes.count == 1)
+        #expect(p.grupos[0].outras.map(\.id) == ["O1"])
+    }
+
+    @Test func filaUnicaDeTodosOsProjetos() {
+        let itens = [
+            item("F2", projeto: "beta", sessao: nil),
+            item("F9", projeto: "alfa", sessao: nil),
+            item("F3", projeto: "alfa", sessao: nil),
+        ]
+        let p = montarPainel(leitura(itens: itens), agora: agora)
+        #expect(p.fila.map(\.id) == ["alfa/F3", "alfa/F9", "beta/F2"])
+        #expect(p.grupos.isEmpty)
+    }
+
+    @Test func sessaoSemPastaVaiParaSemPasta() {
+        let p = montarPainel(
+            leitura(itens: [], sessoes: [sessao("X", projeto: nil)], lidoEm: antes(1)), agora: agora)
+        #expect(p.grupos.count == 1)
+        #expect(p.grupos[0].projeto == tr("Sem pasta", "No folder"))
+        #expect(p.grupos[0].outras.map(\.id) == ["X"])
     }
 
     @Test func outraSoRodaComStatusFresco() {

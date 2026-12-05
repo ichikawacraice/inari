@@ -240,23 +240,33 @@ A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36).
 - A leitura da pasta roda fora da thread principal e guarda o resultado por arquivo (data de modificação + tamanho): só relê o arquivo que mudou, porque o kit nunca apaga pergunta.
 - Sem a pasta `perguntas/` (kit não instalado) a aba e o aviso não aparecem; se ela passa a existir, a aba aparece sem reiniciar o app.
 
-## Sessões do kit (INA-F60)
+## Sessões (INA-F60, INA-F72)
 
-A aba "Sessões" mostra o que o painel web do kit (`perguntas pagina`) mostrava: itens com a etapa, entregues, custo por item e o estado do modo ausente (o uso do computador saiu para a aba Uso, INA-F73). O Inari **só lê**: não grava nada em `<raiz>/` (nem `sessoes-procuradas.json`). Por que a regra foi portada: [ADR](adr/2026-12-05-sessoes-e-uso-portados-do-painel.md).
+A aba "Sessões" mostra, nesta ordem: **Ativas** (todas as sessões vivas do app Claude, com ou sem item do kit, agrupadas por projeto, com a esteira de etapa nas que têm item), **Na fila sem dona** (itens sem dona de todos os projetos numa lista só, com o projeto de cada um) e **Entregues** (o uso do computador fica na aba Uso, INA-F73). Funciona **sem o kit**: as sessões vêm do próprio app Claude; o kit só acrescenta itens, etapa, custo, perguntas e o modo ausente. A sigla do kit aparece só no código do item (`INA-F7`), nunca como cabeçalho. O Inari **só lê**: não grava nada em `<raiz>/` (nem `sessoes-procuradas.json`) nem em `claude-code-sessions/`. Por que a regra foi portada: [ADR](adr/2026-12-05-sessoes-e-uso-portados-do-painel.md).
+
+### Sessões do app Claude (sem o kit)
+
+- `~/Library/Application Support/Claude/claude-code-sessions/<conta>/<org>/local_*.json`, só a conta ativa (`lastKnownAccountUuid` do `config.json`); sem conta ativa, todas. Campos: `sessionId`, `title`, `originCwd` (senão `cwd`), `isArchived`, `lastActivityAt` e `archiveSetAtMs` (ms), `prs[]` (o último com `prNumber`, e seu `state`), `cliSessionId`. Cache por caminho, data e tamanho.
+- A mesma sessão em várias orgs (a troca de conta copia a entrada): vale a de maior `max(lastActivityAt, archiveSetAtMs)`.
+- Rodando = turno aberto no transcrito `~/.claude/projects/<pasta>/<cliSessionId>.jsonl` mexido nos últimos 30 min (a regra da retomada).
+- Link: `claude://claude.ai/epitaxy/<sessionId>`.
+- Com `sessoes-do-app.json` do kit fresco (até 3 min), a sessão dele substitui a lida (vale o `isRunning` e o PR dele) e a que só ele traz entra; velho, é ignorado.
+- Projeto: último nome da pasta, agrupado sem caixa (`Izanagi` = `izanagi`); sessão sem pasta vai para "Sem pasta".
 
 ### Fonte
 
 - `itens/<projeto>/F<n>.json`: `id`, `titulo`, `etapa`, `sessao`, `pr`, `historico[].{etapa,em}`, `criadoEm`, `atualizadoEm`, `andamento.{feito,falta,em}`, `entrega.{desfecho,resultado,medido,naoMedido,proximos[],em}`. Mesmas exclusões das perguntas (`arquivo/`, nome fora de `^F\d+\.json$`, acima de 256 KiB, JSON inválido). Cache por caminho, data e tamanho: só relê o arquivo que mudou.
 - `custo/<projeto>/F<n>.json`: `totais.{equivalente,chamadas,compactacoes,contextoMax}`.
-- `sessoes-do-app.json` (gravado pela barra do mod): `lidoEm` e `sessoes[].{sessionId,title,cwd,originCwd,isArchived,isRunning,prNumber,prState,lastActivityAt,link}`. Projeto da sessão = último nome da pasta (`…/.claude/worktrees/<n>` conta como o repositório). `link` só vale `claude://…`.
-- `ausente.json` (gravado pela barra do mod): `ligado`, `desde`, `ate`, `por`. O interruptor fica na barra; a aba só mostra o estado.
+- `sessoes-do-app.json` (gravado pela barra do mod; só corrige as sessões do app, ver acima): `lidoEm` e `sessoes[].{sessionId,title,cwd,originCwd,isArchived,isRunning,prNumber,prState,lastActivityAt,link}`. Projeto da sessão = último nome da pasta (`…/.claude/worktrees/<n>` conta como o repositório). `link` só vale `claude://…`.
+- `ausente.json` (gravado pela barra do mod): `ligado`, `desde`, `ate`, `por`. O interruptor fica na barra; a aba só mostra o estado, e sem o arquivo não mostra o chip.
 - `perguntas/` abertas, para o estado "esperando você".
-- Vigia por FSEvents na raiz do kit (filtra `itens/`, `custo/`, `perguntas/`, `sessoes-do-app.json`, `ausente.json`) e releitura a cada 60 s. A aba só existe com `<raiz>/itens/`.
+- Vigia por FSEvents na raiz do kit (filtra `itens/`, `custo/`, `perguntas/`, `sessoes-do-app.json`, `ausente.json`); sem evento, as sessões do app a cada 15 s e o kit inteiro a cada 60 s. A aba existe com `<raiz>/itens/` **ou** com `claude-code-sessions/`.
 
 ### Regras (porte de `lib/sessoes.mjs`)
 
 - Entregue: item com `entrega` de até 30 dias (data `entrega.em`, senão `atualizadoEm`), do mais recente; 10 visíveis e "Ver mais".
-- Vivo: etapa fora de `feito|parado|descartado`. Sem `sessao`: "na fila · sem dona".
+- Vivo: etapa fora de `feito|parado|descartado`. Sem `sessao`: vai para "Na fila sem dona", por projeto e número.
+- Ativas: um grupo por projeto, os de cartão mais urgente primeiro, depois pelo nome; no grupo, os itens do kit (por urgência e número) e depois as outras sessões vivas (da atividade mais recente).
 - Estado, a primeira regra que casa: pergunta aberta do item → esperando você; com o status do app fresco (`lidoEm` até 3 min): dona arquivada com PR mergeado → falta fechar; arquivada → parada; fora do app → parada; não rodando e quieta há mais de 30 min → parada; depois a etapa: `pr` → no PR, `revisao` → em revisão, senão trabalhando.
 - Dona: a sessão do `item.sessao`, se não arquivada; senão a sessão aberta do mesmo projeto cujo título começa por `SIG-F<n>` (sem continuar em dígito).
 - Tempo por etapa: pelo `historico`; etapa que volta soma; a atual conta até agora.

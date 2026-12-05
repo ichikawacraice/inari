@@ -22,4 +22,5 @@ O Inari lê direto os arquivos do kit (`itens/`, `custo/`, `perguntas/`, `sessoe
 ## Consequências
 - **Melhora:** a aba funciona sem node e sem servidor; o uso só coleta com a seção aberta.
 - **Piora:** a regra de estado mora em dois lugares enquanto o kit não apagar `sessoes.mjs`; uma mudança lá não chega aqui sozinha.
+- **Depois (INA-F72):** as sessões passaram a vir do próprio app Claude (`claude-code-sessions/`); `sessoes-do-app.json` só corrige, quando fresco. A aba funciona sem o kit.
 - **Riscos:** o kit mudar o formato de `itens/` ou de `sessoes-do-app.json`. Mitigação: o `docs/contratos.md` lista os campos lidos, e o pedido ao ichikawa-plugins diz para não mudar o formato sem combinar.

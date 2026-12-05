@@ -3,32 +3,46 @@ import Foundation
 import InariNucleo
 import Observation
 
-/// A aba Sessões (INA-F60): itens do kit e sessões do app Claude. Só lê; nada é gravado.
+/// A aba Sessões (INA-F60, INA-F72): sessões do app Claude por projeto e itens do kit quando ele existe. Só lê.
 @MainActor @Observable
 final class ModeloDeSessoes {
     private(set) var painel = PainelDeSessoes.vazio
-    /// `itens/` existia na última releitura: sem ela (kit sem a lista) a aba some.
+    /// Há o kit (`itens/`) ou a pasta de sessões do app Claude: sem nenhum dos dois a aba some.
     private(set) var disponivel = false
     /// Custo por `ItemDoKit.id`, para o detalhe das entregues (o painel só carrega o dos cartões vivos).
     private(set) var custos: [String: CustoDoItem] = [:]
 
     @ObservationIgnored private let pasta: PastaDeItens
+    @ObservationIgnored private let leitor: LeitorDeSessoesDoAppClaude
+    @ObservationIgnored private let conta: @Sendable () -> String?
     /// Títulos lidos pela coleta do uso do computador (INA-F73).
     @ObservationIgnored let titulos = TitulosDasSessoes()
     @ObservationIgnored private var vigia: VigiaRecursiva?
-    /// Só `sessoes-do-app.json` e `ausente.json`: relê esses dois e reaproveita os itens da última leitura.
+    /// Só `sessoes-do-app.json` e `ausente.json`: relê esses dois (e as sessões do app) e reaproveita os itens.
     @ObservationIgnored private var vigiaDoApp: VigiaRecursiva?
+    /// A última leitura **do kit** (com o `app` do kit), para a união seguinte não confundir as próprias com as dele.
     @ObservationIgnored private var ultimaLeitura: LeituraDoKit?
     /// Há leitura completa em voo: a leve esperaria por ela e usaria itens velhos, então vira completa.
     @ObservationIgnored private var completaEmVoo = false
     @ObservationIgnored private var releitura: Task<Void, Never>?
     @ObservationIgnored private var geracao = 0
     @ObservationIgnored private var parado = false
-    private static let releituraSemEvento: Duration = .seconds(60)
+    /// As sessões do app não têm vigia: relidas a cada 15 s; o kit inteiro, a cada 4 voltas (60 s).
+    private static let releituraSemEvento: Duration = .seconds(15)
+    private static let voltasPorReleituraCompleta = 4
 
-    init(pasta: PastaDeItens = PastaDeItens(raiz: raizDoKit())) {
+    init(
+        pasta: PastaDeItens = PastaDeItens(raiz: raizDoKit()),
+        leitor: LeitorDeSessoesDoAppClaude = LeitorDeSessoesDoAppClaude(
+            raiz: PastaDoApp(raiz: PastaDoApp.padrao).sessoes,
+            transcritos: FileManager.default.homeDirectoryForCurrentUser
+                .appending(path: ".claude/projects", directoryHint: .isDirectory)),
+        conta: @escaping @Sendable () -> String? = { (try? PastaDoApp(raiz: PastaDoApp.padrao).contaAtiva()) ?? nil }
+    ) {
         self.pasta = pasta
-        self.disponivel = pasta.existe
+        self.leitor = leitor
+        self.conta = conta
+        self.disponivel = pasta.existe || leitor.existe
     }
 
     func iniciar() {
@@ -36,11 +50,17 @@ final class ModeloDeSessoes {
         iniciarVigia()
         recarregar()
         releitura = Task { [weak self] in
+            var volta = 0
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.releituraSemEvento)
                 guard !Task.isCancelled, let self else { return }
-                self.iniciarVigia()
-                self.recarregar()
+                volta += 1
+                if volta % Self.voltasPorReleituraCompleta == 0 {
+                    self.iniciarVigia()
+                    self.recarregar()
+                } else {
+                    self.recarregarApp()
+                }
             }
         }
     }
@@ -90,10 +110,11 @@ final class ModeloDeSessoes {
         guard let anterior = ultimaLeitura, !completaEmVoo else { return recarregar() }
         geracao += 1
         let minha = geracao
-        let pasta = pasta
+        let pasta = pasta, leitor = leitor, conta = conta
         Task.detached(priority: .utility) { [weak self] in
-            let leitura = pasta.relerAppEAusente(anterior)
-            await self?.aplicar(leitura, geracao: minha)
+            let doKit = pasta.relerAppEAusente(anterior)
+            let unida = Self.unir(doKit, leitor: leitor, conta: conta)
+            await self?.aplicar(doKit, unida, geracao: minha)
         }
     }
 
@@ -101,19 +122,28 @@ final class ModeloDeSessoes {
     private func recarregar() {
         geracao += 1
         let minha = geracao
-        let pasta = pasta
+        let pasta = pasta, leitor = leitor, conta = conta
         completaEmVoo = true
         Task.detached(priority: .utility) { [weak self] in
-            let existe = pasta.existe
-            let leitura = existe ? pasta.ler() : nil
-            await self?.aplicar(leitura, geracao: minha, completa: true)
+            let doKit: LeituraDoKit? = (pasta.existe || leitor.existe) ? pasta.ler() : nil
+            let unida = doKit.map { Self.unir($0, leitor: leitor, conta: conta) }
+            await self?.aplicar(doKit, unida, geracao: minha, completa: true)
         }
     }
 
-    private func aplicar(_ leitura: LeituraDoKit?, geracao g: Int, completa: Bool = false) {
+    /// A leitura do kit com as sessões do app Claude no lugar das do `sessoes-do-app.json` (que só corrige, se fresco).
+    private nonisolated static func unir(
+        _ doKit: LeituraDoKit, leitor: LeitorDeSessoesDoAppClaude, conta: @Sendable () -> String?
+    ) -> LeituraDoKit {
+        let agora = Date()
+        return doKit.comApp(
+            unirSessoes(proprias: leitor.ler(conta: conta(), agora: agora), doKit: doKit.app, agora: agora))
+    }
+
+    private func aplicar(_ doKit: LeituraDoKit?, _ leitura: LeituraDoKit?, geracao g: Int, completa: Bool = false) {
         guard g == geracao, !parado else { return }
         if completa { completaEmVoo = false }
-        ultimaLeitura = leitura
+        ultimaLeitura = doKit
         let existe = leitura != nil
         if disponivel != existe { disponivel = existe }
         guard let leitura else {

@@ -414,7 +414,7 @@ public struct ListaDeConversas: Sendable {
         return false
     }
 
-    private static func lerCauda(_ caminho: URL, _ n: Int) -> String {
+    static func lerCauda(_ caminho: URL, _ n: Int) -> String {
         guard let h = try? FileHandle(forReadingFrom: caminho) else { return "" }
         defer { try? h.close() }
         guard let tam = try? h.seekToEnd() else { return "" }
