@@ -50,7 +50,9 @@ struct IlhaView: View {
             .animation(animacaoDaAltura, value: alturaAlvo)
             .contentShape(Rectangle())
             .onTapGesture { if !aberta { aoAlternar() } }
-            .onChange(of: aberta) { _, agora in if agora { modelo.relerPermissaoDeAcessibilidade() } }
+            .onChange(of: aberta) { _, agora in
+                if agora { modelo.relerPermissaoDeAcessibilidade() } else { estado.revelarNaReuniao = false }
+            }
             // Sem `perguntas/` a aba some; se era a aberta, volta para "Precisa de você".
             .onChange(of: modelo.perguntas.disponivel) { _, disponivel in
                 if !disponivel && estado.aba == .perguntas { estado.aba = .precisaDeVoce }
@@ -83,7 +85,7 @@ struct IlhaView: View {
                 titulo: avisos > 0 || avisoDePerguntas != nil ? modelo.tituloDaPilula : nil, avisos: avisos,
                 perguntas: selo, cota: cota,
                 largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
-                gatilho: modelo.pedidosDeAbrir, reduzirMovimento: reduzirMovimento,
+                gatilho: modelo.pedidosDeAbrir + modelo.pulsosDaReuniao, reduzirMovimento: reduzirMovimento,
                 aoTocarNaCota: aoAbrirContas, aoTocarNasPerguntas: aoAbrirPerguntas, aoTocarNosAlertas: aoAbrirAlertas)
             .frame(height: estado.alturaFechada)
             .opacity(aberta ? 0 : 1)
@@ -96,7 +98,7 @@ struct IlhaView: View {
 
     private var raposinha: some View {
         let lado: CGFloat = aberta ? medidas.raposinha : 28
-        return RaposinhaView(humor: $modelo.humor)
+        return RaposinhaView(humor: $modelo.humor, quieta: modelo.reuniao != nil)
             .allowsHitTesting(false)
             .frame(width: lado, height: lado)
             .contentShape(Rectangle())
@@ -117,6 +119,10 @@ struct IlhaView: View {
             }
             iconeDaAba("person", .contas, "Contas")
             Spacer(minLength: 0)
+            Button { modelo.alternarReuniaoManual() } label: { icone("video.slash", ativo: modelo.reuniao != nil) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Modo reunião por 1 hora")
+                .help(modelo.reuniao?.texto ?? "Modo reunião por 1 hora")
             iconeDaAba("gearshape", .ajustes, "Ajustes")
             Button(action: aoAlternar) { icone("chevron.up", ativo: false) }
                 .buttonStyle(.plain)
@@ -166,7 +172,11 @@ struct IlhaView: View {
     private var textoDoEstado: String {
         switch estado.aba {
         case .precisaDeVoce:
-            modelo.avisosNaTela > 0 ? "\(modelo.avisosNaTela) esperando" : "tudo seguindo"
+            if modelo.reuniao != nil {
+                "modo reunião"
+            } else {
+                modelo.avisosNaTela > 0 ? "\(modelo.avisosNaTela) esperando" : "tudo seguindo"
+            }
         case .perguntas:
             switch modelo.perguntas.abertas {
             case 0: "nenhuma aberta"
@@ -194,10 +204,19 @@ struct IlhaView: View {
 
     @ViewBuilder private var blocos: some View {
         switch estado.aba {
-        case .precisaDeVoce: avisos
+        case .precisaDeVoce:
+            if let motivo = modelo.reuniao, !estado.revelarNaReuniao {
+                veu(motivo, avisos: modelo.avisosNaTela)
+            } else {
+                avisos
+            }
         case .perguntas:
-            PerguntasView(modelo: modelo.perguntas, modo: modo, aoPedirTeclado: { modelo.pedirTeclado() })
-                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+            if let motivo = modelo.reuniao, !estado.revelarNaReuniao {
+                veu(motivo, avisos: modelo.perguntas.abertas)
+            } else {
+                PerguntasView(modelo: modelo.perguntas, modo: modo, aoPedirTeclado: { modelo.pedirTeclado() })
+                    .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+            }
         case .contas:
             ContasView(modelo: modelo.contas, modo: modo)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
@@ -205,6 +224,11 @@ struct IlhaView: View {
             AjustesView(modelo: modelo, modo: modo)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
+    }
+
+    private func veu(_ motivo: MotivoDaReuniao, avisos: Int) -> some View {
+        VeuDaReuniao(motivo: motivo, avisos: avisos, aoMostrar: { estado.revelarNaReuniao = true })
+            .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
     }
 
     /// Troca sugerida primeiro, depois lembretes, depois a caixa por arquivo, depois os cartões de hook, por último os do GitHub. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
