@@ -27,12 +27,15 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// Manda "continue" às sessões do app paradas por cota quando ela volta (INA-F47).
     public var retomarPorCota = true
 
+    /// Idioma da interface: o do macOS ou um fixo (INA-F64).
+    public var idioma: PreferenciaDeIdioma = .automatico
+
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota
+        case modo, tela, abrirSozinha, fecharSozinha, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma
     }
 
     public init(from decoder: Decoder) throws {
@@ -54,6 +57,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         musica = try c.decodeIfPresent(Bool.self, forKey: .musica) ?? p.musica
         pediuAcessibilidade = try c.decodeIfPresent(Bool.self, forKey: .pediuAcessibilidade) ?? p.pediuAcessibilidade
         retomarPorCota = try c.decodeIfPresent(Bool.self, forKey: .retomarPorCota) ?? p.retomarPorCota
+        idioma = (try? c.decodeIfPresent(PreferenciaDeIdioma.self, forKey: .idioma)) ?? p.idioma
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -73,5 +77,6 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(musica, forKey: .musica)
         try c.encode(pediuAcessibilidade, forKey: .pediuAcessibilidade)
         try c.encode(retomarPorCota, forKey: .retomarPorCota)
+        try c.encode(idioma, forKey: .idioma)
     }
 }
