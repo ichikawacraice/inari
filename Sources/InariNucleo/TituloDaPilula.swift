@@ -40,5 +40,6 @@ private func oQueDaPendencia(_ p: Pendencia) -> String {
     case .sessaoParada: return "Esperando você"
     case .turnoFalhou: return "O turno falhou"
     case .sessaoSugerida: return "Sessão sugerida"
+    case .sessaoTravada: return "Sessão travada?"
     }
 }
