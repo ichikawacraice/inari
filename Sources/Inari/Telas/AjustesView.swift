@@ -56,6 +56,9 @@ struct AjustesView: View {
             linha("Mostrar cota na barra") {
                 Chave(ligada: $modelo.ajustes.mostrarCota, rotulo: "Mostrar a cota da conta em uso na barra")
             }
+            linha("Discreta em chamada") {
+                Chave(ligada: $modelo.ajustes.reuniaoAutomatica, rotulo: "Ficar discreta em chamada ou compartilhando a tela")
+            }
         }
     }
 

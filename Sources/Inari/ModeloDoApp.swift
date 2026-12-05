@@ -13,7 +13,7 @@ final class ModeloDoApp {
             if chegada.chegou(pendencias.map(\.id)) {
                 pedirPermissaoDeAcessibilidadeSePrecisar()
                 pedirParaAbrir()
-                if ajustes.som { NSSound(named: "Tink")?.play() }
+                tocarAviso()
             }
         }
     }
@@ -45,6 +45,21 @@ final class ModeloDoApp {
     private(set) var lembretesMudaramEm = Date.distantPast
     /// Sobe 1 a cada aviso novo, lembrete novo ou aviso de cota; a janela da ilha observa.
     private(set) var pedidosDeAbrir = 0
+    /// Por que a ilha está discreta (modo reunião, INA-F49); `nil` fora dela. Na saída, abre uma vez e sem som.
+    private(set) var reuniao: MotivoDaReuniao? {
+        didSet {
+            guard oldValue != nil, reuniao == nil, avisosNaTela > 0 else { return }
+            pedirParaAbrir()
+        }
+    }
+    /// Sobe 1 a cada pulso do ponto da pílula por pedido esperando há tempo demais na reunião.
+    private(set) var pulsosDaReuniao = 0
+    @ObservationIgnored private var detector = DetectorDeReuniao()
+    @ObservationIgnored private var ultimosSinais = SinaisDeReuniao()
+    @ObservationIgnored private var ultimoPulso = Date.distantPast
+    @ObservationIgnored private var leituraDaReuniao: Task<Void, Never>?
+    static let passoDaReuniao: Duration = .seconds(2)
+    static let passoDoPulso: TimeInterval = 30
     /// `.contas` quando o pedido é de cota; `nil` nos outros.
     private(set) var abaPedida: Aba?
     /// A janela de configurações liga aqui (Tarefa 10).
@@ -131,6 +146,7 @@ final class ModeloDoApp {
 
     /// O que a pílula recolhida diz: o cartão em que o Enter age (`cartaoDoTopo`).
     var tituloDaPilula: String? {
+        if reuniao != nil { return nil }
         // O aviso "N perguntas pendentes" (5 s) vence o título normal.
         if let aviso = perguntas.textoDoAviso { return aviso }
         return InariNucleo.tituloDaPilula(
@@ -152,8 +168,43 @@ final class ModeloDoApp {
     }
 
     func pedirParaAbrir(aba: Aba? = nil) {
+        guard reuniao == nil else { return }
         abaPedida = aba
         pedidosDeAbrir += 1
+    }
+
+    /// Toque no botão da ilha: com o manual vigente desliga; senão liga por 1 h. Reavalia na hora.
+    func alternarReuniaoManual() {
+        let agora = Date()
+        if detector.manualAte.map({ agora < $0 }) ?? false {
+            detector.desligarManual()
+        } else {
+            detector.ligarManual(em: agora)
+        }
+        reavaliarReuniao(em: agora)
+    }
+
+    private func reavaliarReuniao(em agora: Date) {
+        let nova = detector.avaliar(ultimosSinais, automatico: ajustes.reuniaoAutomatica, em: agora)
+        if nova != reuniao { reuniao = nova }
+    }
+
+    /// Guarda os sinais lidos, reavalia o modo e, dentro dele, pulsa o ponto se um pedido espera há tempo.
+    private func aplicarSinaisDaReuniao(_ sinais: SinaisDeReuniao) {
+        let agora = Date()
+        ultimosSinais = sinais
+        reavaliarReuniao(em: agora)
+        guard reuniao != nil, agora.timeIntervalSince(ultimoPulso) >= Self.passoDoPulso else { return }
+        let criadas = pendencias.filter { $0.tipo == .permissao || $0.tipo == .pergunta }.map(\.criadaEm)
+        if pedeAtencao(pedidosCriadosEm: criadas, em: agora) {
+            pulsosDaReuniao += 1
+            ultimoPulso = agora
+        }
+    }
+
+    /// O som de aviso; calado com o som desligado ou no modo reunião.
+    private func tocarAviso() {
+        if ajustes.som && reuniao == nil { NSSound(named: "Tink")?.play() }
     }
 
     // MARK: - Teclado (INA-F6)
@@ -252,7 +303,7 @@ final class ModeloDoApp {
         github.aoChegar = { [weak self] in
             guard let self else { return }
             self.pedirParaAbrir()
-            if self.ajustes.som { NSSound(named: "Tink")?.play() }
+            self.tocarAviso()
         }
         github.iniciar(ligado: ajustes.github)
         perguntas.aoMudarDisponivel = { [weak self] _ in self?.recarregarCaixa() }
@@ -270,6 +321,16 @@ final class ModeloDoApp {
                 let agora = Date()
                 self.humor.tempoPassou(em: agora)
                 self.renovarLookSeVenceu(em: agora)
+            }
+        }
+        let meuId = Bundle.main.bundleIdentifier
+        leituraDaReuniao = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.passoDaReuniao)
+                let ignorados = Set([meuId].compactMap { $0 })
+                let sinais = await Task.detached { LeitorDeReuniao.ler(ignorando: ignorados) }.value
+                guard let self, !Task.isCancelled else { return }
+                self.aplicarSinaisDaReuniao(sinais)
             }
         }
         espelho = Task { [weak self] in
@@ -361,6 +422,7 @@ final class ModeloDoApp {
         espelho?.cancel()
         sinais?.cancel()
         relogioDoSono?.cancel()
+        leituraDaReuniao?.cancel()
         servidor?.parar()
     }
 
@@ -510,7 +572,7 @@ final class ModeloDoApp {
         cartoesConhecidos = Set(nova.map(\.id))
         if !novos.isEmpty {
             pedirParaAbrir()
-            if ajustes.som { NSSound(named: "Tink")?.play() }
+            tocarAviso()
         }
     }
 

@@ -15,6 +15,14 @@ import Testing
         #expect(volta.pediuAcessibilidade)
     }
 
+    @Test func reuniaoAutomaticaPadraoEVolta() throws {
+        #expect(try decodificar("{}").reuniaoAutomatica)
+        var a = AjustesDoInari()
+        a.reuniaoAutomatica = false
+        let volta = try JSONDecoder().decode(AjustesDoInari.self, from: JSONEncoder().encode(a))
+        #expect(!volta.reuniaoAutomatica)
+    }
+
     @Test func padroes() {
         let a = AjustesDoInari()
         #expect(a.modo == .normal)

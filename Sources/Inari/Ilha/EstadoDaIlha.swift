@@ -9,6 +9,8 @@ final class EstadoDaIlha {
     var aberta = false
     var abertaSozinha = false
     var aba: Aba = .precisaDeVoce
+    /// "Mostrar" do véu do modo reunião: revela os avisos até a ilha fechar.
+    var revelarNaReuniao = false
     /// Altura natural do conteúdo, medida pela `IlhaView`.
     var alturaDoConteudo: CGFloat = 0
     /// Altura do conteúdo que a forma desenha. A janela copia `alturaDoConteudo` para cá só depois de

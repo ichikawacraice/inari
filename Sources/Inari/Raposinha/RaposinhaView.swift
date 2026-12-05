@@ -4,6 +4,8 @@ import SwiftUI
 
 struct RaposinhaView: View {
     @Binding var humor: HumorDaRaposinha
+    /// Modo reunião (INA-F49): só o repouso, sem roteiro nem efeito, e a animação não avança o humor.
+    var quieta = false
     @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
     @State private var quadro: CGImage?
     @State private var inclinacao: Angle = .zero
@@ -34,6 +36,7 @@ struct RaposinhaView: View {
     private static let idaDoMovimento: TimeInterval = 0.4
     private static let idaDaInclinacao: TimeInterval = 0.5
     private static let inclinacaoDaCabeca: Double = 9
+    private static let esperaQuieta: Duration = .seconds(3600)
     private static let movimentoParado: TimeInterval = 1.2
     private static let inclinacaoDoLado: Double = 7
     private static let passoDoLado: CGFloat = 4
@@ -88,8 +91,10 @@ struct RaposinhaView: View {
         .contentShape(Rectangle())
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { largura = $0 }
         .onTapGesture { humor.clique(em: Date()) }
-        .task(id: humor.toque) { await tocar(humor.reacao) }
-        .task(id: reduzirMovimento) { await dirigir() }
+        .task(id: IdDoToque(toque: humor.toque, quieta: quieta)) {
+            if quieta { await ficarQuieta() } else { await tocar(humor.reacao) }
+        }
+        .task(id: [reduzirMovimento, quieta]) { if !quieta { await dirigir() } }
         .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
     }
 
@@ -107,7 +112,7 @@ struct RaposinhaView: View {
     }
 
     private var efeitoDaCena: (imagem: CGImage, tipo: Efeito, numero: Int)? {
-        guard let toque = humor.efeito,
+        guard !quieta, let toque = humor.efeito,
             let imagem = imagens.imagem("\(Self.pastaDosAcessorios)/\(toque.efeito.arquivo)", url: url)
         else { return nil }
         return (imagem, toque.efeito, toque.numero)
@@ -162,6 +167,15 @@ struct RaposinhaView: View {
         guard let base = Bundle.module.resourceURL else { return nil }
         let u = base.appendingPathComponent("\(Self.subpasta)/\(nome)")
         return FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
+
+    /// Quadro parado do repouso até a task ser cancelada; nunca avança o humor.
+    private func ficarQuieta() async {
+        defer { voltarAoLugar() }
+        suave = false
+        voltarAoLugar()
+        if let parada = TocadorDeReacao.parada(reacao: .repouso, url: url, catalogo: Self.catalogo) { mostrar(parada) }
+        while !Task.isCancelled { try? await Task.sleep(for: Self.esperaQuieta) }
     }
 
     private func tocar(_ reacao: Reacao) async {
@@ -268,6 +282,12 @@ struct RaposinhaView: View {
         deslocamento = .zero
         escala = 1
     }
+}
+
+/// Identifica a task do toque: muda com o toque do humor e com o modo reunião.
+private struct IdDoToque: Hashable {
+    let toque: HumorDaRaposinha.Toque
+    let quieta: Bool
 }
 
 /// Imagens do kit já decodificadas, por nome. Classe de propósito: guardar não redesenha a tela.
