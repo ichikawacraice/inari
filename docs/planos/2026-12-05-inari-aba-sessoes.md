@@ -200,3 +200,15 @@ Formatos (não mudar): `itens/<projeto>/F<n>.json` (campos acima; `historico[].{
 - Onda 1: Tarefas 1, 3, 5
 - Onda 2: Tarefa 2
 - Onda 3: Tarefa 4
+
+## Andamento
+
+- Pré-voo: T2 e T4 consomem os tipos de T1 e T3 pelos blocos Interfaces; batem.
+- Tarefa 5: feita (onda 1, commit 8913abf, só texto)
+- Tarefa 1: feita (onda 1, commit bd460f3, `swift test --filter ItensDoKitTests` → 9 passando)
+- Tarefa 3: feita (onda 1, commit 367eab0, `swift test --filter UsoDoComputadorTests` → 8 passando)
+- Decisão: helpers de `PerguntasDoKit.swift` passam de `private` a `internal` para T1 reaproveitar — evita cópia — custo: nenhum fora do módulo.
+- Decisão: `principal.cpu` do uso também dividido pelos núcleos (o original não dividia) — coerência na tela — custo: nenhum, o campo não aparece como número.
+- Tarefa 2: feita (onda 2, commit 43d92c8, `swift test --filter PainelDeSessoesTests` → 18 passando)
+- Tarefa 4: feita (onda 3, commit 0e1d75c, swift build 0 erros; 113 testes filtrados passando)
+- Decisão: `ModeloDeSessoes` expõe `custo(de:)` para o detalhe das entregues — o painel só leva o custo dos vivos — custo: nenhum.
