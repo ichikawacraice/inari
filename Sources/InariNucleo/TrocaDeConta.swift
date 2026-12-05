@@ -16,18 +16,27 @@ public enum ErroDeTroca: Error, Equatable {
 
     public var mensagem: String {
         switch self {
-        case .contaDesconhecida: "Essa conta não existe na lista."
-        case .semLogin: "Essa conta não tem login guardado. Use Adicionar conta, aqui na aba Contas, e entre com ela no Claude."
-        case .formato: "O config.json do Claude está num formato que o Inari não conhece; nada foi gravado."
-        case let .ocupado(pid): "Outra troca está em andamento (processo \(pid)); espere ela terminar."
-        case .naoFechou: "O Claude não fechou; nada foi gravado."
-        case .naoAbriu: "Não consegui abrir o Claude. Abra-o à mão."
+        case .contaDesconhecida: tr("Essa conta não existe na lista.", "That account is not in the list.")
+        case .semLogin:
+            tr("Essa conta não tem login guardado. Use Adicionar conta, aqui na aba Contas, e entre com ela no Claude.",
+               "That account has no saved login. Use Add account, here in the Accounts tab, and sign in with it in Claude.")
+        case .formato: tr("O config.json do Claude está num formato que o Inari não conhece; nada foi gravado.", "Claude's config.json is in a format Inari does not recognize; nothing was written.")
+        case let .ocupado(pid): tr("Outra troca está em andamento (processo \(pid)); espere ela terminar.", "Another switch is in progress (process \(pid)); wait for it to finish.")
+        case .naoFechou: tr("O Claude não fechou; nada foi gravado.", "Claude did not close; nothing was written.")
+        case .naoAbriu: tr("Não consegui abrir o Claude. Abra-o à mão.", "Could not open Claude. Open it by hand.")
         case .semAtiva:
-            "O Claude não está com nenhuma conta aberta, então não há para onde voltar. Entre no Claude com a sua conta e tente de novo."
-        case let .prazo(minutos): "A outra conta não entrou em \(minutos) min; o Claude voltou para a conta de antes."
-        case .cancelado: "Cancelado; o Claude voltou para a conta de antes."
-        case .naoGuardou: "Não consegui guardar o login da conta que entrou; o Claude voltou para a conta de antes."
-        case .abriuNao: "A troca foi feita, mas não consegui abrir o Claude. Abra-o à mão, sem voltar o backup."
+            tr("O Claude não está com nenhuma conta aberta, então não há para onde voltar. Entre no Claude com a sua conta e tente de novo.",
+               "Claude has no account open, so there is nothing to go back to. Sign in to Claude with your account and try again.")
+        case let .prazo(minutos):
+            tr("A outra conta não entrou em \(minutos) min; o Claude voltou para a conta de antes.",
+               "The other account did not sign in within \(minutos) min; Claude went back to the previous account.")
+        case .cancelado: tr("Cancelado; o Claude voltou para a conta de antes.", "Cancelled; Claude went back to the previous account.")
+        case .naoGuardou:
+            tr("Não consegui guardar o login da conta que entrou; o Claude voltou para a conta de antes.",
+               "Could not save the login of the account that signed in; Claude went back to the previous account.")
+        case .abriuNao:
+            tr("A troca foi feita, mas não consegui abrir o Claude. Abra-o à mão, sem voltar o backup.",
+               "The switch was done, but I could not open Claude. Open it by hand, without restoring the backup.")
         case let .falhou(m): m
         }
     }
@@ -103,7 +112,7 @@ public struct TrocaDeConta: Sendable {
 
     /// `config.json` ausente não é formato desconhecido.
     static func erroDaLeitura(_ erro: ErroDaPasta) -> ErroDeTroca {
-        erro == .semConfig ? .falhou("Não achei o config.json do Claude; nada foi gravado.") : .formato
+        erro == .semConfig ? .falhou(tr("Não achei o config.json do Claude; nada foi gravado.", "Could not find Claude's config.json; nothing was written.")) : .formato
     }
 
     // MARK: Com a trava presa
@@ -124,7 +133,7 @@ public struct TrocaDeConta: Sendable {
         // 5. Backup.
         let backup = mesmaAtiva ? try? fazerBackup(saiuEm) : nil
         if !mesmaAtiva {
-            erro = .falhou("A conta do Claude mudou durante a troca; nada foi gravado.")
+            erro = .falhou(tr("A conta do Claude mudou durante a troca; nada foi gravado.", "The Claude account changed during the switch; nothing was written."))
         } else if let backup {
             // 6. Mudança; falha volta o backup.
             do {
@@ -137,7 +146,7 @@ public struct TrocaDeConta: Sendable {
                 }
             }
         } else {
-            erro = .falhou("Não consegui fazer o backup do login atual; nada foi gravado.")
+            erro = .falhou(tr("Não consegui fazer o backup do login atual; nada foi gravado.", "Could not back up the current login; nothing was written."))
         }
 
         // 7. Retomada das conversas cortadas pelo fechamento (falha só não retoma).
@@ -161,16 +170,16 @@ public struct TrocaDeConta: Sendable {
         var orgsSaida: [String] = []
         if let ativaAntes {
             orgsSaida = lista.organizacoes(da: ativaAntes)
-            do { try salvarPerfil(ativaAntes) } catch { throw .falhou("Não consegui guardar o login da conta atual.") }
+            do { try salvarPerfil(ativaAntes) } catch { throw .falhou(tr("Não consegui guardar o login da conta atual.", "Could not save the current account's login.")) }
             do { try loja.registrar(ativaAntes, agora: relogio()) } catch {
-                throw .falhou("Não consegui anotar a conta salva na lista.")
+                throw .falhou(tr("Não consegui anotar a conta salva na lista.", "Could not note the saved account in the list."))
             }
         }
-        do { try restaurarPerfil(id) } catch { throw .falhou("Não consegui pôr o login da conta nova.") }
+        do { try restaurarPerfil(id) } catch { throw .falhou(tr("Não consegui pôr o login da conta nova.", "Could not put in the new account's login.")) }
         let (copiadas, removidas) = lista.copiar(para: id, orgsAlternativas: orgsSaida)
         // Falha ao gravar o resíduo não desfaz a troca (como no JS: só ia ao log).
         try? lista.gravarResiduo(conta: id, residuo: lista.faltamPeloNome(conta: id), agora: relogio())
-        do { try loja.marcarAtiva(id) } catch { throw .falhou("Não consegui anotar a conta ativa.") }
+        do { try loja.marcarAtiva(id) } catch { throw .falhou(tr("Não consegui anotar a conta ativa.", "Could not note the active account.")) }
         return (copiadas, removidas)
     }
 
@@ -221,14 +230,14 @@ public struct TrocaDeConta: Sendable {
     /// Recusa sem tocar em nada se o backup não tem o `config.json`: `copiarArquivo` com origem ausente apagaria o destino.
     func restaurarBackup(_ dir: URL) throws(ErroDeTroca) {
         guard FileManager.default.fileExists(atPath: dir.appendingPathComponent("config.json").path) else {
-            throw .falhou("O backup não existe; nada foi desfeito.")
+            throw .falhou(tr("O backup não existe; nada foi desfeito.", "The backup does not exist; nothing was undone."))
         }
         do {
             for destino in [app.config] + app.cookies {
                 try copiarArquivo(de: dir.appendingPathComponent(destino.lastPathComponent), para: destino)
             }
         } catch {
-            throw .falhou("A volta do backup também falhou; o backup está em \(dir.path).")
+            throw .falhou(tr("A volta do backup também falhou; o backup está em \(dir.path).", "Restoring the backup also failed; the backup is at \(dir.path)."))
         }
     }
 
@@ -268,6 +277,6 @@ public struct TrocaDeConta: Sendable {
             if let lido, let outro = Int32(lido), outro > 0, vivo(outro) { throw .ocupado(pid: outro) }
             try? FileManager.default.removeItem(at: caminho)
         }
-        throw .falhou("Não consegui pegar a trava da troca; tente de novo.")
+        throw .falhou(tr("Não consegui pegar a trava da troca; tente de novo.", "Could not get the switch lock; try again."))
     }
 }

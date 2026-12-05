@@ -11,7 +11,8 @@ public enum DestinoDoPedido: Codable, Sendable, Equatable {
         case .sessao(_, let titulo):
             return titulo
         case .novaSessao(let pasta):
-            return "sessão nova em \(URL(fileURLWithPath: pasta).lastPathComponent)"
+            let ultima = URL(fileURLWithPath: pasta).lastPathComponent
+            return tr("sessão nova em \(ultima)", "new session in \(ultima)")
         }
     }
 }
@@ -189,7 +190,8 @@ public struct Agenda: Sendable, Equatable {
     public mutating func recuperarAoAbrir() {
         for p in emEnvio {
             avisar(
-                "Não sei se o pedido para \(p.destino.nome) saiu: o Inari fechou no meio do envio. Confira a sessão.",
+                tr("Não sei se o pedido para \(p.destino.nome) saiu: o Inari fechou no meio do envio. Confira a sessão.",
+                   "I do not know whether the request to \(p.destino.nome) went out: Inari closed mid-send. Check the session."),
                 enviado: false)
         }
         emEnvio = []
@@ -254,7 +256,7 @@ private func horaDoPedido(_ alvo: Date, agora: Date, fuso: TimeZone) -> String {
     let c = cal.dateComponents([.hour, .minute, .weekday], from: alvo)
     let hhmm = String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     if cal.isDate(alvo, inSameDayAs: agora) { return hhmm }
-    let dias = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
+    let dias = diasDaSemana()
     return "\(dias[((c.weekday ?? 1) - 1) % 7]) \(hhmm)"
 }
 
@@ -263,25 +265,28 @@ public func textoDoVencimento(_ v: Vencimento, resultado: ResultadoDoEnvio?, ago
     let nome = v.pedido.destino.nome
     guard let resultado else {
         let hora = horaDoPedido(v.pedido.quando.alvo, agora: agora, fuso: fuso)
-        return "Pedido para \(nome) das \(hora) não foi enviado: passou da hora há mais de 12 h."
+        return tr("Pedido para \(nome) das \(hora) não foi enviado: passou da hora há mais de 12 h.", "The request to \(nome) from \(hora) was not sent: it was more than 12 h past due.")
     }
     switch resultado {
     case .enviou:
-        if v.atraso <= Agenda.atrasoTolerado { return "Pedido agendado enviado a \(nome)." }
-        let atraso = "Pedido agendado enviado a \(nome), com \(duracaoCurta(v.atraso)) de atraso"
+        if v.atraso <= Agenda.atrasoTolerado { return tr("Pedido agendado enviado a \(nome).", "Scheduled request sent to \(nome).") }
+        let duracao = duracaoCurta(v.atraso)
+        let atraso = tr("Pedido agendado enviado a \(nome), com \(duracao) de atraso", "Scheduled request sent to \(nome), \(duracao) late")
         // Com retentativa, o atraso veio do operador ocupado, não do sono.
-        return v.pedido.tentativas > 0 ? atraso + "." : atraso + " (o Mac dormia ou o Inari estava fechado)."
+        return v.pedido.tentativas > 0
+            ? atraso + "."
+            : atraso + tr(" (o Mac dormia ou o Inari estava fechado).", " (the Mac was asleep or Inari was closed).")
     case .semPermissao:
-        return "Sem permissão de Acessibilidade: o pedido para \(nome) não foi enviado."
+        return tr("Sem permissão de Acessibilidade: o pedido para \(nome) não foi enviado.", "No Accessibility permission: the request to \(nome) was not sent.")
     case .naoAchou:
-        return "Não consegui enviar o pedido para \(nome) (não achei a tela)."
+        return tr("Não consegui enviar o pedido para \(nome) (não achei a tela).", "Could not send the request to \(nome) (could not find the window).")
     case .rascunho:
-        return "Não consegui enviar o pedido para \(nome) (havia rascunho no campo)."
+        return tr("Não consegui enviar o pedido para \(nome) (havia rascunho no campo).", "Could not send the request to \(nome) (there was a draft in the field).")
     case .ocupado:
-        return "Não consegui enviar o pedido para \(nome) (você estava digitando)."
+        return tr("Não consegui enviar o pedido para \(nome) (você estava digitando).", "Could not send the request to \(nome) (you were typing).")
     case .sessaoInvalida:
-        return "Não consegui enviar o pedido para \(nome) (sessão inválida)."
+        return tr("Não consegui enviar o pedido para \(nome) (sessão inválida).", "Could not send the request to \(nome) (invalid session).")
     case .semConfirmacao:
-        return "Enviei o pedido para \(nome), mas não consegui confirmar: confira a sessão."
+        return tr("Enviei o pedido para \(nome), mas não consegui confirmar: confira a sessão.", "I sent the request to \(nome), but could not confirm it: check the session.")
     }
 }

@@ -6,22 +6,22 @@ public enum TipoDeLembrete: String, Sendable, CaseIterable, Codable {
 
     public var titulo: String {
         switch self {
-        case .agua: "Hora da água"
-        case .alongar: "Hora de levantar e alongar"
+        case .agua: tr("Hora da água", "Time for water")
+        case .alongar: tr("Hora de levantar e alongar", "Time to stand up and stretch")
         }
     }
 
     public func resumo(minutos: Int) -> String {
         switch self {
-        case .agua: "faz \(minutos) min desde o último copo"
-        case .alongar: "faz \(minutos) min sentado"
+        case .agua: tr("faz \(minutos) min desde o último copo", "\(minutos) min since your last glass")
+        case .alongar: tr("faz \(minutos) min sentado", "\(minutos) min sitting")
         }
     }
 
     public var confirmar: String {
         switch self {
-        case .agua: "Bebi"
-        case .alongar: "Alonguei"
+        case .agua: tr("Bebi", "Drank")
+        case .alongar: tr("Alonguei", "Stretched")
         }
     }
 }
@@ -80,21 +80,22 @@ public struct ConfigDeLembretes: Codable, Sendable, Equatable {
 
     /// "Só entre 09:00 e 19:00, seg a sex"; dias corridos viram "seg a sex"; soltos "seg, qua e sex"; os sete "todos os dias"; nenhum "nenhum dia".
     public var resumoDoHorario: String {
-        let hora = String(format: "Só entre %02d:00 e %02d:00, ", inicio, fim)
+        let hora = tr(String(format: "Só entre %02d:00 e %02d:00, ", inicio, fim), String(format: "Only between %02d:00 and %02d:00, ", inicio, fim))
         // Semana começando na segunda: weekday 2…7 e depois 1.
         let ordem = [2, 3, 4, 5, 6, 7, 1]
-        let nomes = [1: "dom", 2: "seg", 3: "ter", 4: "qua", 5: "qui", 6: "sex", 7: "sáb"]
+        let abreviados = diasDaSemana()
+        let nomes = Dictionary(uniqueKeysWithValues: abreviados.enumerated().map { ($0.offset + 1, $0.element) })
         let marcados = ordem.filter { dias.contains($0) }
-        if marcados.isEmpty { return hora + "nenhum dia" }
-        if marcados.count == 7 { return hora + "todos os dias" }
+        if marcados.isEmpty { return hora + tr("nenhum dia", "no days") }
+        if marcados.count == 7 { return hora + tr("todos os dias", "every day") }
         let posicoes = marcados.map { ordem.firstIndex(of: $0)! }
         let corridos = posicoes.last! - posicoes.first! == marcados.count - 1
         if corridos && marcados.count >= 3 {
-            return hora + "\(nomes[marcados.first!]!) a \(nomes[marcados.last!]!)"
+            return hora + tr("\(nomes[marcados.first!]!) a \(nomes[marcados.last!]!)", "\(nomes[marcados.first!]!) to \(nomes[marcados.last!]!)")
         }
         let lista = marcados.map { nomes[$0]! }
         if lista.count == 1 { return hora + lista[0] }
-        return hora + lista.dropLast().joined(separator: ", ") + " e " + lista.last!
+        return hora + lista.dropLast().joined(separator: ", ") + tr(" e ", " and ") + lista.last!
     }
 }
 

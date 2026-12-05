@@ -133,7 +133,8 @@ func horaCurta(_ data: Date, fuso: TimeZone) -> String {
 
 /// `acaba ~21:40 no ritmo atual`.
 public func textoDaPrevisaoNaLinha(_ p: PrevisaoDeFim, fuso: TimeZone = .current) -> String {
-    "acaba ~\(horaCurta(p.acabaEm, fuso: fuso)) no ritmo atual"
+    let hora = horaCurta(p.acabaEm, fuso: fuso)
+    return tr("acaba ~\(hora) no ritmo atual", "runs out ~\(hora) at the current pace")
 }
 
 /// `"60,64,68"`: um valor por minuto terminando em `agora`, renovação em +90 min; texto torto → `nil`.

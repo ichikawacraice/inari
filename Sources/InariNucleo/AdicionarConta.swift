@@ -54,11 +54,11 @@ extension TrocaDeConta {
         do { mesmaAtiva = try app.contaAtiva() == antes } catch { mesmaAtiva = false }
         guard mesmaAtiva else {
             try? await controle.abrir()
-            throw .falhou("A conta do Claude mudou durante a troca; nada foi gravado.")
+            throw .falhou(tr("A conta do Claude mudou durante a troca; nada foi gravado.", "The Claude account changed during the switch; nothing was written."))
         }
         guard let backup = try? fazerBackup(saiuEm) else {
             try? await controle.abrir()
-            throw .falhou("Não consegui fazer o backup do login atual; nada foi gravado.")
+            throw .falhou(tr("Não consegui fazer o backup do login atual; nada foi gravado.", "Could not back up the current login; nothing was written."))
         }
         do { try sairDeAntes(antes) } catch {
             var erro = error
@@ -83,14 +83,14 @@ extension TrocaDeConta {
         if motivo == .entrou { await esperar(assentar) }
 
         // 5. Segundo fechamento: guarda quem entrou e põe de volta o login de antes.
-        let guardado = "O login dela está guardado: troque para ela aqui na aba Contas."
+        let guardado = tr("O login dela está guardado: troque para ela aqui na aba Contas.", "Its login is saved: switch to it here in the Accounts tab.")
         do { try await controle.fechar() } catch {
-            throw .falhou("O Claude não fechou para voltar à conta de antes. \(guardado)")
+            throw .falhou(tr("O Claude não fechou para voltar à conta de antes. \(guardado)", "Claude did not close to go back to the previous account. \(guardado)"))
         }
         let ativaAgora = (try? app.contaAtiva()) ?? nil
         guard let backup2 = try? fazerBackup(relogio()) else {
             try? await controle.abrir()
-            throw .falhou("Não consegui fazer o backup do login atual. \(guardado)")
+            throw .falhou(tr("Não consegui fazer o backup do login atual. \(guardado)", "Could not back up the current login. \(guardado)"))
         }
         var novaConta: String?
         var naoGuardou = false
@@ -102,7 +102,7 @@ extension TrocaDeConta {
             } catch { naoGuardou = true }
         }
         do { try restaurarPerfil(antes) } catch {
-            var erro = ErroDeTroca.falhou("Não consegui pôr de volta o login da conta de antes. \(guardado)")
+            var erro = ErroDeTroca.falhou(tr("Não consegui pôr de volta o login da conta de antes. \(guardado)", "Could not put back the previous account's login. \(guardado)"))
             do { try restaurarBackup(backup2) } catch { erro = .falhou("\(erro.mensagem) \(error.mensagem)") }
             try? await controle.abrir()
             throw erro
@@ -126,17 +126,17 @@ extension TrocaDeConta {
             else if motivo == .cancelado { .cancelado }
             else { .prazo(minutos: Int(prazo.components.seconds / 60)) }
         // O login de antes voltou, mas o Claude ficou fechado: a mensagem não pode só dizer que ele "voltou".
-        if !abriu { throw .falhou("\(erro.mensagem) Não consegui abrir o Claude: abra-o à mão.") }
+        if !abriu { throw .falhou("\(erro.mensagem) " + tr("Não consegui abrir o Claude: abra-o à mão.", "Could not open Claude: open it by hand.")) }
         throw erro
     }
 
     /// Guarda o login de quem sai e deixa o app sem login. Mensagens como as de `mudar`.
     private func sairDeAntes(_ antes: String) throws(ErroDeTroca) {
-        do { try salvarPerfil(antes) } catch { throw .falhou("Não consegui guardar o login da conta atual.") }
+        do { try salvarPerfil(antes) } catch { throw .falhou(tr("Não consegui guardar o login da conta atual.", "Could not save the current account's login.")) }
         do { try loja.registrar(antes, agora: relogio()) } catch {
-            throw .falhou("Não consegui anotar a conta salva na lista.")
+            throw .falhou(tr("Não consegui anotar a conta salva na lista.", "Could not note the saved account in the list."))
         }
-        do { try limparLogin() } catch { throw .falhou("Não consegui deixar o Claude sem login.") }
+        do { try limparLogin() } catch { throw .falhou(tr("Não consegui deixar o Claude sem login.", "Could not leave Claude signed out.")) }
         try? loja.desmarcarAtiva()
     }
 
