@@ -10,6 +10,8 @@ struct IlhaView: View {
     let aoAbrirContas: () -> Void
     /// Toque no selo de perguntas da pílula fechada: abre direto em Perguntas (INA-F42).
     let aoAbrirPerguntas: () -> Void
+    /// Toque no selo do sino da pílula fechada: abre direto em "Precisa de você" (INA-F46).
+    let aoAbrirAlertas: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduzirMovimento
 
@@ -82,7 +84,7 @@ struct IlhaView: View {
                 perguntas: selo, cota: cota,
                 largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
                 gatilho: modelo.pedidosDeAbrir, reduzirMovimento: reduzirMovimento,
-                aoTocarNaCota: aoAbrirContas, aoTocarNasPerguntas: aoAbrirPerguntas)
+                aoTocarNaCota: aoAbrirContas, aoTocarNasPerguntas: aoAbrirPerguntas, aoTocarNosAlertas: aoAbrirAlertas)
             .frame(height: estado.alturaFechada)
             .opacity(aberta ? 0 : 1)
             .animation(.easeOut(duration: aberta ? 0.12 : 0.2), value: aberta)
@@ -271,7 +273,7 @@ struct IlhaView: View {
     }
 }
 
-/// A faixa da direita da pílula fechada: título, ponto com o número, selo de perguntas e o anel de cota.
+/// A faixa da direita da pílula fechada: título, selo do sino, selo de perguntas e o anel de cota.
 struct DireitaDaPilula: View {
     let titulo: String?
     let avisos: Int
@@ -285,6 +287,7 @@ struct DireitaDaPilula: View {
     let reduzirMovimento: Bool
     var aoTocarNaCota: () -> Void = {}
     var aoTocarNasPerguntas: () -> Void = {}
+    var aoTocarNosAlertas: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 10) {
@@ -297,12 +300,15 @@ struct DireitaDaPilula: View {
                     .frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)
             }
             if avisos > 0 {
-                HStack(spacing: 5) {
-                    PontoQuePulsa(gatilho: gatilho, reduzir: reduzirMovimento)
-                    Text("\(avisos)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(titulo.map { "\(avisos) esperando: \($0)" } ?? "\(avisos) esperando")
+                // Os cartões da aba do sino; o toque vence o da pílula e abre em "Precisa de você" (INA-F46).
+                SeloDeAlertas(quantidade: avisos, gatilho: gatilho, reduzirMovimento: reduzirMovimento)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: aoTocarNosAlertas)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(titulo.map { "\(avisos) esperando: \($0)" } ?? "\(avisos) esperando")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Abre a aba Precisa de você")
             }
             if let perguntas {
                 // Fica enquanto houver pergunta aberta; o toque vence o da pílula e abre em Perguntas.
@@ -348,21 +354,29 @@ private struct SeloDePerguntas: View {
     }
 }
 
-/// Ponto laranja da pílula: cresce e volta (0,35 s) a cada aviso novo; parado com "Reduzir movimento".
-private struct PontoQuePulsa: View {
+/// Sino branco com o número de cartões em "Precisa de você" (INA-F46); branco para não se confundir com o
+/// balão laranja das perguntas. O sino cresce e volta (0,35 s) a cada aviso novo; parado com "Reduzir movimento".
+private struct SeloDeAlertas: View {
+    let quantidade: Int
     let gatilho: Int
-    let reduzir: Bool
+    let reduzirMovimento: Bool
 
-    private static let escalaDoPulso: CGFloat = 1.6
+    private static let escalaDoPulso: CGFloat = 1.4
 
     var body: some View {
-        Circle().fill(Paleta.laranja).frame(width: 8, height: 8)
-            .keyframeAnimator(initialValue: CGFloat(1), trigger: gatilho) { ponto, escala in
-                ponto.scaleEffect(reduzir ? 1 : escala)
-            } keyframes: { _ in
-                CubicKeyframe(Self.escalaDoPulso, duration: 0.15)
-                CubicKeyframe(1, duration: 0.2)
-            }
+        HStack(spacing: 4) {
+            Image(systemName: "bell.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Paleta.texto)
+                .keyframeAnimator(initialValue: CGFloat(1), trigger: gatilho) { sino, escala in
+                    sino.scaleEffect(reduzirMovimento ? 1 : escala)
+                } keyframes: { _ in
+                    CubicKeyframe(Self.escalaDoPulso, duration: 0.15)
+                    CubicKeyframe(1, duration: 0.2)
+                }
+            Text("\(quantidade)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
+        }
+        .help(quantidade == 1 ? "1 alerta em Precisa de você" : "\(quantidade) alertas em Precisa de você")
     }
 }
 
