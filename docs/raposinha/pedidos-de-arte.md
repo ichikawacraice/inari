@@ -1,7 +1,7 @@
 # Pedidos de arte da raposinha
 
 Arte que falta para a raposinha viva (INA-F38). Cada pedido traz o nome do arquivo e o prompt pronto para colar no
-gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 (04/12/2026) e já estão no app; falta o P5. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
+gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 (04/12/2026) e já estão no app; P5, P6 e P7 estão pedidos. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
 
 ## Como devolver
 
@@ -145,6 +145,38 @@ manifesto (o último quadro emenda no primeiro). Anexe a referência, `quadros/r
 |---|---|---|
 | `brava-em-repouso/` | 8 | Mesma cara de `resmungo/04` (sobrancelhas franzidas, boca fechada torta) do começo ao fim. Quadros 1–2: parada, respirando (bochechas sobem 4 px no 2). Quadro 3: pisca brava (pálpebras a meio, sobrancelhas ainda franzidas). Quadros 4–5: olha de lado para a esquerda de quem vê, desconfiada, e volta. Quadros 6–7: rabo bate uma vez atrás do corpo (aparece à direita de quem vê). Quadro 8: igual ao 1. Sem fumacinha, sem lágrima. |
 | `triste-em-repouso/` | 8 | Mesma cara de `triste/04` (sobrancelhas caídas, boquinha para baixo). Quadros 1–2: respirando devagar, orelhas um pouco caídas. Quadro 3: pisca lenta. Quadros 4–5: olha para baixo e volta. Quadros 6–7: orelhas descem 6 px e sobem. Quadro 8: igual ao 1. Sem lágrima (a lágrima fica na sequência `triste`). |
+
+## P7 · Peças das datas comemorativas (7 imagens, só frente)
+
+Desde a INA-F44 o acessório do dia virou um **look do dia**: uma peça por encaixe (topo da cabeça, olhos, orelha,
+pescoço, ouvidos), às vezes duas peças juntas, e nas datas comemorativas ela veste a peça da data (bíblia, "Look do
+dia" e "Calendário"). Natal (gorro de Natal) e Halloween (chapéu de bruxa) já têm arte; o Ano-Novo usa o chapéu de
+aniversário até chegar o óculos. Estas sete peças completam o calendário. Peça que ainda não chegou fica fora do
+sorteio: o app funciona sem elas.
+
+Só a frente: o ¾ usa a arte da frente e, de perfil ou de costas, a peça some com um fade, como os dez do P2. Perfil e
+costas não valem o custo agora (a data dura de um dia a um mês).
+
+**Regra de encaixe para todas:** cada peça é desenhada para conviver, no mesmo quadro, com as peças de outros encaixes
+listadas na linha dela, sem se sobrepor a elas. Na prática: peça de topo fica entre as orelhas e deixa as orelhas
+livres (o laço fica na base da orelha esquerda de quem olha e a flor atrás da orelha direita); peça de olhos não sobe
+acima das sobrancelhas (a aba dos chapéus fica logo acima); peça de pescoço fica abaixo das bochechas. Anexe, além da
+referência, `acessorios/gorro-de-natal.png` e `acessorios/oculos-de-leitura.png` como medida de onde termina o topo e
+onde ficam os olhos.
+
+| Arquivo | Encaixe | Data | Prompt | Convive sem colidir com |
+|---|---|---|---|---|
+| `oculos-de-ano-novo.png` | olhos | Ano-Novo (1 a 7/1) | Óculos de festa dourados e brilhantes, lentes em forma de estrela com reflexo, armação com glitter, na frente dos olhos. Sem números nem texto. | chapéu de aniversário, gorro de Natal, coroa, tiara, boné; cachecol, lenço; laço, flor |
+| `mascara-de-carnaval.png` | olhos | Carnaval (sábado à Quarta-Feira de Cinzas) | Máscara de baile (colombina) roxa e dourada com lantejoulas cobrindo só a área dos olhos, duas peninhas curtas saindo do lado direito de quem olha, sem passar da altura da testa. | serpentina, cachecol, lenço; laço, flor; boné, tiara, coroa, chapéu de aniversário |
+| `serpentina.png` | pescoço | Carnaval (extra) | Serpentinas de papel coloridas (rosa, amarelo, azul, verde) enroladas frouxas em volta do pescoço, logo abaixo das bochechas, uma ponta caindo na frente das patinhas sem cobri-las. | máscara de Carnaval, qualquer óculos, qualquer peça de topo, fone, laço, flor |
+| `orelhas-de-coelho.png` | topo | Páscoa (Domingo de Ramos ao Domingo de Páscoa) | Tiara fina branca com duas orelhinhas de coelho em pé, brancas com o miolo rosa-claro, entre as orelhas da raposa, sem cobri-las; uma das orelhinhas de coelho levemente dobrada. | qualquer óculos, cachecol, lenço, serpentina, laço, flor |
+| `chapeu-de-palha.png` | topo | Festa Junina (junho) | Chapéu de palha de Festa Junina pequeno, aba curta desfiada, dois remendos de tecido xadrez colorido na copa, pousado entre as orelhas, as orelhas passando por fora. | lenço xadrez, cachecol, qualquer óculos, laço, flor |
+| `lenco-xadrez.png` | pescoço | Festa Junina (extra) | Lenço xadrez vermelho e branco amarrado no pescoço, logo abaixo das bochechas, nó com as duas pontas caindo na frente, sem cobrir as patinhas. | chapéu de palha, qualquer peça de topo, qualquer óculos, fone, laço, flor |
+| `oculos-de-coracao.png` | olhos | Dia dos Namorados (12/6) | Óculos de festa com lentes vermelhas em forma de coração, armação rosa fina, na frente dos olhos. | chapéu de palha, lenço xadrez, todas as peças de topo, cachecol, laço, flor |
+
+Depois de importar: o arquivo já está ligado no código (`Acessorio` e `CalendarioDeDatas`); a peça entra no sorteio
+sozinha assim que o PNG existe em `kit/acessorios/`. Confira na ilha forçando a data
+(`INARI_DATA_DA_RAPOSINHA=2027-06-12`, bíblia "Calendário").
 
 ## Depois de importar
 
