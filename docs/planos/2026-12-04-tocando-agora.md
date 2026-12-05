@@ -258,7 +258,10 @@ Tarefa 1: feita (onda 1, commit 55adf26, swift test --filter TocandoAgoraTests �
 Tarefa 2: feita (onda 1, commit 436e7e0, swift test --filter "HumorComMusica|Reacao|HumorComRoteiro|Diretor…" → 128/128 com a onda; swift build ok)
 Decisão: contador de efeitos monotônico (`numeroDoEfeito`) — a interrupção zerava `efeito` e as notas voltavam ao número 1, que a tela não retocava — custo se errado: nenhum.
 Decisão: pausada que nunca tocou conta os 5 min da primeira vista e não dança — sem música tocando não há fone — custo: nenhum.
-- [ ] Onda 2
+- [x] Onda 2
+Tarefa 3: feita (onda 2, commit 1507110, swift build --product InariMidia && swift test --filter ProcessoDaMidiaTests → 3/3; swift test → 844/844; montar-app.sh ok)
+Decisão: `-fobjc-arc` por `unsafeFlags` no alvo InariMidia — o SwiftPM não liga ARC em `.m` — custo se errado: o pacote não serve de dependência para outro (não serve hoje).
+Decisão: sem `ContentItemIdentifier`, o id vira `titulo|artista|album` — sem id a capa não seria herdada — custo: duas faixas iguais em apps diferentes dividem a capa.
 - [ ] Onda 3
 - [ ] Onda 4
 - [ ] Onda 5
