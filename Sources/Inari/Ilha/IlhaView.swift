@@ -234,7 +234,8 @@ struct IlhaView: View {
     /// Troca sugerida primeiro, depois lembretes, depois a caixa por arquivo, depois os cartões de hook, por último os do GitHub. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
     @ViewBuilder private var avisos: some View {
         let sugestao = modelo.contas.sugestao
-        let antes = sugestao == nil ? 0 : 1
+        let comRetomada = modelo.temCartaoDeRetomada
+        let antes = (sugestao == nil ? 0 : 1) + (comRetomada ? 1 : 0)
         let lembretes = modelo.lembretes
         let itens = modelo.caixa.itens
         if let erro = modelo.erroDaCaixa {
@@ -246,9 +247,16 @@ struct IlhaView: View {
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         let daCaixa = modelo.cartoesDaCaixa
-        if sugestao == nil && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
+        if sugestao == nil && !comRetomada && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
             Text("Tudo seguindo").font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        }
+        if comRetomada {
+            CartaoDeRetomadaView(
+                contagem: modelo.retomada.contagem, resultado: modelo.retomada.resultado, modo: modo,
+                mudouEm: modelo.ultimaMudancaNaLista, aoCancelar: { modelo.retomada.cancelar() }
+            )
+            .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         if let sugestao {
             CartaoDeTrocaView(
@@ -259,7 +267,7 @@ struct IlhaView: View {
                 },
                 aoDispensar: { modelo.contas.dispensarSugestao() }
             )
-            .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+            .entrada(2 + (comRetomada ? 1 : 0), aberta: aberta, reduzir: reduzirMovimento)
         }
         ForEach(Array(lembretes.enumerated()), id: \.element) { i, tipo in
             CartaoDeLembreteView(

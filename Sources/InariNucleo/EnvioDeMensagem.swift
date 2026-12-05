@@ -1,0 +1,44 @@
+import Foundation
+
+/// Como terminou a tentativa de mandar uma mensagem a uma sessão do app do Claude.
+/// `ocupado`: o operador estava digitando no Claude e não parou a tempo.
+public enum ResultadoDoEnvio: Sendable, Equatable {
+    case enviou, semPermissao, naoAchou, rascunho, sessaoInvalida, ocupado
+}
+
+/// Quem sabe mandar texto a uma sessão (o app implementa pela Acessibilidade).
+public protocol EnviaMensagem: Sendable {
+    func enviar(_ texto: String, para sessaoDoApp: String) async -> ResultadoDoEnvio
+}
+
+public let tituloDoCampoDeMensagem = "Prompt"
+public let titulosDoBotaoEnviar: Set<String> = ["Enviar", "Send"]
+
+private func sessaoDoAppValida(_ id: String) -> Bool {
+    id.wholeMatch(of: /local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/) != nil
+}
+
+/// Deep link da sessão; só para id no formato `local_<uuid>`.
+public func linkSeguroDaSessao(_ sessaoDoApp: String) -> URL? {
+    guard sessaoDoAppValida(sessaoDoApp) else { return nil }
+    return URL(string: "claude://claude.ai/epitaxy/\(sessaoDoApp)")
+}
+
+/// A URL da tela é exatamente a conversa da sessão-alvo.
+public func mostraSessao(urlDaTela: String, sessaoDoApp: String) -> Bool {
+    guard sessaoDoAppValida(sessaoDoApp), let url = URL(string: urlDaTela) else { return false }
+    return url.scheme == "https" && url.host == "claude.ai" && url.path == "/epitaxy/\(sessaoDoApp)"
+}
+
+/// Campo sem rascunho: vazio depois de tirar espaços e quebras de linha.
+public func campoVazio(_ valor: String) -> Bool {
+    valor.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+}
+
+/// Link para reabrir a conversa que estava na tela; só `https://claude.ai/epitaxy/<id válido>`.
+public func linkDeVolta(urlDaTela: String) -> URL? {
+    guard let url = URL(string: urlDaTela), url.scheme == "https", url.host == "claude.ai" else { return nil }
+    let prefixo = "/epitaxy/"
+    guard url.path.hasPrefix(prefixo) else { return nil }
+    return linkSeguroDaSessao(String(url.path.dropFirst(prefixo.count)))
+}

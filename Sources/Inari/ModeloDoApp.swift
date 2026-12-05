@@ -85,6 +85,8 @@ final class ModeloDoApp {
     /// Perguntas do kit `orquestracao` (INA-F36): aba Perguntas e o aviso na pílula.
     let perguntas = ModeloDePerguntas()
     let github = ModeloDoGitHub()
+    /// Retomar as sessões paradas por cota quando ela volta (INA-F47).
+    let retomada = ModeloDeRetomada(enviador: EnviadorDoClaude(), arquivo: Caminhos.paradasPorCota, ligado: { false })
 
     @ObservationIgnored private let coordenador = Coordenador()
     @ObservationIgnored private var servidor: ServidorDeSocket?
@@ -122,15 +124,18 @@ final class ModeloDoApp {
     /// Quantos avisos a pílula conta: pendências mais lembretes.
     /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
     var ultimaMudancaNaLista: Date? {
-        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm)
+        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm, retomada.mudouEm)
     }
     /// Última vez que o cartão da troca sugerida entrou ou saiu: entra na trava de clique.
     private(set) var sugestaoMudouEm = Date.distantPast
 
     var avisosNaTela: Int {
         pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) + cartoesDaCaixaAbertos
-            + github.avisos.count
+            + github.avisos.count + (temCartaoDeRetomada ? 1 : 0)
     }
+
+    /// Há contagem ou resultado de retomada na tela.
+    var temCartaoDeRetomada: Bool { retomada.contagem != nil || retomada.resultado != nil }
 
     /// Cartões da caixa ainda sem resposta.
     private var cartoesDaCaixaAbertos: Int { cartoesDaCaixa.filter { respondidosDaCaixa[$0.id] == nil }.count }
@@ -279,8 +284,17 @@ final class ModeloDoApp {
     }
 
     func iniciar() {
-        contas.aoAtualizar = { [weak self] in self?.atualizarTristeza() }
-        contas.aoTrocarDeConta = { [weak self] in self?.humor.contaTrocou(em: Date()) }
+        retomada.ligado = { [weak self] in self?.ajustes.retomarPorCota ?? false }
+        retomada.aoAbrirContagem = { [weak self] in self?.pedirParaAbrir() }
+        contas.aoAtualizar = { [weak self] in
+            guard let self else { return }
+            self.atualizarTristeza()
+            self.retomada.cotasMudaram(self.cotaDaContaAtivaDoClaude())
+        }
+        contas.aoTrocarDeConta = { [weak self] in
+            self?.humor.contaTrocou(em: Date())
+            self?.retomada.contaTrocou()
+        }
         vestirLookDoDiaNoInicio()
         repassarLimiteDaSugestao()
         contas.iniciar()
@@ -288,10 +302,15 @@ final class ModeloDoApp {
         let relogio = RelogioDeLembretes(modelo: self)
         self.relogio = relogio
         relogio.iniciar()
+        retomada.iniciar()
         let coordenador = coordenador
+        let retomada = retomada
         let servidor = ServidorDeSocket(
             caminho: Caminhos.socket,
-            aoReceber: { await coordenador.receber($0) },
+            aoReceber: { envelope in
+                await MainActor.run { retomada.receber(envelope) }
+                return await coordenador.receber(envelope)
+            },
             aoCair: { await coordenador.abandonar($0) })
         do {
             try servidor.iniciar()
@@ -412,6 +431,7 @@ final class ModeloDoApp {
     func parar() {
         gravarLookSeMudou()
         github.parar()
+        retomada.parar()
         perguntas.parar()
         vigiaDaCaixa?.parar()
         releituraDaCaixa?.cancel()
@@ -422,6 +442,14 @@ final class ModeloDoApp {
         relogioDoSono?.cancel()
         leituraDaReuniao?.cancel()
         servidor?.parar()
+    }
+
+    /// A cota da conta em uso do Claude, para a retomada; sem conta ativa, `nil`.
+    private func cotaDaContaAtivaDoClaude() -> Cota? {
+        guard let l = contas.linhas.first(where: { $0.ativa && $0.produto == .claude }) else { return nil }
+        return Cota(
+            cincoHoras: l.usoCincoHoras.map { Janela(uso: $0) }, semana: l.usoSemana.map { Janela(uso: $0) },
+            lidaEm: l.lidaEm)
     }
 
     /// A raposinha fica triste com a cota da conta ativa perto do fim ou sem leitura.
