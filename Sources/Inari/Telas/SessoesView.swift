@@ -120,8 +120,8 @@ struct SessoesView: View {
     // MARK: - Sessões
 
     private func grupoView(_ grupo: GrupoDeSessoes) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("\(grupo.sigla) · \(grupo.sessoes.count)")
+        VStack(alignment: .leading, spacing: 4) {
+            Text(grupo.sessoes.isEmpty ? grupo.sigla : "\(grupo.sigla) · \(grupo.sessoes.count)")
                 .font(.system(size: 11, weight: .semibold)).textCase(.uppercase).tracking(0.8)
                 .foregroundStyle(Paleta.secundario)
             if !grupo.sessoes.isEmpty {
@@ -143,7 +143,7 @@ struct SessoesView: View {
         data.map { tr("há \(duracaoLegivel(Date().timeIntervalSince($0)))", "\(duracaoLegivel(Date().timeIntervalSince($0))) ago") }
     }
 
-    /// Linha recolhida: chevron, rótulo de 12 pt e altura 30; o conteúdo aberto vem abaixo.
+    /// Linha recolhida: chevron, rótulo de 12 pt e altura 24; o conteúdo aberto vem abaixo.
     private func linhaRecolhida(_ rotulo: String, aberta: Bool, acao: @escaping () -> Void) -> some View {
         Button(action: acao) {
             HStack(spacing: 6) {
@@ -152,7 +152,7 @@ struct SessoesView: View {
                 Spacer(minLength: 0)
             }
             .foregroundStyle(Paleta.secundario)
-            .frame(minHeight: 30)
+            .frame(minHeight: 24)
             .padding(.horizontal, 12)
             .contentShape(Rectangle())
         }
