@@ -231,7 +231,7 @@ A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36).
 
 ### Aviso e aba
 
-- Perguntas abertas na primeira leitura, ou o número subindo, mostram por 5 s "N perguntas pendentes" (ou "1 pergunta pendente") no lugar do título da pílula fechada. Visível, o N troca sem renovar o prazo; subir recomeça os 5 s; zero esconde.
+- A primeira leitura depois de o app abrir (ou de a pasta do kit reaparecer) só registra o número: a pílula mostra direto o selo (INA-F62). Depois dela, o número subindo mostra por 5 s "N perguntas pendentes" (ou "1 pergunta pendente") no lugar do título da pílula fechada. Visível, o N troca sem renovar o prazo; subir recomeça os 5 s; zero esconde.
 - Tocar na pílula com o aviso na tela abre a ilha na aba Perguntas. O aviso não conta nos avisos da pílula, não acende o ponto, não abre a ilha sozinho e não toca som.
 - O kit também grava um cartão na caixa (`origem: "kit-orquestracao"`) a cada `perguntas nova`. Com a aba Perguntas no ar, o Inari esconde esses cartões da lista e da contagem: a pergunta aparece uma vez só e não recebe duas respostas. Sem a aba (sem `perguntas/`), a caixa continua sendo o caminho.
 - A leitura da pasta roda fora da thread principal e guarda o resultado por arquivo (data de modificação + tamanho): só relê o arquivo que mudou, porque o kit nunca apaga pergunta.

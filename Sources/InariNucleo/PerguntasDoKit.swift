@@ -287,7 +287,8 @@ public struct AvisoDePerguntas: Sendable, Equatable {
     }
 }
 
-/// Um aviso só: aparece na primeira leitura com abertas e quando o número sobe (e então dura 5 s de novo);
+/// Um aviso só, para pergunta que chega: a primeira leitura da regra só registra o número (ao abrir o app a
+/// pílula mostra direto o selo); depois, aparece quando o número sobe (e então dura 5 s de novo);
 /// visível, qualquer mudança troca o N no mesmo aviso; zero esconde.
 public struct RegraDoAvisoDePerguntas: Sendable {
     public private(set) var aviso: AvisoDePerguntas?
@@ -301,7 +302,8 @@ public struct RegraDoAvisoDePerguntas: Sendable {
             aviso = nil
             return
         }
-        if n > (ultima ?? 0) {
+        guard let anterior = ultima else { return }
+        if n > anterior {
             aviso = AvisoDePerguntas(quantidade: n, ateQuando: agora.addingTimeInterval(duracaoDoAvisoDePerguntas))
         } else if let atual = aviso {
             aviso = AvisoDePerguntas(quantidade: n, ateQuando: atual.ateQuando)
