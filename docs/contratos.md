@@ -29,7 +29,7 @@ Eventos que **não esperam** (o hook sai logo, sem escrever nada):
 | Evento | Efeito no app |
 |---|---|
 | `Stop` | não cria cartão (o cartão a cada fim de turno incomodava; pedido do operador em 03/12/2026); fecha, sem decisão, permissão e pergunta abertas da sessão (o turno acabou) |
-| `Notification` com `notification_type = idle_prompt` | cria a "sessão parada" (cartão "Esperando você", com a última mensagem do Claude); substitui a anterior da mesma sessão |
+| `Notification` com `notification_type = idle_prompt` | cria a "sessão parada" (cartão "Esperando você", com o resumo da última fala do Claude); substitui a anterior da mesma sessão. O aviso não traz `last_assistant_message` (medido no 2.1.335): a fala vem do fim do `transcript_path` (ver "Resumo do turno") |
 | `Notification` (outros tipos) | ignorado |
 | `StopFailure` | cartão "O turno falhou", com a mensagem do erro; fecha permissão e pergunta abertas da sessão, como o `Stop` |
 | `PostToolBatch` | fecha, sem decisão, a permissão e a pergunta abertas da mesma sessão e do mesmo agente (`agent_id`; ausente = agente principal): o lote de ferramentas terminou, nada dele espera mais |
@@ -383,6 +383,16 @@ O que muda em relação ao Claude (só para envelope `codex`):
 Sem equivalente no Codex: responder a pergunta pela ilha (`AskUserQuestion`), turno que falhou (`StopFailure`), sessão sugerida (`start_session`).
 
 Cartão do Codex: selo "Codex", link `codex://threads/<session_id>` (abre no app ChatGPT/Codex), título da conversa lido de `~/.codex/session_index.jsonl` (`thread_name` da última linha com o `id` da sessão).
+
+## Resumo do turno (INA-F52)
+
+O cartão "Esperando você" (Claude e Codex) mostra, sem chamar modelo:
+
+- **Cabeçalho:** o título da sessão (barra lateral do app ou `thread_name` do Codex); sem ele, `projeto · id curto`.
+- **Resumo:** as 2 primeiras frases úteis da última fala, até 240 caracteres, sem markdown (sem `**`, crases, `#`, marcadores de lista; link vira o texto), sem blocos de código e sem tabelas. Frase que só introduz (termina em `:`) não conta, salvo se não houver outra.
+- **Destaque:** a última frase da fala, quando termina em `?`, em laranja; não se repete no resumo. Na linha compacta, o destaque toma o lugar do resumo.
+- **Ver tudo:** o texto inteiro com markdown só inline (negrito, código, links `http(s)`); tabela vira linhas `a · b`, cerca de código perde as crases. Some quando resumo e destaque já dizem tudo.
+- **De onde vem a fala:** no Codex, `last_assistant_message` do `Stop`. No Claude, a última fala em texto do agente principal no fim do transcript (últimos 512 KiB; ignora `isSidechain` e `isMeta`); chegar ao pedido do operador sem fala = o turno só usou ferramentas, e o cartão diz "A sessão terminou o turno.".
 
 ## Modo reunião (INA-F49)
 

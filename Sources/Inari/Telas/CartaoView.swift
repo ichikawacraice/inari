@@ -37,8 +37,9 @@ struct CartaoView: View {
             selo(m.produto)
             Text(m.cabecalho).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
                 .lineLimit(1).layoutPriority(1)
-            Text(m.nota ?? m.corpo).font(.system(size: 12))
-                .foregroundStyle(m.nota == nil ? Paleta.secundario : Paleta.laranja)
+            // A pergunta pendente (INA-F52) vale mais que o resumo na linha única.
+            Text(m.nota ?? m.destaque ?? m.corpo).font(.system(size: 12))
+                .foregroundStyle(m.nota == nil && m.destaque == nil ? Paleta.secundario : Paleta.laranja)
                 .lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 8)
             if let desfecho {
@@ -70,6 +71,11 @@ struct CartaoView: View {
             }
             .help(m.dica)
             if !m.corpo.isEmpty { corpo(m) }
+            if let destaque = m.destaque, !expandido {
+                Text(destaque).font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.laranja)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             ForEach(m.perguntas, id: \.texto) { pergunta in
                 perguntaView(pergunta)
             }
@@ -141,7 +147,7 @@ struct CartaoView: View {
         if expandido && truncado {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(m.corpoCompleto)
+                    textoCompleto(m)
                         .font(permissao ? .system(size: 12, design: .monospaced) : .system(size: 13))
                         .foregroundStyle(Paleta.texto)
                         .textSelection(.enabled)
@@ -169,6 +175,16 @@ struct CartaoView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(Paleta.laranja)
         }
+    }
+
+    /// Sessão parada: o texto vem limpo do núcleo com markdown só inline (negrito, código, links web).
+    private func textoCompleto(_ m: ModeloDeCartao) -> Text {
+        guard pendencia.tipo == .sessaoParada,
+            let formatado = try? AttributedString(
+                markdown: m.corpoCompleto,
+                options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        else { return Text(m.corpoCompleto) }
+        return Text(formatado)
     }
 
     private func perguntaView(_ pergunta: Pergunta) -> some View {

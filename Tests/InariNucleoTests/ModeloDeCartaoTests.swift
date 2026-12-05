@@ -175,6 +175,16 @@ private func pendencia(
         let com = cartao(de: pendencia(.sessaoParada, nome: "Stop", ultimaMensagem: longa))
         #expect(com.corpo.count == 240 && com.corpo.hasSuffix("…"))
         #expect(com.corpoCompleto == longa)
+        #expect(com.destaque == nil)
+    }
+
+    /// INA-F52: resumo limpo, a pergunta final em destaque e o texto legível no "Ver tudo".
+    @Test func sessaoParadaResumeEDestacaAPergunta() {
+        let fala = "Corrigi o **corte** da sombra em `IlhaView`. O gate passou.\n\n```\nswift test\n```\n\nPosso abrir o PR?"
+        let c = cartao(de: pendencia(.sessaoParada, nome: "Notification", ultimaMensagem: fala))
+        #expect(c.corpo == "Corrigi o corte da sombra em IlhaView. O gate passou.")
+        #expect(c.destaque == "Posso abrir o PR?")
+        #expect(c.corpoCompleto == "Corrigi o **corte** da sombra em `IlhaView`. O gate passou.\n\nswift test\n\nPosso abrir o PR?")
     }
 
     @Test func cartaoDeSessaoSugerida() {
