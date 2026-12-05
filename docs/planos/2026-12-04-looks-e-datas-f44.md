@@ -83,7 +83,7 @@ só, e o corpo vivo continua com uma camada de acessório.
     conveniência `init(acessorio: Acessorio?, ate: Date)`. Codable com chaves `pecas` e `ate`; ao decodificar sem
     `pecas`, lê a chave antiga `acessorio` (opcional) → `[a]` ou `[]`. A propriedade `acessorio` some.
 
-- [ ] **Passo 1: testes que falham** em `GuardaRoupaTests`:
+- [x] **Passo 1: testes que falham** em `GuardaRoupaTests`:
   - `encaixeDeCadaAcessorio`: a tabela acima, caso a caso; `Acessorio.allCases.count == 21`; ajustar
     `arquivosDosAcessorios` com os sete arquivos novos.
   - `regrasDeEncaixe`: `combinam(.gorroDeNatal, .oculos)`, `combinam(.chapeuDeBruxa, .cachecol)`,
@@ -95,11 +95,11 @@ só, e o corpo vivo continua com uma camada de acessório.
   - `lookAntigoAbre`: JSON `{"acessorio":"fone","ate":"2027-01-01T00:00:00Z"}` → `pecas == [.fone]`;
     `{"ate":"2027-01-01T00:00:00Z"}` → `[]`; `gravarECarregarIdaEVolta` com
     `LookDoDia(pecas: [.gorroDeNatal, .oculos], …)` volta igual, ordenado `[.oculos, .gorroDeNatal]`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter GuardaRoupaTests` → não compila (`Encaixe` não existe).
-- [ ] **Passo 3: implementar** o que está em Interfaces. Onde `Reacao.swift` lê `look?.acessorio`, passa a ler
+- [x] **Passo 2: ver falhar** — `swift test --filter GuardaRoupaTests` → não compila (`Encaixe` não existe).
+- [x] **Passo 3: implementar** o que está em Interfaces. Onde `Reacao.swift` lê `look?.acessorio`, passa a ler
   `look?.pecas.first` provisoriamente (a Tarefa 4 troca).
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: encaixes de acessório e look de várias peças (INA-F44)`
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: encaixes de acessório e look de várias peças (INA-F44)`
 
 ## Tarefa 2: calendário de datas comemorativas
 
@@ -143,7 +143,7 @@ só, e o corpo vivo continua com uma camada de acessório.
 - `contem` compara dias do calendário dado (ano, mês, dia de `dia`), nunca instantes: 31/12 às 23h59 em São Paulo é
   Natal.
 
-- [ ] **Passo 1: testes que falham** (calendário gregoriano em `America/Sao_Paulo`, todas as peças disponíveis salvo
+- [x] **Passo 1: testes que falham** (calendário gregoriano em `America/Sao_Paulo`, todas as peças disponíveis salvo
   dito):
   - `pascoa`: 2024 → (3, 31); 2025 → (4, 20); 2026 → (4, 5); 2027 → (3, 28); 2038 → (4, 25).
   - `natalODezembroInteiro`: 1/12/2026 0h e 31/12/2026 23h59 → id `natal`; 30/11/2026 → nil.
@@ -154,10 +154,10 @@ só, e o corpo vivo continua com uma camada de acessório.
     disponível → `festa-junina`.
   - `dataSemArteEhIgnorada`: dezembro sem `.gorroDeNatal` em `disponiveis` → nil.
   - `halloween`: 31/10/2026 → `halloween`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter CalendarioDeDatasTests` → não compila.
-- [ ] **Passo 3: implementar** `CalendarioDeDatas.swift`.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: calendário de datas comemorativas da raposinha (INA-F44)`
+- [x] **Passo 2: ver falhar** — `swift test --filter CalendarioDeDatasTests` → não compila.
+- [x] **Passo 3: implementar** `CalendarioDeDatas.swift`.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: calendário de datas comemorativas da raposinha (INA-F44)`
 
 ## Tarefa 3: sorteio do look com datas e segunda peça
 
@@ -183,7 +183,7 @@ só, e o corpo vivo continua com uma camada de acessório.
      senão, com `chanceDeSegundaPecaNaData`.
   5. `LookDoDia(pecas:, ate: agora + duração)` — duração como hoje.
 
-- [ ] **Passo 1: testes que falham** (substituem `sazonais`; os outros testes de `sortear` ganham
+- [x] **Passo 1: testes que falham** (substituem `sazonais`; os outros testes de `sortear` ganham
   `disponiveis: Set(Acessorio.allCases)`):
   - `lookSempreValido`: dia 15 de cada mês de 2027, horas 3 e 14, 300 sorteios encadeados (`atual` = o anterior) →
     `RegrasDeEncaixe.valido(l.pecas)`, todas as peças em `disponiveis`, `l.pecas != atual.pecas`.
@@ -195,11 +195,11 @@ só, e o corpo vivo continua com uma camada de acessório.
   - `soComArte`: `disponiveis = [.fone, .oculos, .bone]` em março → peças só desse conjunto.
   - `sorteioEstavel`: mesma semente, mesmos argumentos → mesmo `LookDoDia`.
   - `namoradosComPecaDaData`: 12/6/2027 com tudo disponível → todo look contém `.oculosDeCoracao`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter GuardaRoupaTests`.
-- [ ] **Passo 3: implementar**; o `sortearLook` do `ModeloDoApp` passa `disponiveis: Set(Acessorio.allCases)`
+- [x] **Passo 2: ver falhar** — `swift test --filter GuardaRoupaTests`.
+- [x] **Passo 3: implementar**; o `sortearLook` do `ModeloDoApp` passa `disponiveis: Set(Acessorio.allCases)`
   provisoriamente (a Tarefa 5 troca).
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: look do dia com peça da data e segunda peça (INA-F44)`
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: look do dia com peça da data e segunda peça (INA-F44)`
 
 ## Tarefa 4: humor e diretor com várias peças
 
@@ -220,18 +220,18 @@ só, e o corpo vivo continua com uma camada de acessório.
     `semFone`/`deFone` = alguma `ehFone`; `deFrio` = alguma entre gorro, gorroDeNatal, cachecol; `todasAsVistas` =
     todas `temTodasAsVistas` (vazio vale).
   - Catálogo: `musica` passa de `requer: [.semFone]` para `[.semAcessorioNaCabeca]`.
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - Humor: trocar `acessorioVisivel == x` por `pecasVisiveis == [x]` (e `nil` por `[]`); novo
     `cenaVesteSobreOLook`: look `[.oculos]` e roteiro com `.vestir(.coroa)` → `[.oculos, .coroa]`; look
     `[.gorroDeNatal, .oculos]` e `.vestir(.fone)` → `[.oculos, .fone]`.
   - Diretor: helper `contexto(… pecas: [Acessorio] = [] …)`; novos `musicaERainhaNuncaComPecaNaCabeca` (com
     `[.gorroDeNatal, .oculos]` em 2000 escolhas, nunca `musica` nem `rainha`) e `voltinhaSoComTodasAsVistas` (com
     `[.coroa, .oculos]` aparece; com `[.oculos, .cachecol]` nunca).
-- [ ] **Passo 2: ver falhar** — `swift test --filter "HumorComRoteiroTests|DiretorDaRaposinhaTests"`.
-- [ ] **Passo 3: implementar.** Em `RaposinhaView`, o mínimo para compilar: `humor.pecasVisiveis.first` onde hoje lê
+- [x] **Passo 2: ver falhar** — `swift test --filter "HumorComRoteiroTests|DiretorDaRaposinhaTests"`.
+- [x] **Passo 3: implementar.** Em `RaposinhaView`, o mínimo para compilar: `humor.pecasVisiveis.first` onde hoje lê
   `acessorioVisivel` e `pecas:` no `ContextoDoDiretor` (a Tarefa 5 completa a tela).
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build`.
-- [ ] **Passo 5: commit** — `feat: humor e diretor da raposinha com várias peças (INA-F44)`
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build`.
+- [x] **Passo 5: commit** — `feat: humor e diretor da raposinha com várias peças (INA-F44)`
 
 ## Tarefa 5: a tela compõe o look e a prova força a data
 
@@ -257,18 +257,18 @@ só, e o corpo vivo continua com uma camada de acessório.
 - `ModeloDoApp`: `sortearLook` passa `RaposinhaView.acessoriosComArte`; com `INARI_DATA_DA_RAPOSINHA=AAAA-MM-DD`
   (fuso do `Calendar.current`), o `agora` do sorteio é esse dia com a hora real, o `ate` é recalculado a partir do
   instante real, e o look gravado é ignorado no início.
-- [ ] **Passo 1: implementar.**
-- [ ] **Passo 2: `swift build` e `swift test`** → 0 erros, suíte verde.
-- [ ] **Passo 3: commit** — `feat: ilha mostra o look de várias peças e aceita data forçada (INA-F44)`
+- [x] **Passo 1: implementar.**
+- [x] **Passo 2: `swift build` e `swift test`** → 0 erros, suíte verde.
+- [x] **Passo 3: commit** — `feat: ilha mostra o look de várias peças e aceita data forçada (INA-F44)`
 
 ## Tarefa 6: documentação (sessão que coordena)
 
 **Risco:** não
 **Depende de:** Tarefa 5
 **Arquivos:** `docs/raposinha/biblia.md`, `docs/adr/2026-12-04-encaixes-e-datas-da-raposinha.md`
-- [ ] Bíblia: "Acessório do dia" vira "Look do dia" (encaixes, incompatíveis, segunda peça), seção "Calendário" com a
+- [x] Bíblia: "Acessório do dia" vira "Look do dia" (encaixes, incompatíveis, segunda peça), seção "Calendário" com a
   tabela e "Acrescentar uma data"; "Acrescentar um acessório" ganha o encaixe.
-- [ ] ADR da decisão.
+- [x] ADR da decisão.
 
 ## Ondas
 
@@ -278,3 +278,17 @@ Onda 1: Tarefa 1 · Onda 2: Tarefas 2, 4 · Onda 3: Tarefa 3 · Onda 4: Tarefa 5
 
 PR mergeado na `develop`, gate verde (`swift test` + `swift build` + `scripts/montar-app.sh`) e prova gravada no app
 com `INARI_DATA_DA_RAPOSINHA` num dia de dezembro mostrando o gorro de Natal (e, numa das capturas, gorro + óculos).
+
+## Andamento
+
+Pré-voo: interfaces conferidas entre as tarefas; Tarefa 1 isolada na onda 1.
+Tarefa 1: feita (onda 1, commit ed0e6e8, `swift test --filter GuardaRoupaTests` → 15 testes passaram; `swift build` ok)
+Decisão: `ordenado` é estável (desempate pela posição original) — não muda nada para looks válidos — nenhum.
+Tarefa 2: feita (onda 2, commit 11bfeb1, `swift test --filter CalendarioDeDatasTests` → 8 testes passaram)
+Tarefa 4: feita (onda 2, commit 6419dd8, `swift test --filter "HumorComRoteiroTests|DiretorDaRaposinhaTests|DiretorComVariasPecasTests"` → 32 passaram)
+Decisão: no teste do evento que interrompe o roteiro, look de óculos + fone da música dá `[.oculos, .fone]` (não `[.fone]`) — é a regra de vestir por cima — nenhum.
+Tarefa 3: feita (onda 3, commit 7e79bc7, `swift test --filter GuardaRoupaTests` → 22 passaram)
+Decisão: testes antigos de `sortear` passam a usar 15/3/2027 (dezembro agora é Natal e tiraria o gorro de dormir) — nenhum.
+Tarefa 5: feita (onda 4, commit e486437, `swift build` ok; `swift test` → 803 passaram)
+Decisão: a composição mora no `CacheDeImagens.composta` + `CompositorDeLook.compor` (função), não numa classe com cache próprio — o cache por nome já existia — nenhum.
+Tarefa 6: feita (bíblia, ADR, P7)
