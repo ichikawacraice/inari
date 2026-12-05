@@ -17,6 +17,8 @@ public struct LinhaDeConta: Sendable, Equatable, Identifiable {
     public var semanaRenovaEm: Date? = nil
     /// `23:40` hoje, `sáb 01:00` outro dia.
     public var renovaCincoHoras: String? = nil
+    /// Quando a janela de 5 h renova; `nil` sem leitura.
+    public var cincoHorasRenovaEm: Date? = nil
     /// Só o dia: `seg`; `hoje` se renova hoje.
     public var renovaSemana: String? = nil
     /// `usoCincoHoras >= limiarVermelho`.
@@ -146,6 +148,7 @@ public func linhasDeConta(
             leitura: leitura.texto, semLeitura: leitura.semLeitura,
             usoCincoHoras: cinco?.uso, usoSemana: sem?.uso, semanaRenovaEm: sem?.renovaEm,
             renovaCincoHoras: cinco?.renovaEm.map { renovacao($0, agora: agora, fuso: fuso) },
+            cincoHorasRenovaEm: cinco?.renovaEm,
             renovaSemana: sem?.renovaEm.map { diaDaRenovacao($0, agora: agora, fuso: fuso) },
             cincoHorasNoLimite: (cinco?.uso ?? 0) >= LinhaDeConta.limiarVermelho,
             lidaEm: lida?.lidaEm, produto: conta.produto, cincoHorasRenovaEm: cinco?.renovaEm)
