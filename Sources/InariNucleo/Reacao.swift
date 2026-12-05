@@ -616,7 +616,7 @@ public struct HumorDaRaposinha: Sendable {
     public mutating func avisoChegou(_ tipo: Pendencia.Tipo, em instante: Date) {
         atividade(em: instante)
         switch tipo {
-        case .permissao, .pergunta: tocar(.avisando)
+        case .permissao, .pergunta, .pedidoNoApp: tocar(.avisando)
         case .sessaoParada: tocar(.impaciente)
         case .turnoFalhou, .sessaoTravada: tocar(.assustada)
         case .sessaoSugerida: tocar(.surpresa)

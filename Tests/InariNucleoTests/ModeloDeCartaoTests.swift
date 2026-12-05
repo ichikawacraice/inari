@@ -223,6 +223,14 @@ private func pendencia(
         #expect(c.acoes == [.abrirNoClaude, .dispensar])
     }
 
+    @Test func cartaoDePedidoNoApp() {
+        let c = cartao(de: pendencia(
+            .pedidoNoApp, nome: "PreToolUse", ferramenta: "mcp__computer-use__request_full_control", entrada: .objeto([:])))
+        #expect(c.titulo == "Pedido esperando no app Claude")
+        #expect(c.corpo == "Assumir o controle da tela")
+        #expect(c.acoes == [.abrirNoClaude, .dispensar])
+    }
+
     @Test func cartaoDeTurnoFalhou() {
         let c = cartao(de: pendencia(.turnoFalhou, nome: "StopFailure"))
         #expect(c.titulo == "O turno falhou")

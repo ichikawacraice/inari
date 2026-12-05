@@ -9,7 +9,14 @@ public actor Coordenador {
     /// O Codex não tem `idle_prompt`: o `Stop` dele agenda o "Esperando você" para esta espera depois.
     public static let esperaAteParadaPadrao: Duration = .seconds(60)
 
+    /// O pedido de controle da tela só vira cartão se seguir aberto depois desta espera: com a aprovação
+    /// da sessão já dada, a chamada volta na hora e o cartão piscaria (INA-F69).
+    public static let esperaAtePedidoNoAppPadrao: Duration = .seconds(2)
+
     private let esperaMaxima: Duration
+    private let esperaAtePedidoNoApp: Duration
+    /// Pedidos no app agendados, pelo `tool_use_id` (ou sessão + agente, sem ele).
+    private var pedidosAgendados: [String: (evento: EventoDeHook, tarefa: Task<Void, Never>)] = [:]
     private let esperaAteParada: Duration
     private let agora: @Sendable () -> Date
     private var lista: [Pendencia] = []
@@ -41,6 +48,7 @@ public actor Coordenador {
     public init(
         esperaMaxima: Duration = Coordenador.esperaMaximaPadrao,
         esperaAteParada: Duration = Coordenador.esperaAteParadaPadrao,
+        esperaAtePedidoNoApp: Duration = Coordenador.esperaAtePedidoNoAppPadrao,
         agora: @Sendable @escaping () -> Date = Date.init,
         limitesDeTravamento: LimitesDeTravamento = .init(),
         relogio: @Sendable @escaping () -> TimeInterval = Coordenador.relogioQueDorme,
@@ -51,6 +59,7 @@ public actor Coordenador {
         self.intervaloDoTique = intervaloDoTique
         self.esperaMaxima = esperaMaxima
         self.esperaAteParada = esperaAteParada
+        self.esperaAtePedidoNoApp = esperaAtePedidoNoApp
         self.agora = agora
         (sinais, emissor) = AsyncStream.makeStream(of: SinalDoClaude.self, bufferingPolicy: .unbounded)
     }
@@ -203,6 +212,7 @@ public actor Coordenador {
         for id in resolvidos { encerrar(id, com: .semDecisao) }
         let antes = lista
         removerOfertas(evento, codex: codex)
+        if !codex { tratarPedidoNoApp(envelope) }
         switch evento.nome {
         // `Stop` (fim de turno) não gera aviso: o cartão a cada turno incomodava (pedido do operador).
         case "Notification" where evento.tipoDeAviso == "idle_prompt":
@@ -352,6 +362,54 @@ public actor Coordenador {
             return proposta.tarefa != nil ? existente.tarefa == proposta.tarefa : ehOferta($0) && existente.titulo == proposta.titulo
         }
         if !repetida { lista.append(criar(envelope, tipo: .sessaoSugerida, criadaEm: agora(), expiraEm: nil)) }
+    }
+
+    /// Chave da chamada de ferramenta: o `tool_use_id`, ou sessão + agente quando ele falta.
+    private static func chaveDaChamada(_ e: EventoDeHook) -> String {
+        e.idDaFerramenta ?? "\(e.sessao)\u{0}\(e.agente ?? "")"
+    }
+
+    /// INA-F69: o diálogo do app não passa pelo `PermissionRequest`; só o `PreToolUse` (antes) e o
+    /// `PostToolUse` (depois do clique) chegam. O cartão nasce depois da espera e sai quando a chamada
+    /// acaba, o lote do agente acaba, o turno acaba ou o operador volta à sessão.
+    private func tratarPedidoNoApp(_ envelope: Envelope) {
+        let evento = envelope.evento
+        let fechar: (@escaping (EventoDeHook) -> Bool) -> Void = { condicao in
+            for (chave, agendado) in self.pedidosAgendados where condicao(agendado.evento) {
+                agendado.tarefa.cancel()
+                self.pedidosAgendados.removeValue(forKey: chave)
+            }
+            self.lista.removeAll { $0.tipo == .pedidoNoApp && condicao($0.evento) }
+        }
+        let mesmaSessao: (EventoDeHook) -> Bool = { $0.sessao == evento.sessao }
+        switch evento.nome {
+        case "PreToolUse" where evento.ferramenta == ferramentaControleDaTela:
+            let chave = Self.chaveDaChamada(evento)
+            pedidosAgendados[chave]?.tarefa.cancel()
+            let tarefa = Task { [esperaAtePedidoNoApp] in
+                try? await Task.sleep(for: esperaAtePedidoNoApp)
+                if Task.isCancelled { return }
+                self.mostrarPedidoNoApp(envelope, chave: chave)
+            }
+            pedidosAgendados[chave] = (evento, tarefa)
+        case "PostToolUse", "PostToolUseFailure":
+            let chave = Self.chaveDaChamada(evento)
+            fechar { mesmaSessao($0) && Self.chaveDaChamada($0) == chave }
+        case "PostToolBatch":
+            fechar { mesmaSessao($0) && $0.agente == evento.agente }
+        case "Stop", "StopFailure", "UserPromptSubmit":
+            fechar(mesmaSessao)
+        case "SessionEnd" where evento.motivo != "other":
+            fechar(mesmaSessao)
+        default:
+            break
+        }
+    }
+
+    private func mostrarPedidoNoApp(_ envelope: Envelope, chave: String) {
+        guard pedidosAgendados.removeValue(forKey: chave) != nil else { return }
+        lista.append(criar(envelope, tipo: .pedidoNoApp, criadaEm: agora(), expiraEm: nil))
+        notificar()
     }
 
     private func marcarParada(_ envelope: Envelope) {

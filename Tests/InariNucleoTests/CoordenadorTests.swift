@@ -6,14 +6,14 @@ private func envelope(
     _ nome: String, sessao: String = "s1", pasta: String = "/tmp/projeto",
     ferramenta: String? = nil, entrada: ValorJSON? = nil, agente: String? = nil,
     tipoDeAviso: String? = nil, motivo: String? = nil, origem: String? = nil, resposta: ValorJSON? = nil,
-    ultimaMensagem: String? = nil, produto: Produto? = nil
+    ultimaMensagem: String? = nil, produto: Produto? = nil, idDaFerramenta: String? = nil
 ) -> Envelope {
     Envelope(
         id: UUID(),
         evento: EventoDeHook(
             nome: nome, sessao: sessao, pasta: pasta, ferramenta: ferramenta, entrada: entrada,
             tipoDeAviso: tipoDeAviso, motivo: motivo, origem: origem, ultimaMensagem: ultimaMensagem,
-            agente: agente, resposta: resposta),
+            agente: agente, resposta: resposta, idDaFerramenta: idDaFerramenta),
         produto: produto)
 }
 
@@ -942,5 +942,55 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
             c, envelope("PreToolUse", ferramenta: "Bash", entrada: comando("ls")),
             envelope("PostToolUse", ferramenta: "Bash", entrada: comando("ls")))
         #expect(lista.isEmpty)
+    }
+}
+
+/// Pedido "Assumir o controle da tela?" do app Claude (INA-F69): só `PreToolUse` e `PostToolUse` chegam.
+@Suite(.timeLimit(.minutes(1))) struct PedidoNoAppTests {
+    private let controle = "mcp__computer-use__request_full_control"
+
+    private func pedido(_ nome: String, sessao: String = "s1", id: String = "toolu_1", produto: Produto? = nil) -> Envelope {
+        envelope(nome, sessao: sessao, ferramenta: controle, entrada: .objeto([:]), produto: produto, idDaFerramenta: id)
+    }
+
+    private func temPedido(_ sessao: String) -> @Sendable ([Pendencia]) -> Bool {
+        { lista in lista.contains { $0.tipo == .pedidoNoApp && $0.sessao == sessao } }
+    }
+
+    @Test func preToolUseCriaCartaoEPostToolUseDaMesmaChamadaTira() async {
+        let c = Coordenador(esperaAtePedidoNoApp: .milliseconds(20))
+        _ = await c.receber(pedido("PreToolUse"))
+        let lista = await aguardar(c, temPedido("s1"))
+        #expect(lista.count == 1)
+        _ = await c.receber(pedido("PostToolUse", id: "toolu_outro"))
+        #expect(await c.pendencias.count == 1)
+        _ = await c.receber(pedido("PostToolUse"))
+        #expect(await c.pendencias.isEmpty)
+    }
+
+    /// Chamada já aprovada na sessão volta na hora: nada de cartão piscando. `s2` é o controle de tempo.
+    @Test func respostaDentroDaEsperaNaoCriaCartao() async {
+        let c = Coordenador(esperaAtePedidoNoApp: .milliseconds(20))
+        _ = await c.receber(pedido("PreToolUse"))
+        _ = await c.receber(pedido("PostToolUse"))
+        _ = await c.receber(pedido("PreToolUse", sessao: "s2", id: "toolu_2"))
+        let lista = await aguardar(c, temPedido("s2"))
+        #expect(lista.map(\.sessao) == ["s2"])
+    }
+
+    @Test func fimDoTurnoTira() async {
+        let c = Coordenador(esperaAtePedidoNoApp: .milliseconds(20))
+        _ = await c.receber(pedido("PreToolUse"))
+        _ = await aguardar(c, temPedido("s1"))
+        _ = await c.receber(envelope("Stop"))
+        #expect(await c.pendencias.isEmpty)
+    }
+
+    @Test func codexNaoCria() async {
+        let c = Coordenador(esperaAtePedidoNoApp: .milliseconds(20))
+        _ = await c.receber(pedido("PreToolUse", produto: .codex))
+        _ = await c.receber(pedido("PreToolUse", sessao: "s2", id: "toolu_2"))
+        let lista = await aguardar(c, temPedido("s2"))
+        #expect(lista.map(\.sessao) == ["s2"])
     }
 }
