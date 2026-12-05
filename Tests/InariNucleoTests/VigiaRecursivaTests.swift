@@ -31,7 +31,6 @@ import Testing
         let raiz = try pastaTemporaria()
         defer { try? FileManager.default.removeItem(at: raiz) }
         let projeto = raiz.appending(path: "perguntas/inari", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: projeto, withIntermediateDirectories: true)
 
         let (avisos, continuacao) = AsyncStream<Void>.makeStream()
         let vigia = VigiaRecursiva(
@@ -41,6 +40,9 @@ import Testing
         #expect(vigia.iniciar())
         defer { vigia.parar() }
 
+        // A subpasta nasce depois do `iniciar()`: o FSEvents entrega eventos feitos pouco antes do início
+        // (medido na INA-F66), e uma pasta criada antes faria o aviso chegar sem provar nada.
+        try FileManager.default.createDirectory(at: projeto, withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: projeto.appending(path: "Q1.json"))
 
         let chegou: Void? = await primeiro(de: avisos)
@@ -48,28 +50,42 @@ import Testing
         #expect(chegou != nil)
     }
 
+    /// Só avisa por caminho que passa no filtro (caminho absoluto, com barras).
+    /// `perguntas/` só nasce depois que o vigia já viu `outra/coisa.json` e a fila dele esvaziou: um aviso
+    /// vindo de `outra/` (ou dos eventos de antes do início, que o FSEvents também entrega — INA-F66)
+    /// chega antes de `perguntas/` existir e lê `false`. Espera só por evento, nunca por relógio.
     @Test func filtroBarra() async throws {
         let raiz = try pastaTemporaria()
         defer { try? FileManager.default.removeItem(at: raiz) }
         let fm = FileManager.default
         try fm.createDirectory(at: raiz.appending(path: "outra"), withIntermediateDirectories: true)
-        try fm.createDirectory(at: raiz.appending(path: "perguntas/x"), withIntermediateDirectories: true)
-        let segundo = raiz.appending(path: "perguntas/x/Q1.json")
+        let perguntas = raiz.appending(path: "perguntas", directoryHint: .isDirectory)
 
         let (avisos, continuacao) = AsyncStream<Bool>.makeStream()
+        let (cerca, abrirCerca) = AsyncStream<Void>.makeStream()
+        let fila = DispatchQueue(label: "teste.vigia.filtro")
         let vigia = VigiaRecursiva(
-            pasta: raiz, fila: DispatchQueue(label: "teste.vigia.filtro"),
-            filtro: { $0.contains("/perguntas/") }
-        ) { continuacao.yield(FileManager.default.fileExists(atPath: segundo.path)) }
+            pasta: raiz, fila: fila,
+            filtro: { caminho in
+                if caminho.hasSuffix("/outra/coisa.json") { abrirCerca.yield() }
+                return caminho.contains("/perguntas/")
+            }
+        ) { continuacao.yield(FileManager.default.fileExists(atPath: perguntas.path)) }
         #expect(vigia.iniciar())
         defer { vigia.parar() }
 
         try Data("{}".utf8).write(to: raiz.appending(path: "outra/coisa.json"))
-        try Data("{}".utf8).write(to: segundo)
+        let viuOutra: Void? = await primeiro(de: cerca)
+        abrirCerca.finish()
+        #expect(viuOutra != nil)
+        fila.sync {}  // o lote de `outra/coisa.json` já terminou, com ou sem aviso.
 
-        let segundoJaExistia = await primeiro(de: avisos)
+        try fm.createDirectory(at: perguntas.appending(path: "x"), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: perguntas.appending(path: "x/Q1.json"))
+
+        let perguntasJaExistia = await primeiro(de: avisos)
         continuacao.finish()
-        #expect(segundoJaExistia == true)
+        #expect(perguntasJaExistia == true)
     }
 
     @Test func pastaAusente() {
