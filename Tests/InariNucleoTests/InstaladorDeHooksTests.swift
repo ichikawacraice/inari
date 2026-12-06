@@ -361,4 +361,14 @@ import Testing
         let solto = URL(fileURLWithPath: "/Users/x/inari/.build/debug", isDirectory: true)
         #expect(InstaladorDeHooks.caminhoDoHook(noApp: solto) == nil)
     }
+
+    @Test func temHooksDoInari() throws {
+        let dados = try InstaladorDeHooks(caminhoDoHook: "/a/Inari.app/Contents/Helpers/inari-hook").comHooks(nil)
+        #expect(InstaladorDeHooks.temHooksDoInari(dados))
+        #expect(InstaladorDeHooks.temHooksDoInari(try instalador.comHooks(nil)))
+        let outro = Data(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"outro"}]}]}}"#.utf8)
+        #expect(!InstaladorDeHooks.temHooksDoInari(outro))
+        #expect(!InstaladorDeHooks.temHooksDoInari(nil))
+        #expect(!InstaladorDeHooks.temHooksDoInari(Data("x".utf8)))
+    }
 }

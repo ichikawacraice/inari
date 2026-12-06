@@ -72,6 +72,8 @@ final class ModeloDoApp {
     private(set) var abaPedida: Aba?
     /// A janela de configurações liga aqui (Tarefa 10).
     @ObservationIgnored var abrirConfiguracoes: () -> Void = {}
+    /// Abre o guia de primeira abertura (INA-F95); o `AppDelegate` liga.
+    @ObservationIgnored var abrirGuia: () -> Void = {}
     /// O `AppDelegate` regrava o atalho global quando o operador escolhe outro.
     @ObservationIgnored var aoMudarAtalho: (AtalhoDaIlha) -> Void = { _ in }
     /// Liga ou desliga a janela da raposinha solta (INA-F80).

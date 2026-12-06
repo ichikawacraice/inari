@@ -54,6 +54,13 @@ private struct SecaoGeralView: View {
             HooksView(produto: .claude)
             HooksView(produto: .codex)
             Section {
+                Button(tr("Abrir o guia de primeira abertura", "Open the first-run guide")) { modelo.abrirGuia() }
+            } footer: {
+                Text(tr(
+                    "Passo a passo: hooks, permissões do macOS e o básico da ilha.",
+                    "Step by step: hooks, macOS permissions and the island basics."))
+            }
+            Section {
                 Button(tr("Sair do Inari", "Quit Inari")) { NSApplication.shared.terminate(nil) }
                     .disabled(modelo.contas.trocando)
             }

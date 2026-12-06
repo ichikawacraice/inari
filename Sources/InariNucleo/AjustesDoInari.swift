@@ -47,12 +47,15 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// Notificação do sistema quando uma dona entrega, para ou pergunta (INA-F91).
     public var avisarDonas = true
 
+    /// O guia de primeira abertura já foi mostrado (INA-F95).
+    public var guiaVisto = false
+
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas
+        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto
     }
 
     public init(from decoder: Decoder) throws {
@@ -82,6 +85,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         raposinhaSolta = try c.decodeIfPresent(Bool.self, forKey: .raposinhaSolta) ?? p.raposinhaSolta
         posicaoDaRaposinha = try? c.decodeIfPresent(PontoNaTela.self, forKey: .posicaoDaRaposinha)
         avisarDonas = try c.decodeIfPresent(Bool.self, forKey: .avisarDonas) ?? p.avisarDonas
+        guiaVisto = try c.decodeIfPresent(Bool.self, forKey: .guiaVisto) ?? p.guiaVisto
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -109,5 +113,6 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(raposinhaSolta, forKey: .raposinhaSolta)
         try c.encodeIfPresent(posicaoDaRaposinha, forKey: .posicaoDaRaposinha)
         try c.encode(avisarDonas, forKey: .avisarDonas)
+        try c.encode(guiaVisto, forKey: .guiaVisto)
     }
 }
