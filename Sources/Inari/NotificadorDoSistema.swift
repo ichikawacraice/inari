@@ -42,7 +42,9 @@ final class NotificadorDoSistema: NSObject, UNUserNotificationCenterDelegate {
             conteudo.threadIdentifier = Self.categoria
             conteudo.userInfo = [Self.chaveDoDestino: aviso.destino.rawValue]
             let pedido = UNNotificationRequest(identifier: aviso.id, content: conteudo, trigger: nil)
-            centro.add(pedido) { erro in
+            // `@Sendable`: o UserNotifications chama a conclusão na fila dele, fora da main. Sem isso o fechamento
+            // herda o `@MainActor` da classe e o Swift 6 derruba o app na checagem de isolamento (INA-F94).
+            centro.add(pedido) { @Sendable erro in
                 if let erro { NSLog("Inari: notificação recusada pelo macOS: \(erro.localizedDescription)") }
             }
         }
