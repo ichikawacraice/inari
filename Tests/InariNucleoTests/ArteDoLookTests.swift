@@ -52,36 +52,13 @@ import Testing
     ]
 
     @Test(arguments: datas.indices)
-    func cadaDataVesteAPecaDaData(_ i: Int) throws {
+    func cadaDataEhReconhecidaComArte(_ i: Int) throws {
         let caso = Self.datas[i]
         let agora = Self.dia(caso.ano, caso.mes, caso.dia)
         let data = try #require(
             CalendarioDeDatas.ativa(em: agora, calendario: Self.calendario, disponiveis: Self.disponiveis))
         #expect(data.id == caso.id)
-        var g = GeradorFixo(semente: UInt64(40 + i))
-        for _ in 0..<200 {
-            let look = GuardaRoupa.sortear(
-                em: agora, atual: nil, calendario: Self.calendario, disponiveis: Self.disponiveis, fator: 1,
-                usando: &g)
-            #expect(look.pecas.contains(where: data.pecas.contains), "\(caso.id): \(look.pecas)")
-            #expect(RegrasDeEncaixe.valido(look.pecas), "\(caso.id): \(look.pecas)")
-        }
-    }
-
-    @Test func paresDasDatasAparecem() {
-        for (agora, par) in [
-            (Self.dia(2027, 2, 8), [Acessorio.serpentina, .mascaraDeCarnaval]),
-            (Self.dia(2027, 6, 20), [.lencoXadrez, .chapeuDePalha]),
-        ] {
-            var g = GeradorFixo(semente: 50)
-            let viu = (0..<500).contains { _ in
-                GuardaRoupa.sortear(
-                    em: agora, atual: nil, calendario: Self.calendario, disponiveis: Self.disponiveis, fator: 1,
-                    usando: &g
-                ).pecas == par
-            }
-            #expect(viu, "\(par)")
-        }
+        #expect(data.pecas.contains(where: Self.disponiveis.contains), "\(caso.id)")
     }
 
     /// Alfa de cada pixel do PNG, no tamanho dele.

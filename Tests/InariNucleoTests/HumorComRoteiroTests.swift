@@ -178,4 +178,14 @@ import Testing
         #expect(h.look == novo)
         #expect(h.lookPendente == nil)
     }
+
+    @Test func descartarPendenteTiraALookPendente() {
+        var h = HumorDaRaposinha()
+        let atual = LookDoDia(acessorio: .oculos, ate: base.addingTimeInterval(3600))
+        h.vestirLook(atual)
+        h.proporLook(LookDoDia(acessorio: .coroa, ate: base.addingTimeInterval(7200)))
+        h.descartarPendente()
+        #expect(h.lookPendente == nil)
+        #expect(h.look == atual)
+    }
 }
