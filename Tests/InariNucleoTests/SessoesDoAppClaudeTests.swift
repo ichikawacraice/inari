@@ -83,6 +83,20 @@ import Testing
         #expect(r.sessoes.first?.rodando == !fim)
     }
 
+    @Test func transcritoQueApareceDepoisEntraNaLeituraSeguinte() throws {
+        let raiz = try pastaTemp()
+        let transcritos = try pastaTemp()
+        try gravar(raiz, "c1", "o", "local_r", #"{"sessionId":"local_r","cliSessionId":"cli-1"}"#)
+        let l = leitor(raiz, transcritos)
+        #expect(l.ler(conta: "c1", agora: Date()).sessoes.first?.rodando == false)
+        let dir = transcritos.appendingPathComponent("p")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try "{\"type\":\"assistant\",\"message\":{\"stop_reason\":null}}\n"
+            .write(to: dir.appendingPathComponent("cli-1.jsonl"), atomically: true, encoding: .utf8)
+        let depois = Date().addingTimeInterval(61)
+        #expect(l.ler(conta: "c1", agora: depois).sessoes.first?.rodando == true)
+    }
+
     @Test func unirComKitFrescoCorrigeEAcrescenta() {
         let agora = Date()
         let proprias = SessoesDoApp(lidoEm: agora, sessoes: [sessao("a"), sessao("b")])
