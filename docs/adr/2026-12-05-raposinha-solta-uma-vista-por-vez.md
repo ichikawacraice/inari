@@ -7,7 +7,7 @@
 O operador quer a raposinha solta na tela (INA-F80): sem moldura, por cima de tudo, arrastável, só para ver as animações, e fora da ilha enquanto estiver solta. A `RaposinhaView` não é só desenho: ela roda o `dirigir()` (o diretor escolhe roteiros) e, ao fim de cada reação, chama `humor.animacaoTerminou()`. Duas vistas no mesmo `HumorDaRaposinha` sorteariam roteiros em dobro e avançariam a fila de reações duas vezes por reação.
 
 ## Decisão
-`JanelaDaRaposinha`, um `NSPanel` sem borda e não-ativante no nível `.statusBar`, em todos os espaços, hospeda a mesma `RaposinhaView` no mesmo `modelo.humor`. Enquanto a opção está ligada, a `IlhaView` não desenha a dela, nem na pílula nem aberta. O arrasto é do AppKit (`performDrag` no `mouseDown` do hospedeiro), e a posição vai para os ajustes ao soltar. Desligar fecha a janela e tira a vista (escondida, ela seguiria dirigindo o humor).
+`JanelaDaRaposinha`, um `NSPanel` sem borda e não-ativante no nível `.statusBar`, em todos os espaços, hospeda a mesma `RaposinhaView` no mesmo `modelo.humor`. Enquanto a opção está ligada, a `IlhaView` não desenha a `RaposinhaView` dela, nem na pílula nem aberta. Na pílula fechada fica só um ícone parado (`IconeDaRaposinha`, o quadro de repouso do kit, sem look, reação nem diretor), no lado e lugar de sempre, para marcar que a barra é dela (INA-F84); aberta, nada. O arrasto é do AppKit (`performDrag` no `mouseDown` do hospedeiro), e a posição vai para os ajustes ao soltar. Desligar fecha a janela e tira a vista (escondida, ela seguiria dirigindo o humor).
 
 ## Alternativas consideradas
 ### Separar quem dirige de quem desenha (diretor no modelo, vistas só tocam)
@@ -20,5 +20,5 @@ O operador quer a raposinha solta na tela (INA-F80): sem moldura, por cima de tu
 
 ## Consequências
 - **Melhora:** mesmas animações, mesmo humor, sem lógica duplicada.
-- **Piora:** solta, a pílula fica sem a raposinha.
+- **Piora:** solta, a pílula mostra só o ícone parado: não reage nem veste o look (INA-F84; antes ficava vazia).
 - **Riscos:** posição guardada numa tela que sumiu; mitigado por `PosicaoDaRaposinhaSolta`, que volta ao canto da tela principal.
