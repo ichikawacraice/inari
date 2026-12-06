@@ -209,6 +209,31 @@ import Testing
         #expect(quadros == 4 + 8 + 8)
     }
 
+    /// As voltas do laço reusam os quadros da segunda (INA-F88): sem reabrir nem decodificar a cada volta.
+    @Test func voltasDoLacoReusamOsMesmosQuadros() async throws {
+        let catalogo = try #require(Self.catalogo)
+        let aberta = try #require(TocadorDeReacao.abrir(Reacao.ouvindo.fontes, url: Self.url, catalogo: catalogo))
+        var imagens: [CGImage] = []
+        var tarefa: Task<Bool, Never>?
+        tarefa = Task { @MainActor in
+            await TocadorDeReacao.tocar(aberta) { imagem in
+                imagens.append(imagem)
+                if imagens.count == 4 + 8 * 3 { tarefa?.cancel() }
+            }
+        }
+        _ = await tarefa?.value
+        // Entrada (4) + três voltas de 8: a terceira volta são as mesmas imagens da segunda.
+        for i in 0..<8 { #expect(imagens[12 + 8 + i] === imagens[12 + i]) }
+    }
+
+    /// Ao voltar à vista, o laço segue do ciclo, sem tocar a entrada de novo (INA-F88).
+    @Test func semEntradaComecaNoCiclo() throws {
+        let catalogo = try #require(Self.catalogo)
+        let aberta = try #require(TocadorDeReacao.abrir(Reacao.ouvindo.fontes, url: Self.url, catalogo: catalogo))
+        #expect(aberta.quadros.quantidade == 12)
+        #expect(aberta.semEntrada().quadros.quantidade == 8)
+    }
+
     @Test func paradaPulaOQueNaoDecodifica() throws {
         let imagem = try #require(TocadorDeReacao.parada(["nao-existe.png", "v13-repouso.png"], url: Self.url))
         #expect(imagem.width == 1024)
