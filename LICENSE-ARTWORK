@@ -3,7 +3,7 @@ Fox artwork — all rights reserved
 The MIT License in LICENSE covers the source code only. The Inari fox character
 and its artwork are NOT licensed under MIT. This includes every image in
 `Sources/Inari/Recursos/raposinha/` and `scripts/icone/` (including the app
-icon).
+icon), and the images derived from them in `docs/imagens/readme/`.
 
 Copyright (c) 2026 ichikawacraice. All rights reserved.
 
