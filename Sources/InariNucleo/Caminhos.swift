@@ -48,6 +48,11 @@ public enum Caminhos {
         pastaDeDados.appending(path: "agenda.json", directoryHint: .notDirectory)
     }
 
+    /// `~/Library/Application Support/Inari/avisos-das-donas.json`: o marcador das notificações (INA-F91).
+    public static var avisosDasDonas: URL {
+        pastaDeDados.appending(path: "avisos-das-donas.json", directoryHint: .notDirectory)
+    }
+
     /// `~/Library/Application Support/Inari/lojinha.json`
     public static var lojinha: URL {
         pastaDeDados.appending(path: "lojinha.json", directoryHint: .notDirectory)

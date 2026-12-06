@@ -1,0 +1,69 @@
+import Foundation
+import InariNucleo
+import UserNotifications
+
+/// Notificações do macOS para as entregas, paradas e perguntas das donas (INA-F91).
+/// O clique abre a ilha na aba do aviso.
+@MainActor
+final class NotificadorDoSistema: NSObject, UNUserNotificationCenterDelegate {
+    nonisolated private static let chaveDoDestino = "destino"
+    private static let categoria = "inari.donas"
+
+    var aoClicar: (DestinoDoAviso) -> Void = { _ in }
+    private var pediu = false
+
+    /// Só funciona dentro do `.app` assinado: sem bundle (`swift run`), o centro não existe e nada sai.
+    private var centro: UNUserNotificationCenter? {
+        Bundle.main.bundleIdentifier == nil ? nil : UNUserNotificationCenter.current()
+    }
+
+    func iniciar() {
+        centro?.delegate = self
+    }
+
+    /// O macOS mostra o pedido uma vez; depois a escolha mora em Ajustes do Sistema › Notificações.
+    func pedirPermissao() {
+        guard !pediu, let centro else { return }
+        pediu = true
+        Task {
+            _ = try? await centro.requestAuthorization(options: [.alert, .sound])
+        }
+    }
+
+    func mostrar(_ avisos: [AvisoDeDona]) {
+        guard !avisos.isEmpty, let centro else { return }
+        pedirPermissao()
+        for aviso in avisos {
+            let conteudo = UNMutableNotificationContent()
+            conteudo.title = aviso.titulo
+            conteudo.body = aviso.corpo
+            conteudo.sound = .default
+            conteudo.categoryIdentifier = Self.categoria
+            conteudo.threadIdentifier = Self.categoria
+            conteudo.userInfo = [Self.chaveDoDestino: aviso.destino.rawValue]
+            let pedido = UNNotificationRequest(identifier: aviso.id, content: conteudo, trigger: nil)
+            centro.add(pedido) { _ in }
+        }
+    }
+
+    // MARK: UNUserNotificationCenterDelegate
+
+    /// Com o Inari em primeiro plano o macOS esconde a notificação por padrão: aqui ela aparece igual.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound, .list]
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+    ) async {
+        let bruto = response.notification.request.content.userInfo[Self.chaveDoDestino] as? String
+        let destino = bruto.flatMap(DestinoDoAviso.init(rawValue:)) ?? .sessoes
+        await clicou(destino)
+    }
+
+    private func clicou(_ destino: DestinoDoAviso) {
+        aoClicar(destino)
+    }
+}

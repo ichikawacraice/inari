@@ -96,6 +96,8 @@ final class ModeloDoApp {
     let perguntas = ModeloDePerguntas()
     /// Aba Sessões: itens e sessões do app (INA-F60).
     let sessoes = ModeloDeSessoes()
+    /// Notificação do sistema a cada entrega, parada ou pergunta das donas (INA-F91).
+    @ObservationIgnored private let notificador = NotificadorDoSistema()
     /// Aba Uso e CPU/memória na pílula (INA-F73); lê os títulos das sessões para nomear os grupos.
     @ObservationIgnored lazy var uso = ModeloDeUso(titulos: sessoes.titulos)
     let github = ModeloDoGitHub()
@@ -373,6 +375,15 @@ final class ModeloDoApp {
         github.iniciar(ligado: ajustes.github)
         perguntas.aoMudarDisponivel = { [weak self] _ in self?.recarregarCaixa() }
         perguntas.iniciar()
+        notificador.iniciar()
+        notificador.aoClicar = { [weak self] destino in
+            self?.pedirParaAbrir(aba: destino == .perguntas ? .perguntas : .sessoes)
+        }
+        if ajustes.avisarDonas { notificador.pedirPermissao() }
+        sessoes.aoAvisar = { [weak self] avisos in
+            guard let self, self.ajustes.avisarDonas else { return }
+            self.notificador.mostrar(avisos)
+        }
         sessoes.iniciar()
         sinais = Task { [weak self] in
             for await sinal in coordenador.sinais {

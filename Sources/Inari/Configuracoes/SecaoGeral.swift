@@ -26,6 +26,9 @@ private struct SecaoGeralView: View {
             Section {
                 AbrirNoLoginToggle()
                 Toggle(tr("Som ao chegar aviso", "Sound on new alert"), isOn: $modelo.ajustes.som)
+                Toggle(
+                    tr("Avisar quando uma dona entrega, para ou pergunta", "Notify when an owner session delivers, stops or asks"),
+                    isOn: $modelo.ajustes.avisarDonas)
                 Picker(tr("Atalho para abrir a ilha", "Shortcut to open the island"), selection: $modelo.ajustes.atalho) {
                     ForEach(AtalhoDaIlha.allCases, id: \.self) { Text($0.rotulo).tag($0) }
                 }
