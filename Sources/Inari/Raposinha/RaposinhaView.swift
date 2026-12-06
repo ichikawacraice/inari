@@ -106,7 +106,7 @@ struct RaposinhaView: View {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { largura = $0 }
         .onTapGesture { humor.clique(em: Date()) }
         .task(id: IdDoToque(toque: humor.toque, quieta: quieta, parado: parado)) {
-            if quieta { await ficarQuieta() } else { await tocar(humor.reacao) }
+            if quieta, humor.reacao != .shh { await ficarQuieta() } else { await tocar(humor.reacao) }
         }
         .task(id: [parado, quieta]) { if !quieta, !parado { await dirigir() } }
         .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
@@ -251,6 +251,7 @@ struct RaposinhaView: View {
         }
         suave = !reduzirMovimento
         let segundos: TimeInterval
+        var jaTocou = false
         switch batida {
         case .olhar(let o, let s):
             segundos = s
@@ -260,13 +261,22 @@ struct RaposinhaView: View {
             if let imagem = imagemDoModelo(v.arquivo) { mostrarVista(imagem, v) }
             if !reduzirMovimento {
                 withAnimation(Self.molaDaVista) { passoDaVista = CGFloat(passo) * largura }
+                // Passo com deslocamento: o laço `andando-*` do kit toca durante os `s` segundos.
+                if !parado, let nome = Reacao.andando(vista: v, passo: passo),
+                    let aberta = TocadorDeReacao.abrir(
+                        [FonteDeReacao(sequencia: nome, duracaoAlvo: s)], url: url, catalogo: Self.catalogo)
+                {
+                    suave = aberta.suave
+                    _ = await TocadorDeReacao.tocar(aberta) { mostrar($0, vista: v) }
+                    jaTocou = true
+                }
             }
         case .pausa(let s):
             segundos = s
         default:
             segundos = 0
         }
-        try? await Task.sleep(for: .seconds(segundos))
+        if !jaTocou { try? await Task.sleep(for: .seconds(segundos)) }
         if !Task.isCancelled { humor.animacaoTerminou() }
     }
 

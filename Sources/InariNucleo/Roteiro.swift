@@ -27,6 +27,8 @@ public enum Efeito: String, Sendable, CaseIterable {
     case bolhasDeSabao = "bolhas-de-sabao", petalasDeSakura = "petalas-de-sakura", folhasDeOutono = "folhas-de-outono"
     case chuvaDeCoracoes = "chuva-de-coracoes", estrelaCadente = "estrela-cadente", reticencias
     case bolhaDeSono = "bolha-de-sono", luaCrescente = "lua-crescente"
+    // Arte v1.8 (INA-F92)
+    case fogosDeArtificio = "fogos-de-artificio", baloes
 
     public var arquivo: String { "\(rawValue).png" }
 }
@@ -87,6 +89,8 @@ public enum Condicao: Sendable, Hashable {
     case bocaLivre
     /// Nenhuma peça visível nos encaixes dos olhos nem da boca.
     case rostoLivre
+    /// Alguma das datas (ids de `CalendarioDeDatas`) vale hoje.
+    case emData(Set<String>)
 }
 
 public struct Roteiro: Sendable, Equatable {
@@ -250,5 +254,12 @@ public enum CatalogoDeRoteiros {
         Roteiro(
             "outono", [.olhar(.cima, segundos: 1.0), .efeito(.folhasDeOutono), .pose(.piscada)],
             peso: 1, .rara, cooldown: 1200, requer: [.outono]),
+        // Arte v1.8 (INA-F92)
+        Roteiro(
+            "fogos", [.olhar(.cima, segundos: 1.0), .efeito(.fogosDeArtificio), .pose(.comemoracao)],
+            peso: 3, .comum, cooldown: 900, requer: [.emData(["ano-novo", "independencia"])]),
+        Roteiro(
+            "baloes", [.efeito(.baloes), .pose(.pulinho)],
+            peso: 3, .comum, cooldown: 900, requer: [.emData(["dia-das-criancas"])]),
     ]
 }

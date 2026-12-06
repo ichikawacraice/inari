@@ -72,6 +72,7 @@ final class VistaDoCorpo: NSView {
         .folhasDeOutono: CGPoint(x: 0.51, y: 0.37), .chuvaDeCoracoes: CGPoint(x: 0.52, y: 0.37),
         .estrelaCadente: CGPoint(x: 0.53, y: 0.16), .reticencias: CGPoint(x: 0.85, y: 0.43),
         .bolhaDeSono: CGPoint(x: 0.60, y: 0.65), .luaCrescente: CGPoint(x: 0.50, y: 0.15),
+        .fogosDeArtificio: CGPoint(x: 0.50, y: 0.14), .baloes: CGPoint(x: 0.86, y: 0.30),
     ]
 
     private let atencao = CALayer()
@@ -414,7 +415,7 @@ final class VistaDoCorpo: NSView {
         opacidade.keyTimes = pontos.map { NSNumber(value: $0.0 / total) }
         opacidade.duration = total
 
-        let sobe = ([.coracao, .notas, .chuvaDeCoracoes, .bolhasDeSabao].contains(novo.tipo) ? Self.subidaDoCoracao : Self.subidaDoEfeito) * l
+        let sobe = ([.coracao, .notas, .chuvaDeCoracoes, .bolhasDeSabao, .baloes].contains(novo.tipo) ? Self.subidaDoCoracao : Self.subidaDoEfeito) * l
         let y = efeito.position.y
         let subida = CAKeyframeAnimation(keyPath: "position.y")
         subida.values = [y, y, y + sobe]

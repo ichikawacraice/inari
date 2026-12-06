@@ -55,6 +55,7 @@ final class ModeloDoApp {
     /// Por que a ilha está discreta (modo reunião, INA-F49); `nil` fora dela. Na saída, abre uma vez e sem som.
     private(set) var reuniao: MotivoDaReuniao? {
         didSet {
+            if oldValue == nil, reuniao != nil { humor.reuniaoComecou(em: Date()) }
             guard oldValue != nil, reuniao == nil, avisosNaTela > 0 else { return }
             pedirParaAbrir()
         }
@@ -349,6 +350,7 @@ final class ModeloDoApp {
     }
 
     func iniciar() {
+        ligarReacoesAosEventos()
         retomada.ligado = { [weak self] in self?.ajustes.retomarPorCota ?? false }
         retomada.aoAbrirContagem = { [weak self] in self?.pedirParaAbrir() }
         agenda.aoAvisar = { [weak self] in self?.pedirParaAbrir() }
@@ -407,7 +409,9 @@ final class ModeloDoApp {
         }
         if ajustes.avisarDonas { notificador.pedirPermissao() }
         sessoes.aoAvisar = { [weak self] avisos in
-            guard let self, self.ajustes.avisarDonas else { return }
+            guard let self else { return }
+            if avisos.contains(where: \.entregou) { self.humor.donaEntregou(em: Date()) }
+            guard self.ajustes.avisarDonas else { return }
             self.notificador.mostrar(avisos)
         }
         sessoes.iniciar()

@@ -2,8 +2,8 @@
 
 Arte que falta para a raposinha viva (INA-F38). Cada pedido traz o nome do arquivo e o prompt pronto para colar no
 gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 e P5 a P7 na arte v1.6, junto com o fone v2 (todos em 04/12/2026); P8 a P14
-na arte v1.7 (06/12/2026, INA-F85). Tudo já está no app. **Aberto: lote v1.8 (P15 a P18, INA-F82)**, em
-[`pedido-codex-v1.8.md`](pedido-codex-v1.8.md). Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
+na arte v1.7 (06/12/2026, INA-F85); P15 a P18 na arte v1.8 (06/12/2026, INA-F92). Tudo já está no app; só
+`pr-mergeado` e `testes-falharam` esperam gatilho (ver a bíblia). Nada aberto. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
 
 ## Como devolver
 
@@ -410,7 +410,7 @@ patinhas, e não encostam na borda.
 `duracoesMs` — 140 ms por quadro como base, 400 a 600 ms nos quadros do ápice — e `laco`), para o
 `scripts/importar-sequencias-do-kit.sh` ler as durações certas.
 
-## Lote v1.8 · P15 a P18 (pedido em 06/12/2026, INA-F82)
+## Lote v1.8 · P15 a P18 (pedido em 06/12/2026, INA-F82) · entregue em 06/12/2026 (INA-F92)
 
 O operador tinha a semana de cota do Codex sobrando, com o plano acabando no dia seguinte, e pediu mais trabalho para
 ele. O arquivo único para colar é [`pedido-codex-v1.8.md`](pedido-codex-v1.8.md); continua o v1.7 e depende dele
@@ -452,22 +452,28 @@ Natal, então precisa de prioridade maior que 1).
   componha o par sobre o modelo e só liste o que fica errado na tela. Sequência nova: `Reacao` + roteiro, com
   `Condicao` de hora, estação ou boca livre quando a cena pede; laço (`feliz-em-repouso`) só com `duracaoAlvo`.
   Efeito novo: caso em `Efeito`, pivô (centro da caixa alfa) em `CorpoVivoView.pivos` e um roteiro.
-- P15 (v1.8): importar com `scripts/importar-modelo-do-kit.sh` e passar as peças para `temTodasAsVistas`; a `voltinha`
-  volta a valer com elas. PNG transparente de costas conta como vista (a peça some de costas sem fade).
+- P15 (feito na v1.8, INA-F92): importado; `temTodasAsVistas` vale para toda peça e a `voltinha` para qualquer look.
+  Dez vistas vieram transparentes de propósito (lista na bíblia).
 - P16 (v1.8): Dia das Mães e Dia dos Pais pedem um período novo em `PeriodoDaData` (n-ésimo domingo do mês) e o Dia do
   Programador outro (256º dia do ano). Dia das Crianças (12/10) e Dia dos Animais (4/10) caem no mês do Halloween:
-  prioridade 3 para vencerem. Efeitos novos: caso em `Efeito`.
+  prioridade 3 para vencerem. Efeitos novos: caso em `Efeito`. Feito na v1.8 (INA-F92): `.domingo(mes:ordem:)`,
+  `.diaDoAno`, fogos no Ano-Novo e na Independência, balões no Dia das Crianças.
 - P17 (v1.8): cada sequência vira `Reacao` e é tocada no evento dela em `HumorDaRaposinha` (aviso → `falando-com-voce`,
   `.respondeu` → `pronto`, `.sessaoTravada` → `sessao-travada`…). PR integrado, CI falhou, pergunta nova/respondida,
   cota renovou e item entregue pedem sinais novos ligando `ModeloDoGitHub`, `PerguntasDoKit` e a retomada por cota ao
-  humor.
+  humor. Feito na v1.8 (INA-F92), tabela na bíblia; sem gatilho ainda: PR integrado e CI que falhou (o leitor do GitHub
+  não percebe esses eventos); item entregue usa o aviso das donas (INA-F91).
 - P18 (v1.8): `ouvindo-musica` substitui a pose do roteiro `musica`; `piscada` vira sequência; andar, arrasto e pouso
-  são da raposinha solta (INA-F80) e dos passinhos.
+  são da raposinha solta (INA-F80) e dos passinhos. Feito na v1.8 (INA-F92), e o `boa-noite` substitui o bocejo
+  quando ela pega no sono entre 22 h e 6 h.
 
 ## Retoques para depois do v1.8
 
-Anotados na importação do v1.7 (INA-F85); nenhum impede o uso. Entram num lote de retoque, sem mexer no pedido v1.8 já
-enviado:
+Anotados na importação do v1.7 (INA-F85) e na entrega do v1.8 (INA-F92); nenhum impede o uso. Entram num lote de
+retoque:
+
+- `mascara-de-carnaval-costas.png`: fita e penas abaixo das pontas das orelhas (anotado pelo Codex).
+- `colar-havaiano-costas.png` e `colar-de-perolas-costas.png`: a volta sai mais larga que na frente (anotado pelo Codex).
 
 - `comendo-cup-noodles/06.png`: igualar o copo ao do quadro 05.
 - `corada/03.png` e `04.png`: patinhas no tamanho das do repouso.

@@ -251,7 +251,7 @@ import Testing
     }
 
     @Test func piscadaEhUmTrechoSoDoArquivoAntigo() {
-        #expect(Reacao.piscada.fontes[1] == FonteDeReacao("01-piscada.webp", trecho: 1...14))
+        #expect(Reacao.piscada.fontes[2] == FonteDeReacao("01-piscada.webp", trecho: 1...14))
         #expect(Reacao.olharDeLado.movimento == .lado)
         #expect(Reacao.olharPraCima.movimento == .cima)
         #expect(Reacao.olharPraCima.fontes.map(\.arquivo) == ["v13-repouso.png", "00-repouso.png"])
@@ -291,8 +291,9 @@ import Testing
     }
 
     @Test func piscadaUsaASequenciaNovaInteira() {
-        #expect(Reacao.piscada.fontes[0] == FonteDeReacao("v13-piscada.webp"))
-        #expect(Reacao.piscada.fontes[1] == FonteDeReacao("01-piscada.webp", trecho: 1...14))
+        #expect(Reacao.piscada.fontes[0] == FonteDeReacao(sequencia: "piscada"))
+        #expect(Reacao.piscada.fontes[1] == FonteDeReacao("v13-piscada.webp"))
+        #expect(Reacao.piscada.fontes[2] == FonteDeReacao("01-piscada.webp", trecho: 1...14))
     }
 
     @Test func recorteSoNoWebPAntigo() {
@@ -320,6 +321,7 @@ import Testing
     @Test func cotaPertoPoeTristeNaBaseSemPendencia() {
         var h = HumorDaRaposinha()
         h.cotaMudou(perto: true)
+        h.animacaoTerminou()
         #expect(h.reacao == .triste)
         h.cotaMudou(perto: false)
         #expect(h.reacao == .repouso)
@@ -328,6 +330,7 @@ import Testing
     @Test func pendenciaVenceATristeza() {
         var h = HumorDaRaposinha()
         h.cotaMudou(perto: true)
+        h.animacaoTerminou()
         h.pendenciasMudaram(para: 1)
         #expect(h.reacao == .ouvindo)
         h.cotaMudou(perto: true)
@@ -413,7 +416,7 @@ import Testing
             (.acenarTchau, "acenando-tchau"), (.cansada, "cansada-suando"), (.resmungoFalando, "resmungo-falando"),
             (.escondendo, "escondendo"), (.trocarChapeu, "trocando-de-chapeu"), (.lendoNotinha, "lendo-a-notinha"),
             (.bocejo, "bocejo"), (.cocarOrelha, "cocando-a-orelha"), (.farejar, "farejando"), (.espiar, "espiando"),
-            (.pensar, "pensando"), (.ouvirMusica, "dancinha"), (.acordar, "cochilando-e-acordando"),
+            (.pensar, "pensando"), (.ouvirMusica, "ouvindo-musica"), (.acordar, "cochilando-e-acordando"),
         ]
         for (reacao, nome) in esperadas {
             #expect(reacao.fontes.first?.sequencia == nome, "\(reacao)")
@@ -421,7 +424,33 @@ import Testing
             #expect(reacao.paradas == ["v13-repouso.png", "00-repouso.png"], "\(reacao)")
         }
         #expect(Reacao.impaciente.fontes[0] == FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: 3))
-        #expect(Reacao.ouvirMusica.fontes[0] == FonteDeReacao(sequencia: "dancinha", duracaoAlvo: 20))
+        #expect(Reacao.ouvirMusica.fontes[0] == FonteDeReacao(sequencia: "ouvindo-musica", duracaoAlvo: 20))
+    }
+
+    @Test func andandoSoComPasso() {
+        #expect(Reacao.andando(vista: .tresQuartosDir, passo: 0.18) == "andando-dir")
+        #expect(Reacao.andando(vista: .tresQuartosEsq, passo: -0.18) == "andando-esq")
+        #expect(Reacao.andando(vista: .tresQuartosDir, passo: 0) == nil)
+        #expect(Reacao.andando(vista: .frente, passo: 0.1) == nil)
+    }
+
+    @Test func todaReacaoDaV18TemSequencia() throws {
+        let pasta = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/Inari/Recursos/raposinha")
+        let catalogo = try #require(CatalogoDoKit(url: pasta.appendingPathComponent("kit/sequencias.json")))
+        let novas: [Reacao] = [
+            .prMergeado, .testesFalharam, .cotaAcabando, .cotaAcabou, .cotaRenovou, .perguntaNova,
+            .perguntaRespondida, .sessaoTravada, .shh, .entregandoPresente, .sendoArrastada, .pousando, .boaNoite,
+            .avisando, .respondeu, .piscada,
+        ]
+        for r in novas {
+            let nome = try #require(r.fontes.first?.sequencia, "\(r)")
+            #expect(catalogo[nome] != nil, "\(r): \(nome)")
+        }
+        #expect(Reacao.prMergeado.fontes.first?.sequencia == "pr-mergeado")
+        #expect(Reacao.boaNoite.fontes.first?.sequencia == "boa-noite")
+        #expect(Reacao.boaNoite.encaixesDesenhados == [.topo])
     }
 
     @Test func posesV15TemSequencia() {
@@ -436,10 +465,12 @@ import Testing
     }
 
     @Test func falasCurtasUsamAFalaNovaComAlvo() {
-        #expect(Reacao.avisando.fontes[0] == FonteDeReacao("v13-fala.webp", duracaoAlvo: 2))
-        #expect(Reacao.respondeu.fontes[0] == FonteDeReacao("v13-fala.webp", duracaoAlvo: 3))
+        #expect(Reacao.avisando.fontes[0] == FonteDeReacao(sequencia: "falando-com-voce"))
+        #expect(Reacao.respondeu.fontes[0] == FonteDeReacao(sequencia: "pronto"))
+        #expect(Reacao.avisando.fontes[1] == FonteDeReacao("v13-fala.webp", duracaoAlvo: 2))
+        #expect(Reacao.respondeu.fontes[1] == FonteDeReacao("v13-fala.webp", duracaoAlvo: 3))
         for r in [Reacao.avisando, .respondeu] {
-            #expect(r.fontes[1] == FonteDeReacao("05-falando.webp"))
+            #expect(r.fontes[2] == FonteDeReacao("05-falando.webp"))
             #expect(r.paradas == ["v13-repouso.png", "05-falando.png"])
         }
     }
@@ -467,6 +498,7 @@ import Testing
     @Test func prioridadeDasBases() {
         var h = HumorDaRaposinha()
         h.cotaMudou(perto: true)
+        h.animacaoTerminou()
         #expect(h.reacao == .triste)
         h.sinal(.pedidoEnviado(sessao: "a"), em: t(0))
         h.animacaoTerminou()
@@ -580,6 +612,7 @@ import Testing
         var h = HumorDaRaposinha()
         h.tempoPassou(em: t(0))
         h.cotaMudou(perto: true)
+        h.animacaoTerminou()
         h.tempoPassou(em: t(700))
         #expect(h.reacao == .triste)
         h.cotaMudou(perto: false)

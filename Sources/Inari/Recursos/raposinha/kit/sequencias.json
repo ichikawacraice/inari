@@ -105,6 +105,44 @@
       "05.png"
     ]
   },
+  "andando-dir": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      140,
+      140,
+      140
+    ],
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
+  "andando-esq": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      140,
+      140,
+      140
+    ],
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
   "apaixonada": {
     "duracoesMs": [
       140,
@@ -211,6 +249,25 @@
       "10.png",
       "11.png",
       "12.png"
+    ]
+  },
+  "boa-noite": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      140,
+      140,
+      520
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
     ]
   },
   "bocejo": {
@@ -605,6 +662,67 @@
       "06.png"
     ]
   },
+  "cota-acabando": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      480,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
+  "cota-acabou": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      140,
+      450,
+      140,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
+  "cota-renovou": {
+    "duracoesMs": [
+      140,
+      140,
+      430,
+      140,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
   "dancinha": {
     "duracoesMs": [
       160,
@@ -750,6 +868,25 @@
       "05.png"
     ]
   },
+  "entregando-presente": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      500,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
   "escondendo": {
     "acao": [
       5,
@@ -847,6 +984,25 @@
       400,
       180,
       160
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
+  "falando-com-voce": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      420,
+      140,
+      140
     ],
     "laco": false,
     "quadros": [
@@ -1165,6 +1321,29 @@
       "08.png"
     ]
   },
+  "ouvindo-musica": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      400,
+      140,
+      140,
+      140,
+      140
+    ],
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
   "pensando": {
     "acao": [
       5,
@@ -1200,11 +1379,125 @@
       "12.png"
     ]
   },
+  "pergunta-nova": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      470,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
+  "pergunta-respondida": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      400,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
   "pescando-de-sono": {
     "duracoesMs": [
       140,
       140,
       440,
+      140,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
+  "piscada": {
+    "duracoesMs": [
+      70,
+      70,
+      70,
+      70,
+      70
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png"
+    ]
+  },
+  "pousando": {
+    "duracoesMs": [
+      140,
+      400,
+      140,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png"
+    ]
+  },
+  "pr-mergeado": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      430,
+      140,
+      140,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
+  "pronto": {
+    "duracoesMs": [
+      140,
+      140,
+      460,
       140,
       140,
       140
@@ -1391,6 +1684,65 @@
       "08.png"
     ]
   },
+  "sendo-arrastada": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      140,
+      140,
+      140
+    ],
+    "laco": true,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
+    ]
+  },
+  "sessao-travada": {
+    "duracoesMs": [
+      140,
+      140,
+      140,
+      140,
+      460,
+      140,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png",
+      "07.png",
+      "08.png"
+    ]
+  },
+  "shh": {
+    "duracoesMs": [
+      140,
+      140,
+      430,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png"
+    ]
+  },
   "soprando-bolhas": {
     "duracoesMs": [
       140,
@@ -1443,6 +1795,25 @@
       "10.png",
       "11.png",
       "12.png"
+    ]
+  },
+  "testes-falharam": {
+    "duracoesMs": [
+      140,
+      140,
+      430,
+      140,
+      140,
+      140
+    ],
+    "laco": false,
+    "quadros": [
+      "01.png",
+      "02.png",
+      "03.png",
+      "04.png",
+      "05.png",
+      "06.png"
     ]
   },
   "tirando-selfie": {

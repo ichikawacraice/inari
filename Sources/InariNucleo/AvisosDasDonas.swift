@@ -23,6 +23,8 @@ public struct AvisoDeDona: Sendable, Equatable {
     public let corpo: String
     public let destino: DestinoDoAviso
     public let em: Date
+    /// O item foi entregue, inteiro ou em parte (não parado nem pergunta): a raposinha entrega um presente (INA-F92).
+    public var entregou = false
 }
 
 private let tamanhoDoResultadoCurto = 80
@@ -45,7 +47,7 @@ public func avisosDasDonas(
         marcar(item.projeto, em)
         avisos.append(AvisoDeDona(
             id: "\(item.id)#\(dataISOdoKit(em))", titulo: tituloDaEntrega(item, entrega), corpo: item.titulo,
-            destino: .entregues, em: em))
+            destino: .entregues, em: em, entregou: entrega.desfecho != "parado"))
     }
     for pergunta in perguntas where pergunta.estado == .aberta {
         guard let em = pergunta.criadoEm, em > corte(pergunta.projeto) else { continue }

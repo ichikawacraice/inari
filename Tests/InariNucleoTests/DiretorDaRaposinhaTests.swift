@@ -6,8 +6,8 @@ import Testing
 @Suite struct DiretorDaRaposinhaTests {
     private let base = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func contexto(_ i: Int, passo: TimeInterval = 10, hora: Int = 14, pecas: [Acessorio] = [], troca: Bool = false, mes: Int = 12) -> ContextoDoDiretor {
-        ContextoDoDiretor(agora: base.addingTimeInterval(Double(i) * passo), hora: hora, pecas: pecas, trocaPendente: troca, mes: mes)
+    private func contexto(_ i: Int, passo: TimeInterval = 10, hora: Int = 14, pecas: [Acessorio] = [], troca: Bool = false, mes: Int = 12, datas: Set<String> = []) -> ContextoDoDiretor {
+        ContextoDoDiretor(agora: base.addingTimeInterval(Double(i) * passo), hora: hora, pecas: pecas, trocaPendente: troca, mes: mes, datas: datas)
     }
 
     @Test func nuncaRepeteEmSeguida() {
@@ -132,10 +132,11 @@ import Testing
         }
     }
 
-    @Test func voltinhaSoComArteEmTodasAsVistas() {
+    /// Desde a v1.8 toda peça tem as quatro vistas: a voltinha vale também com as peças da v1.7.
+    @Test func voltinhaComPecasDaV17() {
         var g = GeradorFixo(semente: 9)
         var d = DiretorDaRaposinha(fator: 100)
-        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, pecas: [.chapeuDePalha]), usando: &g).id != "voltinha") }
+        #expect((0..<2000).contains { d.escolher(contexto($0, passo: 1000, pecas: [.chapeuDePalha]), usando: &g).id == "voltinha" })
         var g2 = GeradorFixo(semente: 9)
         var d2 = DiretorDaRaposinha(fator: 100)
         #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, pecas: [.coroa]), usando: &g2).id == "voltinha" })
@@ -171,9 +172,23 @@ import Testing
         #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, pecas: [.cachecol]), usando: &g2).id == "neve" })
     }
 
-    @Test func catalogoTem67RoteirosComIdsUnicos() {
-        #expect(CatalogoDeRoteiros.todos.count == 67)
-        #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 67)
+    @Test func catalogoTem69RoteirosComIdsUnicos() {
+        #expect(CatalogoDeRoteiros.todos.count == 69)
+        #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 69)
+    }
+
+    // Arte v1.8 (INA-F92)
+
+    @Test func fogosSoNaData() {
+        var g = GeradorFixo(semente: 92)
+        var d = DiretorDaRaposinha(fator: 100)
+        #expect((0..<3000).contains { d.escolher(contexto($0, passo: 1000, datas: ["ano-novo"]), usando: &g).id == "fogos" })
+        var g2 = GeradorFixo(semente: 92)
+        var d2 = DiretorDaRaposinha(fator: 100)
+        for i in 0..<3000 {
+            let id = d2.escolher(contexto(i, passo: 1000, datas: []), usando: &g2).id
+            #expect(id != "fogos" && id != "baloes")
+        }
     }
 
     // Arte v1.7 (INA-F85)
@@ -254,10 +269,10 @@ import Testing
         }
     }
 
-    @Test func voltinhaSoComTodasAsVistas() {
+    @Test func voltinhaComQualquerLook() {
         var g = GeradorFixo(semente: 22)
         var d = DiretorDaRaposinha()
-        for i in 0..<2000 { #expect(d.escolher(contexto(i, pecas: [.oculos, .lencoXadrez]), usando: &g).id != "voltinha") }
+        #expect((0..<2000).contains { d.escolher(contexto($0, pecas: [.oculos, .lencoXadrez]), usando: &g).id == "voltinha" })
         var g2 = GeradorFixo(semente: 23)
         var d2 = DiretorDaRaposinha()
         #expect((0..<2000).contains { d2.escolher(contexto($0, pecas: [.coroa, .oculos]), usando: &g2).id == "voltinha" })

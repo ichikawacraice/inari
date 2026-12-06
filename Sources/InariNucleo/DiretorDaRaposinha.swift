@@ -9,14 +9,25 @@ public struct ContextoDoDiretor: Sendable {
     public var trocaPendente: Bool
     /// Mês do calendário (1 a 12), para as estações.
     public var mes: Int
+    /// Ids de `CalendarioDeDatas` que valem hoje.
+    public var datas: Set<String>
 
-    /// `mes` nil vale o mês de `agora` no calendário do Mac.
-    public init(agora: Date, hora: Int, pecas: [Acessorio], trocaPendente: Bool, mes: Int? = nil) {
+    /// `mes` nil vale o mês de `agora` no calendário do Mac; `datas` nil, as datas que contêm `agora` nele.
+    public init(
+        agora: Date, hora: Int, pecas: [Acessorio], trocaPendente: Bool, mes: Int? = nil,
+        datas: Set<String>? = nil
+    ) {
         self.agora = agora
         self.hora = hora
         self.pecas = pecas
         self.trocaPendente = trocaPendente
         self.mes = mes ?? Calendar.current.component(.month, from: agora)
+        self.datas =
+            datas
+            ?? Set(
+                CalendarioDeDatas.todas
+                    .filter { CalendarioDeDatas.contem($0.periodo, agora, calendario: .current) }
+                    .map(\.id))
     }
 }
 
@@ -110,6 +121,7 @@ public struct DiretorDaRaposinha: Sendable {
         case .outono: (3...5).contains(c.mes)
         case .bocaLivre: !c.pecas.contains { $0.encaixe == .boca }
         case .rostoLivre: !c.pecas.contains { $0.encaixe == .olhos || $0.encaixe == .boca }
+        case .emData(let ids): !ids.isDisjoint(with: c.datas)
         }
     }
 }

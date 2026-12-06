@@ -245,6 +245,17 @@ private extension Acessorio {
         case .colarDePerolas: tr("Colar de pérolas", "Pearl necklace")
         case .capaDeHeroi: tr("Capa de herói", "Hero cape")
         case .cracha: tr("Crachá", "Badge")
+        case .colarDeCoracao: tr("Colar de coração", "Heart necklace")
+        case .chapeuPanama: tr("Chapéu-panamá", "Panama hat")
+        case .cataVentoNaOrelha: tr("Cata-vento na orelha", "Pinwheel on the ear")
+        case .lacoVerdeEAmarelo: tr("Laço verde e amarelo", "Green and yellow bow")
+        case .gorroDeProgramador: tr("Gorro de programador", "Programmer beanie")
+        case .gorrinhoDeSaci: tr("Gorrinho de saci", "Saci cap")
+        case .narizDePalhaco: tr("Nariz de palhaço", "Clown nose")
+        case .joaninhaNaOrelha: tr("Joaninha na orelha", "Ladybug on the ear")
+        case .coleiraComPlaquinha: tr("Coleira com plaquinha", "Collar with tag")
+        case .bandanaNaTesta: tr("Bandana na testa", "Bandana headband")
+        case .pulseiraDaAmizade: tr("Pulseira da amizade", "Friendship bracelet")
         }
     }
 }

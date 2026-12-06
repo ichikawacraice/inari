@@ -29,6 +29,11 @@ final class ModeloDePerguntas {
     @ObservationIgnored private var parado = false
     /// Chamado quando a aba passa a existir ou deixa de existir (a caixa esconde os cartões do kit com ela).
     @ObservationIgnored var aoMudarDisponivel: ((Bool) -> Void)?
+    /// Pergunta aberta que não estava na leitura anterior (não na primeira leitura com o kit) (INA-F92).
+    @ObservationIgnored var aoChegarPergunta: (() -> Void)?
+    /// O operador respondeu ou aceitou a recomendação pelo Inari; dispensar não conta (INA-F92).
+    @ObservationIgnored var aoResponder: (() -> Void)?
+    @ObservationIgnored private var jaLeu = false
     /// Sem evento de pasta: cobre o kit instalado depois do Inari, o `siglas.json` e a vigia que não subiu.
     private static let releituraSemEvento: Duration = .seconds(60)
 
@@ -99,6 +104,13 @@ final class ModeloDePerguntas {
         }
         if aviso != regra.aviso { aviso = regra.aviso }
         agendarFimDoAviso()
+        if existe {
+            let conhecidos = Set(grupos.flatMap(\.perguntas).map(\.id))
+            if jaLeu, lidas.contains(where: { !conhecidos.contains($0.id) }) { aoChegarPergunta?() }
+            jaLeu = true
+        } else {
+            jaLeu = false
+        }
         let novos = agruparPorSigla(lidas)
         guard novos != grupos else { return }
         grupos = novos
@@ -124,13 +136,13 @@ final class ModeloDePerguntas {
 
     func aceitarRecomendacao(_ p: PerguntaDoKit) {
         guard let rec = p.recomendacao, !rec.isEmpty else { return }
-        gravar(p) { try $0.responder(p, com: respostaPadraoDoKit, agora: $1) }
+        gravar(p, aoGravar: aoResponder) { try $0.responder(p, com: respostaPadraoDoKit, agora: $1) }
     }
 
     func responder(_ p: PerguntaDoKit, com texto: String) {
         let limpo = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !limpo.isEmpty else { return }
-        gravar(p) { try $0.responder(p, com: limpo, agora: $1) }
+        gravar(p, aoGravar: aoResponder) { try $0.responder(p, com: limpo, agora: $1) }
     }
 
     func dispensar(_ p: PerguntaDoKit) {
@@ -140,7 +152,7 @@ final class ModeloDePerguntas {
     /// Dentro da trava de 500 ms ou fora da lista: nada. Gravada, sai da lista na hora; a releitura que vem
     /// depois já lê o disco gravado (e descarta pela geração a leitura velha em voo). Pergunta que já não está
     /// aberta no disco (respondida pela página ou pela CLI) sai do mesmo jeito, sem erro. Falha: fica, com aviso.
-    private func gravar(_ p: PerguntaDoKit, _ escrever: (PastaDePerguntas, Date) throws -> ResultadoDaGravacao) {
+    private func gravar(_ p: PerguntaDoKit, aoGravar: (() -> Void)? = nil, _ escrever: (PastaDePerguntas, Date) throws -> ResultadoDaGravacao) {
         let agora = Date()
         guard aceitaClique(agora: agora, ultimaMudanca: mudouEm),
             grupos.contains(where: { $0.perguntas.contains { $0.id == p.id } })
@@ -154,6 +166,7 @@ final class ModeloDePerguntas {
         erro = nil
         grupos = agruparPorSigla(grupos.flatMap(\.perguntas).filter { $0.id != p.id })
         mudouEm = agora
+        aoGravar?()
         recarregar()
     }
 }

@@ -31,7 +31,11 @@ final class JanelaDaRaposinha: NSPanel {
         let vista = RaposinhaSoltaView(modelo: modelo)
         let hospedeiro = HospedeiroArrastavel(rootView: ComIdioma { vista })
         hospedeiro.sizingOptions = []
-        hospedeiro.aoSoltar = { [weak self] in self?.guardarPosicao() }
+        hospedeiro.aoComecar = { [weak self] in self?.modelo.humor.arrastoComecou(em: Date()) }
+        hospedeiro.aoSoltar = { [weak self] in
+            self?.guardarPosicao()
+            self?.modelo.humor.arrastoTerminou(em: Date())
+        }
         contentView = hospedeiro
 
         observadorDeTelas = NotificationCenter.default.addObserver(
@@ -73,13 +77,38 @@ final class JanelaDaRaposinha: NSPanel {
 
 /// Arrasta a janela por qualquer ponto; o clique não chega à raposinha (não abre a ilha nem faz carinho).
 private final class HospedeiroArrastavel<Conteudo: View>: NSHostingView<Conteudo> {
+    var aoComecar: () -> Void = {}
     var aoSoltar: () -> Void = {}
+    private var pontoInicial: NSPoint = .zero
+    private var origemInicial: NSPoint = .zero
+    private var arrastou = false
+    /// Abaixo disto é clique, não arrasto (em pontos).
+    private static var limiar: CGFloat { 3 }
 
     override func hitTest(_ ponto: NSPoint) -> NSView? { frame.contains(ponto) ? self : nil }
     override func acceptsFirstMouse(for evento: NSEvent?) -> Bool { true }
 
     override func mouseDown(with evento: NSEvent) {
-        window?.performDrag(with: evento) // volta quando o botão é solto
+        pontoInicial = NSEvent.mouseLocation
+        origemInicial = window?.frame.origin ?? .zero
+        arrastou = false
+    }
+
+    override func mouseDragged(with evento: NSEvent) {
+        let agora = NSEvent.mouseLocation
+        let dx = agora.x - pontoInicial.x
+        let dy = agora.y - pontoInicial.y
+        if !arrastou {
+            guard hypot(dx, dy) > Self.limiar else { return }
+            arrastou = true
+            aoComecar()
+        }
+        window?.setFrameOrigin(NSPoint(x: origemInicial.x + dx, y: origemInicial.y + dy))
+    }
+
+    override func mouseUp(with evento: NSEvent) {
+        guard arrastou else { return }
+        arrastou = false
         aoSoltar()
     }
 }
