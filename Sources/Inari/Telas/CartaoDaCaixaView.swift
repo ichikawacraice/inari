@@ -28,7 +28,7 @@ struct CartaoDaCaixaView: View {
                     .textSelection(.enabled)
             }
             if let seNao = cartao.seNaoDecidir, !seNao.isEmpty {
-                bloco(tr("Se não decidir", "If undecided"), seNao, cor: Paleta.secundario)
+                bloco(tr("Se não houver decisão", "If no decision is made"), seNao, cor: Paleta.secundario)
             }
             if let rec = cartao.recomendacao, !rec.isEmpty {
                 bloco(tr("Recomendação", "Recommendation"), rec, cor: Paleta.laranja)

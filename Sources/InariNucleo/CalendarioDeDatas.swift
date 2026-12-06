@@ -10,6 +10,19 @@ public enum PeriodoDaData: Sendable, Equatable {
 public struct DataComemorativa: Sendable {
     public let id: String
     public let nome: String
+
+    /// O nome que a Lojinha mostra: `nome` fica em português (é dado do calendário), este segue o idioma do app.
+    public var nomeLegivel: String {
+        switch id {
+        case "natal": tr("Natal", "Christmas")
+        case "ano-novo": tr("Ano-Novo", "New Year")
+        case "carnaval": tr("Carnaval", "Brazilian Carnival")
+        case "pascoa": tr("Páscoa", "Easter")
+        case "festa-junina": tr("Festa Junina", "Festa Junina (Brazilian June Festival)")
+        case "dia-dos-namorados": tr("Dia dos Namorados", "Brazilian Valentine’s Day")
+        default: nome
+        }
+    }
     public let prioridade: Int
     public let periodo: PeriodoDaData
     /// A peça da data: uma delas, sempre.

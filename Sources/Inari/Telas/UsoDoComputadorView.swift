@@ -29,7 +29,7 @@ struct UsoDoComputadorView: View {
                 let mostrados = Array(u.grupos.prefix(8))
                 ForEach(mostrados) { g in linha(g, maior: maior) }
                 if u.grupos.count > 8 {
-                    Text(tr("mais \(u.grupos.count - 8) grupos", "\(u.grupos.count - 8) more groups")).font(.system(size: 11)).foregroundStyle(Paleta.secundario)
+                    Text((u.grupos.count - 8 == 1 ? tr("mais 1 grupo", "1 more group") : tr("mais \(u.grupos.count - 8) grupos", "\(u.grupos.count - 8) more groups"))).font(.system(size: 11)).foregroundStyle(Paleta.secundario)
                 }
             }
         } else {
@@ -62,15 +62,18 @@ struct UsoDoComputadorView: View {
     private func trabalhos(_ g: GrupoDeUso) -> String? {
         let lista = g.trabalhos.isEmpty ? (g.principal.map { [$0] } ?? []) : g.trabalhos
         guard !lista.isEmpty else { return nil }
-        return lista.map { tr("\($0.tipo) há \(duracaoLegivel(TimeInterval($0.segundos)))", "\(tipoEmIngles($0.tipo)) \(duracaoLegivel(TimeInterval($0.segundos))) ago") }.joined(separator: " · ")
+        return lista.map { tr("\(rotuloDoTipo($0.tipo)) há \(duracaoLegivel(TimeInterval($0.segundos)))", "\(rotuloDoTipo($0.tipo)) \(duracaoLegivel(TimeInterval($0.segundos))) ago") }.joined(separator: " · ")
     }
 }
 
-/// O tipo de trabalho é dado do núcleo (comparado lá em português); aqui só se mostra em inglês.
-private func tipoEmIngles(_ tipo: String) -> String {
+/// O tipo de trabalho é uma chave do núcleo (comparada lá); o rótulo se traduz aqui, na hora de desenhar.
+private func rotuloDoTipo(_ tipo: String) -> String {
     switch tipo {
-    case "teste": "test"
-    case "sessão do Claude": "Claude session"
+    case "teste": tr("teste", "test")
+    case "sessão do Claude": tr("sessão do Claude", "Claude session")
+    case "dev server": tr("servidor de desenvolvimento", "dev server")
+    case "build": tr("compilação", "build")
+    case "docker": "Docker"
     default: tipo
     }
 }

@@ -6,6 +6,12 @@ private let primeirasPalavrasDeSimNao: Set<String> = [
     "crio", "apago", "removo", "fecho", "deixo", "mantenho", "troco",
 ]
 
+/// Começos de pergunta de sim/não em inglês (INA-F90): a fala do Claude pode vir nos dois idiomas.
+private let comecosDeSimNaoEmIngles: [String] = [
+    "should i", "shall i", "can i", "may i", "could i", "do you want", "would you like", "want me to",
+    "ok to", "okay to", "is it ok", "is it okay", "go ahead", "proceed", "continue", "ready to",
+]
+
 /// Respostas rápidas do cartão "Esperando você" (INA-F56), deduzidas da fala e da pergunta final.
 /// Letras em linhas (A, B, C, D) valem primeiro; depois "A ou B" na pergunta; depois sim/não.
 /// Sem pergunta, ou sem padrão claro, devolve `[]`.
@@ -13,13 +19,16 @@ public func respostasRapidas(fala: String, pergunta: String?) -> [String] {
     guard let pergunta, !pergunta.isEmpty else { return [] }
     let letras = letrasDeOpcao(em: fala)
     if letras.count >= 2 { return letras }
-    if temTokenSolto("A", em: pergunta), temTokenSolto("B", em: pergunta), pergunta.contains(" ou ") {
+    if temTokenSolto("A", em: pergunta), temTokenSolto("B", em: pergunta), (pergunta.contains(" ou ") || pergunta.contains(" or ")) {
         return ["A", "B"]
     }
     let minuscula = pergunta.lowercased()
-    if minuscula.contains("(sim/não)") || minuscula.contains("(s/n)") { return simENao() }
-    if !pergunta.contains(" ou "),
-        let primeira = pergunta.split(whereSeparator: \.isWhitespace).first,
+    if minuscula.contains("(sim/não)") || minuscula.contains("(s/n)")
+        || minuscula.contains("(yes/no)") || minuscula.contains("(y/n)") { return simENao() }
+    guard !pergunta.contains(" ou "), !pergunta.contains(" or ") else { return [] }
+    let comeco = minuscula.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+    if comecosDeSimNaoEmIngles.contains(where: { comeco.hasPrefix($0) }) { return simENao() }
+    if let primeira = pergunta.split(whereSeparator: \.isWhitespace).first,
         primeirasPalavrasDeSimNao.contains(
             primeira.lowercased().trimmingCharacters(in: .punctuationCharacters))
     {

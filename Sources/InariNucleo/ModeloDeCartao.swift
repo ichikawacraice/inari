@@ -143,22 +143,13 @@ public func cartao(de p: Pendencia, tituloDaSessao: String? = nil, apertaNoClaud
             // Esperando a tarefa (o evento ainda é o pedido): Dispensar é a saída se ela nunca chegar.
             let esperando = p.evento.nome == "PermissionRequest"
             var m = montar(tr("Sessão sugerida", "Suggested session"), tituloDaProposta(p) ?? "", esperando ? [.dispensar] : [])
-            m.nota = tr("Aprovado; apertando \"\(rotuloNoApp(encomenda))\" no app…", "Approved; pressing \"\(rotuloNoApp(encomenda))\" in the app…")
+            m.nota = tr("Aprovado; o Inari está concluindo a ação no app do Claude…", "Approved; Inari is finishing the action in the Claude app…")
             return m
         }
         let proposta = propostaDeSessao(p.evento)
         let acoes: [Acao] = apertaNoClaude && proposta?.tarefa != nil
             ? [.criarSessao, .fazerAqui, .descartarSugestao, .abrirNoClaude] : [.abrirNoClaude, .dispensar]
         return montar(tr("Sessão sugerida", "Suggested session"), proposta?.titulo ?? "", acoes)
-    }
-}
-
-private func rotuloNoApp(_ botao: BotaoDoApp) -> String {
-    switch botao {
-    // O rótulo que o Inari aperta no app do Claude: fica em português em qualquer idioma.
-    case .criarSessao: "Criar sessão"
-    case .fazerAqui: "Fazer aqui"
-    case .descartar: "Descartar"
     }
 }
 

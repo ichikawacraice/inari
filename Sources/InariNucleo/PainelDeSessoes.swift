@@ -106,7 +106,7 @@ public func estadoDoItem(
         if let s = sessao, s.arquivada, s.prEstado == "MERGED" {
             let pr = s.pr.map { " #\($0)" } ?? ""
             return (.faltaFechar, tr(
-                "A dona foi arquivada com o PR\(pr) mergeado, sem gravar a entrega.",
+                "A dona foi arquivada com o PR\(pr) mesclado, sem gravar a entrega.",
                 "The owner session was archived with PR\(pr) merged, without recording the delivery."))
         }
         if let s = sessao, s.arquivada { return (.parada, tr("A dona foi arquivada sem gravar a entrega.", "The owner session was archived without recording the delivery.")) }
@@ -308,9 +308,13 @@ public func textoDoCusto(_ c: CustoDoItem) -> String {
     let chamadas = inteiro.string(from: NSNumber(value: c.chamadas)) ?? "\(c.chamadas)"
     let compactacoes = inteiro.string(from: NSNumber(value: c.compactacoes)) ?? "\(c.compactacoes)"
     let contexto = inteiro.string(from: NSNumber(value: (Double(c.contextoMax) / 1000).rounded())) ?? ""
+    let chamadasPt = c.chamadas == 1 ? "\(chamadas) chamada" : "\(chamadas) chamadas"
+    let compactacoesPt = c.compactacoes == 1 ? "\(compactacoes) compactação" : "\(compactacoes) compactações"
+    let chamadasEn = c.chamadas == 1 ? "\(chamadas) call" : "\(chamadas) calls"
+    let compactacoesEn = c.compactacoes == 1 ? "\(compactacoes) compaction" : "\(compactacoes) compactions"
     return tr(
-        "\(abreviarTokens(c.equivalente)) tokens-equivalentes · \(chamadas) chamadas · "
-            + "\(compactacoes) compactações · contexto máx. \(contexto)k",
-        "\(abreviarTokens(c.equivalente)) equivalent tokens · \(chamadas) calls · "
-            + "\(compactacoes) compactions · max context \(contexto)k")
+        "\(abreviarTokens(c.equivalente)) tokens-equivalentes · \(chamadasPt) · "
+            + "\(compactacoesPt) · contexto máx. \(contexto)k",
+        "\(abreviarTokens(c.equivalente)) equivalent tokens · \(chamadasEn) · "
+            + "\(compactacoesEn) · max context \(contexto)k")
 }

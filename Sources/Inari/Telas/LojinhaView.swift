@@ -33,7 +33,7 @@ struct LojinhaView: View {
         var vistas = Set<Acessorio>()
         let pecas = (data.pecas + data.extras).filter { RaposinhaView.acessoriosComArte.contains($0) && vistas.insert($0).inserted }
         return VStack(alignment: .leading, spacing: 6) {
-            titulo(tr("Hoje é \(data.nome)", "Today is \(data.nome)"))
+            titulo(tr("Tema da época: \(data.nomeLegivel)", "Seasonal theme: \(data.nomeLegivel)"))
             LazyVGrid(columns: colunas, alignment: .leading, spacing: 6) {
                 ForEach(pecas, id: \.self) { botaoDaPeca($0) }
             }
@@ -45,7 +45,7 @@ struct LojinhaView: View {
     private var provador: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                titulo(tr("PROVADOR", "FITTING ROOM"))
+                titulo(tr("Provador", "Fitting Room"))
                 Spacer(minLength: 4)
                 Button(tr("Sem nada", "Nothing")) { modelo.vestirNaLojinha([]) }
                     .buttonStyle(BotaoContorno(altura: medidas.botao))
@@ -92,7 +92,7 @@ struct LojinhaView: View {
         let jaGuardada = roupas.contains(Roupa(pecas: vestido))
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                titulo(tr("MINHAS ROUPAS", "MY OUTFITS"))
+                titulo(tr("Minhas roupas", "My Outfits"))
                 Spacer(minLength: 4)
                 Button(tr("Guardar roupa", "Save outfit")) { modelo.guardarRoupa() }
                     .buttonStyle(BotaoCheio(altura: medidas.botao))
@@ -103,7 +103,7 @@ struct LojinhaView: View {
                     ForEach(roupas, id: \.self) { botaoDaRoupa($0) }
                 }
             }
-            Text(tr("Com 2 ou mais, ela reveza.", "With 2 or more, she takes turns."))
+            Text(tr("Com duas ou mais roupas guardadas, a Inari alterna entre elas.", "Inari rotates between two or more saved outfits."))
                 .font(.system(size: 11)).foregroundStyle(Paleta.secundario)
         }
     }

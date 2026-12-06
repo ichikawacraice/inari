@@ -10,8 +10,8 @@ struct VeuDaReuniao: View {
     private var resumo: String {
         switch avisos {
         case 0: tr("Nada esperando", "Nothing waiting")
-        case 1: tr("1 aviso escondido", "1 notice hidden")
-        default: tr("\(avisos) avisos escondidos", "\(avisos) notices hidden")
+        case 1: tr("1 aviso escondido", "1 alert hidden")
+        default: tr("\(avisos) avisos escondidos", "\(avisos) alerts hidden")
         }
     }
 

@@ -93,8 +93,8 @@ import Testing
         let hoje = Cota(lidaEm: agora)
         let antes = Cota(lidaEm: data("2026-12-02T20:22:00Z"))
         let ls = linhasDeConta([conta("a", "A"), conta("b", "B")], cotas: ["a": hoje, "b": antes], agora: agora, fuso: sp)
-        #expect(ls.first { $0.id == "a" }?.leitura == "lida às 17:22")
-        #expect(ls.first { $0.id == "b" }?.leitura == "lida em 02/12 17:22")
+        #expect(ls.first { $0.id == "a" }?.leitura == "Última leitura às 17:22")
+        #expect(ls.first { $0.id == "b" }?.leitura == "Última leitura em 02/12 às 17:22")
         #expect(ls.allSatisfy { !$0.semLeitura })
     }
 
@@ -442,6 +442,22 @@ import Testing
     /// 03/12/2026 (quinta) 17:22 em São Paulo.
     private let agora = Date(timeIntervalSince1970: 1_796_329_320)
 
+    /// INA-F90: em inglês o dia vem depois do mês (6 de janeiro → 01/06), nunca `06/01`.
+    @Test func dataDeOutroDiaSegueOIdioma() {
+        let seisDeJaneiro = Date(timeIntervalSince1970: 1_767_701_100)  // 06/01/2026 09:05 em São Paulo
+        let c = Cota(lidaEm: seisDeJaneiro)
+        let conta = ContaGuardada(id: "abcdefgh", nome: "Casa", salva: true, ativa: true)
+        let depois = seisDeJaneiro.addingTimeInterval(2 * 86400)
+        IdiomaDoApp.$forcado.withValue(.ingles) {
+            #expect(linhasDeConta([conta], cotas: ["abcdefgh": c], agora: depois, fuso: sp)[0].leitura == "Last checked on 01/06 at 09:05")
+            #expect(diaDaSemanaEDiaEMes(seisDeJaneiro, fuso: sp) == "Tue, 01/06")
+        }
+        IdiomaDoApp.$forcado.withValue(.portugues) {
+            #expect(linhasDeConta([conta], cotas: ["abcdefgh": c], agora: depois, fuso: sp)[0].leitura == "Última leitura em 06/01 às 09:05")
+            #expect(diaEMes(seisDeJaneiro, fuso: sp) == "06/01")
+        }
+    }
+
     @Test func rotuloEmIngles() {
         let conta = ContaGuardada(id: "abcdefgh", nome: "Casa", salva: true, ativa: true)
         let cota = Cota(
@@ -451,7 +467,7 @@ import Testing
             let l = linhasDeConta([conta], cotas: ["abcdefgh": cota], agora: agora, fuso: sp)[0]
             #expect(l.cincoHoras == "5 h 30% · resets 18:22")
             #expect(l.semana.hasPrefix("Week 50% · resets Fri "))
-            #expect(l.leitura == "read at 17:22")
+            #expect(l.leitura == "Last checked at 17:22")
             #expect(l.renovaSemana == "Fri")
             let sem = linhasDeConta([conta], cotas: [:], agora: agora, fuso: sp)[0]
             #expect(sem.leitura == "No reading · never read")

@@ -166,9 +166,10 @@ struct IlhaView: View {
     private var topo: some View {
         HStack(spacing: 4) {
             // O número de alertas no sino, como o de perguntas (INA-F46).
-            iconeDaAba("bell", .precisaDeVoce, tr("Precisa de você", "Needs you"), curto: tr("Avisos", "Alerts"), numero: modelo.avisosNaTela, sufixo: tr("esperando", "waiting"))
+            iconeDaAba("bell", .precisaDeVoce, tr("Avisos", "Alerts"), curto: tr("Avisos", "Alerts"), numero: modelo.avisosNaTela, sufixo: tr("esperando", "waiting"))
             if modelo.perguntas.disponivel {
-                iconeDaAba("questionmark.bubble", .perguntas, tr("Perguntas", "Questions"), curto: tr("Perguntas", "Questions"), numero: modelo.perguntas.abertas)
+                iconeDaAba("questionmark.bubble", .perguntas, tr("Perguntas", "Questions"), curto: tr("Perguntas", "Questions"), numero: modelo.perguntas.abertas,
+                    sufixo: modelo.perguntas.abertas == 1 ? tr("aberta", "open") : tr("abertas", "open"))
             }
             if modelo.sessoes.disponivel { iconeDaAba("list.bullet.rectangle", .sessoes, tr("Sessões", "Sessions"), curto: tr("Sessões", "Sessions")) }
             iconeDaAba("gauge.with.dots.needle.33percent", .uso, tr("Uso do computador", "Computer usage"), curto: tr("Uso", "Usage"))
@@ -324,7 +325,7 @@ struct IlhaView: View {
             if modelo.reuniao != nil { return ResumoDoPalco(rotulo: tr("modo reunião", "meeting mode")) }
             let n = modelo.avisosNaTela
             return n > 0
-                ? ResumoDoPalco(numero: "\(n)", rotulo: tr("esperando você", "waiting for you"), atencao: true)
+                ? ResumoDoPalco(numero: "\(n)", rotulo: n == 1 ? tr("aviso", "alert") : tr("avisos", "alerts"), atencao: true)
                 : ResumoDoPalco(rotulo: tr("tudo seguindo", "all good"))
         case .perguntas:
             let n = modelo.perguntas.abertas
@@ -367,7 +368,7 @@ struct IlhaView: View {
             guard n > 0 else { return ResumoDoPalco(rotulo: tr("lojinha", "shop")) }
             return ResumoDoPalco(
                 numero: "\(n)", rotulo: n == 1 ? tr("roupa", "outfit") : tr("roupas", "outfits"),
-                linha: modelo.armario.reveza ? tr("revezando", "taking turns") : nil)
+                linha: modelo.armario.reveza ? tr("alternando roupas", "rotating outfits") : nil)
         case .ajustes:
             return ResumoDoPalco(rotulo: tr("ajustes", "settings"))
         }
@@ -585,7 +586,7 @@ struct DireitaDaPilula: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(titulo.map { tr("\(avisos) esperando: \($0)", "\(avisos) waiting: \($0)") } ?? tr("\(avisos) esperando", "\(avisos) waiting"))
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityHint(tr("Abre a aba Precisa de você", "Opens the Needs you tab"))
+                    .accessibilityHint(tr("Abre a aba Avisos", "Opens the Alerts tab"))
             }
             if let perguntas {
                 // Fica enquanto houver pergunta aberta; o toque vence o da pílula e abre em Perguntas.
@@ -669,7 +670,7 @@ private struct SeloDeAlertas: View {
                 }
             Text("\(quantidade)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
         }
-        .help(quantidade == 1 ? tr("1 alerta em Precisa de você", "1 alert in Needs you") : tr("\(quantidade) alertas em Precisa de você", "\(quantidade) alerts in Needs you"))
+        .help(quantidade == 1 ? tr("1 aviso em Avisos", "1 alert in Alerts") : tr("\(quantidade) avisos em Avisos", "\(quantidade) alerts in Alerts"))
     }
 }
 
