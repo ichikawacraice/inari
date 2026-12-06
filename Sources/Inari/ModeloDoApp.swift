@@ -28,6 +28,7 @@ final class ModeloDoApp {
         didSet {
             Self.gravar(ajustes)
             if ajustes.atalho != oldValue.atalho { aoMudarAtalho(ajustes.atalho) }
+            if ajustes.raposinhaSolta != oldValue.raposinhaSolta { aoMudarRaposinhaSolta(ajustes.raposinhaSolta) }
             repassarLimiteDaSugestao()
             github.ligado = ajustes.github
             if ajustes.musica != oldValue.musica { musica.ligar(ajustes.musica) }
@@ -71,6 +72,8 @@ final class ModeloDoApp {
     @ObservationIgnored var abrirConfiguracoes: () -> Void = {}
     /// O `AppDelegate` regrava o atalho global quando o operador escolhe outro.
     @ObservationIgnored var aoMudarAtalho: (AtalhoDaIlha) -> Void = { _ in }
+    /// Liga ou desliga a janela da raposinha solta (INA-F80).
+    @ObservationIgnored var aoMudarRaposinhaSolta: (Bool) -> Void = { _ in }
     var humor = HumorDaRaposinha()
     /// Último look gravado em `raposinha.json`; `@Observable` não aceita `didSet`, então compara-se à mão.
     @ObservationIgnored private var lookGravado: LookDoDia?

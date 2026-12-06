@@ -39,12 +39,17 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// CPU e memória do sistema na pílula fechada (INA-F73).
     public var usoNaBarra = false
 
+    /// A raposinha numa janela própria, fora da ilha (INA-F80).
+    public var raposinhaSolta = false
+    /// Onde ela foi deixada; `nil` antes do primeiro arrasto.
+    public var posicaoDaRaposinha: PontoNaTela?
+
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra
+        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha
     }
 
     public init(from decoder: Decoder) throws {
@@ -71,6 +76,8 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         lembrarDeApoiar = try c.decodeIfPresent(Bool.self, forKey: .lembrarDeApoiar) ?? p.lembrarDeApoiar
         ultimoLembreteDeApoio = try c.decodeIfPresent(Date.self, forKey: .ultimoLembreteDeApoio)
         usoNaBarra = try c.decodeIfPresent(Bool.self, forKey: .usoNaBarra) ?? p.usoNaBarra
+        raposinhaSolta = try c.decodeIfPresent(Bool.self, forKey: .raposinhaSolta) ?? p.raposinhaSolta
+        posicaoDaRaposinha = try? c.decodeIfPresent(PontoNaTela.self, forKey: .posicaoDaRaposinha)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -95,5 +102,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(lembrarDeApoiar, forKey: .lembrarDeApoiar)
         try c.encodeIfPresent(ultimoLembreteDeApoio, forKey: .ultimoLembreteDeApoio)
         try c.encode(usoNaBarra, forKey: .usoNaBarra)
+        try c.encode(raposinhaSolta, forKey: .raposinhaSolta)
+        try c.encodeIfPresent(posicaoDaRaposinha, forKey: .posicaoDaRaposinha)
     }
 }

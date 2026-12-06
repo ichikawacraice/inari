@@ -30,6 +30,7 @@ private struct SecaoIlhaView: View {
                     LabeledContent(tr("Discreta ao compartilhar a tela", "Low-key when sharing the screen"), value: tr("indisponível nesta versão do macOS", "not available on this macOS version"))
                 }
                 Toggle(tr("Mostrar a música tocando", "Show now playing"), isOn: $modelo.ajustes.musica)
+                Toggle(tr("Raposinha solta na tela (arraste para onde quiser)", "Little fox loose on screen (drag it anywhere)"), isOn: $modelo.ajustes.raposinhaSolta)
             }
         }
         .formStyle(.grouped)
