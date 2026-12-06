@@ -75,6 +75,36 @@ import Testing
         #expect((0..<2000).contains { d2.escolher(contexto($0, hora: 23), usando: &g2).id == "soneca" })
     }
 
+    @Test func todoEfeitoTemRoteiro() {
+        let usados = Set(CatalogoDeRoteiros.todos.flatMap(\.batidas).compactMap { b -> Efeito? in
+            if case .efeito(let e) = b { return e } else { return nil }
+        })
+        #expect(Set(Efeito.allCases).subtracting(usados).isEmpty, "\(Set(Efeito.allCases).subtracting(usados))")
+    }
+
+    @Test func todoOlharDeLadoTemRoteiro() {
+        let usados = Set(CatalogoDeRoteiros.todos.flatMap(\.batidas).compactMap { b -> Olhar? in
+            if case .olhar(let o, _) = b { return o } else { return nil }
+        })
+        let faltam = Set(Olhar.allCases).subtracting(usados).subtracting([.centro])
+        #expect(faltam.isEmpty, "\(faltam)")
+    }
+
+    @Test func seMexeParaOLadoTodaHora() {
+        var g = GeradorFixo(semente: 7)
+        var d = DiretorDaRaposinha()
+        var vezes = 0
+        for i in 0..<300 {
+            let r = d.escolher(contexto(i, passo: 12), usando: &g)
+            let anda = r.batidas.contains { b in
+                if case .vista(_, _, let passo) = b { return passo != 0 } else { return false }
+            }
+            if anda { vezes += 1 }
+        }
+        // Uma hora de espera média de 12 s: ao menos 8 passinhos (um a cada ~7 min).
+        #expect(vezes >= 8, "\(vezes)")
+    }
+
     @Test func fatorEncurtaEsperaECooldown() {
         var g = GeradorFixo(semente: 8)
         let d = DiretorDaRaposinha(fator: 10)
@@ -141,9 +171,9 @@ import Testing
         #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, pecas: [.cachecol]), usando: &g2).id == "neve" })
     }
 
-    @Test func catalogoTem33RoteirosComIdsUnicos() {
-        #expect(CatalogoDeRoteiros.todos.count == 33)
-        #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 33)
+    @Test func catalogoTem37RoteirosComIdsUnicos() {
+        #expect(CatalogoDeRoteiros.todos.count == 37)
+        #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 37)
     }
 }
 
