@@ -394,7 +394,10 @@ final class ModeloDoApp {
         leituraDaReuniao = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.passoDaReuniao)
-                let sinais = await Task.detached { LeitorDeReuniao.ler() }.value
+                guard let automatico = self?.ajustes.reuniaoAutomatica else { return }
+                // Sem a detecção automática, o modo manual só precisa dos prazos: não consulta a captura de tela.
+                let sinais = automatico && LeitorDeReuniao.disponivel
+                    ? await Task.detached { LeitorDeReuniao.ler() }.value : SinaisDeReuniao()
                 guard let self, !Task.isCancelled else { return }
                 self.aplicarSinaisDaReuniao(sinais)
             }

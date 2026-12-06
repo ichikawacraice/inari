@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // A ilha recolhe antes: ela não é janela-chave da janela de configurações.
         modelo.abrirConfiguracoes = { [weak self] in
             self?.ilha?.recolher()
-            janela.abrir()
+            self?.configuracoes?.abrir() // sem capturar a janela: ela guarda o modelo, que guarda esta closure
         }
     }
 
