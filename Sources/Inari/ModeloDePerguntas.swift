@@ -6,28 +6,22 @@ import Observation
 /// (responder, aceitar a recomendação, dispensar). O Inari só lê e responde; quem cria e numera é o kit.
 @MainActor @Observable
 final class ModeloDePerguntas {
-    /// Abertas por sigla, mais as recém-decididas, que ficam `Caixa.permanencia` no lugar.
+    /// Abertas por sigla. A decidida aqui sai na hora da gravação, sem esperar a releitura (INA-F76).
     private(set) var grupos: [GrupoDePerguntas] = []
     /// `perguntas/` existia na última releitura: sem ela (kit não instalado) a aba e o aviso somem.
     private(set) var disponivel = false
     private(set) var aviso: AvisoDePerguntas?
     /// Falha ao gravar uma resposta.
     var erro: String?
-    /// `PerguntaDoKit.id` → "Respondida" | "Dispensada" (já no idioma do app).
-    private(set) var desfechos: [String: String] = [:]
     /// Última mudança da lista: entra na trava de clique.
     private(set) var mudouEm = Date.distantPast
 
-    /// Abertas de verdade, sem as recém-decididas.
-    var abertas: Int {
-        grupos.reduce(0) { $0 + $1.perguntas.filter { desfechos[$0.id] == nil }.count }
-    }
+    var abertas: Int { grupos.reduce(0) { $0 + $1.perguntas.count } }
 
     var textoDoAviso: String? { aviso.map { textoDoAvisoDePerguntas($0.quantidade) } }
 
     @ObservationIgnored private let pasta: PastaDePerguntas
     @ObservationIgnored private var regra = RegraDoAvisoDePerguntas()
-    @ObservationIgnored private var decididas: [String: PerguntaDoKit] = [:]
     @ObservationIgnored private var vigia: VigiaRecursiva?
     @ObservationIgnored private var releitura: Task<Void, Never>?
     @ObservationIgnored private var fimDoAviso: Task<Void, Never>?
@@ -102,14 +96,10 @@ final class ModeloDePerguntas {
         } else {
             // Kit sumiu: aviso fora e regra zerada; se ele reaparecer, a primeira leitura vale como a do início.
             regra = RegraDoAvisoDePerguntas()
-            decididas = [:]
-            desfechos = [:]
         }
         if aviso != regra.aviso { aviso = regra.aviso }
         agendarFimDoAviso()
-        let ids = Set(lidas.map(\.id))
-        let mantidas = decididas.values.filter { !ids.contains($0.id) }
-        let novos = agruparPorSigla(lidas + mantidas)
+        let novos = agruparPorSigla(lidas)
         guard novos != grupos else { return }
         grupos = novos
         mudouEm = Date()
@@ -134,49 +124,36 @@ final class ModeloDePerguntas {
 
     func aceitarRecomendacao(_ p: PerguntaDoKit) {
         guard let rec = p.recomendacao, !rec.isEmpty else { return }
-        gravar(p, desfecho: tr("Respondida", "Answered")) { try $0.responder(p, com: respostaPadraoDoKit, agora: $1) }
+        gravar(p) { try $0.responder(p, com: respostaPadraoDoKit, agora: $1) }
     }
 
     func responder(_ p: PerguntaDoKit, com texto: String) {
         let limpo = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !limpo.isEmpty else { return }
-        gravar(p, desfecho: tr("Respondida", "Answered")) { try $0.responder(p, com: limpo, agora: $1) }
+        gravar(p) { try $0.responder(p, com: limpo, agora: $1) }
     }
 
     func dispensar(_ p: PerguntaDoKit) {
-        gravar(p, desfecho: tr("Dispensada", "Dismissed")) { try $0.dispensar(p, agora: $1) }
+        gravar(p) { try $0.dispensar(p, agora: $1) }
     }
 
-    /// Dentro da trava de 500 ms, já decidida ou fora da lista: nada. Pergunta que já não está aberta no disco
-    /// (respondida pela página ou pela CLI) some na releitura, sem erro.
-    private func gravar(
-        _ p: PerguntaDoKit, desfecho: String,
-        _ escrever: (PastaDePerguntas, Date) throws -> ResultadoDaGravacao
-    ) {
+    /// Dentro da trava de 500 ms ou fora da lista: nada. Gravada, sai da lista na hora; a releitura que vem
+    /// depois já lê o disco gravado (e descarta pela geração a leitura velha em voo). Pergunta que já não está
+    /// aberta no disco (respondida pela página ou pela CLI) sai do mesmo jeito, sem erro. Falha: fica, com aviso.
+    private func gravar(_ p: PerguntaDoKit, _ escrever: (PastaDePerguntas, Date) throws -> ResultadoDaGravacao) {
         let agora = Date()
-        guard aceitaClique(agora: agora, ultimaMudanca: mudouEm), desfechos[p.id] == nil,
+        guard aceitaClique(agora: agora, ultimaMudanca: mudouEm),
             grupos.contains(where: { $0.perguntas.contains { $0.id == p.id } })
         else { return }
         do {
-            switch try escrever(pasta, agora) {
-            case .gravada:
-                erro = nil
-                decididas[p.id] = p
-                desfechos[p.id] = desfecho
-                mudouEm = agora
-                let id = p.id
-                Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(Caixa.permanencia))
-                    self?.decididas[id] = nil
-                    self?.desfechos[id] = nil
-                    self?.recarregar()
-                }
-            case .jaNaoEstaAberta, .sumiu:
-                erro = nil
-                recarregar()
-            }
+            _ = try escrever(pasta, agora)
         } catch {
             self.erro = tr("Não consegui gravar a resposta de \(p.rotulo): \(error.localizedDescription)", "Could not save the answer for \(p.rotulo): \(error.localizedDescription)")
+            return
         }
+        erro = nil
+        grupos = agruparPorSigla(grupos.flatMap(\.perguntas).filter { $0.id != p.id })
+        mudouEm = agora
+        recarregar()
     }
 }

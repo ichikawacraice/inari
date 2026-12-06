@@ -20,7 +20,7 @@ struct PerguntasView: View {
                 Text(grupo.sigla).font(.system(size: 11, weight: .semibold)).foregroundStyle(Paleta.secundario)
                 ForEach(grupo.perguntas) { p in
                     CartaoDePerguntaView(
-                        pergunta: p, desfecho: modelo.desfechos[p.id], modo: modo,
+                        pergunta: p, modo: modo,
                         aoAceitar: { modelo.aceitarRecomendacao(p) },
                         aoResponder: { modelo.responder(p, com: $0) },
                         aoDispensar: { modelo.dispensar(p) },
@@ -34,8 +34,6 @@ struct PerguntasView: View {
 /// Uma pergunta do kit: caso, o que acontece sem decisão, recomendação e as três saídas.
 private struct CartaoDePerguntaView: View {
     let pergunta: PerguntaDoKit
-    /// Já decidida: o rótulo fica no lugar dos botões até o cartão sair.
-    let desfecho: String?
     let modo: ModoDaIlha
     let aoAceitar: () -> Void
     let aoResponder: (String) -> Void
@@ -67,12 +65,7 @@ private struct CartaoDePerguntaView: View {
                 Text(tr("Item \(pergunta.sigla)-\(item)", "Item \(pergunta.sigla)-\(item)")).font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Paleta.secundario)
             }
-            if let desfecho {
-                Text(desfecho).font(.system(size: 13, weight: .semibold)).foregroundStyle(Paleta.secundario)
-                    .frame(minHeight: medidas.botao, alignment: .leading)
-            } else {
-                saidas
-            }
+            saidas
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
