@@ -21,6 +21,9 @@ public enum Reacao: String, Sendable, CaseIterable {
     case comendoCupNoodles, disfarce, tomandoBubbleTea, comendoOnigiri, soprandoBolhas, lendoUmLivro
     case regandoPlantinha, tirandoSelfie, comendoPipoca, fazendoBolaDeChiclete, investigando, tocandoUkulele
     case espirro, mandandoBeijo
+    // Arte v1.8 (INA-F92): eventos do app, arrasto e sono à noite.
+    case prMergeado, testesFalharam, cotaAcabando, cotaAcabou, cotaRenovou, perguntaNova, perguntaRespondida
+    case sessaoTravada, shh, entregandoPresente, sendoArrastada, pousando, boaNoite
     /// Batida de olhar, vista ou pausa de um roteiro (INA-F38): a tela mostra `HumorDaRaposinha.cena`.
     case cena
 
@@ -55,7 +58,9 @@ public enum Reacao: String, Sendable, CaseIterable {
              .emocionada, .confusa, .assobiando, .pescandoDeSono, .tomandoCafe, .tomandoSorvete,
              .comendoCupNoodles, .disfarce, .tomandoBubbleTea, .comendoOnigiri, .soprandoBolhas, .lendoUmLivro,
              .regandoPlantinha, .tirandoSelfie, .comendoPipoca, .fazendoBolaDeChiclete, .investigando, .tocandoUkulele,
-             .espirro, .mandandoBeijo:
+             .espirro, .mandandoBeijo,
+             .prMergeado, .testesFalharam, .cotaAcabando, .cotaAcabou, .cotaRenovou, .perguntaNova,
+             .perguntaRespondida, .sessaoTravada, .shh, .entregandoPresente, .sendoArrastada, .pousando, .boaNoite:
             "00-repouso"
         }
     }
@@ -89,14 +94,14 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .farejar: "farejando"
         case .espiar: "espiando"
         case .pensar: "pensando"
-        // O laço `ouvindo` traz o fone fininho desenhado; a música usa a dancinha sob o fone v2 (INA-F83).
-        case .ouvirMusica: "dancinha"
+        // O laço `ouvindo-musica` já traz o fone desenhado (INA-F92).
+        case .ouvirMusica, .dancarComMusica: "ouvindo-musica"
         case .acordar: "cochilando-e-acordando"
         case .trocarAcessorio: "trocando-de-acessorio"
         case .pulinho: "pulinho"
         case .abracarCoracao: "abracando-coracao"
         case .admirar: "admirando"
-        case .dancinha, .dancarComMusica: "dancinha"
+        case .dancinha: "dancinha"
         case .espreguicar: "espreguicando"
         case .felizEmRepouso: "feliz-em-repouso"
         case .corada: "corada"
@@ -124,13 +129,29 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .tocandoUkulele: "tocando-ukulele"
         case .espirro: "espirro"
         case .mandandoBeijo: "mandando-beijo"
+        // Arte v1.8 (INA-F92)
+        case .prMergeado: "pr-mergeado"
+        case .testesFalharam: "testes-falharam"
+        case .cotaAcabando: "cota-acabando"
+        case .cotaAcabou: "cota-acabou"
+        case .cotaRenovou: "cota-renovou"
+        case .perguntaNova: "pergunta-nova"
+        case .perguntaRespondida: "pergunta-respondida"
+        case .sessaoTravada: "sessao-travada"
+        case .shh: "shh"
+        case .entregandoPresente: "entregando-presente"
+        case .sendoArrastada: "sendo-arrastada"
+        case .pousando: "pousando"
+        case .boaNoite: "boa-noite"
         default: nil
         }
     }
 
     /// Sequências do kit que já trazem uma peça desenhada, por encaixe (INA-F83): o laço `ouvindo` tem o fone fininho
     /// antigo na cabeça. A tela não compõe peça desses encaixes por cima, para nunca mostrar duas.
-    private static let encaixesDesenhadosNoKit: [String: Set<Encaixe>] = ["ouvindo": [.ouvidos]]
+    private static let encaixesDesenhadosNoKit: [String: Set<Encaixe>] = [
+        "ouvindo": [.ouvidos], "ouvindo-musica": [.ouvidos], "boa-noite": [.topo],
+    ]
 
     /// Encaixes que a arte desta reação já desenha (ver `encaixesDesenhadosNoKit`).
     public var encaixesDesenhados: Set<Encaixe> {
@@ -148,7 +169,7 @@ public enum Reacao: String, Sendable, CaseIterable {
     public static let duracaoDaMusica: TimeInterval = 20
     public static let duracaoDeDigitarSozinha: TimeInterval = 8
     public static let duracaoDaCenaDeAba: TimeInterval = 3
-    /// Dez voltas da dancinha (8 quadros × 160 ms) por ciclo da base com música.
+    /// Voltas do laço `ouvindo-musica` (1,38 s) por ciclo da base com música.
     public static let duracaoDaDancaComMusica: TimeInterval = 12.8
     /// Três voltas do laço `feliz-em-repouso` (1,44 s cada).
     public static let duracaoDoContente: TimeInterval = 4.3
@@ -168,13 +189,25 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .cena:
             [Self.reservaParada]
         case .piscada:
-            [FonteDeReacao("v13-piscada.webp"), FonteDeReacao("01-piscada.webp", trecho: 1...14)]
+            [
+                FonteDeReacao(sequencia: "piscada"),
+                FonteDeReacao("v13-piscada.webp"),
+                FonteDeReacao("01-piscada.webp", trecho: 1...14),
+            ]
         case .falando:
             [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaAntiga), FonteDeReacao("05-falando.webp")]
         case .avisando:
-            [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeAviso), FonteDeReacao("05-falando.webp")]
+            [
+                FonteDeReacao(sequencia: "falando-com-voce"),
+                FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeAviso),
+                FonteDeReacao("05-falando.webp"),
+            ]
         case .respondeu:
-            [FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeResposta), FonteDeReacao("05-falando.webp")]
+            [
+                FonteDeReacao(sequencia: "pronto"),
+                FonteDeReacao("v13-fala.webp", duracaoAlvo: Self.duracaoDaFalaDeResposta),
+                FonteDeReacao("05-falando.webp"),
+            ]
         case .brava:
             [
                 FonteDeReacao(sequencia: "brava-em-repouso", acaoDe: "resmungo", poseDaAcao: Self.poseSustentada),
@@ -190,14 +223,14 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .impaciente:
             [FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: Self.duracaoDoImpaciente), Self.reservaParada]
         case .ouvirMusica:
-            [FonteDeReacao(sequencia: "dancinha", duracaoAlvo: Self.duracaoDaMusica), Self.reservaParada]
+            [FonteDeReacao(sequencia: "ouvindo-musica", duracaoAlvo: Self.duracaoDaMusica), Self.reservaParada]
         case .digitarSozinha:
             [FonteDeReacao(sequencia: "digitando", duracaoAlvo: Self.duracaoDeDigitarSozinha), Self.reservaParada]
         case .cenaOuvindo, .cenaDigitando, .cenaAmpulheta:
             [sequenciaDoKit.map { FonteDeReacao(sequencia: $0, duracaoAlvo: Self.duracaoDaCenaDeAba) }, Self.reservaParada]
                 .compactMap { $0 }
         case .dancarComMusica:
-            [FonteDeReacao(sequencia: "dancinha", duracaoAlvo: Self.duracaoDaDancaComMusica), Self.reservaParada]
+            [FonteDeReacao(sequencia: "ouvindo-musica", duracaoAlvo: Self.duracaoDaDancaComMusica), Self.reservaParada]
         case .felizEmRepouso:
             [FonteDeReacao(sequencia: "feliz-em-repouso", duracaoAlvo: Self.duracaoDoContente), Self.reservaParada]
         case .digitando, .ampulheta, .dormindo, .assustada, .surpresa, .acenarTchau, .cansada, .resmungoFalando,
@@ -207,12 +240,21 @@ public enum Reacao: String, Sendable, CaseIterable {
              .confusa, .assobiando, .pescandoDeSono, .tomandoCafe, .tomandoSorvete, .comendoCupNoodles,
              .disfarce, .tomandoBubbleTea, .comendoOnigiri, .soprandoBolhas, .lendoUmLivro, .regandoPlantinha,
              .tirandoSelfie, .comendoPipoca, .fazendoBolaDeChiclete, .investigando, .tocandoUkulele, .espirro,
-             .mandandoBeijo:
+             .mandandoBeijo,
+             .prMergeado, .testesFalharam, .cotaAcabando, .cotaAcabou, .cotaRenovou, .perguntaNova,
+             .perguntaRespondida, .sessaoTravada, .shh, .entregandoPresente, .sendoArrastada, .pousando, .boaNoite:
             // Pose nova sem arte antiga: a reserva é a imagem parada do repouso.
             [sequenciaDoKit.map { FonteDeReacao(sequencia: $0) }, Self.reservaParada].compactMap { $0 }
         default:
             [sequenciaDoKit.map { FonteDeReacao(sequencia: $0) }, FonteDeReacao("\(nomeBase).webp")].compactMap { $0 }
         }
+    }
+
+    /// Laço de caminhada do kit para a vista e o passo de um roteiro (INA-F92); nil sem deslocamento no sentido da vista.
+    public static func andando(vista: Vista, passo: Double) -> String? {
+        if vista == .tresQuartosDir, passo > 0 { return "andando-dir" }
+        if vista == .tresQuartosEsq, passo < 0 { return "andando-esq" }
+        return nil
     }
 
     private static let reservaParada = FonteDeReacao("v13-repouso.png")
@@ -231,7 +273,9 @@ public enum Reacao: String, Sendable, CaseIterable {
              .emocionada, .confusa, .assobiando, .pescandoDeSono, .tomandoCafe, .tomandoSorvete,
              .comendoCupNoodles, .disfarce, .tomandoBubbleTea, .comendoOnigiri, .soprandoBolhas, .lendoUmLivro,
              .regandoPlantinha, .tirandoSelfie, .comendoPipoca, .fazendoBolaDeChiclete, .investigando, .tocandoUkulele,
-             .espirro, .mandandoBeijo:
+             .espirro, .mandandoBeijo,
+             .prMergeado, .testesFalharam, .cotaAcabando, .cotaAcabou, .cotaRenovou, .perguntaNova,
+             .perguntaRespondida, .sessaoTravada, .shh, .entregandoPresente, .sendoArrastada, .pousando, .boaNoite:
             ["v13-repouso.png", "00-repouso.png"]
         default:
             // A pose do kit vem do catálogo (`TocadorDeReacao.parada(reacao:url:catalogo:)`); aqui, o PNG antigo de reserva.
@@ -363,6 +407,8 @@ public struct HumorDaRaposinha: Sendable {
     /// Sobe a cada efeito e nunca volta, nem quando a interrupção zera `efeito`: a tela toca de novo.
     private var numeroDoEfeito = 0
     public private(set) var fimDaBirra: Date?
+    /// Calendário em que o sono lê a hora: de noite (22 h às 6 h) ela dorme com `.boaNoite`.
+    public var calendario: Calendar = .current
 
     /// Muda a cada reação nova, inclusive quando o mesmo lembrete ou aviso toca de novo: é o que a tela observa.
     public struct Toque: Hashable, Sendable {
@@ -482,8 +528,44 @@ public struct HumorDaRaposinha: Sendable {
 
     /// A cota da conta ativa chegou perto do fim (ou deixou de estar).
     public mutating func cotaMudou(perto: Bool) {
+        let passou = perto && !cotaPerto
         cotaPerto = perto
         recalcularBase()
+        if passou { tocar(.cotaAcabando) }
+    }
+
+    // MARK: eventos do app e arrasto (INA-F92)
+
+    public mutating func cotaAcabou(em instante: Date) { evento(.cotaAcabou, em: instante) }
+    public mutating func cotaRenovou(em instante: Date) { evento(.cotaRenovou, em: instante) }
+    public mutating func perguntaChegou(em instante: Date) { evento(.perguntaNova, em: instante) }
+    public mutating func perguntaRespondida(em instante: Date) { evento(.perguntaRespondida, em: instante) }
+    public mutating func reuniaoComecou(em instante: Date) { evento(.shh, em: instante) }
+    public mutating func donaEntregou(em instante: Date) { evento(.entregandoPresente, em: instante) }
+
+    private mutating func evento(_ r: Reacao, em instante: Date) {
+        atividade(em: instante)
+        tocar(r)
+    }
+
+    /// Pegou a raposinha solta: o laço `sendo-arrastada` não tem fim e fica até `arrastoTerminou`. Dormindo, acorda
+    /// sem animação.
+    public mutating func arrastoComecou(em instante: Date) {
+        atividade(em: instante)
+        largarRoteiro(interrompido: true)
+        if dormindo {
+            dormindo = false
+            base = baseSemSono
+        }
+        guardado = nil
+        atual = .sendoArrastada
+        repeticao += 1
+    }
+
+    /// Soltou: pousa e volta à base.
+    public mutating func arrastoTerminou(em instante: Date) {
+        atividade(em: instante)
+        tocar(.pousando)
     }
 
     /// Algum pedido segue aberto no app do Claude e o Inari espera por ele.
@@ -568,7 +650,8 @@ public struct HumorDaRaposinha: Sendable {
         if atual == .repouso, instante.timeIntervalSince(ultima) >= Self.tempoParaDormir {
             dormindo = true
             base = .dormindo
-            atual = .bocejo
+            let hora = calendario.component(.hour, from: instante)
+            atual = (hora >= 22 || hora < 6) ? .boaNoite : .bocejo
             repeticao += 1
         }
     }
@@ -721,7 +804,8 @@ public struct HumorDaRaposinha: Sendable {
         switch tipo {
         case .permissao, .pergunta, .pedidoNoApp: tocar(.avisando)
         case .sessaoParada: tocar(.impaciente)
-        case .turnoFalhou, .sessaoTravada: tocar(.assustada)
+        case .sessaoTravada: tocar(.sessaoTravada)
+        case .turnoFalhou: tocar(.assustada)
         case .sessaoSugerida: tocar(.surpresa)
         }
     }

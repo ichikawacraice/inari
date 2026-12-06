@@ -59,7 +59,16 @@ import Testing
     }
 
     @Test func fonteDaDancaComMusica() {
-        #expect(Reacao.dancarComMusica.fontes.first == FonteDeReacao(sequencia: "dancinha", duracaoAlvo: 12.8))
+        #expect(Reacao.dancarComMusica.fontes.first == FonteDeReacao(sequencia: "ouvindo-musica", duracaoAlvo: 12.8))
+        #expect(Reacao.ouvirMusica.fontes.first == FonteDeReacao(sequencia: "ouvindo-musica", duracaoAlvo: 20))
+    }
+
+    @Test func musicaNaoCompoeFoneSobreOFoneDesenhado() {
+        var h = HumorDaRaposinha()
+        h.vestirLook(LookDoDia(pecas: [.headsetGamer], ate: agora.addingTimeInterval(3600)))
+        h.musicaMudou(dancando: true)
+        #expect(h.reacao == .dancarComMusica)
+        #expect(!h.pecasNaTela().contains { $0.encaixe == .ouvidos })
     }
 
     @Test func reacaoDeUmaVezContinuaDeFoneEVoltaDancando() {
@@ -117,6 +126,6 @@ import Testing
 
     @Test func soOLacoOuvindoDesenhaFone() {
         let comFone = Reacao.allCases.filter { $0.encaixesDesenhados.contains(.ouvidos) }
-        #expect(Set(comFone) == [.ouvindo, .cenaOuvindo])
+        #expect(Set(comFone) == [.ouvindo, .cenaOuvindo, .ouvirMusica, .dancarComMusica])
     }
 }
