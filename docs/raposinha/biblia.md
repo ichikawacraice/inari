@@ -45,17 +45,28 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
 
 ## Look do dia
 
-- **Encaixes.** Cada acessório ocupa um encaixe: **topo** (coroa, gorros, boné, tiara, chapéus, orelhas de coelho),
-  **olhos** (óculos de leitura, escuros, de Ano-Novo, de coração, máscara de Carnaval), **orelha** (laço, flor),
-  **pescoço** (cachecol, serpentina, lenço xadrez), **ouvidos** (fone, fone de gatinho) e **boca** (INA-F78; nenhuma
-  peça ainda: pirulito, canudo, bigode de disfarce… a peça fica parada sobre a boca e não acompanha bocejo nem fala).
-  Um look tem de 0 a 3 peças (`RegrasDeEncaixe.maximoDePecas`), nunca duas no mesmo encaixe.
+- **Encaixes.** Cada acessório ocupa um encaixe (74 peças desde a arte v1.7, INA-F85): **topo** (coroa, gorros, bonés,
+  tiara, chapéus, orelhas de coelho, folha de kitsune, auréola, chifrinhos, capacete de obra, capelo, coroa de
+  flores…), **olhos** e rosto (óculos de todo tipo, máscaras, monóculo, tapa-olho, curativo e adesivos de coração na
+  bochecha), **boca** (pirulito, palitinho de chocolate, língua de sogra, bolha de chiclete, bigode postiço, rosa,
+  trevo, dentinhos de vampiro; a peça fica parada sobre a boca e não acompanha bocejo nem fala), **ouvidos** (fone,
+  fone de gatinho, protetor de orelha, headset, fone retrô), **orelha** (laço, flor, brinco, prendedores, pena, lápis,
+  folhinha, cerejas, sininho) e **pescoço** (cachecol, serpentina, lenço, gravatas, bandana, colares, babador, medalha,
+  capa de herói, crachá). Um look tem de 0 a 3 peças (`RegrasDeEncaixe.maximoDePecas`), nunca duas no mesmo encaixe.
 - **Incompatíveis** (`RegrasDeEncaixe.incompativeis`, medidas compondo a arte): ouvidos com topo (o arco do fone passa
   por cima da cabeça); gorro de Natal e gorro de dormir com a flor (o pompom cai em cima dela); fone de gatinho com o
   laço e com a flor (as orelhinhas de gato ocupam o lugar). O fone v2 (conchas grandes, desde a INA-F54) encosta
   nos óculos e na máscara de Carnaval, mas como se desenha por cima a haste e as peninhas passam por baixo da concha:
   combinam. Fora do fone, as peças das datas não têm um pixel em comum com nenhuma peça que a regra deixa juntar
   (`ArteDoLookTests`).
+- **Incompatíveis da v1.7** (INA-F85, compondo cada par que se toca sobre o modelo): encostar não basta; só sai o par
+  que fica errado na tela. Óculos de disfarce com toda peça de boca (o bigode desce até a boca); gorro de Natal e gorro
+  de dormir com prendedor de estrela, cerejas e pena (o pompom cai em cima, como na flor); fone de gatinho com as peças
+  da base da orelha (prendedores, lápis, folhinha, sininho); curativo e adesivos de coração com pirulito, rosa, trevo e
+  língua de sogra (o adesivo cairia em cima do doce); monóculo com pirulito; palitinho de chocolate com oito
+  óculos (ele sobe até a zona dos olhos e some atrás da lente; retoque pedido). Combinam, mesmo encostando: fones com
+  óculos (a concha cobre a haste), peças de orelha sobre o arco do fone ou a aba do gorro (como o laço) e peça de boca
+  na frente do cachecol.
 - **Lojinha (INA-F79):** o look não é mais sorteado: vem da aba Lojinha. No **provador** o operador veste e tira peças
   (respeitando encaixes e o limite de peças); a escolha vale na hora. **Minhas roupas** é o armário
   (`~/Library/Application Support/Inari/lojinha.json`): guardar a roupa vestida a põe na lista, sem duplicar; tirar da
@@ -118,9 +129,9 @@ em minutos.
 - **Vistas** (frente, ¾ esq/dir, perfil esq/dir, costas): batida `vista(vista, segundos, passo)`; `passo` anda uma
   fração da largura para o lado, com mola.
 - **Acessório em cada vista:** desde a arte v1.6 (INA-F54) os catorze acessórios do dia têm arte de perfil esquerdo,
-  perfil direito e costas; aparecem parados sobre a vista, sem *puf*. Só as sete peças das datas comemorativas têm
-  apenas a frente (o ¾ usa a frente): de perfil ou de costas a peça some com um fade curto, e o diretor não sorteia a
-  `voltinha` com uma delas no look.
+  perfil direito e costas; aparecem parados sobre a vista, sem *puf*. As sete peças das datas comemorativas e as 53 da
+  v1.7 têm apenas a frente (o ¾ usa a frente; as vistas vêm na P15 do v1.8): de perfil ou de costas a peça some com um
+  fade curto, e o diretor não sorteia a `voltinha` com uma delas no look.
 - O corpo vivo (F18) continua por baixo de tudo: respira, balança e inclina para o mouse.
 
 ## Efeitos
@@ -128,13 +139,24 @@ em minutos.
 Aparecem perto da cabeça e somem sozinhos (2,2 s): **lâmpada** (acende piscando), **coração** (sobe mais),
 **estrelinhas** (cintilam), **confete**, **interrogação**, **exclamação**, **nuvem de pensamento**, **três zês** e,
 desde a arte v1.5, **notas musicais** (sobem como o coração), **xícara de café**, **flocos de neve**, **borboleta**,
-**arco-íris** e **brilho de ideia** (pisca como as estrelinhas). Não bloqueiam a batida seguinte.
+**arco-íris** e **brilho de ideia** (pisca como as estrelinhas) e, desde a arte v1.7, **bolhas de sabão** e **chuva
+de corações** (sobem como o coração), **pétalas de sakura**, **folhas de outono**, **estrela cadente**, **reticências**,
+**bolha de sono** (no nariz) e **lua crescente**. Não bloqueiam a batida seguinte. O pivô de cada um (centro da caixa
+alfa do PNG) mora em `CorpoVivoView.pivos`.
 
 ## Roteiros
 
 Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 trouxe `trocando-de-acessorio`, `pulinho`, `abracando-coracao`, `admirando`,
-`dancinha` e `espreguicando`), `olhar`, `vista`, `pausa`, `efeito`, `vestir`/`tirar`
-(acessório temporário), `vestirDoDia`. O catálogo vive em `Sources/InariNucleo/Roteiro.swift` (`CatalogoDeRoteiros`).
+`dancinha` e `espreguicando`; a v1.7, dez expressões e dezesseis comportamentos com objetos), `olhar`, `vista`, `pausa`,
+`efeito`, `vestir`/`tirar` (acessório temporário), `vestirDoDia`. O catálogo vive em `Sources/InariNucleo/Roteiro.swift`
+(`CatalogoDeRoteiros`).
+
+**Condições** (`Condicao`, pela hora local do Mac): manhã 6–11 h, almoço 11–14 h, tarde 14–18 h, noitinha 18–22 h,
+noite 22–6 h, escuro 18–6 h; primavera setembro a novembro e outono março a maio (hemisfério sul); **boca livre**
+(nenhuma peça de boca: quem come, bebe, sopra, beija, assobia ou mostra a língua não sai de pirulito na boca) e **rosto
+livre** (nem olhos nem boca: o `disfarce` desenha os óculos de disfarce na arte); com acessório, sem acessório na
+cabeça, de fone (headset e fone retrô contam; protetor de orelha não), sem fone, de frio (gorros, gorro de pompom,
+protetor de orelha, cachecol), todas as vistas, troca pendente.
 
 | Roteiro | O que acontece | Raridade |
 |---|---|---|
@@ -168,6 +190,26 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 troux
 | neve | olha para cima, flocos de neve caem, pisca | rara (de gorro, gorro de Natal ou cachecol) |
 | plim | olha para cima, brilho de ideia, pulinho | rara |
 | arco-iris | olha para cima, arco-íris sobre a cabeça, pulinho | épica |
+| contente | sorriso de repouso alegre (laço `feliz-em-repouso` por 4,3 s) | comum |
+| envergonhada, risada | fica corada e esconde o rosto; ri de chorar | rara |
+| apaixonada | olhos de coração e chuva de corações | rara |
+| convencida | olhar de quem se acha, com o look | comum (com acessório) |
+| blee, nao-fui-eu | língua de fora; assobia com cara de "não fui eu" | comum (boca livre) |
+| desejo | olha para cima, estrela cadente, fica emocionada | épica (no escuro, 18 h a 6 h) |
+| confusa | olhos de espiral e reticências | rara |
+| pescando, boa-noite | bolha de sono e pesca de sono; lua crescente e bocejo | comum (à noite) |
+| cafe-da-manha, jardinagem | toma café; rega a plantinha | comum (de manhã; café com boca livre) |
+| almoco, onigiri | cup noodles; bolinho de arroz | comum (almoço, boca livre) |
+| sorvete, bubble-tea | casquinha (rara); chá com bolinhas | à tarde, boca livre |
+| pipoca, leitura | baldinho de pipoca (boca livre); lê um livrinho | comum (à noitinha) |
+| disfarce | põe os óculos de disfarce e olha desconfiada | rara (rosto livre) |
+| bolhas, chiclete, beijo | sopra bolhas de sabão; bola de chiclete; manda beijo com coração | rara (boca livre) |
+| selfie | tira selfie e solta um coração | rara (com acessório) |
+| detetive | veste o chapéu de detetive, investiga com a lupa e tira o chapéu | rara (topo, ouvidos e rosto livres) |
+| lupa | investiga com a lupa | comum (rosto livre: a lente passa na frente do olho) |
+| ukulele | notas musicais e dedilha o ukulele | rara |
+| atchim | espirra e se assusta com o próprio espirro | comum |
+| sakura, outono | olha para cima, pétalas de cerejeira (primavera) ou folhas de outono (outono), pisca | rara |
 
 ### Dançando com a música (base, não roteiro)
 
@@ -186,10 +228,13 @@ repouso. Pausada há 10 s, ela tira o fone e volta ao repouso. Aviso e reação 
 ### Acrescentar um acessório
 
 1. PNG 1024² alinhado a `referencia/00-repouso.png` (ver `pedidos-de-arte.md`).
-2. Caso novo em `Acessorio` (`Sources/InariNucleo/GuardaRoupa.swift`) com `arquivo` e `encaixe`; entra sozinho na Lojinha
-   (sem peso de sorteio, que não existe mais) e, se for de data, ganha lugar em `CalendarioDeDatas`. Componha com as peças dos outros encaixes:
-   colidiu, acrescente o par em `RegrasDeEncaixe.incompativeis`. Se tiver arte de perfil e costas
-   (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`), entra também em `temTodasAsVistas`.
+2. Caso novo em `Acessorio` (`Sources/InariNucleo/GuardaRoupa.swift`) com `encaixe`; o PNG sai do nome do caso em
+   kebab-case (`chapeuDeSapinho` → `chapeu-de-sapinho.png`), e só o que não bate entra explícito em `arquivo`. Entra
+   sozinho na Lojinha (sem peso de sorteio, que não existe mais) e, se for de data, ganha lugar em
+   `CalendarioDeDatas`. Componha com as peças dos outros encaixes sobre o modelo: ficou errado na tela (uma peça em
+   cima da outra onde não faria sentido), acrescente o par em `RegrasDeEncaixe.incompativeis`; só encostar não basta.
+   Se tiver arte de perfil e costas (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`), entra também em
+   `temTodasAsVistas`.
 3. `scripts/importar-modelo-do-kit.sh <pasta-do-kit>` reduz e copia para `kit/acessorios/`.
 
 ## Palco: uma cena por aba (INA-F71)

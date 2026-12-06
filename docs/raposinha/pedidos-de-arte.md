@@ -1,8 +1,9 @@
 # Pedidos de arte da raposinha
 
 Arte que falta para a raposinha viva (INA-F38). Cada pedido traz o nome do arquivo e o prompt pronto para colar no
-gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 e P5 a P7 na arte v1.6, junto com o fone v2 (todos em 04/12/2026); tudo já está
-no app. **Abertos: lote v1.7 (P8 a P14, INA-F77)**, pronto para o Codex em [`pedido-codex-v1.7.md`](pedido-codex-v1.7.md), e **lote v1.8 (P15 a P18, INA-F82)**, em [`pedido-codex-v1.8.md`](pedido-codex-v1.8.md). Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
+gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 e P5 a P7 na arte v1.6, junto com o fone v2 (todos em 04/12/2026); P8 a P14
+na arte v1.7 (06/12/2026, INA-F85). Tudo já está no app. **Aberto: lote v1.8 (P15 a P18, INA-F82)**, em
+[`pedido-codex-v1.8.md`](pedido-codex-v1.8.md). Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
 
 ## Como devolver
 
@@ -204,7 +205,21 @@ vistas, com os mesmos nomes de arquivo; só a troca do PNG. Os antigos ficaram n
 entram no app). Ressalva do Codex: a concha do perfil esquerdo chega a ~223 px na parte mais larga, e os perfis têm
 pequenas diferenças na curva do arco.
 
-## Lote v1.7 · P8 a P14 (pedido em 05/12/2026, INA-F77)
+## Lote v1.7 · P8 a P14 (pedido em 05/12/2026, INA-F77) · entregue em 06/12/2026
+
+**Entrega (INA-F85):** 234 PNGs (53 acessórios, 8 efeitos, 173 quadros em 26 sequências), importados pelos scripts.
+Cada acessório é um caso em `Acessorio` e aparece na Lojinha; cada efeito e sequência tem roteiro no diretor (bíblia,
+"Roteiros"). Ressalvas do Codex, nenhuma bloqueia:
+
+- `comendo-cup-noodles/05` → `06`: o copo muda um pouco de tamanho e de desenho.
+- `corada/03` e `04`: patinhas um pouco maiores enquanto esconde o rosto.
+- `feliz-em-repouso/05` e `07`: orelhas mexem menos que o pedido.
+- `gorro-de-pompom`: as orelhas ficam por fora, nas laterais; os furinhos não aparecem de frente.
+- `headset-gamer`: um iconezinho luminoso de controle nas conchas.
+
+A tabela de sobreposições do Codex contava qualquer pixel em comum; no app só viraram incompatíveis os pares que ficam
+errados compostos (bíblia, "Look do dia").
+
 
 O operador pediu dezenas de acessórios novos (cabeça, rosto, boca, pescoço, orelhas), expressões novas e
 comportamentos com objetos (tomar café, tomar sorvete, comer cup noodles, óculos de disfarce…), tudo fofo, bonito ou
@@ -241,7 +256,7 @@ zona para combinar com as dos outros encaixes sem se sobrepor.
 Para **acessório sozinho** vale a frase de sempre (bloco de estilo): só o acessório, na posição exata sobre a cabeça
 da referência, o resto transparente.
 
-## P8 · Topo da cabeça (15 imagens, só frente)
+## P8 · Topo da cabeça (15 imagens, só frente) · entregue na v1.7 (06/12/2026)
 
 | Arquivo | Prompt |
 |---|---|
@@ -261,7 +276,7 @@ da referência, o resto transparente.
 | `capelo-de-formatura.png` | Capelo de formatura preto com borla dourada caindo para o lado direito de quem olha, entre as orelhas. |
 | `coroa-de-flores.png` | Coroa de florzinhas do campo (margaridas, miosótis azuis, botões rosa) com folhinhas, em arco entre as orelhas, sem cobri-las. |
 
-## P9 · Olhos e rosto (10 imagens, só frente)
+## P9 · Olhos e rosto (10 imagens, só frente) · entregue na v1.7 (06/12/2026)
 
 | Arquivo | Prompt |
 |---|---|
@@ -276,7 +291,7 @@ da referência, o resto transparente.
 | `curativo-na-bochecha.png` | Um curativo bege em X na bochecha direita de quem olha, com um coraçãozinho vermelho desenhado no meio. Só o curativo. |
 | `adesivos-de-coracao.png` | Dois adesivinhos de coração rosa brilhantes, um em cada bochecha, logo abaixo dos olhos, com um brilhinho branco. |
 
-## P10 · Boca (8 imagens, só frente; encaixe novo da INA-F78)
+## P10 · Boca (8 imagens, só frente; encaixe novo da INA-F78) · entregue na v1.7 (06/12/2026)
 
 Zona da boca: da ponta do nariz ao queixo, entre as bochechas. Nada aqui cobre os olhos. Estas peças só aparecem no
 app depois que a INA-F78 criar o encaixe **boca**; podem ser geradas antes.
@@ -292,7 +307,7 @@ app depois que a INA-F78 criar o encaixe **boca**; podem ser geradas antes.
 | `trevo-na-boca.png` | Um trevinho verde de quatro folhas com o cabinho no canto da boca, as folhas viradas para o lado direito de quem olha. |
 | `dentinhos-de-vampiro.png` | Dois dentinhos de vampiro brancos e curtinhos aparecendo para fora da boca fechada, com um brilhinho. Fofo, sem sangue. |
 
-## P11 · Ouvidos, orelha e pescoço (20 imagens, só frente)
+## P11 · Ouvidos, orelha e pescoço (20 imagens, só frente) · entregue na v1.7 (06/12/2026)
 
 **Ouvidos** (com arco por cima da cabeça; não combinam com topo):
 
@@ -329,7 +344,7 @@ app depois que a INA-F78 criar o encaixe **boca**; podem ser geradas antes.
 | `capa-de-heroi.png` | Capa vermelha de super-herói amarrada no pescoço com um laço dourado, a capa esvoaçando para trás e para o lado direito de quem olha, por trás da cabeça. |
 | `cracha.png` | Crachá de cordão azul em volta do pescoço com um cartãozinho branco em branco (sem texto, sem foto), pendurado na frente, sem cobrir as patinhas. |
 
-## P12 · Efeitos novos (8 imagens)
+## P12 · Efeitos novos (8 imagens) · entregue na v1.7 (06/12/2026)
 
 Só o efeito, sem a raposa, posicionado perto da cabeça como `acessorios/coracao.png` do kit (anexe-o como referência
 de lugar e tamanho). Aparecem por 2,2 s.
@@ -345,7 +360,7 @@ de lugar e tamanho). Aparecem por 2,2 s.
 | `bolha-de-sono.png` | Bolha de sono transparente azulada saindo do nariz, como nos desenhos japoneses: redonda, com reflexo. Posicionada no nariz da referência. |
 | `lua-crescente.png` | Uma lua crescente amarelo-clara sorridente de olhos fechados, com duas estrelinhas, acima da cabeça. |
 
-## P13 · Expressões (10 sequências)
+## P13 · Expressões (10 sequências) · entregue na v1.7 (06/12/2026)
 
 Sequências de quadros, cada quadro um PNG 1024 × 1024 com o personagem inteiro, como `quadros/<nome>/` do kit.
 O primeiro e o último quadro são o repouso (`referencia/00-repouso.png`), para a cena entrar e sair sem salto. Anexe
@@ -365,7 +380,7 @@ alinhamento ficam iguais aos da referência; só o rosto, as orelhas e o rabo at
 | `assobiando/` | 6 | Cara de "não fui eu": olha para cima e de lado, boca em biquinho assobiando, sobrancelhas inocentes, uma notinha musical pequena no 3–4; volta e pisca. |
 | `pescando-de-sono/` | 6 | Olhos pesam, a cabeça cai devagar para a frente (2–3), dá um tranco e acorda com os olhos arregalados (4), olha em volta (5) e volta ao repouso. |
 
-## P14 · Comportamentos com objetos (16 sequências)
+## P14 · Comportamentos com objetos (16 sequências) · entregue na v1.7 (06/12/2026)
 
 Mesmo formato do P13 (primeiro e último quadro no repouso, personagem inteiro, alinhamento da referência). O objeto é
 pintado no quadro, nas patinhas: o app já põe o que ela segura por cima do acessório (bíblia, regra 6). Anexe a
@@ -432,14 +447,11 @@ Natal, então precisa de prioridade maior que 1).
   poseDaAcao: 3)` (e `"triste-em-repouso"`/`"triste"`): o laço do kit, e a cada `RitmoDoApp.lacosEntreAcoes` voltas a
   ação da sequência antiga; o laço montado sobre o quadro 04 ficou de reserva. Sequência nova importa com
   `scripts/importar-sequencias-do-kit.sh <kit> <nome>`.
-- P8, P9, P11 (v1.7): caso novo em `Acessorio` com `encaixe` + peso no sorteio; compor com as peças dos outros
-  encaixes e acrescentar os pares que colidirem em `RegrasDeEncaixe.incompativeis` (o `oculos-de-disfarce` colide com
-  toda peça de boca). Só frente: ficam fora de `temTodasAsVistas`.
-- P10 (v1.7): depende do encaixe `boca` da INA-F78. Sequências que usam a boca (comer, beber, beijo, espirro) pedem
-  que o roteiro tire a peça de boca antes, ou que o diretor não as sorteie com uma.
-- P12 (v1.7): caso novo em `Efeito`; `bolha-de-sono` vai no nariz, não acima da cabeça.
-- P13 e P14 (v1.7): `scripts/importar-sequencias-do-kit.sh <kit> <nomes…>`, `Reacao` + roteiro no
-  `CatalogoDeRoteiros`. `feliz-em-repouso` é laço e candidato a repouso alegre (INA-F78 decide).
+- P8 a P14 (feito na v1.7, INA-F85): acessório novo é caso em `Acessorio` (o PNG sai do nome do caso em kebab-case;
+  só os que não batem ficam explícitos em `arquivo`), com `encaixe`, fora de `temTodasAsVistas`. Incompatíveis:
+  componha o par sobre o modelo e só liste o que fica errado na tela. Sequência nova: `Reacao` + roteiro, com
+  `Condicao` de hora, estação ou boca livre quando a cena pede; laço (`feliz-em-repouso`) só com `duracaoAlvo`.
+  Efeito novo: caso em `Efeito`, pivô (centro da caixa alfa) em `CorpoVivoView.pivos` e um roteiro.
 - P15 (v1.8): importar com `scripts/importar-modelo-do-kit.sh` e passar as peças para `temTodasAsVistas`; a `voltinha`
   volta a valer com elas. PNG transparente de costas conta como vista (a peça some de costas sem fade).
 - P16 (v1.8): Dia das Mães e Dia dos Pais pedem um período novo em `PeriodoDaData` (n-ésimo domingo do mês) e o Dia do
@@ -451,3 +463,17 @@ Natal, então precisa de prioridade maior que 1).
   humor.
 - P18 (v1.8): `ouvindo-musica` substitui a pose do roteiro `musica`; `piscada` vira sequência; andar, arrasto e pouso
   são da raposinha solta (INA-F80) e dos passinhos.
+
+## Retoques para depois do v1.8
+
+Anotados na importação do v1.7 (INA-F85); nenhum impede o uso. Entram num lote de retoque, sem mexer no pedido v1.8 já
+enviado:
+
+- `comendo-cup-noodles/06.png`: igualar o copo ao do quadro 05.
+- `corada/03.png` e `04.png`: patinhas no tamanho das do repouso.
+- `feliz-em-repouso/05.png` e `07.png`: orelha mais visível (gira para fora e volta; tremidinha das duas).
+- `gorro-de-pompom.png`: as orelhas passando pelos furinhos, como o pedido.
+- `headset-gamer.png`: tirar o ícone de controle das conchas (fica só a luz verde).
+- `palitinho-de-chocolate.png`: inclinar menos, para não subir até a zona dos olhos (hoje some atrás de oito óculos
+  e por isso não combina com eles; com o retoque, os pares saem de `RegrasDeEncaixe.incompativeis`).
+
