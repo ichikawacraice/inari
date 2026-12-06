@@ -91,6 +91,19 @@ private func topo(
         #expect(gesto(para: .esc, em: .github(id: "g")) == .dispensarGitHub(id: "g"))
     }
 
+    @Test func controleComFocoNaoDecide() {
+        let id = UUID()
+        let topos: [CartaoDoTopo] = [
+            .pendencia(id: id, acoes: [.permitir, .negar, .abrirNoClaude]), .troca, .github(id: "g"),
+        ]
+        for t in topos {
+            #expect(gesto(para: .enter, em: t, controleComFoco: true) == .repassar)
+            #expect(gesto(para: .esc, em: t, controleComFoco: true) == .fecharIlha)
+        }
+        #expect(gesto(para: .enter, em: nil, controleComFoco: true) == .repassar)
+        #expect(gesto(para: .esc, em: nil, controleComFoco: true) == .fecharIlha)
+    }
+
     @Test func rotulosDoAtalho() {
         #expect(AtalhoDaIlha.controleOpcaoI.rotulo == "⌃⌥I")
         #expect(AtalhoDaIlha.controleOpcaoI.codigoDaTecla == 34)

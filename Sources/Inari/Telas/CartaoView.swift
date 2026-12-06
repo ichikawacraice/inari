@@ -261,6 +261,8 @@ struct CartaoView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(desfecho != nil)
+                .accessibilityAddTraits(marcada ? .isSelected : [])
+                .accessibilityHint(pergunta.multipla ? tr("Escolha uma ou mais", "Choose one or more") : tr("Escolha uma", "Choose one"))
             }
         }
     }

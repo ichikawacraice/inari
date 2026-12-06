@@ -18,6 +18,7 @@ final class ModeloDoApp {
                 pedirPermissaoDeAcessibilidadeSePrecisar()
                 pedirParaAbrir()
                 tocarAviso()
+                anunciarChegada(depoisDe: oldValue)
             }
         }
     }
@@ -252,6 +253,25 @@ final class ModeloDoApp {
         }
     }
 
+    /// Quando o VoiceOver falou pela última vez (INA-F89); evita rajada de anúncios.
+    @ObservationIgnored private var ultimoAnuncio: Date?
+
+    /// Avisa o VoiceOver de pedido novo (permissão, pergunta, pedido no app): só o tipo, nunca o conteúdo.
+    private func anunciarChegada(depoisDe antes: [Pendencia]) {
+        let anteriores = Set(antes.map(\.id))
+        let decidem: [Pendencia.Tipo] = [.permissao, .pergunta, .pedidoNoApp]
+        let novos = pendencias.filter { !anteriores.contains($0.id) }.map(\.tipo)
+        let esperando = pendencias.filter { decidem.contains($0.tipo) }.count
+        let agora = Date()
+        guard let texto = anuncioDeChegada(
+            novos: novos, esperando: esperando, emReuniao: reuniao != nil, ultimoAnuncio: ultimoAnuncio, agora: agora)
+        else { return }
+        ultimoAnuncio = agora
+        NSAccessibility.post(
+            element: NSApp as Any, notification: .announcementRequested,
+            userInfo: [.announcement: texto, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
     /// O som de aviso; calado com o som desligado ou no modo reunião.
     private func tocarAviso() {
         if ajustes.som && reuniao == nil { NSSound(named: "Tink")?.play() }
@@ -286,7 +306,7 @@ final class ModeloDoApp {
         case .dispensarGitHub(let id):
             guard let aviso = github.avisos.first(where: { $0.id == id }) else { return false }
             github.dispensar(aviso)
-        case .fecharIlha, .nada: return false
+        case .fecharIlha, .nada, .repassar: return false
         }
         return true
     }

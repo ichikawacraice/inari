@@ -140,10 +140,14 @@ final class JanelaDaIlha: NSPanel {
 
     /// Enter/Esc no cartão do topo, só com a ilha chave (é só assim que as teclas chegam aqui),
     /// na aba "Precisa de você" e fora de campo de texto (aí as teclas são do campo).
+    /// Sem foco, o first responder é a janela (ou o hospedeiro); com um elemento SwiftUI focado pelo
+    /// teclado é um `KeyViewProxy` (medido): aí o Enter vai ao controle e o Esc só fecha a ilha.
     override func sendEvent(_ evento: NSEvent) {
         guard evento.type == .keyDown, let tecla = teclaDaIlha(evento) else { return super.sendEvent(evento) }
-        switch gesto(para: tecla, em: modelo.cartaoDoTopo) {
+        let semFoco = firstResponder == nil || firstResponder === self || firstResponder === contentView
+        switch gesto(para: tecla, em: modelo.cartaoDoTopo, controleComFoco: !semFoco) {
         case .fecharIlha: fechar(.esc)
+        case .repassar: super.sendEvent(evento)
         case .nada: break
         case .trocar:
             if modelo.executar(.trocar) { estado.aba = .contas } // como o botão "Trocar para…"
