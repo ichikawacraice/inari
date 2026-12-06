@@ -86,3 +86,9 @@ Desenho: dispensado — o pedido é corrigir achados de auditoria já descritos,
 
 ## Ondas
 Coordenadora escreve em série (concorrência e credencial): 1, 2, 3, 4, 5, 6, 7.
+
+## Revisão (orquestracao:revisor)
+- Importante 1 corrigido: `pgrep` com prazo vencido ou que não iniciou contava como "Claude fechado" e a troca gravaria o login com o app aberto; agora só o status 1 quer dizer fechado (`ControleDoAppTests`, vermelho → verde).
+- Importante 2 corrigido: o teste do A2-5 passava com a condição conferida na entrada da fila; a condição agora muda entre entrada e saída (visto falhar com o conserto desfeito).
+- Menores feitos: `open` com 20 s; o coletor entrega a posse da saída e zera o que sobra; o teste do A1-07 confere que a sabotagem pegou.
+- Menores adiados: outro Inari abrindo espera só 10 s pelo antigo, que pode levar até 60 s voltando do "Adicionar conta" (já acontecia na troca); a ligação `prepararSaida` + `applicationShouldTerminate` não tem teste (camada de app), só a regra pura; `SocketTests.semServidorVoltaRapido` tem teto de 200 ms que falha com a máquina carregada.
