@@ -282,9 +282,13 @@ e nos métodos do `HumorDaRaposinha`.
 | piscadinha | `piscada` do kit (a antiga fica de reserva) |
 | raposinha solta arrastada (mais de 3 pt) / solta | `sendo-arrastada` (laço até soltar; acorda se dormia) / `pousando` |
 | uma dona entregou o item, inteiro ou em parte (aviso das donas, INA-F91; parado não conta) | `entregando-presente` |
+| PR do operador integrado entre duas leituras do GitHub (não na primeira) | `pr-mergeado` |
+| CI de um PR aberto do operador passa a falhar (de novo só depois de sair de falhou) | `testes-falharam` |
 
-Com arte e sem gatilho ainda: `pr-mergeado` e `testes-falharam` (o leitor do GitHub só lê menção, revisão e autor;
-não percebe PR integrado nem CI que falhou).
+PR integrado e CI que falhou (INA-F93): as notificações não trazem esses estados, então a cada leitura do GitHub o
+Inari pede pelo `gh` uma consulta GraphQL com os PRs de autoria da conta (30 abertos, com o estado do CI do último
+commit, e 10 integrados) e compara com a leitura anterior (`VigiaDePRs`). A primeira leitura, ao abrir, ao religar ou
+depois de perder o `gh`/login, só guarda o retrato.
 
 ## Palco: uma cena por aba (INA-F71)
 
