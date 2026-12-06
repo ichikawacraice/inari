@@ -80,6 +80,18 @@ public struct InstaladorDeHooks {
 
     // MARK: Puras
 
+    /// `true` se algum item de qualquer evento em `hooks` é do Inari, de qualquer build.
+    public static func temHooksDoInari(_ dados: Data?) -> Bool {
+        guard let dados,
+              let raiz = (try? JSONSerialization.jsonObject(with: dados)) as? [String: Any],
+              let hooks = raiz["hooks"] as? [String: Any] else { return false }
+        return hooks.values.contains { valor in
+            (valor as? [Any])?.contains { bloco in
+                ((bloco as? [String: Any])?["hooks"] as? [Any])?.contains(where: itemEhDoInari) ?? false
+            } ?? false
+        }
+    }
+
     public func comHooks(_ atual: Data?) throws -> Data {
         var raiz = try Self.raiz(atual)
         var hooks = try Self.hooksDe(raiz)
