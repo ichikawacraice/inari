@@ -217,6 +217,39 @@ import Testing
         #expect(relogio.now - inicio < .seconds(1))
     }
 
+    /// A2-3: cada envelope virava uma `Task` solta, e um `PostToolUse` podia entrar no coordenador antes do
+    /// `PreToolUse` da mesma chamada. Os eventos sem espera entram na ordem em que o socket os aceitou.
+    @Test func eventosSemEsperaEntramNaOrdemDeChegada() async throws {
+        let caminho = caminhoCurto()
+        let (entrou, avisarEntrou) = AsyncStream.makeStream(of: String.self)
+        let (liberar, liberacao) = AsyncStream.makeStream(of: Void.self)
+        let (concluidos, concluiu) = AsyncStream.makeStream(of: String.self)
+        let servidor = ServidorDeSocket(
+            caminho: caminho,
+            aoReceber: { e in
+                avisarEntrou.yield(e.evento.nome)
+                if e.evento.nome == "PreToolUse" { for await _ in liberar {} }
+                concluiu.yield(e.evento.nome)
+                return .semDecisao
+            },
+            aoCair: { _ in }
+        )
+        try servidor.iniciar()
+        defer { servidor.parar(); liberacao.finish() }
+
+        _ = await enviar(envelope("PreToolUse"), caminho: caminho, esperarAte: .milliseconds(50))
+        #expect(await primeiro(entrou) == "PreToolUse")
+        // O cliente do `PostToolUse` só volta depois da confirmação de recebimento: o servidor já o aceitou.
+        _ = await enviar(envelope("PostToolUse"), caminho: caminho, esperarAte: .milliseconds(200))
+        liberacao.finish()
+        var ordem: [String] = []
+        for await nome in concluidos {
+            ordem.append(nome)
+            if ordem.count == 2 { break }
+        }
+        #expect(ordem == ["PreToolUse", "PostToolUse"])
+    }
+
     /// `aoCair` só para quem espera resposta; um `Stop` que cai não apaga o cartão.
     @Test func semAoCairParaQuemNaoEspera() async throws {
         let caminho = caminhoCurto()

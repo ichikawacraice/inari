@@ -37,6 +37,14 @@ public final class ServidorDeSocket: Sendable {
         /// `st_dev`/`st_ino` do arquivo criado no `bind`: `parar()` só apaga se ainda for o mesmo.
         var identidade: Identidade?
         var conexoes: [ObjectIdentifier: Conexao] = [:]
+        /// Fila de entrega ao `aoReceber`, na ordem em que a fila do socket aceitou os envelopes (A2-3).
+        var entrega: AsyncStream<Entrega>.Continuation?
+        var consumidor: Task<Void, Never>?
+    }
+
+    fileprivate struct Entrega: Sendable {
+        let envelope: Envelope
+        let conexao: Conexao
     }
 
     public init(
@@ -98,10 +106,13 @@ public final class ServidorDeSocket: Sendable {
             self.aceitar(fd, fonte)
         }
         fonte.setCancelHandler { close(fd) }
+        let (fluxo, entrega) = AsyncStream.makeStream(of: Entrega.self)
         let registrou = estado.withLock { s -> Bool in
             guard s.aceite == nil else { return false }
             s.aceite = fonte
             s.identidade = identidade
+            s.entrega = entrega
+            s.consumidor = Self.consumir(fluxo, aoReceber: aoReceber, fila: fila)
             return true
         }
         // Fonte inativa não pode ser liberada: ativa sempre; se não registrou, cancela (fecha o fd).
@@ -116,14 +127,18 @@ public final class ServidorDeSocket: Sendable {
     /// Fecha a escuta e todas as conexões abertas (o cliente esperando vê EOF) e remove o arquivo do
     /// socket, se ainda for o criado por este servidor.
     public func parar() {
-        let (aceite, identidade, conexoes) = estado.withLock { s in
-            let r = (s.aceite, s.identidade, Array(s.conexoes.values))
+        let (aceite, identidade, conexoes, entrega, consumidor) = estado.withLock { s in
+            let r = (s.aceite, s.identidade, Array(s.conexoes.values), s.entrega, s.consumidor)
             s.aceite = nil
             s.identidade = nil
             s.conexoes = [:]
+            s.entrega = nil
+            s.consumidor = nil
             return r
         }
         guard let aceite else { return }
+        entrega?.finish()
+        consumidor?.cancel()
         aceite.cancel()
         for conexao in conexoes { conexao.fonte.cancel() }
         if let identidade, Identidade(caminho.path) == identidade { unlink(caminho.path) }
@@ -216,11 +231,29 @@ public final class ServidorDeSocket: Sendable {
             return
         }
         conexao.envelope = envelope
-        let aoReceber = self.aoReceber
-        let fila = self.fila
+        estado.withLock { _ = $0.entrega?.yield(Entrega(envelope: envelope, conexao: conexao)) }
+    }
+
+    /// Entrega em ordem: o evento sem espera (`PreToolUse`, `PostToolUse`, `Stop`…) só passa ao próximo depois
+    /// de o `aoReceber` dele voltar, então um aviso atrasado não aparece depois do evento que o encerra (A2-3).
+    /// O que espera decisão humana segue numa tarefa própria: a fila não pode parar até 120 s por ele, e o hook
+    /// segura a sessão até a decisão, então o próximo evento da mesma sessão não chega antes.
+    private static func consumir(
+        _ fluxo: AsyncStream<Entrega>, aoReceber: @escaping @Sendable (Envelope) async -> Decisao, fila: DispatchQueue
+    ) -> Task<Void, Never> {
         Task {
-            let decisao = await aoReceber(envelope)
-            fila.async { ServidorDeSocket.responder(decisao, conexao) }
+            for await entrega in fluxo {
+                let (envelope, conexao) = (entrega.envelope, entrega.conexao)
+                if envelope.evento.esperaResposta {
+                    Task {
+                        let decisao = await aoReceber(envelope)
+                        fila.async { ServidorDeSocket.responder(decisao, conexao) }
+                    }
+                } else {
+                    let decisao = await aoReceber(envelope)
+                    fila.async { ServidorDeSocket.responder(decisao, conexao) }
+                }
+            }
         }
     }
 
