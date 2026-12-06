@@ -24,7 +24,7 @@ import Testing
             .chapeuDePalha: "chapeu-de-palha.png", .lencoXadrez: "lenco-xadrez.png",
             .oculosDeCoracao: "oculos-de-coracao.png",
         ]
-        #expect(Acessorio.allCases.count == 21)
+        #expect(Acessorio.allCases.count == 74)
         for (acessorio, arquivo) in esperado { #expect(acessorio.arquivo == arquivo) }
     }
 
@@ -49,11 +49,20 @@ import Testing
     @Test func encaixeDeCadaAcessorio() {
         let tabela: [Encaixe: [Acessorio]] = [
             .topo: [.coroa, .gorro, .gorroDeNatal, .bone, .tiara, .chapeuDeBruxa, .chapeuDeAniversario,
-                    .orelhasDeCoelho, .chapeuDePalha],
-            .olhos: [.oculos, .oculosEscuros, .oculosDeAnoNovo, .mascaraDeCarnaval, .oculosDeCoracao],
-            .orelha: [.laco, .flor],
-            .pescoco: [.cachecol, .serpentina, .lencoXadrez],
-            .ouvidos: [.fone, .foneDeGatinho],
+                    .orelhasDeCoelho, .chapeuDePalha, .folhaDeKitsune, .chapeuDeSapinho, .chapeuDeMorango, .boina,
+                    .chapeuDeCozinheiro, .chapeuDeDetetive, .cartolaDeMagico, .gorroDePompom, .chapeuDePescador,
+                    .aureola, .chifrinhosDeDiabinho, .capaceteDeObra, .boneDeHelice, .capeloDeFormatura,
+                    .coroaDeFlores],
+            .olhos: [.oculos, .oculosEscuros, .oculosDeAnoNovo, .mascaraDeCarnaval, .oculosDeCoracao,
+                     .oculosDeDisfarce, .oculos3d, .oculosDeNatacao, .oculosGatinho, .monoculo, .mascaraDeDormir,
+                     .tapaOlhoDePirata, .oculosDeRealidadeVirtual, .curativoNaBochecha, .adesivosDeCoracao],
+            .boca: [.pirulito, .palitinhoDeChocolate, .linguaDeSogra, .bolhaDeChiclete, .bigodePostico,
+                    .rosaNaBoca, .trevoNaBoca, .dentinhosDeVampiro],
+            .orelha: [.laco, .flor, .brincoDeArgola, .prendedorDeMorango, .prendedorDeEstrela, .penaNaOrelha,
+                      .lapisAtrasDaOrelha, .folhinhaDeOutono, .cerejasNaOrelha, .sininhoNaOrelha],
+            .pescoco: [.cachecol, .serpentina, .lencoXadrez, .gravataBorboleta, .bandana, .colarHavaiano, .babador,
+                       .gravata, .medalhaDeOuro, .colarDePerolas, .capaDeHeroi, .cracha],
+            .ouvidos: [.fone, .foneDeGatinho, .protetorDeOrelha, .headsetGamer, .foneRetro],
         ]
         var vistos = 0
         for (encaixe, pecas) in tabela {
@@ -135,5 +144,52 @@ import Testing
 
         try Data("lixo{".utf8).write(to: url)
         #expect(GuardaRoupa.carregar(url) == nil)
+    }
+
+    @Test func encaixesDaV17() {
+        #expect(Acessorio.pirulito.encaixe == .boca)
+        #expect(Acessorio.headsetGamer.encaixe == .ouvidos)
+        #expect(Acessorio.coroaDeFlores.encaixe == .topo)
+        #expect(Acessorio.cracha.encaixe == .pescoco)
+        #expect(Acessorio.sininhoNaOrelha.encaixe == .orelha)
+        #expect(Acessorio.adesivosDeCoracao.encaixe == .olhos)
+        #expect(Acessorio.oculos3d.arquivo == "oculos-3d.png")
+        #expect(Encaixe.allCases.allSatisfy { e in Acessorio.allCases.contains { $0.encaixe == e } })
+    }
+
+    @Test func incompativeisDaV17() {
+        let boca: [Acessorio] = [
+            .pirulito, .palitinhoDeChocolate, .linguaDeSogra, .bolhaDeChiclete, .bigodePostico, .rosaNaBoca,
+            .trevoNaBoca, .dentinhosDeVampiro,
+        ]
+        let doces: [Acessorio] = [.pirulito, .rosaNaBoca, .trevoNaBoca, .linguaDeSogra]
+        var pares: [(Acessorio, Acessorio)] = boca.map { (.oculosDeDisfarce, $0) }
+        pares += [Acessorio.gorroDeNatal, .gorro].flatMap { g in
+            [Acessorio.prendedorDeEstrela, .cerejasNaOrelha, .penaNaOrelha].map { (g, $0) }
+        }
+        pares += [Acessorio.prendedorDeMorango, .prendedorDeEstrela, .lapisAtrasDaOrelha, .folhinhaDeOutono,
+                  .sininhoNaOrelha].map { (.foneDeGatinho, $0) }
+        pares += [Acessorio.curativoNaBochecha, .adesivosDeCoracao].flatMap { a in doces.map { (a, $0) } }
+        pares += [Acessorio.pirulito, .trevoNaBoca, .linguaDeSogra].map { (.monoculo, $0) }
+        pares += [Acessorio.oculosDeRealidadeVirtual, .tapaOlhoDePirata, .oculosDeNatacao, .oculosGatinho,
+                  .mascaraDeDormir, .oculosDeCoracao, .oculos3d, .oculosDeAnoNovo].map { ($0, .palitinhoDeChocolate) }
+        for (a, b) in pares {
+            #expect(!RegrasDeEncaixe.combinam(a, b), "\(a) × \(b)")
+            #expect(!RegrasDeEncaixe.combinam(b, a), "\(b) × \(a)")
+        }
+        let combinam: [(Acessorio, Acessorio)] = [
+            (.fone, .oculosDeDisfarce), (.laco, .headsetGamer), (.cachecol, .pirulito),
+            (.gorroDeNatal, .sininhoNaOrelha), (.oculosEscuros, .palitinhoDeChocolate),
+        ]
+        for (a, b) in combinam {
+            #expect(RegrasDeEncaixe.combinam(a, b), "\(a) × \(b)")
+            #expect(RegrasDeEncaixe.combinam(b, a), "\(b) × \(a)")
+        }
+    }
+
+    @Test func foneDaV17() {
+        #expect(Acessorio.headsetGamer.ehFone)
+        #expect(Acessorio.foneRetro.ehFone)
+        #expect(!Acessorio.protetorDeOrelha.ehFone)
     }
 }

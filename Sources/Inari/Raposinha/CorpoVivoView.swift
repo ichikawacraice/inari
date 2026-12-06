@@ -68,6 +68,10 @@ final class VistaDoCorpo: NSView {
         .notas: CGPoint(x: 0.86, y: 0.40), .cafe: CGPoint(x: 0.85, y: 0.40),
         .neve: CGPoint(x: 0.51, y: 0.35), .borboleta: CGPoint(x: 0.21, y: 0.19),
         .arcoIris: CGPoint(x: 0.49, y: 0.23), .brilho: CGPoint(x: 0.85, y: 0.33),
+        .bolhasDeSabao: CGPoint(x: 0.82, y: 0.38), .petalasDeSakura: CGPoint(x: 0.50, y: 0.36),
+        .folhasDeOutono: CGPoint(x: 0.51, y: 0.37), .chuvaDeCoracoes: CGPoint(x: 0.52, y: 0.37),
+        .estrelaCadente: CGPoint(x: 0.53, y: 0.16), .reticencias: CGPoint(x: 0.85, y: 0.43),
+        .bolhaDeSono: CGPoint(x: 0.60, y: 0.65), .luaCrescente: CGPoint(x: 0.50, y: 0.15),
     ]
 
     private let atencao = CALayer()
@@ -410,7 +414,7 @@ final class VistaDoCorpo: NSView {
         opacidade.keyTimes = pontos.map { NSNumber(value: $0.0 / total) }
         opacidade.duration = total
 
-        let sobe = (novo.tipo == .coracao || novo.tipo == .notas ? Self.subidaDoCoracao : Self.subidaDoEfeito) * l
+        let sobe = ([.coracao, .notas, .chuvaDeCoracoes, .bolhasDeSabao].contains(novo.tipo) ? Self.subidaDoCoracao : Self.subidaDoEfeito) * l
         let y = efeito.position.y
         let subida = CAKeyframeAnimation(keyPath: "position.y")
         subida.values = [y, y, y + sobe]

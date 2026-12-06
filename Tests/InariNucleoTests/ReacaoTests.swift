@@ -713,6 +713,22 @@ import Testing
         #expect(h.reacao == .repouso)
     }
 
+    /// Laço do kit sem `duracaoAlvo` nunca termina: toda reação de roteiro em laço precisa de prazo.
+    @Test func lacoDeRoteiroTerminaSozinho() throws {
+        let pasta = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/Inari/Recursos/raposinha")
+        let catalogo = try #require(CatalogoDoKit(url: pasta.appendingPathComponent("kit/sequencias.json")))
+        for roteiro in CatalogoDeRoteiros.todos {
+            for batida in roteiro.batidas {
+                guard case .pose(let r) = batida, let fonte = r.fontes.first, let nome = fonte.sequencia,
+                    let sequencia = catalogo[nome], sequencia.laco
+                else { continue }
+                #expect(fonte.duracaoAlvo != nil, "\(roteiro.id)/\(r)")
+            }
+        }
+    }
+
     @Test func todoArquivoExiste() {
         let pasta = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

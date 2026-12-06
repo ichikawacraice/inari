@@ -22,6 +22,24 @@ import Testing
         .oculosDeCoracao,
     ]
 
+    /// As 53 peças da v1.7: só frente.
+    private static let pecasDaV17: Set<Acessorio> = [
+        .folhaDeKitsune, .chapeuDeSapinho, .chapeuDeMorango, .boina, .chapeuDeCozinheiro, .chapeuDeDetetive,
+        .cartolaDeMagico, .gorroDePompom, .chapeuDePescador, .aureola, .chifrinhosDeDiabinho, .capaceteDeObra,
+        .boneDeHelice, .capeloDeFormatura, .coroaDeFlores,
+        .oculosDeDisfarce, .oculos3d, .oculosDeNatacao, .oculosGatinho, .monoculo, .mascaraDeDormir,
+        .tapaOlhoDePirata, .oculosDeRealidadeVirtual, .curativoNaBochecha, .adesivosDeCoracao,
+        .pirulito, .palitinhoDeChocolate, .linguaDeSogra, .bolhaDeChiclete, .bigodePostico, .rosaNaBoca,
+        .trevoNaBoca, .dentinhosDeVampiro,
+        .protetorDeOrelha, .headsetGamer, .foneRetro,
+        .brincoDeArgola, .prendedorDeMorango, .prendedorDeEstrela, .penaNaOrelha, .lapisAtrasDaOrelha,
+        .folhinhaDeOutono, .cerejasNaOrelha, .sininhoNaOrelha,
+        .gravataBorboleta, .bandana, .colarHavaiano, .babador, .gravata, .medalhaDeOuro, .colarDePerolas,
+        .capaDeHeroi, .cracha,
+    ]
+
+    private static let soFrente = pecasDasDatas.union(pecasDaV17)
+
     private static let calendario: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
@@ -37,7 +55,8 @@ import Testing
     }
 
     @Test func vistasDeQuemTemTodas() {
-        #expect(Acessorio.allCases.filter { !$0.temTodasAsVistas } == Acessorio.allCases.filter(Self.pecasDasDatas.contains))
+        #expect(Acessorio.allCases.filter { !$0.temTodasAsVistas } == Acessorio.allCases.filter(Self.soFrente.contains))
+        #expect(Self.pecasDaV17.count == 53)
         for acessorio in Acessorio.allCases where acessorio.temTodasAsVistas {
             for vista in [Vista.perfilEsq, .perfilDir, .costas] {
                 let arquivo = acessorio.arquivo(em: vista)
@@ -81,7 +100,9 @@ import Testing
     }
 
     /// Peça da data com peça de outro encaixe que a regra permite: nenhum pixel em comum. O fone fica de fora:
-    /// ele se desenha por cima dos óculos e da máscara (as hastes passam por baixo da concha), de propósito.
+    /// ele se desenha por cima dos óculos e da máscara (as hastes passam por baixo da concha), de propósito. A boca
+    /// também (INA-F85): a peça de boca fica na frente da serpentina e do lenço e encosta na borda dos óculos, e a
+    /// composição de cada par foi conferida a olho.
     @Test func semColisaoForaDoFone() throws {
         let limiar: UInt8 = 25
         var alfas: [Acessorio: [UInt8]] = [:]
@@ -91,7 +112,8 @@ import Testing
         let casos = Acessorio.allCases.filter { $0.encaixe != .ouvidos }
         for (i, a) in casos.enumerated() {
             for b in casos[(i + 1)...]
-            where (Self.pecasDasDatas.contains(a) || Self.pecasDasDatas.contains(b)) && RegrasDeEncaixe.combinam(a, b) {
+            where (Self.pecasDasDatas.contains(a) || Self.pecasDasDatas.contains(b)) && a.encaixe != .boca && b.encaixe != .boca
+                && RegrasDeEncaixe.combinam(a, b) {
                 let x = try #require(alfas[a]), y = try #require(alfas[b])
                 #expect(x.count == y.count, "\(a) × \(b)")
                 let comuns = zip(x, y).reduce(0) { $0 + ($1.0 > limiar && $1.1 > limiar ? 1 : 0) }
