@@ -5,7 +5,7 @@ Desenho: dispensado — o pedido (ICH-Q47, brief de 06/12) já fixa gatilhos, fo
 > Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [ ]`).
 
 **Objetivo:** o Inari avisa o operador por notificação do macOS a cada entrega, parada ou pergunta nova das donas, em qualquer projeto do kit (decisão ICH-Q47).
-**Arquitetura:** a regra pura mora no núcleo (`AvisosDasDonas.swift`): recebe a leitura do kit e o marcador por projeto, devolve os avisos e o marcador novo. O app (`ModeloDeSessoes.aplicar`, leitura completa) chama a regra, grava o marcador em `~/Library/Application Support/Inari/avisos-das-donas.json` e entrega os avisos a `NotificadorDoSistema` (`UNUserNotificationCenter`). O clique abre a ilha na aba Sessões (entrega) ou Perguntas (pergunta).
+**Arquitetura:** a regra pura mora no núcleo (`AvisosDasDonas.swift`): recebe a leitura do kit e o marcador por projeto, devolve os avisos e o marcador novo. O app (`ModeloDeSessoes.recarregar`, logo após ler o kit e antes de unir com as sessões do app Claude, que leva dezenas de segundos) chama a regra, grava o marcador em `~/Library/Application Support/Inari/avisos-das-donas.json` e entrega os avisos a `NotificadorDoSistema` (`UNUserNotificationCenter`). O clique abre a ilha na aba Sessões (entrega) ou Perguntas (pergunta).
 **Stack:** Swift 6, SwiftPM, swift-testing, UserNotifications.
 **Branch:** `f91-notificar-donas` a partir de `origin/develop`
 **Verificação por tarefa:** `swift test --filter <Suite>` + `swift build`
@@ -76,3 +76,9 @@ Desenho: dispensado — o pedido (ICH-Q47, brief de 06/12) já fixa gatilhos, fo
 
 ## Ondas
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2 · Onda 3: Tarefa 3
+
+## Andamento
+
+- 06/12 02:05 (SP): Tarefas 1 e 2 feitas; 1172 testes verdes, `swift build` e `scripts/montar-app.sh` limpos.
+- Prova no app (kit de prova em `ICHIKAWA_HOME`): primeira abertura não avisou a entrega antiga; entrega nova (F2, PR #12) e pergunta com item (Q3) avançaram o marcador. Achado: a união com as sessões do app Claude levou mais de 40 s, por isso o aviso sai antes dela.
+- Sem prova visual do banner nem do clique: a tela bloqueou e outra sessão abriu o build dela no meio da prova. O macOS mostrou o pedido de permissão de notificação do Inari; o operador precisa clicar em Permitir.

@@ -42,7 +42,9 @@ final class NotificadorDoSistema: NSObject, UNUserNotificationCenterDelegate {
             conteudo.threadIdentifier = Self.categoria
             conteudo.userInfo = [Self.chaveDoDestino: aviso.destino.rawValue]
             let pedido = UNNotificationRequest(identifier: aviso.id, content: conteudo, trigger: nil)
-            centro.add(pedido) { _ in }
+            centro.add(pedido) { erro in
+                if let erro { NSLog("Inari: notificação recusada pelo macOS: \(erro.localizedDescription)") }
+            }
         }
     }
 

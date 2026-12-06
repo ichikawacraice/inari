@@ -142,6 +142,8 @@ final class ModeloDeSessoes {
         completaEmVoo = true
         Task.detached(priority: .utility) { [weak self] in
             let doKit: LeituraDoKit? = (pasta.existe || leitor.existe) ? pasta.ler() : nil
+            // O aviso só depende do kit: sai antes da união com as sessões do app, que pode levar dezenas de segundos.
+            if let doKit { await self?.avisarDonas(doKit) }
             let unida = doKit.map { Self.unir($0, leitor: leitor, conta: conta) }
             // Os estados dependem do relógio: o painel é montado a cada leitura, fora da thread principal.
             let painel = unida.map { montarPainel($0, agora: Date()) }
@@ -187,7 +189,9 @@ final class ModeloDeSessoes {
 
 extension ModeloDeSessoes {
     /// Compara a leitura com o marcador, grava o marcador novo e repassa os avisos (INA-F91).
+    /// Leituras fora de ordem não repetem nem perdem aviso: o marcador só avança.
     fileprivate func avisarDonas(_ leitura: LeituraDoKit) {
+        guard !parado else { return }
         if !marcadorLido {
             marcadorLido = true
             marcador = (try? Data(contentsOf: arquivoDoMarcador))
