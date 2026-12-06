@@ -7,31 +7,43 @@ public enum Acessorio: String, Codable, Sendable, CaseIterable {
     case chapeuDeBruxa, chapeuDeAniversario, foneDeGatinho
     case oculosDeAnoNovo, mascaraDeCarnaval, serpentina, orelhasDeCoelho, chapeuDePalha, lencoXadrez
     case oculosDeCoracao
+    // v1.7: topo
+    case folhaDeKitsune, chapeuDeSapinho, chapeuDeMorango, boina, chapeuDeCozinheiro, chapeuDeDetetive
+    case cartolaDeMagico, gorroDePompom, chapeuDePescador, aureola, chifrinhosDeDiabinho, capaceteDeObra
+    case boneDeHelice, capeloDeFormatura, coroaDeFlores
+    // v1.7: olhos
+    case oculosDeDisfarce, oculos3d, oculosDeNatacao, oculosGatinho, monoculo, mascaraDeDormir, tapaOlhoDePirata
+    case oculosDeRealidadeVirtual, curativoNaBochecha, adesivosDeCoracao
+    // v1.7: boca
+    case pirulito, palitinhoDeChocolate, linguaDeSogra, bolhaDeChiclete, bigodePostico, rosaNaBoca, trevoNaBoca
+    case dentinhosDeVampiro
+    // v1.7: ouvidos
+    case protetorDeOrelha, headsetGamer, foneRetro
+    // v1.7: orelha
+    case brincoDeArgola, prendedorDeMorango, prendedorDeEstrela, penaNaOrelha, lapisAtrasDaOrelha, folhinhaDeOutono
+    case cerejasNaOrelha, sininhoNaOrelha
+    // v1.7: pescoço
+    case gravataBorboleta, bandana, colarHavaiano, babador, gravata, medalhaDeOuro, colarDePerolas, capaDeHeroi
+    case cracha
 
     /// PNG em `kit/acessorios/` (frente e três-quartos).
     public var arquivo: String {
         switch self {
         case .fone: "fone-de-ouvido.png"
         case .oculos: "oculos-de-leitura.png"
-        case .coroa: "coroa.png"
         case .gorro: "gorro-de-dormir.png"
-        case .gorroDeNatal: "gorro-de-natal.png"
-        case .oculosEscuros: "oculos-escuros.png"
         case .laco: "laco-na-orelha.png"
-        case .cachecol: "cachecol.png"
         case .flor: "flor-na-orelha.png"
-        case .bone: "bone.png"
         case .tiara: "tiara-de-estrelas.png"
-        case .chapeuDeBruxa: "chapeu-de-bruxa.png"
-        case .chapeuDeAniversario: "chapeu-de-aniversario.png"
-        case .foneDeGatinho: "fone-de-gatinho.png"
-        case .oculosDeAnoNovo: "oculos-de-ano-novo.png"
-        case .mascaraDeCarnaval: "mascara-de-carnaval.png"
-        case .serpentina: "serpentina.png"
-        case .orelhasDeCoelho: "orelhas-de-coelho.png"
-        case .chapeuDePalha: "chapeu-de-palha.png"
-        case .lencoXadrez: "lenco-xadrez.png"
-        case .oculosDeCoracao: "oculos-de-coracao.png"
+        case .oculos3d: "oculos-3d.png"
+        default: "\(Self.kebab(rawValue)).png"
+        }
+    }
+
+    /// camelCase para kebab-case: cada maiúscula vira `-` + minúscula; dígitos ficam colados.
+    private static func kebab(_ texto: String) -> String {
+        texto.reduce(into: "") { saida, c in
+            if c.isUppercase { saida += "-" + c.lowercased() } else { saida.append(c) }
         }
     }
 
@@ -39,26 +51,38 @@ public enum Acessorio: String, Codable, Sendable, CaseIterable {
     public var encaixe: Encaixe {
         switch self {
         case .coroa, .gorro, .gorroDeNatal, .bone, .tiara, .chapeuDeBruxa, .chapeuDeAniversario,
-            .orelhasDeCoelho, .chapeuDePalha:
+            .orelhasDeCoelho, .chapeuDePalha, .folhaDeKitsune, .chapeuDeSapinho, .chapeuDeMorango, .boina,
+            .chapeuDeCozinheiro, .chapeuDeDetetive, .cartolaDeMagico, .gorroDePompom, .chapeuDePescador, .aureola,
+            .chifrinhosDeDiabinho, .capaceteDeObra, .boneDeHelice, .capeloDeFormatura, .coroaDeFlores:
             .topo
-        case .oculos, .oculosEscuros, .oculosDeAnoNovo, .mascaraDeCarnaval, .oculosDeCoracao: .olhos
-        case .laco, .flor: .orelha
-        case .cachecol, .serpentina, .lencoXadrez: .pescoco
-        case .fone, .foneDeGatinho: .ouvidos
+        case .oculos, .oculosEscuros, .oculosDeAnoNovo, .mascaraDeCarnaval, .oculosDeCoracao, .oculosDeDisfarce,
+            .oculos3d, .oculosDeNatacao, .oculosGatinho, .monoculo, .mascaraDeDormir, .tapaOlhoDePirata,
+            .oculosDeRealidadeVirtual, .curativoNaBochecha, .adesivosDeCoracao:
+            .olhos
+        case .pirulito, .palitinhoDeChocolate, .linguaDeSogra, .bolhaDeChiclete, .bigodePostico, .rosaNaBoca,
+            .trevoNaBoca, .dentinhosDeVampiro:
+            .boca
+        case .laco, .flor, .brincoDeArgola, .prendedorDeMorango, .prendedorDeEstrela, .penaNaOrelha,
+            .lapisAtrasDaOrelha, .folhinhaDeOutono, .cerejasNaOrelha, .sininhoNaOrelha:
+            .orelha
+        case .cachecol, .serpentina, .lencoXadrez, .gravataBorboleta, .bandana, .colarHavaiano, .babador, .gravata,
+            .medalhaDeOuro, .colarDePerolas, .capaDeHeroi, .cracha:
+            .pescoco
+        case .fone, .foneDeGatinho, .protetorDeOrelha, .headsetGamer, .foneRetro: .ouvidos
         }
     }
 
-    /// Só as peças das datas (P7) não têm arte de perfil e de costas.
+    /// Só as 14 peças originais têm arte de perfil e de costas; as das datas (P7) e as da v1.7 só têm frente.
     public var temTodasAsVistas: Bool {
         switch self {
-        case .oculosDeAnoNovo, .mascaraDeCarnaval, .serpentina, .orelhasDeCoelho, .chapeuDePalha, .lencoXadrez,
-            .oculosDeCoracao:
-            false
-        default: true
+        case .fone, .oculos, .coroa, .gorro, .gorroDeNatal, .oculosEscuros, .laco, .cachecol, .flor, .bone, .tiara,
+            .chapeuDeBruxa, .chapeuDeAniversario, .foneDeGatinho:
+            true
+        default: false
         }
     }
 
-    public var ehFone: Bool { self == .fone || self == .foneDeGatinho }
+    public var ehFone: Bool { [.fone, .foneDeGatinho, .headsetGamer, .foneRetro].contains(self) }
 
     /// PNG do acessório na vista, ou nil se não há arte dele nela.
     public func arquivo(em vista: Vista) -> String? {
@@ -80,7 +104,34 @@ public enum Encaixe: String, Codable, Sendable, CaseIterable {
 public enum RegrasDeEncaixe {
     public static let incompativeis: [(Acessorio, Acessorio)] = [
         (.gorroDeNatal, .flor), (.gorro, .flor), (.foneDeGatinho, .laco), (.foneDeGatinho, .flor),
-    ]
+    ] + v17
+
+    /// Pares da v1.7 medidos pela composição (docs/planos/2026-12-06-arte-v17.md).
+    private static let v17: [(Acessorio, Acessorio)] = {
+        let boca: [Acessorio] = [
+            .pirulito, .palitinhoDeChocolate, .linguaDeSogra, .bolhaDeChiclete, .bigodePostico, .rosaNaBoca,
+            .trevoNaBoca, .dentinhosDeVampiro,
+        ]
+        // O bigode do disfarce desce até a boca.
+        var pares: [(Acessorio, Acessorio)] = boca.map { (.oculosDeDisfarce, $0) }
+        // O pompom dos gorros cai em cima dessas peças da orelha.
+        pares += [Acessorio.gorroDeNatal, .gorro].flatMap { g in
+            [Acessorio.prendedorDeEstrela, .cerejasNaOrelha, .penaNaOrelha].map { (g, $0) }
+        }
+        // As orelhinhas do fone de gatinho ocupam a base da orelha.
+        pares += [Acessorio.prendedorDeMorango, .prendedorDeEstrela, .lapisAtrasDaOrelha, .folhinhaDeOutono,
+                  .sininhoNaOrelha].map { (.foneDeGatinho, $0) }
+        // O adesivo da bochecha cai em cima do doce.
+        pares += [Acessorio.curativoNaBochecha, .adesivosDeCoracao].flatMap { a in
+            [Acessorio.pirulito, .rosaNaBoca, .trevoNaBoca, .linguaDeSogra].map { (a, $0) }
+        }
+        // A correntinha do monóculo cai sobre o pirulito.
+        pares.append((.monoculo, .pirulito))
+        // O palitinho sobe até a zona dos olhos e some atrás destas lentes (retoque pedido em pedidos-de-arte.md).
+        pares += [Acessorio.oculosDeRealidadeVirtual, .tapaOlhoDePirata, .oculosDeNatacao, .oculosGatinho,
+                  .mascaraDeDormir, .oculosDeCoracao, .oculos3d, .oculosDeAnoNovo].map { ($0, .palitinhoDeChocolate) }
+        return pares
+    }()
 
     /// Falso no mesmo encaixe, em ouvidos × topo (o arco passa por cima da cabeça) e nos pares incompatíveis.
     public static func combinam(_ a: Acessorio, _ b: Acessorio) -> Bool {
