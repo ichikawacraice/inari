@@ -14,6 +14,20 @@ public struct ResultadoDoAdicionar: Sendable, Equatable {
     public var cortadas: [ConversaCortada]
 }
 
+/// O que fazer quando a pessoa pede para sair do Inari (A2-1).
+public enum PedidoDeSaida: Sendable, Equatable {
+    case agora
+    /// Espera a troca ou o "Adicionar conta" acabar. `cancelarEspera`: pede ao adicionar que pare de esperar a
+    /// outra conta e volte já para a de antes (sem isso, a saída ficaria até 15 min presa na espera).
+    case esperar(cancelarEspera: Bool)
+}
+
+/// Sair no meio de uma troca ou de um "Adicionar conta" deixaria o Claude fechado ou sem login.
+public func pedidoDeSaida(trocando: Bool, adicionando: Bool) -> PedidoDeSaida {
+    if adicionando { return .esperar(cancelarEspera: true) }
+    return trocando ? .esperar(cancelarEspera: false) : .agora
+}
+
 /// "Adicionar e voltar": guarda o login de uma conta nova e devolve o app à conta de antes.
 /// Port de `adicionarEVoltar` em `troca/troca.mjs` do ichikawa-plugins. Mesmas regras de gravação e de mensagem da troca.
 extension TrocaDeConta {

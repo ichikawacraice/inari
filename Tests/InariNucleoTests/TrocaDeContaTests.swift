@@ -734,6 +734,23 @@ private let contaC = "cccccccc-3333-4333-8333-cccccccccccc"
         #expect(amb.controle.eventos == ["fechar", "abrir", "fechar", "abrir"])
     }
 
+    /// A2-1: sair do Inari só olhava a troca; no "Adicionar conta" o Claude ficava sem login.
+    @Test func sairDuranteOAdicionarCancelaAEsperaEAguarda() {
+        #expect(pedidoDeSaida(trocando: false, adicionando: false) == .agora)
+        #expect(pedidoDeSaida(trocando: true, adicionando: false) == .esperar(cancelarEspera: false))
+        #expect(pedidoDeSaida(trocando: false, adicionando: true) == .esperar(cancelarEspera: true))
+    }
+
+    /// Sair ainda no primeiro fechamento liga o cancelamento antes da espera: volta para A sem esperar a outra conta.
+    @Test func canceladoDesdeOFechamentoVoltaSemEsperar() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        await #expect(throws: ErroDeTroca.cancelado) { try await adicionar(amb, cancelado: { true }) }
+        #expect(configEhADeAntes(amb))
+        #expect(amb.texto(amb.cookies) == "cookieA")
+        #expect(amb.controle.eventos == ["fechar", "abrir", "fechar", "abrir"])
+    }
+
     @Test func canceladoVoltaParaA() async throws {
         let amb = try Ambiente()
         defer { amb.apagar() }
