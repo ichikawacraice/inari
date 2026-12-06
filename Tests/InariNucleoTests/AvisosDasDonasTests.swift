@@ -37,7 +37,7 @@ import Testing
         let r = avisosDasDonas(itens: [item(pr: 12)], perguntas: [], marcador: marcador, agora: base)
         #expect(r.avisos.map(\.titulo) == ["INA-F7 · 🟢 entregou · PR #12"])
         #expect(r.avisos.first?.corpo == "Título do F7")
-        #expect(r.avisos.first?.destino == .sessoes)
+        #expect(r.avisos.first?.destino == .entregues)
     }
 
     @Test func parcialSemPR() {
@@ -60,9 +60,10 @@ import Testing
         #expect(semSigla.avisos.map(\.titulo) == ["INA-F7 · 🟡 aguarda · INA-Q3 Qual cor?"])
     }
 
-    @Test func perguntaSemItemNaoAvisa() {
+    @Test func perguntaSemItemAvisaPeloRotuloDaPergunta() {
         let r = avisosDasDonas(itens: [], perguntas: [pergunta(item: nil)], marcador: marcador, agora: base)
-        #expect(r.avisos.isEmpty)
+        #expect(r.avisos.map(\.titulo) == ["INA-Q3 · 🟡 aguarda · Qual cor?"])
+        #expect(r.avisos.first?.destino == .perguntas)
     }
 
     @Test func naoRepete() {

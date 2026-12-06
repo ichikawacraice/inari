@@ -60,10 +60,20 @@ struct SessoesView: View {
 
     @State private var abertos: Set<String> = []
     @State private var entreguesVisiveis = SessoesView.blocoDeEntregues
+    @State private var pedidoAtendido = 0
 
     private static let blocoDeEntregues = 10
+    /// Id da seção Entregues: a ilha rola até ela no clique de uma notificação de entrega (INA-F91).
+    static let idDasEntregues = "secao-entregues"
     private var painel: PainelDeSessoes { modelo.painel }
     private var medidas: MedidasDaIlha { .de(modo == .compacto ? .normal : modo) }
+
+    /// Abre Entregues uma vez por clique numa notificação de entrega, mesmo se a aba montar depois do pedido.
+    private func atenderPedidoDeEntregues() {
+        guard modelo.pedidosDeEntregues > pedidoAtendido else { return }
+        pedidoAtendido = modelo.pedidosDeEntregues
+        abertos.insert("entregues")
+    }
 
     private func alternar(_ id: String) {
         if abertos.contains(id) { abertos.remove(id) } else { abertos.insert(id) }
@@ -74,8 +84,10 @@ struct SessoesView: View {
             topo
             ativas
             if !painel.fila.isEmpty { fila }
-            if !painel.entregues.isEmpty { entregues }
+            if !painel.entregues.isEmpty { entregues.id(Self.idDasEntregues) }
         }
+        .onChange(of: modelo.pedidosDeEntregues) { atenderPedidoDeEntregues() }
+        .onAppear { atenderPedidoDeEntregues() }
     }
 
     // MARK: - Topo

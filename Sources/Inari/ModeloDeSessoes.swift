@@ -29,6 +29,8 @@ final class ModeloDeSessoes {
     @ObservationIgnored private var releitura: Task<Void, Never>?
     @ObservationIgnored private var geracao = 0
     @ObservationIgnored private var parado = false
+    /// Sobe 1 quando o clique numa notificação de entrega pede a seção Entregues aberta e à vista (INA-F91).
+    private(set) var pedidosDeEntregues = 0
     /// Avisos novos das donas a cada leitura completa (INA-F91); quem liga decide se mostra.
     @ObservationIgnored var aoAvisar: ([AvisoDeDona]) -> Void = { _ in }
     @ObservationIgnored private let arquivoDoMarcador: URL
@@ -87,6 +89,8 @@ final class ModeloDeSessoes {
     }
 
     func custo(de id: String) -> CustoDoItem? { custos[id] }
+
+    func mostrarEntregues() { pedidosDeEntregues += 1 }
 
     func abrirSessao(_ link: URL) {
         NSWorkspace.shared.open(link)

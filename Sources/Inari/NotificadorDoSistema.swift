@@ -61,7 +61,7 @@ final class NotificadorDoSistema: NSObject, UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
         let bruto = response.notification.request.content.userInfo[Self.chaveDoDestino] as? String
-        let destino = bruto.flatMap(DestinoDoAviso.init(rawValue:)) ?? .sessoes
+        let destino = bruto.flatMap(DestinoDoAviso.init(rawValue:)) ?? .entregues
         await clicou(destino)
     }
 
