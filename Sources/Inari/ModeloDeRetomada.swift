@@ -15,6 +15,10 @@ final class ModeloDeRetomada {
     private(set) var mudouEm = Date.distantPast
     /// Chamado quando uma contagem nova abre (a ilha abre).
     @ObservationIgnored var aoAbrirContagem: (() -> Void)?
+    /// Chega um `StopFailure` de cota do Claude (INA-F92).
+    @ObservationIgnored var aoCotaAcabar: (() -> Void)?
+    /// A retomada mandou ao menos uma sessão continuar (INA-F92).
+    @ObservationIgnored var aoRetomar: (() -> Void)?
     /// Ajuste "Retomar sessões quando a cota voltar".
     @ObservationIgnored var ligado: @MainActor () -> Bool
 
@@ -51,6 +55,8 @@ final class ModeloDeRetomada {
     }
 
     func receber(_ e: Envelope) {
+        // Mesma regra de `RetomadaPorCota.registrar`: parada por cota do Claude; vale com a retomada desligada.
+        if e.evento.nome == "StopFailure", e.evento.erro == "rate_limit", e.produtoEfetivo == .claude { aoCotaAcabar?() }
         // Desligado, não registra parada nova (a saída de uma parada antiga ainda conta).
         if e.evento.nome == "StopFailure", !ligado() { return }
         aplicar(nucleo.registrar(e, agora: Date()))
@@ -144,6 +150,7 @@ final class ModeloDeRetomada {
 
     private func terminou(_ resultados: [Desfecho]) {
         enviando = false
+        if resultados.contains(.envio(.enviou)) { aoRetomar?() }
         resultado = Self.textoDoResultado(resultados)
         mudouEm = Date()
         limpeza?.cancel()
