@@ -140,18 +140,18 @@ import Testing
         let agora = dia(2026, 12, 10, hora: 14)
         var g = GeradorFixo(semente: 21)
         var atual = LookDoDia(pecas: [], ate: agora)
-        var duasPecas = false, cachecol = false, oculos = false
+        var maisDeUma = false, cachecol = false, oculos = false
         for _ in 0..<500 {
             let l = GuardaRoupa.sortear(
                 em: agora, atual: atual, calendario: calendario(), disponiveis: todas, fator: 1, usando: &g)
             #expect(l.pecas.contains(.gorroDeNatal))
             #expect(l.pecas != atual.pecas)
-            if l.pecas.count == 2 { duasPecas = true }
+            if l.pecas.count > 1 { maisDeUma = true }
             if l.pecas.contains(.cachecol) { cachecol = true }
             if l.pecas.contains(.oculos) { oculos = true }
             atual = l
         }
-        #expect(duasPecas && cachecol && oculos)
+        #expect(maisDeUma && cachecol && oculos)
     }
 
     @Test func dataSemArteCaiNoComum() {
@@ -173,16 +173,16 @@ import Testing
         ]
         var g = GeradorFixo(semente: 11)
         var vistas = Set<Acessorio>()
-        var duasPecas = false
+        var maisDeUma = false
         for _ in 0..<2000 {
             let l = GuardaRoupa.sortear(
                 em: agora, atual: nil, calendario: calendario(), disponiveis: todas, fator: 1, usando: &g)
             #expect(Set(l.pecas).isDisjoint(with: proibidas))
             vistas.formUnion(l.pecas)
-            if l.pecas.count == 2 { duasPecas = true }
+            if l.pecas.count > 1 { maisDeUma = true }
         }
         #expect(vistas.contains(.bone))
-        #expect(duasPecas)
+        #expect(maisDeUma)
     }
 
     @Test func soComArte() {
@@ -241,7 +241,7 @@ import Testing
             for peca in pecas { #expect(peca.encaixe == encaixe); vistos += 1 }
         }
         #expect(vistos == Acessorio.allCases.count)
-        #expect(Encaixe.allCases == [.pescoco, .olhos, .ouvidos, .topo, .orelha])
+        #expect(Encaixe.allCases == [.pescoco, .boca, .olhos, .ouvidos, .topo, .orelha])
     }
 
     @Test func regrasDeEncaixe() {
@@ -261,8 +261,54 @@ import Testing
         }
         #expect(RegrasDeEncaixe.valido([]))
         #expect(RegrasDeEncaixe.valido([.oculos, .coroa]))
-        #expect(!RegrasDeEncaixe.valido([.oculos, .coroa, .laco]))
+        #expect(RegrasDeEncaixe.valido([.oculos, .coroa, .laco]))
+        #expect(!RegrasDeEncaixe.valido([.oculos, .coroa, .laco, .cachecol]))
         #expect(!RegrasDeEncaixe.valido([.fone, .bone]))
+    }
+
+    @Test func quantidadeFavorecePoucas() {
+        let agora = dia(2026, 3, 10, hora: 14)
+        var g = GeradorFixo(semente: 42)
+        var contagem = [0, 0, 0, 0]
+        let total = 3000
+        for _ in 0..<total {
+            let l = GuardaRoupa.sortear(
+                em: agora, atual: nil, calendario: calendario(), disponiveis: todas, fator: 1, usando: &g)
+            #expect(l.pecas.count <= 3)
+            #expect(RegrasDeEncaixe.valido(l.pecas))
+            if l.pecas.count <= 3 { contagem[l.pecas.count] += 1 }
+        }
+        let fr = contagem.map { Double($0) / Double(total) }
+        #expect((0.20...0.40).contains(fr[0]))
+        #expect((0.30...0.50).contains(fr[1]))
+        #expect((0.12...0.28).contains(fr[2]))
+        #expect((0.04...0.16).contains(fr[3]))
+    }
+
+    @Test func lookVazioNaoRepeteVazio() {
+        let agora = dia(2026, 3, 10, hora: 14)
+        var g = GeradorFixo(semente: 17)
+        let vazio = LookDoDia(pecas: [], ate: agora)
+        for _ in 0..<500 {
+            let l = GuardaRoupa.sortear(
+                em: agora, atual: vazio, calendario: calendario(), disponiveis: todas, fator: 1, usando: &g)
+            #expect(!l.pecas.isEmpty)
+        }
+    }
+
+    @Test func naDataAte3ComAPecaDaData() {
+        let agora = dia(2026, 12, 15, hora: 14)
+        var g = GeradorFixo(semente: 33)
+        var tamanhos = Set<Int>()
+        for _ in 0..<1000 {
+            let l = GuardaRoupa.sortear(
+                em: agora, atual: nil, calendario: calendario(), disponiveis: todas, fator: 1, usando: &g)
+            #expect(l.pecas.contains(.gorroDeNatal))
+            #expect((1...3).contains(l.pecas.count))
+            #expect(RegrasDeEncaixe.valido(l.pecas))
+            tamanhos.insert(l.pecas.count)
+        }
+        #expect(tamanhos == [1, 2, 3])
     }
 
     @Test func vestindoTiraOQueNaoCombina() {

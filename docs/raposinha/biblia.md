@@ -16,7 +16,12 @@ ou mexe no diretor. Plano de origem: `docs/planos/2026-12-04-raposinha-viva-f38.
 - **Tem limite.** Clique demais e ela emburra por dois minutos (F28) — e fica viva emburrada: no laço `brava-em-repouso`
   (arte v1.6) ela respira, pisca brava, olha de lado desconfiada e bate o rabo, e a cada três voltas bufa com fumacinha
   até passar. Triste (cota perto) é igual, no laço `triste-em-repouso` (orelhas caídas, olha para baixo), com a lágrima
-  no lugar do bufar. Sozinha à noite, fica sonolenta e põe o gorro.
+  no lugar do bufar. Triste só com motivo (INA-F78): a conta ativa do Claude com o último uso bom em 90 % ou mais
+  (`cotaPertoDoFim`). Leitura de cota com erro (o 429 da conta em uso é frequente), nunca lida ou sem a chave não a
+  entristecem: a pílula cinza e o cartão de permissão já contam isso. O quadro do laço triste tem cara de emburrada:
+  ligado sem motivo, era a "triste ou brava sem motivo".
+- **Gosta de carinho.** Um clique faz um gesto feliz; o mais comum (peso 3 contra 1 de cada outro, nunca o mesmo
+  duas vezes seguidas) é abraçar o coração, que solta um coração (INA-F78). Sozinha à noite, fica sonolenta e põe o gorro.
 
 Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha.
 
@@ -42,21 +47,24 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
 
 - **Encaixes.** Cada acessório ocupa um encaixe: **topo** (coroa, gorros, boné, tiara, chapéus, orelhas de coelho),
   **olhos** (óculos de leitura, escuros, de Ano-Novo, de coração, máscara de Carnaval), **orelha** (laço, flor),
-  **pescoço** (cachecol, serpentina, lenço xadrez) e **ouvidos** (fone, fone de gatinho). Um look tem no máximo duas
-  peças, nunca duas no mesmo encaixe.
+  **pescoço** (cachecol, serpentina, lenço xadrez), **ouvidos** (fone, fone de gatinho) e **boca** (INA-F78; nenhuma
+  peça ainda: pirulito, canudo, bigode de disfarce… a peça fica parada sobre a boca e não acompanha bocejo nem fala).
+  Um look tem de 0 a 3 peças (`RegrasDeEncaixe.maximoDePecas`), nunca duas no mesmo encaixe.
 - **Incompatíveis** (`RegrasDeEncaixe.incompativeis`, medidas compondo a arte): ouvidos com topo (o arco do fone passa
   por cima da cabeça); gorro de Natal e gorro de dormir com a flor (o pompom cai em cima dela); fone de gatinho com o
   laço e com a flor (as orelhinhas de gato ocupam o lugar). O fone v2 (conchas grandes, desde a INA-F54) encosta
   nos óculos e na máscara de Carnaval, mas como se desenha por cima a haste e as peninhas passam por baixo da concha:
   combinam. Fora do fone, as peças das datas não têm um pixel em comum com nenhuma peça que a regra deixa juntar
   (`ArteDoLookTests`).
-- **Sorteio num dia comum:** uma peça principal por peso, ou nada. Pesos: sem nada 2, fone 3, óculos de leitura 3,
-  óculos escuros 2, boné 2, laço 2, flor 2, fone de gatinho 2, coroa 1 (rara), tiara 1, chapéu de aniversário 1; gorro
-  de dormir 3 só entre 22 h e 6 h; cachecol 2 só de junho a agosto. Em 25 % das vezes vem uma segunda peça que combine.
-  Nunca repete uma peça do look que acabou de sair.
-- **Numa data comemorativa** (abaixo) a peça da data vai sempre; em metade das vezes vem uma segunda, com os extras da
-  data (cachecol no Natal, lenço xadrez na Festa Junina…) quatro vezes mais prováveis. Se o look que sai era só a peça
-  da data, o novo leva uma segunda peça.
+- **Quantas peças (INA-F78):** primeiro sorteia quantas, favorecendo poucas. Dia comum: nenhuma 30 %, uma 40 %, duas
+  20 %, três 10 % (`GuardaRoupa.pesosDaQuantidade`). Data comemorativa: uma 50 %, duas 35 %, três 15 %. Se o look que
+  sai estava vazio, o novo não vem vazio; se era só a peça da data, o novo leva ao menos duas.
+- **Quais peças num dia comum:** cada uma por peso, entre as que combinam com as já escolhidas. Pesos: fone 3, óculos
+  de leitura 3, óculos escuros 2, boné 2, laço 2, flor 2, fone de gatinho 2, coroa 1 (rara), tiara 1, chapéu de
+  aniversário 1; gorro de dormir 3 só entre 22 h e 6 h; cachecol 2 só de junho a agosto. Nunca repete uma peça do
+  look que acabou de sair. Faltou peça que combine: o look sai com menos.
+- **Numa data comemorativa** (abaixo) a peça da data vai sempre; as outras vêm do mesmo sorteio, com os extras da
+  data (cachecol no Natal, lenço xadrez na Festa Junina…) quatro vezes mais prováveis.
 - **Peça sem arte** no bundle (`kit/acessorios/`) nunca é sorteada; data sem peça com arte é ignorada.
 - **Duração:** 2 a 5 horas. Guardado em `~/Library/Application Support/Inari/raposinha.json` (`pecas`; o formato
   antigo, com `acessorio`, ainda abre): fechar e abrir o app não troca o look.
@@ -66,8 +74,8 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
   ela; música e rainha só saem com o topo e os ouvidos livres, para nunca tirar a peça da data.
 - **Dormindo,** usa só o gorro de dormir, seja qual for o look; ao acordar volta o do dia.
 - **Em todas as animações:** a cabeça é medida em cada quadro pelos olhos (posição, escala e giro); de olho fechado,
-  pelo nariz. As peças do look são compostas numa imagem só, de baixo para cima: pescoço, olhos, ouvidos, topo,
-  orelha. Arte nova entra ancorada sem configuração.
+  pelo nariz. As peças do look são compostas numa imagem só, de baixo para cima: pescoço, boca, olhos, ouvidos,
+  topo, orelha. Arte nova entra ancorada sem configuração.
 
 ## Calendário
 
@@ -127,9 +135,12 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 troux
 |---|---|---|
 | piscadinha, inclinar | o básico de estar viva | comum |
 | espiadinha | olha para a esquerda, depois para a direita | comum |
+| olhar-em-volta | olha para a esquerda, para baixo de lado, para a direita e para baixo (INA-F78) | comum |
+| passinho-dir, passinho-esq | vira ¾, dá um passinho para o lado, olha em volta e volta ao centro (INA-F78) | comum |
+| pensativa | nuvem de pensamento, olha para o alto, pisca (INA-F78) | comum |
 | nuvens | olha para cima, distraída | comum |
 | de-canto | olha para baixo de lado, depois para cima do outro | comum |
-| bocejo, coceira, farejar, espiar, notinha, digitar | as poses do kit, cada uma com o seu descanso | comum |
+| bocejo, coceira, farejar, espiar, notinha, digitar | as poses do kit, cada uma com o seu descanso (coceira, a única que mexe nas orelhas, com peso 2) | comum |
 | soneca | três zês e um bocejo (só à noite) | comum |
 | troca-do-dia | veste o look novo com *puf*, as patinhas ajeitam o acessório, coração, piscada | comum, passa na frente |
 | ideia | olha para cima, a lâmpada acende, piscadinha | rara |

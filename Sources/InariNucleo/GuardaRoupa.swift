@@ -74,7 +74,7 @@ public enum Acessorio: String, Codable, Sendable, CaseIterable {
 
 /// Encaixes da raposinha; a ordem dos casos é a ordem de desenho (de baixo para cima).
 public enum Encaixe: String, Codable, Sendable, CaseIterable {
-    case pescoco, olhos, ouvidos, topo, orelha
+    case pescoco, boca, olhos, ouvidos, topo, orelha
 }
 
 public enum RegrasDeEncaixe {
@@ -89,9 +89,11 @@ public enum RegrasDeEncaixe {
         return !incompativeis.contains { ($0.0 == a && $0.1 == b) || ($0.0 == b && $0.1 == a) }
     }
 
-    /// No máximo duas peças e todos os pares combinam.
+    public static let maximoDePecas = 3
+
+    /// No máximo `maximoDePecas` peças e todos os pares combinam.
     public static func valido(_ pecas: [Acessorio]) -> Bool {
-        guard pecas.count <= 2 else { return false }
+        guard pecas.count <= maximoDePecas else { return false }
         for i in pecas.indices {
             for j in pecas.indices where j > i {
                 if !combinam(pecas[i], pecas[j]) { return false }
@@ -153,19 +155,22 @@ public enum GuardaRoupa {
     public static let duracaoMinima: TimeInterval = 2 * 3600
     public static let duracaoMaxima: TimeInterval = 5 * 3600
 
-    public static let chanceDeSegundaPeca = 0.25
-    public static let chanceDeSegundaPecaNaData = 0.5
+    /// (quantidade de peças, peso) num dia comum: 30/40/20/10 %.
+    public static let pesosDaQuantidade: [(Int, Int)] = [(0, 3), (1, 4), (2, 2), (3, 1)]
+    /// O mesmo numa data comemorativa (a peça da data sempre vai): 50/35/15 %.
+    public static let pesosDaQuantidadeNaData: [(Int, Int)] = [(1, 10), (2, 7), (3, 3)]
     public static let pesoDoExtraDaData = 4
 
     /// Sorteia o look. Pool comum (só o que está em `disponiveis`): fone 3, oculos 3, coroa 1, oculosEscuros 2,
     /// bone 2, laco 2, flor 2, tiara 1, foneDeGatinho 2, chapeuDeAniversario 1; gorro 3 se hora >= 22 ou < 6;
     /// cachecol 2 nos meses 6 a 8 (hora e mês de `calendario`).
-    /// - Sem data comemorativa ativa: principal por peso entre nada (2) e o pool, sem nenhuma peça de `atual`
-    ///   (e sem "nada" se `atual` já está vazio); segunda peça com chance 25 %, entre o pool que combina.
-    /// - Com data: a principal é uma peça da data (por igual); a segunda vem do pool mais os extras da data
-    ///   (peso 4) que combinam e não estão em `atual`, com chance de 50 %, ou obrigatória se `atual` era só a
-    ///   principal.
-    /// Pool vazio numa etapa não trava: sem principal, look vazio; sem candidata, só a principal.
+    /// - Primeiro sorteia a quantidade `n` de peças por `pesosDaQuantidade` (0 a 3; sem o 0 se `atual` existe e já
+    ///   está vazio). Depois enche até `n`, por peso do pool sem as peças de `atual`, cada seguinte entre as que
+    ///   combinam com todas as já escolhidas.
+    /// - Com data: `n` vem de `pesosDaQuantidadeNaData` (sem o 1 se `atual` era só a principal); a principal é uma
+    ///   peça da data (por igual) e as seguintes vêm do pool mais os extras da data (peso 4) que combinam e não
+    ///   estão em `atual`.
+    /// Pool vazio numa etapa não trava: faltou candidata, para com menos peças (sem principal, look vazio).
     /// Duração sorteada entre mín e máx, dividida por `fator` (< 1 vale 1).
     public static func sortear<G: RandomNumberGenerator>(
         em agora: Date, atual: LookDoDia?, calendario: Calendar, disponiveis: Set<Acessorio>,
@@ -194,35 +199,40 @@ public enum GuardaRoupa {
                         candidatas.append((extra, pesoDoExtraDaData))
                     }
                 }
-                candidatas.removeAll {
-                    pecasAtuais.contains($0.0) || !RegrasDeEncaixe.combinam($0.0, principal)
-                }
+                candidatas.removeAll { pecasAtuais.contains($0.0) }
+                var pesos = pesosDaQuantidadeNaData
+                if pecasAtuais == [principal] { pesos.removeAll { $0.0 == 1 } }
+                let n = porPeso(pesos, usando: &gerador) ?? 1
                 pecas = [principal]
-                if !candidatas.isEmpty {
-                    let obrigatoria = pecasAtuais == [principal]
-                    if obrigatoria || Double.random(in: 0..<1, using: &gerador) < chanceDeSegundaPecaNaData,
-                        let segunda = porPeso(candidatas, usando: &gerador)
-                    {
-                        pecas.append(segunda)
-                    }
-                }
+                completar(&pecas, ate: n, de: candidatas, usando: &gerador)
             }
         } else {
-            var principais: [(Acessorio?, Int)] = pool.filter { !pecasAtuais.contains($0.0) }.map { ($0.0, $0.1) }
-            if !(atual?.pecas.isEmpty ?? false) { principais.append((nil, 2)) }
-            if let escolhida = porPeso(principais, usando: &gerador), let principal = escolhida {
+            var pesos = pesosDaQuantidade
+            if let atual, atual.pecas.isEmpty { pesos.removeAll { $0.0 == 0 } }
+            let n = porPeso(pesos, usando: &gerador) ?? 0
+            let primeiras = pool.filter { !pecasAtuais.contains($0.0) }
+            if n > 0, let principal = porPeso(primeiras, usando: &gerador) {
                 pecas = [principal]
-                let candidatas = pool.filter { RegrasDeEncaixe.combinam($0.0, principal) }
-                if Double.random(in: 0..<1, using: &gerador) < chanceDeSegundaPeca,
-                    let segunda = porPeso(candidatas, usando: &gerador)
-                {
-                    pecas.append(segunda)
-                }
+                completar(&pecas, ate: n, de: primeiras, usando: &gerador)
             }
         }
 
         let duracao = Double.random(in: duracaoMinima...duracaoMaxima, using: &gerador) / max(fator, 1)
         return LookDoDia(pecas: pecas, ate: agora.addingTimeInterval(duracao))
+    }
+
+    /// Acrescenta a `pecas` até `n` peças, cada uma por peso entre as `candidatas` que combinam com todas as já
+    /// escolhidas; sem candidata, para.
+    private static func completar<G: RandomNumberGenerator>(
+        _ pecas: inout [Acessorio], ate n: Int, de candidatas: [(Acessorio, Int)], usando gerador: inout G
+    ) {
+        while pecas.count < n {
+            let possiveis = candidatas.filter { c in
+                !pecas.contains(c.0) && pecas.allSatisfy { RegrasDeEncaixe.combinam($0, c.0) }
+            }
+            guard let proxima = porPeso(possiveis, usando: &gerador) else { return }
+            pecas.append(proxima)
+        }
     }
 
     /// Sorteio por peso; nil se não há candidatos.

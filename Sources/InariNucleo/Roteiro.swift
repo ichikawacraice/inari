@@ -97,8 +97,32 @@ public enum CatalogoDeRoteiros {
         Roteiro("espiadinha", [.olhar(.esquerda, segundos: 1.2), .olhar(.direita, segundos: 1.0)], peso: 3, cooldown: 60),
         Roteiro("nuvens", [.olhar(.cima, segundos: 1.4)], peso: 2, cooldown: 60),
         Roteiro("de-canto", [.olhar(.baixoDireita, segundos: 1.0), .olhar(.cimaEsquerda, segundos: 0.8)], peso: 1, cooldown: 120),
+        Roteiro(
+            "olhar-em-volta",
+            [
+                .olhar(.esquerda, segundos: 0.9), .olhar(.baixoEsquerda, segundos: 0.7),
+                .olhar(.direita, segundos: 0.9), .olhar(.baixo, segundos: 0.6),
+            ],
+            peso: 3, cooldown: 90),
+        Roteiro(
+            "passinho-dir",
+            [
+                .vista(.tresQuartosDir, segundos: 0.9, passo: 0.18), .olhar(.baixoDireita, segundos: 1.2),
+                .olhar(.esquerda, segundos: 0.8), .vista(.tresQuartosEsq, segundos: 0.8, passo: 0),
+            ],
+            peso: 2, cooldown: 180),
+        Roteiro(
+            "passinho-esq",
+            [
+                .vista(.tresQuartosEsq, segundos: 0.9, passo: -0.18), .olhar(.baixoEsquerda, segundos: 1.2),
+                .olhar(.direita, segundos: 0.8), .vista(.tresQuartosDir, segundos: 0.8, passo: 0),
+            ],
+            peso: 2, cooldown: 180),
+        Roteiro(
+            "pensativa", [.efeito(.nuvem), .olhar(.cimaEsquerda, segundos: 1.4), .pose(.piscada)],
+            peso: 1, cooldown: 600),
         Roteiro("bocejo", [.pose(.bocejo)], peso: 1, cooldown: 300),
-        Roteiro("coceira", [.pose(.cocarOrelha)], peso: 1, cooldown: 180),
+        Roteiro("coceira", [.pose(.cocarOrelha)], peso: 2, cooldown: 180),
         Roteiro("farejar", [.pose(.farejar)], peso: 1, cooldown: 180),
         Roteiro("espiar", [.pose(.espiar)], peso: 1, cooldown: 180),
         Roteiro("notinha", [.pose(.lendoNotinha)], peso: 1, cooldown: 300),
