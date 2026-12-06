@@ -223,9 +223,10 @@ A aba "Perguntas" lista e responde as perguntas do kit `orquestracao` (INA-F36).
 | Responder | o mesmo, com o texto escrito em `resposta` |
 | Dispensar | `estado: "descartada"`, `atualizadoEm` |
 
-- Relê o arquivo antes de gravar: se já não estiver `aberta` (respondida pela página ou pela CLI), não grava e o cartão some na releitura, sem erro.
+- Relê o arquivo antes de gravar: se já não estiver `aberta` (respondida pela página ou pela CLI), não grava e o cartão sai da lista, sem erro.
 - Grava como o kit: arquivo temporário `<arquivo>.<pid>.tmp` + `rename`, JSON com 2 espaços e `\n` no fim, campos desconhecidos e a ordem das chaves preservados, permissões do original mantidas. Datas em ISO com milissegundos e `Z`.
-- Depois de decidir, o cartão fica 1 s com "Respondida" ou "Dispensada". A trava de clique de 500 ms vale aqui também.
+- Gravou: o cartão sai da lista na hora, sem esperar a releitura (INA-F76). Falhou: o cartão fica, com o aviso do erro no topo da aba. A trava de clique de 500 ms vale aqui também.
+- O campo de resposta aceita ⌘V, ⌘C, ⌘X, ⌘A, ⌘Z e ⇧⌘Z: o app é `.accessory`, sem barra de menus visível, e instala um `mainMenu` com o menu Editar só para dar rota a esses atalhos (vale para todo campo de texto do Inari).
 
 ### O que o Inari não faz
 

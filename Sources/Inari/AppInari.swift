@@ -16,6 +16,7 @@ struct AppInari {
         let delegado = AppDelegate()
         app.delegate = delegado
         app.setActivationPolicy(.accessory)
+        instalarMenuDeEdicao(em: app)
         app.run()
     }
 }
