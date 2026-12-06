@@ -409,7 +409,9 @@ final class ModeloDoApp {
         }
         if ajustes.avisarDonas { notificador.pedirPermissao() }
         sessoes.aoAvisar = { [weak self] avisos in
-            guard let self, self.ajustes.avisarDonas else { return }
+            guard let self else { return }
+            if avisos.contains(where: \.entregou) { self.humor.donaEntregou(em: Date()) }
+            guard self.ajustes.avisarDonas else { return }
             self.notificador.mostrar(avisos)
         }
         sessoes.iniciar()

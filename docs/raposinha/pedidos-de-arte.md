@@ -3,7 +3,7 @@
 Arte que falta para a raposinha viva (INA-F38). Cada pedido traz o nome do arquivo e o prompt pronto para colar no
 gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 e P5 a P7 na arte v1.6, junto com o fone v2 (todos em 04/12/2026); P8 a P14
 na arte v1.7 (06/12/2026, INA-F85); P15 a P18 na arte v1.8 (06/12/2026, INA-F92). Tudo já está no app; só
-`pr-mergeado`, `testes-falharam` e `entregando-presente` esperam gatilho (ver a bíblia). Nada aberto. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
+`pr-mergeado` e `testes-falharam` esperam gatilho (ver a bíblia). Nada aberto. Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
 
 ## Como devolver
 
@@ -462,7 +462,7 @@ Natal, então precisa de prioridade maior que 1).
   `.respondeu` → `pronto`, `.sessaoTravada` → `sessao-travada`…). PR integrado, CI falhou, pergunta nova/respondida,
   cota renovou e item entregue pedem sinais novos ligando `ModeloDoGitHub`, `PerguntasDoKit` e a retomada por cota ao
   humor. Feito na v1.8 (INA-F92), tabela na bíblia; sem gatilho ainda: PR integrado e CI que falhou (o leitor do GitHub
-  não percebe esses eventos) e item entregue (`humor.donaEntregou`, depende do aviso das donas).
+  não percebe esses eventos); item entregue usa o aviso das donas (INA-F91).
 - P18 (v1.8): `ouvindo-musica` substitui a pose do roteiro `musica`; `piscada` vira sequência; andar, arrasto e pouso
   são da raposinha solta (INA-F80) e dos passinhos. Feito na v1.8 (INA-F92), e o `boa-noite` substitui o bocejo
   quando ela pega no sono entre 22 h e 6 h.

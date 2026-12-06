@@ -52,6 +52,17 @@ import Testing
         #expect(r.avisos.map(\.titulo) == ["INA-F7 · 🔴 parada · Sem acesso ao banco"])
     }
 
+    /// A raposinha entrega um presente só quando o item foi entregue, inteiro ou em parte (INA-F92).
+    @Test func soEntregaMarcaEntregou() {
+        let desfechos = ["entregue", "parcial", "parado"]
+        let r = desfechos.map {
+            avisosDasDonas(itens: [item(desfecho: $0)], perguntas: [], marcador: marcador, agora: base).avisos.first?.entregou
+        }
+        #expect(r == [true, true, false])
+        let pergunta = avisosDasDonas(itens: [], perguntas: [pergunta(item: "F7")], marcador: marcador, agora: base)
+        #expect(pergunta.avisos.first?.entregou == false)
+    }
+
     @Test func perguntaComItemAvisa() {
         let r = avisosDasDonas(itens: [], perguntas: [pergunta(item: "INA-F7")], marcador: marcador, agora: base)
         #expect(r.avisos.map(\.titulo) == ["INA-F7 · 🟡 aguarda · INA-Q3 Qual cor?"])

@@ -281,10 +281,10 @@ e nos métodos do `HumorDaRaposinha`.
 | modo reunião liga | `shh` (toca mesmo quieta; depois ela fica quieta) |
 | piscadinha | `piscada` do kit (a antiga fica de reserva) |
 | raposinha solta arrastada (mais de 3 pt) / solta | `sendo-arrastada` (laço até soltar; acorda se dormia) / `pousando` |
+| uma dona entregou o item, inteiro ou em parte (aviso das donas, INA-F91; parado não conta) | `entregando-presente` |
 
 Com arte e sem gatilho ainda: `pr-mergeado` e `testes-falharam` (o leitor do GitHub só lê menção, revisão e autor;
-não percebe PR integrado nem CI que falhou) e `entregando-presente` (`humor.donaEntregou`, para quando o Inari souber
-que uma dona entregou o item).
+não percebe PR integrado nem CI que falhou).
 
 ## Palco: uma cena por aba (INA-F71)
 
