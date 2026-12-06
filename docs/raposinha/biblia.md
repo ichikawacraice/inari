@@ -35,8 +35,8 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
    olhar, coçar a orelha) preenche o resto.
 4. **Silêncio quando ninguém vê.** Ilha encoberta (tela cheia, outra Space, tela dormindo) ou "Reduzir movimento":
    nada se mexe. Com "Reduzir movimento" o look do dia aparece parado e a troca acontece sem cena.
-5. **Nunca flutua.** O acessório acompanha a cabeça em cada quadro; onde a cabeça some (escondida, de costas, de
-   perfil sem arte), ele some junto com um fade curto.
+5. **Nunca flutua.** O acessório acompanha a cabeça em cada quadro; onde a cabeça some (escondida), ele some junto
+   com um fade curto. De perfil e de costas cada peça tem a própria arte (desde a v1.8).
 6. **O que ela segura fica na frente.** Patas levantadas, teclado, coração, troféu, ampulheta e notinha passam por
    cima do acessório (INA-F75). Não há arte nem dado por pose: `FrenteDaPose` compara cada quadro das sequências do kit
    com o modelo (`olhar-centro`) alinhado pela âncora, abaixo da boca, e redesenha por cima do acessório o trecho de
@@ -45,14 +45,14 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
 
 ## Look do dia
 
-- **Encaixes.** Cada acessório ocupa um encaixe (74 peças desde a arte v1.7, INA-F85): **topo** (coroa, gorros, bonés,
+- **Encaixes.** Cada acessório ocupa um encaixe (85 peças desde a arte v1.8, INA-F92): **topo** (coroa, gorros, bonés,
   tiara, chapéus, orelhas de coelho, folha de kitsune, auréola, chifrinhos, capacete de obra, capelo, coroa de
-  flores…), **olhos** e rosto (óculos de todo tipo, máscaras, monóculo, tapa-olho, curativo e adesivos de coração na
+  flores, chapéu-panamá, gorro de programador, gorrinho de saci, bandana na testa…), **olhos** e rosto (óculos de todo tipo, máscaras, monóculo, tapa-olho, curativo e adesivos de coração na
   bochecha), **boca** (pirulito, palitinho de chocolate, língua de sogra, bolha de chiclete, bigode postiço, rosa,
-  trevo, dentinhos de vampiro; a peça fica parada sobre a boca e não acompanha bocejo nem fala), **ouvidos** (fone,
+  trevo, dentinhos de vampiro, nariz de palhaço; a peça fica parada sobre a boca e não acompanha bocejo nem fala), **ouvidos** (fone,
   fone de gatinho, protetor de orelha, headset, fone retrô), **orelha** (laço, flor, brinco, prendedores, pena, lápis,
-  folhinha, cerejas, sininho) e **pescoço** (cachecol, serpentina, lenço, gravatas, bandana, colares, babador, medalha,
-  capa de herói, crachá). Um look tem de 0 a 3 peças (`RegrasDeEncaixe.maximoDePecas`), nunca duas no mesmo encaixe.
+  folhinha, cerejas, sininho, cata-vento, laço verde e amarelo, joaninha, pulseira da amizade) e **pescoço** (cachecol, serpentina, lenço, gravatas, bandana, colares, babador, medalha,
+  capa de herói, crachá, colar de coração, coleira com plaquinha). Um look tem de 0 a 3 peças (`RegrasDeEncaixe.maximoDePecas`), nunca duas no mesmo encaixe.
 - **Incompatíveis** (`RegrasDeEncaixe.incompativeis`, medidas compondo a arte): ouvidos com topo (o arco do fone passa
   por cima da cabeça); gorro de Natal e gorro de dormir com a flor (o pompom cai em cima dela); fone de gatinho com o
   laço e com a flor (as orelhinhas de gato ocupam o lugar). O fone v2 (conchas grandes, desde a INA-F54) encosta
@@ -67,6 +67,10 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
   óculos (ele sobe até a zona dos olhos e some atrás da lente; retoque pedido). Combinam, mesmo encostando: fones com
   óculos (a concha cobre a haste), peças de orelha sobre o arco do fone ou a aba do gorro (como o laço) e peça de boca
   na frente do cachecol.
+- **Incompatíveis da v1.8** (INA-F92, mesmo critério): fone de gatinho com as quatro peças novas da orelha (cata-vento,
+  laço verde e amarelo, joaninha, pulseira da amizade), como com laço e flor; nariz de palhaço com óculos de disfarce
+  (que já tem nariz), óculos de realidade virtual e máscara de dormir (cobrem o nariz). Combinam: gorro de Natal e de
+  dormir com as peças novas da orelha (ficam ao lado do pompom), fones com elas e colar/coleira com peça de boca.
 - **Lojinha (INA-F79):** o look não é mais sorteado: vem da aba Lojinha. No **provador** o operador veste e tira peças
   (respeitando encaixes e o limite de peças); a escolha vale na hora. **Minhas roupas** é o armário
   (`~/Library/Application Support/Inari/lojinha.json`): guardar a roupa vestida a põe na lista, sem duplicar; tirar da
@@ -88,7 +92,11 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
   música): fica o desenhado, nunca dois fones. Fora dele vale o fone v2 (grandão) do look e da música; o roteiro
   `musica` curte a música com a dancinha, sob o fone v2. Quieta (modo reunião), a tela mostra o repouso e a peça do look
   volta. A regra mora em `Reacao.encaixesDesenhados` e `HumorDaRaposinha.pecasNaTela`.
-- **Dormindo,** usa só o gorro de dormir, seja qual for o look; ao acordar volta o do dia.
+  Desde a arte v1.8 (INA-F92) a música (roteiro `musica` e base com música) usa o laço `ouvindo-musica`, que também
+  traz o fone desenhado: enquanto ele toca, a peça de ouvidos do look não é composta. O `boa-noite` traz o gorro de
+  dormir desenhado: enquanto ele toca, a peça de topo não é composta.
+- **Dormindo,** usa só o gorro de dormir, seja qual for o look; ao acordar volta o do dia. Pega no sono com o
+  bocejo de dia e, das 22 h às 6 h, com o `boa-noite` (INA-F92).
 - **Em todas as animações:** a cabeça é medida em cada quadro pelos olhos (posição, escala e giro); de olho fechado,
   pelo nariz. As peças do look são compostas numa imagem só, de baixo para cima: pescoço, boca, olhos, ouvidos,
   topo, orelha. Arte nova entra ancorada sem configuração.
@@ -107,9 +115,22 @@ calculada para cada ano. Quando duas valem no mesmo dia, vence a de maior priori
 | Páscoa | Domingo de Ramos ao Domingo de Páscoa (Páscoa − 7 a 0) | 2 | orelhas de coelho | — |
 | Festa Junina | junho inteiro | 1 | chapéu de palha | lenço xadrez |
 | Dia dos Namorados | 12 de junho | 3 | óculos de coração | chapéu de palha, lenço xadrez |
+| Dia das Mães | 2º domingo de maio | 3 | colar de coração | flor |
+| Dia dos Pais | 2º domingo de agosto | 3 | chapéu-panamá | gravata |
+| Dia das Crianças | 12 de outubro | 3 | cata-vento na orelha | boné de hélice |
+| Independência | 7 de setembro | 3 | laço verde e amarelo | — |
+| Dia do Programador | 256º dia do ano (13/9; 12/9 em ano bissexto) | 3 | gorro de programador | óculos |
+| Dia do Folclore | 22 de agosto | 3 | gorrinho de saci | — |
+| Dia da Mentira | 1º de abril | 3 | nariz de palhaço | — |
+| Primavera | 22 a 30 de setembro | 1 | joaninha na orelha | coroa de flores |
+| Dia dos Animais | 4 de outubro | 3 | coleira com plaquinha | — |
+| Dia do Rock | 13 de julho | 3 | bandana na testa | óculos escuros |
+| Dia do Amigo | 20 de julho | 3 | pulseira da amizade | — |
 
 As peças do pedido de arte P7 (óculos de Ano-Novo, máscara, serpentina, orelhas de coelho, chapéu de palha, lenço
-xadrez, óculos de coração) entram sozinhas quando o PNG chegar ao kit.
+xadrez, óculos de coração) entram sozinhas quando o PNG chegar ao kit. As onze datas de baixo vieram com a arte v1.8
+(P16, INA-F92): dia único vale 3 e vence o mês do Halloween, a Páscoa e o Natal. Ano-Novo e Independência têm o
+roteiro `fogos`; o Dia das Crianças, o `baloes`.
 
 **Ver uma data na ilha:** `INARI_DATA_DA_RAPOSINHA=2026-12-15 open Inari.app` faz a Lojinha achar que hoje é
 esse dia (a hora segue a real) e destacar a data. Some com `INARI_RELOGIO_DA_RAPOSINHA=20` para trocar de look
@@ -117,7 +138,7 @@ em minutos.
 
 ### Acrescentar uma data
 
-1. Uma linha em `CalendarioDeDatas.todas`: `id`, nome, prioridade, período (`.mes`, `.dias` ou `.pascoa`), peças da
+1. Uma linha em `CalendarioDeDatas.todas`: `id`, nome, prioridade, período (`.mes`, `.dias`, `.pascoa`, `.domingo(mes:ordem:)` ou `.diaDoAno`), peças da
    data e extras.
 2. Peça nova? Siga "Acrescentar um acessório" abaixo e peça a arte em `pedidos-de-arte.md`.
 3. Um teste em `CalendarioDeDatasTests` com o primeiro e o último dia e o dia seguinte; `swift test --filter
@@ -128,10 +149,12 @@ em minutos.
 - **Olhares** (9 direções, `kit/modelo/olhar-*.png`): o rosto acompanha o olhar. Batida `olhar(direção, segundos)`.
 - **Vistas** (frente, ¾ esq/dir, perfil esq/dir, costas): batida `vista(vista, segundos, passo)`; `passo` anda uma
   fração da largura para o lado, com mola.
-- **Acessório em cada vista:** desde a arte v1.6 (INA-F54) os catorze acessórios do dia têm arte de perfil esquerdo,
-  perfil direito e costas; aparecem parados sobre a vista, sem *puf*. As sete peças das datas comemorativas e as 53 da
-  v1.7 têm apenas a frente (o ¾ usa a frente; as vistas vêm na P15 do v1.8): de perfil ou de costas a peça some com um
-  fade curto, e o diretor não sorteia a `voltinha` com uma delas no look.
+- **Acessório em cada vista:** desde a arte v1.8 (INA-F92) toda peça tem arte de perfil esquerdo, perfil direito e
+  costas (o ¾ usa a frente); aparece parada sobre a vista, sem *puf*. Onde a peça fica escondida naquele ângulo, o PNG
+  é transparente de propósito (monóculo e curativo de perfil direito e de costas; adesivos, palitinho, bigode, trevo,
+  dentinhos e nariz de palhaço de costas). A `voltinha` vale com qualquer look.
+- **Andar:** passo com deslocamento no sentido da vista ¾ (`passinho-*`, `passeio`) toca o laço `andando-dir` ou
+  `andando-esq` do kit enquanto ela anda (INA-F92); com "Reduzir movimento", nada anda.
 - O corpo vivo (F18) continua por baixo de tudo: respira, balança e inclina para o mouse.
 
 ## Efeitos
@@ -141,7 +164,8 @@ Aparecem perto da cabeça e somem sozinhos (2,2 s): **lâmpada** (acende piscand
 desde a arte v1.5, **notas musicais** (sobem como o coração), **xícara de café**, **flocos de neve**, **borboleta**,
 **arco-íris** e **brilho de ideia** (pisca como as estrelinhas) e, desde a arte v1.7, **bolhas de sabão** e **chuva
 de corações** (sobem como o coração), **pétalas de sakura**, **folhas de outono**, **estrela cadente**, **reticências**,
-**bolha de sono** (no nariz) e **lua crescente**. Não bloqueiam a batida seguinte. O pivô de cada um (centro da caixa
+**bolha de sono** (no nariz) e **lua crescente** e, desde a arte v1.8, **fogos de artifício** e **balões** (sobem
+como o coração). Não bloqueiam a batida seguinte. O pivô de cada um (centro da caixa
 alfa do PNG) mora em `CorpoVivoView.pivos`.
 
 ## Roteiros
@@ -156,7 +180,7 @@ noite 22–6 h, escuro 18–6 h; primavera setembro a novembro e outono março a
 (nenhuma peça de boca: quem come, bebe, sopra, beija, assobia ou mostra a língua não sai de pirulito na boca) e **rosto
 livre** (nem olhos nem boca: o `disfarce` desenha os óculos de disfarce na arte); com acessório, sem acessório na
 cabeça, de fone (headset e fone retrô contam; protetor de orelha não), sem fone, de frio (gorros, gorro de pompom,
-protetor de orelha, cachecol), todas as vistas, troca pendente.
+protetor de orelha, cachecol), todas as vistas, troca pendente, **em data** (`emData`: alguma das datas do calendário vale hoje).
 
 | Roteiro | O que acontece | Raridade |
 |---|---|---|
@@ -175,10 +199,10 @@ protetor de orelha, cachecol), todas as vistas, troca pendente.
 | curiosa | olha para o alto, interrogação, inclina a cabeça | rara |
 | ue | exclamação e cara de surpresa | rara |
 | passeio | vira ¾ e dá um passinho para um lado, depois para o outro | rara |
-| musica | põe o fone, notas musicais, dancinha curtindo a música, tira o fone | rara (topo e ouvidos livres) |
+| musica | põe o fone, notas musicais, curte a música no laço `ouvindo-musica` (fone desenhado), tira o fone | rara (topo e ouvidos livres) |
 | musica-de-fone | já de fone, notas musicais e dancinha | rara (de fone ou de fone de gatinho) |
 | vaidosa | admira o próprio acessório (rubor), solta um coração e pisca | rara (com acessório) |
-| voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica (sem peça de data comemorativa no look) |
+| voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica |
 | festa | confete e comemoração sem motivo | épica |
 | rainha | põe a coroa, estrelinhas, pisca, tira | épica (topo e ouvidos livres) |
 | espreguicar | estica as patinhas para cima e boceja | comum |
@@ -210,12 +234,14 @@ protetor de orelha, cachecol), todas as vistas, troca pendente.
 | ukulele | notas musicais e dedilha o ukulele | rara |
 | atchim | espirra e se assusta com o próprio espirro | comum |
 | sakura, outono | olha para cima, pétalas de cerejeira (primavera) ou folhas de outono (outono), pisca | rara |
+| fogos | olha para cima, fogos de artifício e comemoração | comum (Ano-Novo e Independência) |
+| baloes | balões e pulinho | comum (Dia das Crianças) |
 
 ### Dançando com a música (base, não roteiro)
 
 Com música tocando em qualquer app (INA-F53), a base vira `.dancarComMusica`: fone na cabeça (o look já de fone fica
-como está) e a sequência `dancinha` em laço, 8 quadros de 160 ms (12,8 s por volta, ritmo fixo: o sistema não diz o
-BPM), com notas musicais ao entrar e a cada volta. Prioridade: ampulheta > ouvindo > **música** > digitando > triste >
+como está) e o laço `ouvindo-musica` (arte v1.8, 1,38 s por volta, em ciclos de 12,8 s, ritmo fixo: o sistema não
+diz o BPM; o fone vem desenhado), com notas musicais ao entrar e a cada volta. Prioridade: ampulheta > ouvindo > **música** > digitando > triste >
 repouso. Pausada há 10 s, ela tira o fone e volta ao repouso. Aviso e reação passam na frente como sempre; a regra 4
 (silêncio quando ninguém vê) vale também aqui.
 
@@ -233,9 +259,32 @@ repouso. Pausada há 10 s, ela tira o fone e volta ao repouso. Aviso e reação 
    sozinho na Lojinha (sem peso de sorteio, que não existe mais) e, se for de data, ganha lugar em
    `CalendarioDeDatas`. Componha com as peças dos outros encaixes sobre o modelo: ficou errado na tela (uma peça em
    cima da outra onde não faria sentido), acrescente o par em `RegrasDeEncaixe.incompativeis`; só encostar não basta.
-   Se tiver arte de perfil e costas (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`), entra também em
-   `temTodasAsVistas`.
+   Toda peça precisa da arte de perfil e costas (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`; PNG
+   transparente onde ela some): o teste `todaPecaTemAsQuatroVistas` cobra.
 3. `scripts/importar-modelo-do-kit.sh <pasta-do-kit>` reduz e copia para `kit/acessorios/`.
+
+## Reações a eventos do app (arte v1.8, INA-F92)
+
+Cada evento toca a sua sequência do kit uma vez e volta à base. A fiação mora em `Sources/Inari/ReacoesAosEventos.swift`
+e nos métodos do `HumorDaRaposinha`.
+
+| Evento | Cena |
+|---|---|
+| aviso de permissão, pergunta ou pedido no app | `falando-com-voce` |
+| resposta dada pelo Inari | `pronto` |
+| sessão travada | `sessao-travada` (turno que falhou segue com o susto) |
+| cota da conta ativa passa de 90 % | `cota-acabando`, depois a base triste; também na abertura do app, se já estiver acima |
+| parada por cota do Claude (`StopFailure` `rate_limit`) | `cota-acabou`, mesmo com a retomada desligada |
+| a retomada mandou ao menos uma sessão continuar | `cota-renovou` |
+| pergunta aberta nova no kit (não na primeira leitura) | `pergunta-nova` |
+| pergunta respondida ou recomendação aceita pelo Inari (dispensar não conta) | `pergunta-respondida` |
+| modo reunião liga | `shh` (toca mesmo quieta; depois ela fica quieta) |
+| piscadinha | `piscada` do kit (a antiga fica de reserva) |
+| raposinha solta arrastada (mais de 3 pt) / solta | `sendo-arrastada` (laço até soltar; acorda se dormia) / `pousando` |
+
+Com arte e sem gatilho ainda: `pr-mergeado` e `testes-falharam` (o leitor do GitHub só lê menção, revisão e autor;
+não percebe PR integrado nem CI que falhou) e `entregando-presente` (`humor.donaEntregou`, para quando o Inari souber
+que uma dona entregou o item).
 
 ## Palco: uma cena por aba (INA-F71)
 
