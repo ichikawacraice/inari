@@ -51,3 +51,12 @@ vista nas datas comemorativas e que combine acessórios (gorro com óculos), nun
 - Data nova = uma linha em `CalendarioDeDatas.todas`.
 - O diretor passa a raciocinar sobre o conjunto de peças (música e rainha exigem topo e ouvidos livres).
 - Uma versão anterior do app que abra o `raposinha.json` novo não o entende e sorteia outro look; nada se perde.
+
+## Atualização (INA-F78, 05/12/2026)
+
+- Encaixe novo **boca**, desenhado logo acima do pescoço: pescoço, boca, olhos, ouvidos, topo, orelha. Ainda sem peça;
+  a arte entra pelo pedido da INA-F77.
+- Um look tem de **0 a 3** peças (`RegrasDeEncaixe.maximoDePecas`). O sorteio escolhe primeiro quantas, favorecendo
+  poucas (dia comum 30/40/20/10 % para 0/1/2/3; data 50/35/15 % para 1/2/3), e depois cada peça entre as que combinam
+  com todas as já escolhidas. As regras de par (`combinam`) valem para cada par do trio.
+- A F78 é dona da lista de encaixes; a lojinha (INA-F79) e os pedidos de arte (INA-F77) a consomem.

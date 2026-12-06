@@ -1,6 +1,6 @@
 # Raposinha viva: auditoria, humor sem motivo, encaixe boca, 0–3 peças, coração no clique e movimento (INA-F78) — plano
 
-> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [ ]`).
+> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [x]`).
 
 Desenho: dispensado — o brief do item já decide o quê (encaixe boca, limite 0–3 favorecendo poucas, clique toca o
 coração, movimentos de vida no diretor, humor só com motivo); as escolhas finas estão em "Decisões assumidas".
@@ -87,7 +87,7 @@ Kit: 35 sequências, 9 olhares, 6 vistas, 88 PNGs em `kit/acessorios/`.
   `GuardaRoupa.pesosDaQuantidadeNaData: [(Int, Int)] = [(1, 10), (2, 7), (3, 3)]`. Somem `chanceDeSegundaPeca` e
   `chanceDeSegundaPecaNaData`.
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `encaixeDeCadaAcessorio`: `Encaixe.allCases == [.pescoco, .boca, .olhos, .ouvidos, .topo, .orelha]`.
   - `regrasDeEncaixe` (linha ~264): `valido([.oculos, .coroa, .laco])` agora **true**; `!valido([.oculos, .coroa, .laco, .cachecol])`.
   - `quantidadeFavorecePoucas`: 3000 sorteios em 2026-03-10 14:00 (sem data), `atual: nil`, todas disponíveis, fator 1,
@@ -97,8 +97,8 @@ Kit: 35 sequências, 9 olhares, 6 vistas, 88 PNGs em `kit/acessorios/`.
   - `naDataAte3ComAPecaDaData`: 1000 sorteios em 2026-12-15 (Natal): todo look tem `.gorroDeNatal`, contagem 1...3, e
     aparecem looks de 1, 2 e 3.
   - Ajuste os testes antigos que contavam "duas peças" (linhas ~149 e ~182) para "mais de uma".
-- [ ] **Passo 2: ver falhar** — `swift test --filter GuardaRoupaTests` → FAIL (`boca` não existe).
-- [ ] **Passo 3: implementar**
+- [x] **Passo 2: ver falhar** — `swift test --filter GuardaRoupaTests` → FAIL (`boca` não existe).
+- [x] **Passo 3: implementar**
   - `Encaixe`: `case pescoco, boca, olhos, ouvidos, topo, orelha` (doc: a ordem é a de desenho).
   - `valido`: `pecas.count <= maximoDePecas`.
   - `sortear`: sorteia a quantidade `n` por peso; sem data, tira o 0 se `atual` existe e está vazio; com data, tira o 1
@@ -106,8 +106,8 @@ Kit: 35 sequências, 9 olhares, 6 vistas, 88 PNGs em `kit/acessorios/`.
     de `atual`; cada seguinte por peso entre as do pool (com os extras da data a peso 4, como hoje) que combinam com
     **todas** as já escolhidas e não estão em `atual`. Faltou candidata: para com menos peças. A peça da data é a
     principal, como hoje. Atualize o comentário de doc do `sortear`.
-- [ ] **Passo 4: ver passar** — `swift test --filter "GuardaRoupaTests|ArteDoLookTests|CalendarioDeDatasTests"` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: encaixe boca e look de 0 a 3 peças, mais vezes poucas (INA-F78)`
+- [x] **Passo 4: ver passar** — `swift test --filter "GuardaRoupaTests|ArteDoLookTests|CalendarioDeDatasTests"` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: encaixe boca e look de 0 a 3 peças, mais vezes poucas (INA-F78)`
 
 ### Tarefa 2: triste só com a cota perto de verdade
 
@@ -123,18 +123,18 @@ Kit: 35 sequências, 9 olhares, 6 vistas, 88 PNGs em `kit/acessorios/`.
 - Produz: `public func cotaPertoDoFim(_ linhas: [LinhaDeConta]) -> Bool` — a linha ativa do produto `.claude` tem
   `maiorCota.uso >= VigiaDeCotas.limiar`; sem linha ativa ou sem uso, `false`.
 
-- [ ] **Passo 1: testes que falham** (suite `ApresentacaoDeContasTests`, monte `LinhaDeConta` direto)
+- [x] **Passo 1: testes que falham** (suite `ApresentacaoDeContasTests`, monte `LinhaDeConta` direto)
   - `erroDeLeituraNaoEntristece`: ativa com `semLeitura: true`, `usoSemana: 61` → `false` (o caso medido).
   - `semLeituraNenhumaNaoEntristece`: ativa `semLeitura: true`, usos nil → `false`.
   - `ativaEm90Entristece`: ativa `usoSemana: 90` → `true`; `usoCincoHoras: 95` → `true`; com `semLeitura: true` e
     `usoSemana: 95` → `true`.
   - `outraContaCheiaNaoEntristece`: inativa `usoSemana: 100`, ativa `usoSemana: 10` → `false`.
   - `codexNaoConta`: ativa do `.codex` com 100 e ativa do Claude com 10 → `false`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter ApresentacaoDeContasTests` → FAIL (função não existe).
-- [ ] **Passo 3: implementar** `cotaPertoDoFim`; `ModeloDeContas.cotaPerto` passa a ser `cotaPertoDoFim(linhas)`, com doc
+- [x] **Passo 2: ver falhar** — `swift test --filter ApresentacaoDeContasTests` → FAIL (função não existe).
+- [x] **Passo 3: implementar** `cotaPertoDoFim`; `ModeloDeContas.cotaPerto` passa a ser `cotaPertoDoFim(linhas)`, com doc
   "Conta ativa do Claude com o último uso bom em 90 % ou mais; erro de leitura não conta (INA-F78)".
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `fix: raposinha fica triste só com a cota perto do fim, não com leitura falhando (INA-F78)`
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 5: commit** — `fix: raposinha fica triste só com a cota perto do fim, não com leitura falhando (INA-F78)`
 
 ### Tarefa 3: o clique abraça o coração
 
@@ -148,18 +148,18 @@ Kit: 35 sequências, 9 olhares, 6 vistas, 88 PNGs em `kit/acessorios/`.
 - Produz: `Reacao.gestosDeCarinho == [.abracarCoracao, .carinho, .comemoracao, .acenarOi, .comemorarComTrofeu]`;
   `Reacao.pesoDoAbracoNoClique = 3`.
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `gestosDeCarinhoSaoOsProntos`: a lista acima.
   - `cliqueAbracaOCoracaoNaMaiorParte`: 200 cliques espaçados 13 s (sem birra), `GeradorFixo`: `.abracarCoracao` em
     ≥ 30 % e nunca dois gestos iguais seguidos.
   - `abracoSoltaCoracao`: depois de um clique que tocou `.abracarCoracao`, `h.efeito?.efeito == .coracao`; o número do
     efeito sobe a cada abraço.
   - O teste existente que exige `Set(gestos) == Set(gestosDeCarinho)` continua passando.
-- [ ] **Passo 2: ver falhar** — `swift test --filter ReacaoTests` → FAIL.
-- [ ] **Passo 3: implementar** — sorteio por peso (abraço 3, os outros 1) sem o último gesto; se saiu o abraço,
+- [x] **Passo 2: ver falhar** — `swift test --filter ReacaoTests` → FAIL.
+- [x] **Passo 3: implementar** — sorteio por peso (abraço 3, os outros 1) sem o último gesto; se saiu o abraço,
   `dispararEfeito(.coracao)` depois de `tocar`.
-- [ ] **Passo 4: ver passar** — `swift test --filter "ReacaoTests|HumorComMusicaTests|HumorComRoteiroTests"` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: clique na raposinha abraça o coração (INA-F78)`
+- [x] **Passo 4: ver passar** — `swift test --filter "ReacaoTests|HumorComMusicaTests|HumorComRoteiroTests"` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: clique na raposinha abraça o coração (INA-F78)`
 
 ### Tarefa 4: roteiros de vida
 
@@ -177,15 +177,15 @@ Kit: 35 sequências, 9 olhares, 6 vistas, 88 PNGs em `kit/acessorios/`.
   - `pensativa`: `.efeito(.nuvem)`, `.olhar(.cimaEsquerda, 1.4)`, `.pose(.piscada)`; peso 1, cooldown 600.
   - `coceira`: peso 1 → 2 (a única pose que mexe nas orelhas).
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `todoEfeitoTemRoteiro`: cada `Efeito.allCases` aparece em alguma batida `.efeito` do catálogo.
   - `todoOlharDeLadoTemRoteiro`: cada `Olhar.allCases` menos `.centro` aparece em alguma batida `.olhar`.
   - `seMexeParaOLadoTodaHora`: diretor com `GeradorFixo(semente: 7)`, contexto a cada 12 s por 1 h (300 escolhas, hora 14,
     sem peças): ao menos 4 roteiros com alguma batida `.vista` de `passo != 0`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter DiretorDaRaposinhaTests` → FAIL.
-- [ ] **Passo 3: implementar** os roteiros acima no catálogo.
-- [ ] **Passo 4: ver passar** — `swift test --filter "DiretorDaRaposinhaTests|HumorComRoteiroTests"` + `swift build` → PASS.
-- [ ] **Passo 5: commit** — `feat: raposinha olha em volta e dá passinhos para o lado (INA-F78)`
+- [x] **Passo 2: ver falhar** — `swift test --filter DiretorDaRaposinhaTests` → FAIL.
+- [x] **Passo 3: implementar** os roteiros acima no catálogo.
+- [x] **Passo 4: ver passar** — `swift test --filter "DiretorDaRaposinhaTests|HumorComRoteiroTests"` + `swift build` → PASS.
+- [x] **Passo 5: commit** — `feat: raposinha olha em volta e dá passinhos para o lado (INA-F78)`
 
 ### Tarefa 5: bíblia e ADR
 
@@ -196,8 +196,8 @@ Kit: 35 sequências, 9 olhares, 6 vistas, 88 PNGs em `kit/acessorios/`.
   ≥ 90 %; Roteiros: tabela com os novos e coceira; clique abraça o coração; ordem de desenho com boca)
 - Mudar: `docs/adr/2026-12-04-encaixes-e-datas-da-raposinha.md` (seção "Atualização (INA-F78)": boca e até 3 peças)
 
-- [ ] **Passo 1:** editar os dois textos.
-- [ ] **Passo 2: commit** — `docs: bíblia e ADR com boca, 0–3 peças e humor (INA-F78)`
+- [x] **Passo 1:** editar os dois textos.
+- [x] **Passo 2: commit** — `docs: bíblia e ADR com boca, 0–3 peças e humor (INA-F78)`
 
 ## Ondas
 
@@ -207,3 +207,16 @@ Kit: 35 sequências, 9 olhares, 6 vistas, 88 PNGs em `kit/acessorios/`.
 ## Fora do escopo (seguimento)
 - Arte de orelhas que mexem sozinhas e peças de boca: pedido à F77.
 - Tirar as reações sem gatilho (`.falando`, `.olharDeLado`, `.olharPraCima`).
+
+## Andamento
+
+- Pré-voo: sem interfaces compartilhadas entre as tarefas 1–4.
+- Tarefa 1: feita (onda 1, commit 007ff50, filtro GuardaRoupa/ArteDoLook/Calendario → verde; frações medidas 0,30/0,40/0,23/0,08)
+- Tarefa 2: feita (onda 1, commit 5221c01, CotaPertoDoFimTests → verde; vermelho visto: `cotaPertoDoFim` não existia)
+- Tarefa 3: feita (onda 1, commit 9bbb150, Reacao/HumorCom* → verde; abraço em 31 % dos cliques)
+- Tarefa 4: feita (onda 1, commit 6172514, Diretor/HumorComRoteiro → verde; catálogo 33 → 37)
+- Decisão: abraço no clique sai em ~1/3, não ~43 % — o sorteio exclui o último gesto (cadeia: após outro gesto 3/6, após abraço 0) — custo: nenhum, piso do teste 30 %.
+- Decisão: o teste de movimento conta as vezes que ela anda (≥ 8 por hora), não ids distintos — o plano dizia "4 roteiros", ambíguo — custo: nenhum.
+- Decisão: no dia comum, nenhuma das peças (não só a primeira) repete o look que sai — coerente com a bíblia — custo: looks de 3 um pouco mais raros logo após um look de 3.
+- Tarefa 5: feita (onda 2, ver commit de docs)
+- Verificação da onda: 241 testes (12 suítes da raposinha, contas e kit) verdes; `swift build` → Build complete.
