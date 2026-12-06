@@ -171,8 +171,7 @@ final class ModeloDeRetomada {
     }
 
     private func ler() -> EstadoDaRetomada {
-        guard let dados = try? Data(contentsOf: arquivo) else { return EstadoDaRetomada() }
-        return EstadoDaRetomada.decodificar(dados) ?? EstadoDaRetomada()
+        EstadoDaRetomada.carregar(arquivo)
     }
 
     /// Temporário 0600 + `rename`. Erro de gravação é ignorado: a lista segue na memória.
