@@ -92,6 +92,6 @@ private struct RaposinhaSoltaView: View {
             .allowsHitTesting(false)
             .frame(width: JanelaDaRaposinha.lado, height: JanelaDaRaposinha.lado)
             .padding(JanelaDaRaposinha.folga)
-            .accessibilityLabel(tr("Raposinha", "Little fox"))
+            .accessibilityHidden(true)
     }
 }

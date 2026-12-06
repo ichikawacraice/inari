@@ -303,7 +303,8 @@ struct AgendaView: View {
     }
 
     private func linhaDoPedido(_ p: PedidoAgendado) -> some View {
-        HStack(spacing: 8) {
+        let primeiraLinha = String(p.texto.split(separator: "\n", omittingEmptySubsequences: true).first ?? "")
+        return HStack(spacing: 8) {
             Text(Self.hhmm(p.quando.alvo)).font(.system(size: 13, weight: .bold)).foregroundStyle(Paleta.texto)
                 .frame(width: 44, alignment: .trailing)
             ZStack {
@@ -313,7 +314,7 @@ struct AgendaView: View {
             .frame(width: 9)
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(String(p.texto.split(separator: "\n", omittingEmptySubsequences: true).first ?? ""))
+                    Text(primeiraLinha)
                         .font(.system(size: 12)).foregroundStyle(Paleta.texto).lineLimit(1).truncationMode(.tail)
                     Text("→ " + p.destino.nome)
                         .font(.system(size: 11)).foregroundStyle(Paleta.secundario).lineLimit(1).truncationMode(.tail)
@@ -329,7 +330,7 @@ struct AgendaView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tr("Cancelar pedido", "Cancel request"))
+                .accessibilityLabel(tr("Cancelar pedido para \(p.destino.nome): \(primeiraLinha)", "Cancel request to \(p.destino.nome): \(primeiraLinha)"))
             }
             .padding(.leading, 12)
             .padding(.trailing, 4)

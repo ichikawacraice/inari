@@ -209,7 +209,7 @@ struct RaposinhaView: View {
             return
         }
         // Qualquer outra reação devolve o passo das vistas ao centro, com a mesma mola.
-        if passoDaVista != 0 { withAnimation(Self.molaDaVista) { passoDaVista = 0 } }
+        if passoDaVista != 0 { withAnimation(reduzirMovimento ? nil : Self.molaDaVista) { passoDaVista = 0 } }
         if let movimento = reacao.movimento, !parado {
             if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) {
                 if let primeiro = aberta.quadros.proximo()?.imagem {
@@ -315,7 +315,7 @@ struct RaposinhaView: View {
     }
 }
 
-/// Identifica a task do toque: muda com o toque do humor e com o modo reunião.
+/// Identifica a task do toque: muda com o toque do humor, com o modo reunião e com Reduzir movimento.
 private struct IdDoToque: Hashable {
     let toque: HumorDaRaposinha.Toque
     let quieta: Bool

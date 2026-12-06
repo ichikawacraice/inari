@@ -33,6 +33,7 @@ struct IconeDaRaposinhaView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: aoTocar)
+        .accessibilityAction { aoTocar() }
         .accessibilityLabel(tr("Abrir a ilha", "Open the island"))
         .accessibilityAddTraits(.isButton)
     }

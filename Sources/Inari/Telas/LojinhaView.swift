@@ -110,6 +110,7 @@ struct LojinhaView: View {
 
     private func botaoDaRoupa(_ roupa: Roupa) -> some View {
         let veste = Roupa(pecas: vestido) == roupa
+        let nomes = roupa.pecas.map(\.nomeNaLojinha).joined(separator: ", ")
         return Button { modelo.vestirNaLojinha(roupa.pecas) } label: {
             miniatura(roupa.pecas, lado: Self.ladoDaRoupa)
                 .overlay(
@@ -122,13 +123,15 @@ struct LojinhaView: View {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 14))
                     .foregroundStyle(Paleta.texto, Paleta.preto)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .offset(x: 5, y: -5)
-            .accessibilityLabel(tr("Tirar da lista", "Remove from list"))
+            .offset(x: 10, y: -10)
+            .accessibilityLabel(tr("Tirar da lista: \(nomes)", "Remove from list: \(nomes)"))
             .help(tr("Tirar da lista", "Remove from list"))
         }
-        .help(roupa.pecas.map(\.nomeNaLojinha).joined(separator: ", "))
+        .help(nomes)
         .accessibilityLabel(roupa.pecas.map(\.nomeNaLojinha).joined(separator: ", "))
         .accessibilityAddTraits(veste ? .isSelected : [])
     }

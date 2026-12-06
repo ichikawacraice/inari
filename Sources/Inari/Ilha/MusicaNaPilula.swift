@@ -43,6 +43,7 @@ struct LetreiroDeMusica: View {
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture(perform: aoTocar)
+        .accessibilityAction { aoTocar() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Tocando: \(musica.texto)", "Playing: \(musica.texto)"))
         .accessibilityAddTraits(.isButton)
@@ -130,6 +131,7 @@ struct BarrinhasDeMusica: View {
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture(perform: aoTocar)
+        .accessibilityAction { aoTocar() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Tocando: \(texto)", "Playing: \(texto)"))
         .accessibilityAddTraits(.isButton)

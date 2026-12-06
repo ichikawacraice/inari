@@ -148,6 +148,7 @@ struct IlhaView: View {
             .animation(reduzirMovimento ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: aberta)
             .accessibilityLabel(aberta ? tr("Raposinha", "Little fox") : tr("Abrir a ilha", "Open the island"))
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { if aberta { modelo.humor.clique(em: Date()) } else { aoAlternar() } }
     }
 
     /// Mesmo lado e lugar da raposinha da pílula; some ao abrir, como o resto da pílula.
@@ -595,6 +596,7 @@ struct DireitaDaPilula: View {
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: aoTocarNosAlertas)
+                    .accessibilityAction { aoTocarNosAlertas() }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(titulo.map { tr("\(avisos) esperando: \($0)", "\(avisos) waiting: \($0)") } ?? tr("\(avisos) esperando", "\(avisos) waiting"))
                     .accessibilityAddTraits(.isButton)
@@ -606,6 +608,7 @@ struct DireitaDaPilula: View {
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: aoTocarNasPerguntas)
+                    .accessibilityAction { aoTocarNasPerguntas() }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(tr("Abre a aba Perguntas", "Opens the Questions tab"))
             }
@@ -621,6 +624,7 @@ struct DireitaDaPilula: View {
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: aoTocarNoUso)
+                    .accessibilityAction { aoTocarNoUso() }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel(tr("Uso do computador: \(texto)", "Computer usage: \(texto)"))
                     .accessibilityHint(tr("Abre a aba Uso", "Opens the Usage tab"))
@@ -631,6 +635,7 @@ struct DireitaDaPilula: View {
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: aoTocarNaCota)
+                    .accessibilityAction { aoTocarNaCota() }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(tr("Abre a aba Contas", "Opens the Accounts tab"))
             }
@@ -713,7 +718,7 @@ private struct AnelDeCota: View {
         }
         .help(cota.dica)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("Cota da conta em uso: \(cota.texto ?? "sem leitura")\(cota.parada ? ", leitura parada" : "")", "Quota of the account in use: \(cota.texto ?? "no reading")\(cota.parada ? ", reading stopped" : "")"))
+        .accessibilityLabel(tr("Cota da conta em uso: \(cota.texto ?? "sem leitura")\(cota.parada ? ", leitura parada" : "")\(cota.noLimite && !cota.parada ? ", no limite" : "")", "Quota of the account in use: \(cota.texto ?? "no reading")\(cota.parada ? ", reading stopped" : "")\(cota.noLimite && !cota.parada ? ", at the limit" : "")"))
     }
 }
 
