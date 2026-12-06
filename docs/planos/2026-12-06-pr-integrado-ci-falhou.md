@@ -131,3 +131,4 @@ nessa ordem, cada um no máximo uma vez.
 - Decisão: Tarefa 2 e a ligação/docs da Tarefa 3 feitas pela coordenadora (poucas linhas); Tarefa 1 pelo executor — mandar custava mais que fazer.
 - Decisão: no laço, os PRs só são lidos quando a leitura das notificações respondeu (`.novidades`/`.semMudanca`); `semGh`/`deslogado`/desligar esquecem o retrato — sem `gh` ou sem login não faz sentido a segunda chamada.
 - Medido (06/12): a consulta real pelo `gh` devolve 30 abertos e 10 integrados; os 30 abertos estão em repositórios sem CI (`statusCheckRollup` nulo) e o PR #106 do inari tem 0 checks. Logo, hoje "CI falhou" só toca em repositório com CI; "PR integrado" toca nos merges do inari.
+- Autorrevisão: limpa. Ressalva: o vermelho da Tarefa 2 não foi visto (implementei antes de rodar, para não quebrar a compilação do executor em paralelo); o teste falharia por membro inexistente.
