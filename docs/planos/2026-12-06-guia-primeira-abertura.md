@@ -79,15 +79,15 @@ Passo já satisfeito ganha ✓ no indicador. "Pular guia" em todo passo.
   - `public enum PassoDoGuia: Int, CaseIterable, Sendable { case boasVindas, hooks, permissoes, basico, pronto }` com `var proximo: PassoDoGuia?`, `var anterior: PassoDoGuia?`, `var numero: Int` (1…5).
   - `public func deveAbrirGuia(guiaVisto: Bool, temHooks: Bool) -> Bool`.
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `GuiaDePrimeiraAberturaTests.abreSoNoAppLimpo`: `deveAbrirGuia(false,false) == true`; `(true,false)`, `(false,true)`, `(true,true)` → `false`.
   - `GuiaDePrimeiraAberturaTests.ordemDosPassos`: `.boasVindas.proximo == .hooks`, `.pronto.proximo == nil`, `.boasVindas.anterior == nil`, `.pronto.numero == 5`.
   - `AjustesDoInariTests.guiaVistoAusenteEhFalsoEVolta`: `decodificar("{}").guiaVisto == false`; codificar com `true` e decodificar → `true`.
   - `InstaladorDeHooksTests.temHooksDoInari`: dados de `InstaladorDeHooks(caminhoDoHook: "/a/Inari.app/Contents/Helpers/inari-hook").comHooks(nil)` → `true`; o mesmo JSON avaliado sem saber o caminho (outro build) → `true`; `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"outro"}]}]}}` → `false`; `nil` → `false`; `Data("x".utf8)` → `false`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "GuiaDePrimeiraAberturaTests|AjustesDoInariTests|InstaladorDeHooksTests"` → erro de compilação (símbolos ausentes).
-- [ ] **Passo 3: implementar** as interfaces acima.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
-- [ ] **Passo 5: commit** — `feat: regra do guia de primeira abertura (INA-F95)`
+- [x] **Passo 2: ver falhar** — `swift test --filter "GuiaDePrimeiraAberturaTests|AjustesDoInariTests|InstaladorDeHooksTests"` → erro de compilação (símbolos ausentes).
+- [x] **Passo 3: implementar** as interfaces acima.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS, 0 erros.
+- [x] **Passo 5: commit** — `feat: regra do guia de primeira abertura (INA-F95)`
 
 ### Tarefa 2: janela e telas do guia
 
@@ -102,9 +102,9 @@ Passo já satisfeito ganha ✓ no indicador. "Pular guia" em todo passo.
 - Mudar: `Sources/Inari/Configuracoes/SecaoGeral.swift` — seção com botão "Abrir o guia de primeira abertura" → `modelo.abrirGuia()`.
 - Mudar: `Sources/Inari/Configuracoes/Hooks.swift` — só se preciso expor algo (a `HooksView` é reaproveitada como está).
 
-- [ ] **Passo 1: implementar** as peças acima (tela: sem teste de unidade; a regra já está testada na Tarefa 1).
-- [ ] **Passo 2: ver compilar** — `swift build` → 0 erros; `swift test --filter "GuiaDePrimeiraAberturaTests"` → PASS.
-- [ ] **Passo 3: commit** — `feat: janela do guia de primeira abertura (INA-F95)`
+- [x] **Passo 1: implementar** as peças acima (tela: sem teste de unidade; a regra já está testada na Tarefa 1).
+- [x] **Passo 2: ver compilar** — `swift build` → 0 erros; `swift test --filter "GuiaDePrimeiraAberturaTests"` → PASS.
+- [x] **Passo 3: commit** — `feat: janela do guia de primeira abertura (INA-F95)`
 
 ### Tarefa 3: capturas de cada passo
 
@@ -114,11 +114,20 @@ Passo já satisfeito ganha ✓ no indicador. "Pular guia" em todo passo.
 - Mudar: `Sources/Inari/AppInari.swift` — `--capturar-guia <pasta>` antes de fechar outros Inaris (como `--conferir-acessibilidade`): para cada `PassoDoGuia`, `NSHostingView(GuiaView(..., passo:))` 620×520 em janela fora da tela, `layoutSubtreeIfNeeded`, `bitmapImageRepForCachingDisplay` + `cacheDisplay`, PNG `<numero>-<nome>.png` (nomes: `boas-vindas`, `hooks`, `permissoes`, `basico`, `pronto`); sai com 0.
 - Criar: `docs/imagens/guia/*.png` (geradas).
 
-- [ ] **Passo 1: implementar** a opção.
-- [ ] **Passo 2: gerar** — `scripts/montar-app.sh && build/Inari.app/Contents/MacOS/Inari --capturar-guia docs/imagens/guia` → 5 PNGs não vazios; conferir cada um a olho.
-- [ ] **Passo 3: commit** — `docs: capturas do guia de primeira abertura (INA-F95)`
+- [x] **Passo 1: implementar** a opção.
+- [x] **Passo 2: gerar** — `scripts/montar-app.sh && build/Inari.app/Contents/MacOS/Inari --capturar-guia docs/imagens/guia` → 5 PNGs não vazios; conferir cada um a olho.
+- [x] **Passo 3: commit** — `docs: capturas do guia de primeira abertura (INA-F95)`
 
 ## Ondas
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2 · Onda 3: Tarefa 3
 
 ## Andamento
+- Pré-voo: Tarefa 2 consome `PassoDoGuia`, `deveAbrirGuia`, `temHooksDoInari`, `guiaVisto` da Tarefa 1 — batem.
+- Tarefa 1: feita (onda 1, commit c5521e3, `swift test --filter "GuiaDePrimeiraAberturaTests|AjustesDoInariTests|InstaladorDeHooksTests"` → 47 passaram).
+- Decisão: Tarefas 2 e 3 escritas pela coordenadora, não pelo executor — tela nova com escolhas de texto e layout que o plano não fixava — custo: nenhum além de contexto.
+- Decisão: `GuiaView` recebe `atalho` e `PermissoesDoSistema` em vez do `ModeloDoApp` inteiro — as capturas montam a tela sem subir o modelo — custo: nenhum.
+- Decisão: `HooksView` ganhou `arquivo:` (só leitura do estado, o nome mostrado segue o real) e `eventosRecolhidos:` (a lista de 11 eventos escondia o botão Instalar) — Ajustes seguem iguais — custo: nenhum.
+- Tarefa 2: feita (onda 2, commit e741ad1, `swift build` → 0 avisos).
+- Tarefa 3: feita (onda 3, commit fd9fedd, `--capturar-guia docs/imagens/guia` → 5 PNGs 1280×1080 conferidos a olho).
+- Prova real: build com `CFFIXED_USER_HOME` numa casa vazia (sem `~/.claude/settings.json`) → janela 640×568 do guia na tela; segunda abertura → só a pílula. `guiaVisto=true` gravado.
+- Gate: `swift test` → 1250 passaram; `swift build` ok; `scripts/montar-app.sh` ok.
