@@ -596,8 +596,8 @@ struct DireitaDaPilula: View {
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: aoTocarNosAlertas)
-                    .accessibilityAction { aoTocarNosAlertas() }
                     .accessibilityElement(children: .ignore)
+                    .accessibilityAction { aoTocarNosAlertas() }
                     .accessibilityLabel(titulo.map { tr("\(avisos) esperando: \($0)", "\(avisos) waiting: \($0)") } ?? tr("\(avisos) esperando", "\(avisos) waiting"))
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(tr("Abre a aba Avisos", "Opens the Alerts tab"))
