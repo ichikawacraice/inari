@@ -113,11 +113,18 @@ public struct VigiaDeTroca: Sendable {
         if maior.uso < limite - margemDeRearme { armada = true }
         guard armada, maior.uso >= limite else { return nil }
         armada = false
-        let destino = contaComMaisFolga(linhas)
-        let maiorDestino = destino?.maiorCota
-        return SugestaoDeTroca(
-            contaEmUso: ativa.id, nomeEmUso: ativa.nome, uso: maior.uso, janela: maior.rotulo,
-            destino: destino?.id, nomeDestino: destino?.nome, usoDestino: maiorDestino?.uso,
-            janelaDestino: maiorDestino?.rotulo, produto: produto)
+        return sugestaoPorLimite(linhas, produto: produto)
     }
+}
+
+/// O cartão do limite para a conta em uso do produto, sem conferir o limite; `nil` sem conta em uso lida.
+func sugestaoPorLimite(_ todas: [LinhaDeConta], produto: Produto) -> SugestaoDeTroca? {
+    let linhas = todas.filter { $0.produto == produto }
+    guard let ativa = linhas.first(where: \.ativa), !ativa.semLeitura, let maior = ativa.maiorCota else { return nil }
+    let destino = contaComMaisFolga(linhas)
+    let maiorDestino = destino?.maiorCota
+    return SugestaoDeTroca(
+        contaEmUso: ativa.id, nomeEmUso: ativa.nome, uso: maior.uso, janela: maior.rotulo,
+        destino: destino?.id, nomeDestino: destino?.nome, usoDestino: maiorDestino?.uso,
+        janelaDestino: maiorDestino?.rotulo, produto: produto)
 }
