@@ -540,7 +540,11 @@ public struct HumorDaRaposinha: Sendable {
     public mutating func cotaRenovou(em instante: Date) { evento(.cotaRenovou, em: instante) }
     public mutating func perguntaChegou(em instante: Date) { evento(.perguntaNova, em: instante) }
     public mutating func perguntaRespondida(em instante: Date) { evento(.perguntaRespondida, em: instante) }
-    public mutating func reuniaoComecou(em instante: Date) { evento(.shh, em: instante) }
+    /// Dormindo (ou acordando) ela já está quieta: nada de guardar um "shh" para depois da reunião.
+    public mutating func reuniaoComecou(em instante: Date) {
+        guard !dormindo, atual != .acordar else { return }
+        evento(.shh, em: instante)
+    }
     public mutating func donaEntregou(em instante: Date) { evento(.entregandoPresente, em: instante) }
 
     private mutating func evento(_ r: Reacao, em instante: Date) {

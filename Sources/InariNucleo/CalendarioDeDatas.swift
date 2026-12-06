@@ -22,6 +22,17 @@ public struct DataComemorativa: Sendable {
         case "pascoa": tr("Páscoa", "Easter")
         case "festa-junina": tr("Festa Junina", "Festa Junina (Brazilian June Festival)")
         case "dia-dos-namorados": tr("Dia dos Namorados", "Brazilian Valentine’s Day")
+        case "dia-das-maes": tr("Dia das Mães", "Mother’s Day")
+        case "dia-dos-pais": tr("Dia dos Pais", "Father’s Day")
+        case "dia-das-criancas": tr("Dia das Crianças", "Children’s Day")
+        case "independencia": tr("Independência", "Brazilian Independence Day")
+        case "dia-do-programador": tr("Dia do Programador", "Programmer’s Day")
+        case "folclore": tr("Dia do Folclore", "Folklore Day")
+        case "dia-da-mentira": tr("Dia da Mentira", "April Fools’ Day")
+        case "primavera": tr("Primavera", "Spring")
+        case "dia-dos-animais": tr("Dia dos Animais", "World Animal Day")
+        case "dia-do-rock": tr("Dia do Rock", "World Rock Day")
+        case "dia-do-amigo": tr("Dia do Amigo", "Friendship Day")
         default: nome
         }
     }

@@ -64,6 +64,20 @@ import Testing
         #expect(h.reacao == .repouso)
     }
 
+    /// Dormindo ela já está quieta: a reunião não guarda um "shh" para tocar quando ela acordar.
+    @Test func reuniaoDormindoNaoGuardaShh() {
+        var h = HumorDaRaposinha()
+        h.calendario = calendarioFixo()
+        let dia = instante(hora: 15)
+        h.tempoPassou(em: dia)
+        h.tempoPassou(em: dia.addingTimeInterval(HumorDaRaposinha.tempoParaDormir + 1))
+        h.animacaoTerminou()
+        let antes = h.reacao
+        h.reuniaoComecou(em: dia.addingTimeInterval(HumorDaRaposinha.tempoParaDormir + 2))
+        #expect(h.reacao == antes)
+        #expect(h.reacao != .acordar)
+    }
+
     @Test func arrastarDormindoAcordaSemAnimacao() {
         var h = HumorDaRaposinha()
         h.calendario = calendarioFixo()

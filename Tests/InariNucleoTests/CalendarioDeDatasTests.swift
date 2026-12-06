@@ -108,6 +108,13 @@ import Testing
         #expect(!vale("dia-do-programador", dia(2028, 9, 13)))
     }
 
+    @Test func todaDataTemNomeEmIngles() {
+        for data in CalendarioDeDatas.todas {
+            let ingles = IdiomaDoApp.$forcado.withValue(.ingles) { data.nomeLegivel }
+            #expect(ingles != data.nome || data.id == "halloween", "\(data.id)")
+        }
+    }
+
     @Test func diaUnicoVenceAsDatasLongas() {
         #expect(ativa(dia(2026, 10, 12)) == "dia-das-criancas")
         #expect(ativa(dia(2026, 4, 1)) == "dia-da-mentira")

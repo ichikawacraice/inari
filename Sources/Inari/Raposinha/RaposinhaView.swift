@@ -262,7 +262,7 @@ struct RaposinhaView: View {
             if !reduzirMovimento {
                 withAnimation(Self.molaDaVista) { passoDaVista = CGFloat(passo) * largura }
                 // Passo com deslocamento: o laço `andando-*` do kit toca durante os `s` segundos.
-                if let nome = Reacao.andando(vista: v, passo: passo),
+                if !parado, let nome = Reacao.andando(vista: v, passo: passo),
                     let aberta = TocadorDeReacao.abrir(
                         [FonteDeReacao(sequencia: nome, duracaoAlvo: s)], url: url, catalogo: Self.catalogo)
                 {
