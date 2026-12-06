@@ -25,6 +25,10 @@ struct RaposinhaView: View {
     @State private var passoDaVista: CGFloat = 0
     @State private var largura: CGFloat = 0
     @State private var imagens = CacheDeImagens()
+    /// A janela está à vista (INA-F88): encoberta, a raposinha não troca quadros nem dirige roteiros.
+    @State private var visivel = true
+    /// Voltou a se mexer (à vista de novo, ou sem "Reduzir movimento"): o laço segue do ciclo, sem repetir a entrada.
+    @State private var retomar = false
 
     static let subpasta = "Recursos/raposinha"
     private static let catalogo = Bundle.module.resourceURL.flatMap {
@@ -77,6 +81,9 @@ struct RaposinhaView: View {
     /// Medida do olhar-centro: tudo é comparado com ela.
     static let referencia: MedidaDaCabeca? = modelo.map { MedidorDaCabeca.medir($0) }
 
+    /// Encoberta ou com "Reduzir movimento": pose parada, sem quadros nem diretor (regra 4 da bíblia).
+    private var parado: Bool { reduzirMovimento || !visivel }
+
     var body: some View {
         Group {
             if let quadro {
@@ -93,13 +100,15 @@ struct RaposinhaView: View {
                 Color.clear
             }
         }
+        .background(ObservadorDeOclusao(visivel: $visivel))
         .contentShape(Rectangle())
+        .onChange(of: parado) { antes, agora in if antes && !agora { retomar = true } }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { largura = $0 }
         .onTapGesture { humor.clique(em: Date()) }
-        .task(id: IdDoToque(toque: humor.toque, quieta: quieta)) {
+        .task(id: IdDoToque(toque: humor.toque, quieta: quieta, parado: parado)) {
             if quieta { await ficarQuieta() } else { await tocar(humor.reacao) }
         }
-        .task(id: [reduzirMovimento, quieta]) { if !quieta { await dirigir() } }
+        .task(id: [parado, quieta]) { if !quieta, !parado { await dirigir() } }
         .task(id: humor.fimDaBirra) { await esperarFimDaBirra() }
     }
 
@@ -123,14 +132,14 @@ struct RaposinhaView: View {
         return (imagem, toque.efeito, toque.numero)
     }
 
-    /// O diretor escolhe um roteiro a cada espera, só com ela parada em repouso e sem "Reduzir movimento".
-    /// Reinicia quando "Reduzir movimento" muda (o ambiente não se atualiza dentro de uma task longa).
+    /// O diretor escolhe um roteiro a cada espera, só com ela em repouso, à vista e sem "Reduzir movimento".
+    /// Nem começa parada; reinicia quando isso muda (o ambiente não se atualiza dentro de uma task longa).
     private func dirigir() async {
         var diretor = DiretorDaRaposinha(fator: Self.fatorDoRelogio)
         var gerador = SystemRandomNumberGenerator()
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(diretor.espera(usando: &gerador)))
-            guard !Task.isCancelled, !reduzirMovimento, humor.reacao == .repouso else { continue }
+            guard !Task.isCancelled, !parado, humor.reacao == .repouso else { continue }
             let agora = Date()
             let contexto = ContextoDoDiretor(
                 agora: agora, hora: Calendar.current.component(.hour, from: agora),
@@ -154,7 +163,7 @@ struct RaposinhaView: View {
             faltasDeAncora = 0
             return
         }
-        let medida = MedidorDaCabeca.medir(imagem)
+        let medida = imagens.medida(de: imagem)
         if let nova = MedidorDaCabeca.ancora(medida, referencia: referencia, anterior: ancora) {
             ancora = nova
             faltasDeAncora = 0
@@ -193,13 +202,15 @@ struct RaposinhaView: View {
     private func tocar(_ reacao: Reacao) async {
         defer { voltarAoLugar() }
         suave = false
+        let retomando = retomar
+        retomar = false
         if reacao == .cena {
             await tocarCena()
             return
         }
         // Qualquer outra reação devolve o passo das vistas ao centro, com a mesma mola.
         if passoDaVista != 0 { withAnimation(Self.molaDaVista) { passoDaVista = 0 } }
-        if let movimento = reacao.movimento, !reduzirMovimento {
+        if let movimento = reacao.movimento, !parado {
             if let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) {
                 if let primeiro = aberta.quadros.proximo()?.imagem {
                     mostrar(primeiro, comFrente: aberta.fonte.sequencia != nil)
@@ -209,7 +220,7 @@ struct RaposinhaView: View {
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
-        if reduzirMovimento {
+        if parado {
             if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) {
                 mostrar(parada, comFrente: true)
             }
@@ -217,7 +228,7 @@ struct RaposinhaView: View {
             if !Task.isCancelled { humor.animacaoTerminou() }
             return
         }
-        guard let aberta = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) else {
+        guard let abertaInteira = TocadorDeReacao.abrir(reacao.fontes, url: url, catalogo: Self.catalogo) else {
             // Sem animação que decodifique: a imagem parada, como antes.
             if let parada = TocadorDeReacao.parada(reacao: reacao, url: url, catalogo: Self.catalogo) {
                 mostrar(parada, comFrente: true)
@@ -225,6 +236,7 @@ struct RaposinhaView: View {
             humor.animacaoTerminou()
             return
         }
+        let aberta = retomando && abertaInteira.laco ? abertaInteira.semEntrada() : abertaInteira
         suave = aberta.suave
         let doKit = aberta.fonte.sequencia != nil
         let terminou = await TocadorDeReacao.tocar(aberta) { mostrar($0, comFrente: doKit) }
@@ -307,6 +319,8 @@ struct RaposinhaView: View {
 private struct IdDoToque: Hashable {
     let toque: HumorDaRaposinha.Toque
     let quieta: Bool
+    /// Encoberta ou "Reduzir movimento": ao mudar, o toque recomeça parado ou animado na hora (INA-F88).
+    let parado: Bool
 }
 
 /// Imagens do kit já decodificadas, por nome. Classe de propósito: guardar não redesenha a tela.
@@ -315,8 +329,19 @@ final class CacheDeImagens {
     private var porNome: [String: CGImage] = [:]
     /// Frente de cada quadro (INA-F75), pelo quadro e pela âncora; guarda o quadro para o id não ser reusado.
     private var frentes: [ObjectIdentifier: (quadro: CGImage, ancora: AncoraDaCabeca, frente: CGImage?)] = [:]
-    /// As sequências reabrem e decodificam de novo: acima disto, a guarda das frentes recomeça.
+    /// Medida da cabeça de cada quadro, pelo quadro (o tocador repete as mesmas imagens entre voltas, INA-F88).
+    private var medidas: [ObjectIdentifier: (quadro: CGImage, medida: MedidaDaCabeca)] = [:]
+    /// Acima disto (reação nova, quadros novos), a guarda das frentes e das medidas recomeça.
     private static let limiteDeFrentes = 64
+
+    func medida(de quadro: CGImage) -> MedidaDaCabeca {
+        let id = ObjectIdentifier(quadro)
+        if let guardada = medidas[id], guardada.quadro === quadro { return guardada.medida }
+        let nova = MedidorDaCabeca.medir(quadro)
+        if medidas.count >= Self.limiteDeFrentes { medidas.removeAll() }
+        medidas[id] = (quadro, nova)
+        return nova
+    }
 
     func frente(de quadro: CGImage, ancora: AncoraDaCabeca, modelo: CGImage?) -> CGImage? {
         let id = ObjectIdentifier(quadro)

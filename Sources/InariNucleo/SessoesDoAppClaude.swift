@@ -12,6 +12,8 @@ public struct LeitorDeSessoesDoAppClaude: Sendable {
     public let raiz: URL
     public let transcritos: URL
     private let cache = CacheDeArquivos<Lida>()
+    private let cacheDeCauda = CacheDeArquivos<Bool>()
+    private let indice = IndiceDeTranscritos()
 
     /// - Parameters:
     ///   - raiz: `claude-code-sessions` do app.
@@ -58,21 +60,38 @@ public struct LeitorDeSessoesDoAppClaude: Sendable {
     }
 
     /// Dos ids do CLI pedidos, os de transcrito (`<transcritos>/<pasta>/<id>.jsonl`) mexido há até 30 min com o turno
-    /// aberto. Só abre o transcrito das sessões vivas: varrer todos custaria segundos a cada releitura.
+    /// aberto. Só abre o transcrito das sessões vivas: varrer todos custaria segundos a cada releitura. O caminho vem do
+    /// índice (um `stat` por sessão viva, não um por pasta); a cauda lida fica em cache por caminho, data e tamanho.
     private func turnosAbertos(_ clis: Set<String>, agora: Date) -> Set<String> {
         guard !clis.isEmpty else { return [] }
-        let fm = FileManager.default
-        let pastas = (try? fm.contentsOfDirectory(at: transcritos, includingPropertiesForKeys: nil)) ?? []
-        var abertos: Set<String> = []
-        for pasta in pastas {
-            for cli in clis where !abertos.contains(cli) {
-                let arquivo = pasta.appendingPathComponent("\(cli).jsonl")
-                guard let data = (try? fm.attributesOfItem(atPath: arquivo.path))?[.modificationDate] as? Date,
-                      agora.timeIntervalSince(data) <= ListaDeConversas.emAndamentoEm else { continue }
-                if ListaDeConversas.turnoAberto(ListaDeConversas.lerCauda(arquivo, 256 * 1024)) { abertos.insert(cli) }
+        var remontou = indice.remontarSePreciso(clis, transcritos: transcritos, agora: agora)
+        while true {
+            var abertos: Set<String> = []
+            var sumiu = false
+            for cli in clis {
+                guard let arquivo = indice.url(cli) else { continue }
+                // `attributesOfItem`, não `resourceValues`: a URL do índice vive entre leituras e guardaria a data velha.
+                guard let atributos = try? FileManager.default.attributesOfItem(atPath: arquivo.path),
+                      let data = atributos[.modificationDate] as? Date else { sumiu = true; continue }
+                guard agora.timeIntervalSince(data) <= ListaDeConversas.emAndamentoEm else { continue }
+                let tamanho = (atributos[.size] as? NSNumber)?.intValue ?? 0
+                let aberto: Bool
+                if let achado = cacheDeCauda.procurar(arquivo.path, data: data, tamanho: tamanho), let valor = achado {
+                    aberto = valor
+                } else {
+                    aberto = ListaDeConversas.turnoAberto(ListaDeConversas.lerCauda(arquivo, 256 * 1024))
+                    cacheDeCauda.guardar(arquivo.path, data: data, tamanho: tamanho, valor: aberto)
+                }
+                if aberto { abertos.insert(cli) }
             }
+            // Um caminho do índice sumiu: remonta já, uma vez por leitura.
+            if sumiu && !remontou {
+                indice.remontar(transcritos: transcritos, agora: agora)
+                remontou = true
+                continue
+            }
+            return abertos
         }
-        return abertos
     }
 
     private func pastasDeOrg(conta: String?) -> [URL] {
@@ -143,6 +162,49 @@ public struct LeitorDeSessoesDoAppClaude: Sendable {
             rodando: false, pr: pr, prEstado: prEstado,
             ultimaAtividade: atividade > 0 ? Date(timeIntervalSince1970: atividade / 1000) : nil, link: link)
         return Lida(sessao: sessao, cliSessionId: texto(json["cliSessionId"]), carimbo: carimbo)
+    }
+}
+
+/// Índice id do CLI -> transcrito (`<transcritos>/<pasta>/<id>.jsonl`). Montar lista as subpastas e os nomes de cada uma,
+/// sem `stat`. Id repetido em duas pastas: fica o primeiro listado (não custa outro `stat` por arquivo). Classe
+/// compartilhada de propósito: o leitor é `Sendable` e copiado entre tasks.
+final class IndiceDeTranscritos: @unchecked Sendable {
+    /// Com cli vivo ausente do índice, só remonta se a última montagem tem pelo menos isto.
+    static let remontagemMinima: TimeInterval = 60
+
+    private let trava = NSLock()
+    private var urls: [String: URL] = [:]
+    private var montadoEm: Date?
+
+    func url(_ cli: String) -> URL? { trava.withLock { urls[cli] } }
+
+    /// Remonta se nunca montou, ou se falta algum cli vivo e a última montagem é de `remontagemMinima` atrás ou mais.
+    /// Devolve se remontou.
+    @discardableResult
+    func remontarSePreciso(_ clis: Set<String>, transcritos: URL, agora: Date) -> Bool {
+        let precisa = trava.withLock { () -> Bool in
+            guard let montado = montadoEm else { return true }
+            return clis.contains { urls[$0] == nil } && agora.timeIntervalSince(montado) >= Self.remontagemMinima
+        }
+        if precisa { remontar(transcritos: transcritos, agora: agora) }
+        return precisa
+    }
+
+    func remontar(transcritos: URL, agora: Date) {
+        let fm = FileManager.default
+        var novo: [String: URL] = [:]
+        let pastas = (try? fm.contentsOfDirectory(at: transcritos, includingPropertiesForKeys: nil)) ?? []
+        for pasta in pastas {
+            for url in (try? fm.contentsOfDirectory(at: pasta, includingPropertiesForKeys: nil)) ?? []
+            where url.pathExtension == "jsonl" {
+                let id = url.deletingPathExtension().lastPathComponent
+                if novo[id] == nil { novo[id] = url }
+            }
+        }
+        trava.withLock {
+            urls = novo
+            montadoEm = agora
+        }
     }
 }
 

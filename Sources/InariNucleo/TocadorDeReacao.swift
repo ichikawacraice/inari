@@ -11,7 +11,29 @@ import Foundation
         /// Sequência PNG: a vista dissolve entre os quadros.
         public let suave: Bool
         let reabrir: () -> (any FonteDeQuadros)?
+
+        /// A mesma fonte começando no ciclo, sem a entrada (o laço que volta à vista, INA-F88).
+        public func semEntrada() -> Aberta {
+            Aberta(fonte: fonte, quadros: reabrir() ?? quadros, laco: laco, suave: suave, reabrir: reabrir)
+        }
     }
+
+    /// Quadros de uma volta guardados em memória: as voltas seguintes não reabrem nem decodificam de novo (INA-F88).
+    private final class QuadrosGravados: FonteDeQuadros {
+        private let gravados: [(imagem: CGImage, duracao: TimeInterval)]
+        private var indice = 0
+        init(_ gravados: [(imagem: CGImage, duracao: TimeInterval)]) { self.gravados = gravados }
+        var todos: [(imagem: CGImage, duracao: TimeInterval)] { gravados }
+        var quantidade: Int { gravados.count }
+        func proximo() -> (imagem: CGImage, duracao: TimeInterval)? {
+            guard indice < gravados.count else { return nil }
+            defer { indice += 1 }
+            return gravados[indice]
+        }
+    }
+
+    /// Acima disto a volta não fica em memória (um quadro de 320 px tem ~400 KB).
+    static let limiteDeQuadrosGravados = 48
 
     /// Menos quadros que isto: a vista dissolve entre eles (com mais, 120 ms de dissolve borraria quadros de 80 ms).
     static let quadrosParaDissolver = 6
@@ -104,6 +126,9 @@ import Foundation
         var feitos = 0
         var duracaoDoCiclo: TimeInterval = 0
         var total: TimeInterval = 0
+        // A volta reaberta é gravada; as seguintes tocam a gravação (mesmas imagens, sem pular o trecho).
+        var gravando: [(imagem: CGImage, duracao: TimeInterval)]?
+        var gravada: QuadrosGravados?
         func faltaCiclo() -> Bool {
             guard aberta.laco else { return feitos < ciclos }
             guard let alvo = aberta.fonte.duracaoAlvo else { return true }
@@ -111,11 +136,13 @@ import Foundation
         }
         while faltaCiclo() {
             // Trecho: compõe sem mostrar os quadros de antes (cada um é retalho do anterior).
-            for _ in 0..<trecho.lowerBound { _ = animacao.proximo() }
-            var indice = trecho.lowerBound
+            if gravada == nil { for _ in 0..<trecho.lowerBound { _ = animacao.proximo() } }
+            var indice = gravada == nil ? trecho.lowerBound : 0
+            let limite = gravada == nil ? trecho.upperBound : Int.max
             var duracaoDoCicloAtual: TimeInterval = 0
-            while indice <= trecho.upperBound, let q = animacao.proximo() {
+            while indice <= limite, let q = animacao.proximo() {
                 indice += 1
+                gravando?.append(q)
                 mostrar(q.imagem)
                 duracaoDoCicloAtual += q.duracao
                 prazo += .seconds(q.duracao)
@@ -128,9 +155,18 @@ import Foundation
                 duracaoDoCiclo = duracaoDoCicloAtual
                 ciclos = aberta.fonte.ciclos(duracaoDoCiclo: duracaoDoCiclo)
             }
+            if let g = gravando {
+                gravando = nil
+                gravada = QuadrosGravados(g)
+            }
             if faltaCiclo() {
+                if let gravada {
+                    animacao = QuadrosGravados(gravada.todos)
+                    continue
+                }
                 guard let nova = aberta.reabrir() else { break }
                 animacao = nova
+                if nova.quantidade <= limiteDeQuadrosGravados { gravando = [] }
             }
         }
         return !Task.isCancelled
