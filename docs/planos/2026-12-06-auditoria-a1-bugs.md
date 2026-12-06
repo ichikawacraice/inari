@@ -44,13 +44,13 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 **Interfaces:**
 - Produz: `Janela.init(uso:renovaEm:)` e `Janela.init(from:)` guardam `uso` sempre em 0…100 (não finito vira 0). O resto do código não muda.
 
-- [ ] **Passo 1: testes que falham** (suite `CotasTests`):
+- [x] **Passo 1: testes que falham** (suite `CotasTests`):
   - `usoForaDoIntervaloFicaEntreZeroECem`: `Janela(uso: 1e300).uso == 100`, `Janela(uso: -5).uso == 0`, `Janela(uso: 100.4).uso == 100`, `Janela(uso: 0).uso == 0`, `Janela(uso: 100).uso == 100`, `Janela(uso: 42.5).uso == 42.5`.
   - `corpoComUsoEnormeNaoPassaDeCem`: `cotaDoCorpo` de `{"seven_day":{"utilization":1e300},"five_hour":{"utilization":-3}}` → `semana.uso == 100`, `cincoHoras?.uso == 0`.
   - `cacheComUsoEnormeNaoPassaDeCem`: `JSONDecoder` (datas iso8601) decodifica `{"x":{"semana":{"uso":1e300}}}` como `[String: Cota]` → `semana?.uso == 100`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter CotasTests` → FAIL nos três.
-- [ ] **Passo 3: implementar** — `init(uso:)` limita; `init(from:)` próprio decodifica `uso` (Double) e `renovaEm` (opcional) e chama o `init(uso:renovaEm:)`. Mantém `Codable`/`Equatable`.
-- [ ] **Passo 4: ver passar** — `swift test --filter "CotasTests|LeitorDeCotasTests|ApresentacaoDeContasTests|AutenticacaoDoCodexTests"` + `swift build` → PASS.
+- [x] **Passo 2: ver falhar** — `swift test --filter CotasTests` → FAIL nos três.
+- [x] **Passo 3: implementar** — `init(uso:)` limita; `init(from:)` próprio decodifica `uso` (Double) e `renovaEm` (opcional) e chama o `init(uso:renovaEm:)`. Mantém `Codable`/`Equatable`.
+- [x] **Passo 4: ver passar** — `swift test --filter "CotasTests|LeitorDeCotasTests|ApresentacaoDeContasTests|AutenticacaoDoCodexTests"` + `swift build` → PASS.
 
 ### Tarefa 2: espera por 429 não conta como rodada completa (A1-03)
 
@@ -60,10 +60,10 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 - Mudar: `Sources/InariNucleo/LeitorDeCotas.swift:199-204` (ramo `tentarDepois` de `relerTodas`)
 - Teste: `Tests/InariNucleoTests/LeitorDeCotasTests.swift`
 
-- [ ] **Passo 1: teste que falha** `ativaComChaveRuimPreservaChaveQuandoOutroPerfilAguarda`, com os dublês que o arquivo já usa: perfil salvo que decifra e recebe 429 (`retryAfter: "120"`) numa primeira leitura; depois a config da conta ativa passa a ter texto que não decifra; `reler()` com o relógio 30 s adiante (o perfil ainda em espera) → `!= .chaveNaoServe` e o cofre dublê não recebeu `apagar`. Na mesma prova, relógio 200 s adiante (espera vencida) com o perfil também ilegível → `.chaveNaoServe` (a rodada que tentou todas ainda descarta).
-- [ ] **Passo 2: ver falhar** — `swift test --filter LeitorDeCotasTests` → FAIL no primeiro `#expect`.
-- [ ] **Passo 3: implementar** — no ramo `tentarDepois`, somar `puladas += 1` (a conta não foi verificada). Atualizar o comentário da linha 216.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 1: teste que falha** `ativaComChaveRuimPreservaChaveQuandoOutroPerfilAguarda`, com os dublês que o arquivo já usa: perfil salvo que decifra e recebe 429 (`retryAfter: "120"`) numa primeira leitura; depois a config da conta ativa passa a ter texto que não decifra; `reler()` com o relógio 30 s adiante (o perfil ainda em espera) → `!= .chaveNaoServe` e o cofre dublê não recebeu `apagar`. Na mesma prova, relógio 200 s adiante (espera vencida) com o perfil também ilegível → `.chaveNaoServe` (a rodada que tentou todas ainda descarta).
+- [x] **Passo 2: ver falhar** — `swift test --filter LeitorDeCotasTests` → FAIL no primeiro `#expect`.
+- [x] **Passo 3: implementar** — no ramo `tentarDepois`, somar `puladas += 1` (a conta não foi verificada). Atualizar o comentário da linha 216.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
 
 ### Tarefa 3: turno de sessão que sumiu expira (A1-04)
 
@@ -81,14 +81,14 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 - Produz: `SinalDoClaude.turnoSumiu(sessao: String)`; o humor trata como `.falhou` (tira de `sessoesTrabalhando`, `recalcularBase()`, sem tocar reação).
 - `Coordenador.verificarTravamentos()` chama `vigia.expirarAbandonadas(em: relogio())` antes de reconciliar; para cada uma emite `.turnoSumiu`, reconcilia o cartão dela (sai o "Sessão travada?") e notifica se a lista mudou.
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - Vigia `turnoSemEventoPorUmaHoraExpira`: limites `abandono: 100`; `UserPromptSubmit` + `PreToolUse` (Bash sem timeout, folga 180) em t=0 → `expirarAbandonadas(em: 150) == []`, `expirarAbandonadas(em: 181) == ["s1"]`, depois `sessoesEmTurno == []` e `alarme(de:"s1", em: 200) == nil`.
   - Vigia `esperaSemPrazoNuncaExpira`: `PreToolUse` de `AskUserQuestion` aberto → `expirarAbandonadas(em: 10_000) == []`.
   - Coordenador `turnoDeSessaoQueSumiuSaiDoHumorEDaVigia`: relógio manual (o dublê `ir(para:)` do arquivo), limites `silencio: 10, abandono: 100`; `UserPromptSubmit` e `PreToolUse` (Bash `timeout: 1000` ms) em t=0; relógio 80 → `verificarTravamentos()` cria o cartão `.sessaoTravada`; relógio 200 → `verificarTravamentos()` → o cartão some e o próximo sinal depois dos dois do turno é `.turnoSumiu(sessao: "s1")`.
   - Humor `turnoSumiuTiraASessaoDoTrabalho`: `pedidoEnviado("s1")` → `.digitando`; `turnoSumiu("s1")` → volta a `.repouso`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "VigiaDeTravamentoTests|CoordenadorTests|ReacaoTests"` → erro de compilação (`abandono`/`turnoSumiu` não existem).
-- [ ] **Passo 3: implementar** conforme Interfaces; nenhum `switch` sobre `SinalDoClaude` fica sem o caso novo (`swift build` aponta).
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 2: ver falhar** — `swift test --filter "VigiaDeTravamentoTests|CoordenadorTests|ReacaoTests"` → erro de compilação (`abandono`/`turnoSumiu` não existem).
+- [x] **Passo 3: implementar** conforme Interfaces; nenhum `switch` sobre `SinalDoClaude` fica sem o caso novo (`swift build` aponta).
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
 
 ### Tarefa 4: `Stop` atrasado não fecha pedido mais novo (A1-05)
 
@@ -105,13 +105,13 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 - `ServidorDeSocket` numera cada envelope decodificado com um contador que só sobe (começa em 1), na fila serial onde `receber(_:_:)` já roda, antes de criar a `Task`.
 - `Coordenador` guarda a ordem de cada pedido que espera resposta (`[UUID: UInt64]`, limpo em `encerrar`). No `Stop`, `StopFailure` e `Interrupt` (Codex), só entram em `resolvidos` os pedidos com ordem `0`, ou quando o evento tem ordem `0`, ou ordem do pedido `<` ordem do evento. As ofertas e encomendas de `removerOfertas` seguem a mesma regra.
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - Coordenador `stopDeTurnoAnteriorNaoFechaPermissaoNova`: entrega `UserPromptSubmit` (ordem 2) e `PermissionRequest` (ordem 3) da sessão s1 e espera a pendência; depois `Stop` de s1 com ordem 1 → a pendência continua na lista e `decidir` com a decisão de permitir que o arquivo já usa chega ao hook.
   - Coordenador `stopEmOrdemFechaPermissaoDoTurno`: `PermissionRequest` ordem 1, `Stop` ordem 2 → pendência some e o hook recebe `.semDecisao` (o comportamento de hoje continua).
   - Socket `servidorNumeraEnvelopesEmOrdemDeChegada`: dois clientes enviados em sequência (o segundo só depois da resposta do primeiro) → `aoReceber` vê ordens 1 e 2.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "CoordenadorTests|SocketTests"` → erro de compilação (`ordem` não existe).
-- [ ] **Passo 3: implementar** conforme Interfaces.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 2: ver falhar** — `swift test --filter "CoordenadorTests|SocketTests"` → erro de compilação (`ordem` não existe).
+- [x] **Passo 3: implementar** conforme Interfaces.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
 
 ### Tarefa 5: Agenda só envia o que gravou como "em envio" (A1-01)
 
@@ -130,13 +130,13 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 - `passo(agora:)` deixa de ser `private` (interno, para o teste). Depois de `vencidos`, se a gravação falhar: `desfazerVencimento` dos não perdidos, republica `pedidos`, e segue só com os perdidos (que só viram aviso). Nada vai ao enviador sem gravação boa.
 - `agendar`: gravação falhou → desfaz (`agenda.cancelar(pedido.id)`) e devolve `.semDisco`. `cancelar`: gravação falhou → reinsere o pedido (desfaz).
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `AgendaTests.desfazerVencimentoDevolveOPedido`: agenda com um pedido vencido → `vencidos` tira e põe em `emEnvio`; `desfazerVencimento` → `pedidos` volta a ter ele, `emEnvio` vazio, `tentativas` igual.
   - `ModeloDaAgendaTests.agendaNaoEnviaQuandoFalhaGravarEmEnvio` (`@MainActor`): arquivo temporário com um pedido para `agora - 10 s` (gravado com `Agenda.codificar()`; o pedido construído direto, sem `agendar`, que recusa hora passada); gravador dublê que lança; enviador e criador dublês que contam chamadas; `passo(agora: Date())`, depois alguns `await Task.yield()` → enviador com 0 chamadas, `modelo.pedidos.count == 1`, e o arquivo no disco ainda decodifica com o pedido em `pedidos`.
   - `ModeloDaAgendaTests.agendarSemDiscoRecusa`: gravador que lança → `agendar(...) == .semDisco` e `pedidos` vazio.
-- [ ] **Passo 2: ver falhar** — `swift test --filter "AgendaTests|ModeloDaAgendaTests"` → erro de compilação.
-- [ ] **Passo 3: implementar** conforme Interfaces. Os dublês de `EnviaMensagem`/`CriaSessao`: ver os protocolos no núcleo.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 2: ver falhar** — `swift test --filter "AgendaTests|ModeloDaAgendaTests"` → erro de compilação.
+- [x] **Passo 3: implementar** conforme Interfaces. Os dublês de `EnviaMensagem`/`CriaSessao`: ver os protocolos no núcleo.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
 
 ### Tarefa 6: fila de retomada ilegível é guardada; data de renovação inexistente é recusada (A1-06, A1-10)
 
@@ -151,13 +151,13 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 - Produz: `EstadoDaRetomada.carregar(_ arquivo: URL) -> EstadoDaRetomada` — ausente = vazio; não decodifica = move para `<arquivo>.bak` (apaga um `.bak` antigo antes) e devolve vazio; lido = o estado (formato antigo continua aceito).
 - `horaDaRenovacao` com mês e dia: aceita a data só se o calendário devolve o mesmo mês e dia pedidos (sem normalizar 29/02 para 01/03).
 
-- [ ] **Passo 1: testes que falham**
+- [x] **Passo 1: testes que falham**
   - `filaIlegivelDeRetomadaVaiParaOBak`: pasta temporária, `paradas-por-cota.json` com `{"paradas": 3}` → `carregar` devolve `paradas == []`, o arquivo não existe mais e o `.bak` tem os bytes originais.
   - `filaAusenteEhVazia` e `filaLidaVolta` (um estado codificado ida e volta).
   - `horaDaRenovacaoNaoNormalizaDiaQueNaoExiste`: `resets Feb 29 at 9am (America/Sao_Paulo)` com `depoisDe` = 15/01/2027 → devolve 29/02/2028 09:00 em São Paulo (o primeiro dos dois anos testados que tem o dia), e `resets Feb 30 at 9am (America/Sao_Paulo)` → `nil`.
-- [ ] **Passo 2: ver falhar** — `swift test --filter RetomadaPorCotaTests` → FAIL/erro de compilação.
-- [ ] **Passo 3: implementar** conforme Interfaces.
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 2: ver falhar** — `swift test --filter RetomadaPorCotaTests` → FAIL/erro de compilação.
+- [x] **Passo 3: implementar** conforme Interfaces.
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
 
 ### Tarefa 7: datas da Lojinha sempre no calendário gregoriano (A1-11)
 
@@ -170,15 +170,15 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 **Interfaces:**
 - Por dentro, o calendário recebido vira `Calendar(identifier: .gregorian)` com o `timeZone` dele antes de ler ano, mês e dia. Assinaturas públicas iguais.
 
-- [ ] **Passo 1: teste que falha** `datasDaLojinhaMantemNatalComCalendarioHebraico`: calendário `.hebrew` com fuso `America/Sao_Paulo`; 25/12/2026 12:00 em São Paulo → `CalendarioDeDatas.ativa(em:calendario:disponiveis:)` devolve `id == "natal"` (com `disponiveis` contendo as peças do Natal, como os testes do arquivo já fazem).
-- [ ] **Passo 2: ver falhar** — `swift test --filter CalendarioDeDatasTests` → FAIL.
-- [ ] **Passo 3: implementar.**
-- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [x] **Passo 1: teste que falha** `datasDaLojinhaMantemNatalComCalendarioHebraico`: calendário `.hebrew` com fuso `America/Sao_Paulo`; 25/12/2026 12:00 em São Paulo → `CalendarioDeDatas.ativa(em:calendario:disponiveis:)` devolve `id == "natal"` (com `disponiveis` contendo as peças do Natal, como os testes do arquivo já fazem).
+- [x] **Passo 2: ver falhar** — `swift test --filter CalendarioDeDatasTests` → FAIL.
+- [x] **Passo 3: implementar.**
+- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
 
 ### Tarefa 8 (sessão que coordena): contrato e relatórios
 
-- [ ] `docs/contratos.md`: Agenda (gravação falhou → não envia; recusa "Não consegui gravar o pedido"), retomada (`paradas-por-cota.json` torto vai para `.bak`), cotas (uso limitado a 0–100), sessão sem evento por 60 min sai do trabalho e do cartão de travada.
-- [ ] `docs/auditorias/`: os cinco relatórios de 06/12/2026, e no de bugs o desfecho de cada achado.
+- [x] `docs/contratos.md`: Agenda (gravação falhou → não envia; recusa "Não consegui gravar o pedido"), retomada (`paradas-por-cota.json` torto vai para `.bak`), cotas (uso limitado a 0–100), sessão sem evento por 60 min sai do trabalho e do cartão de travada.
+- [x] `docs/auditorias/`: os cinco relatórios de 06/12/2026, e no de bugs o desfecho de cada achado.
 
 ## Ondas
 - Onda 1: Tarefas 1, 3, 5, 6
@@ -190,3 +190,15 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 - A1-08 (lembrete vencido no sono entregue fora da janela) e A1-09 (início do dia no horário de verão histórico de 2018): menores sem conserto barato; ficam como próximo.
 - A1-12 (Lojinha guarda só na memória quando o disco falha): espera a INA-F85.
 - Cartão avisando que a fila de retomada estava ilegível (A1-06): só o `.bak` agora.
+
+## Andamento
+- Decisão: executoras em worktree isolado, não na mesma pasta — no SwiftPM o `swift test` de uma compila o módulo inteiro com o trabalho pela metade das outras — custo: diffs aplicados à mão na branch.
+- Tarefa 7: feita (onda 1, commit 530f8f1, `swift test --filter "CalendarioDeDatasTests|LojinhaTests"` → 23 passaram)
+- Tarefa 2: feita (onda 1, commit 4172f6c)
+- Tarefa 3: feita (onda 1, commit 7299be1)
+- Tarefa 5: feita (onda 1, commit 2363874)
+- Tarefa 6: feita (onda 1, commit 7708d0f; vermelho do 29/02 conferido à parte, removendo a guarda)
+- Conferência conjunta das 2, 3, 5, 6: `swift test --filter "RetomadaPorCotaTests|AgendaTests|ModeloDaAgendaTests|LinhaDoTempoDaAgendaTests|LeitorDeCotasTests|VigiaDeTravamentoTests|CoordenadorTests|ReacaoTests|HumorCom"` → 321 passaram; `swift build` ok
+- Tarefa 1: feita (commit ed78416, 139 testes de cotas passaram)
+- Decisão: Tarefa 4 (A1-05) não executada — a INA-F87 conserta a mesma causa (A2-3: fila em ordem no `ServidorDeSocket`) no mesmo arquivo; combinado com ela por mensagem — custo se errado: o A1-05 fica aberto até a F87 mergear.
+- Tarefa 8: feita (contrato e desfecho no relatório de bugs)
