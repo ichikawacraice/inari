@@ -255,6 +255,7 @@ struct AgendaView: View {
         case .horaPassada: tr("Essa hora já passou", "That time has already passed")
         case .destinoInvalido: tr("Destino inválido", "Invalid destination")
         case .textoLongo: tr("Pedido longo demais", "Request is too long")
+        case .semDisco: tr("Não consegui gravar o pedido", "Could not save the request")
         }
     }
 
