@@ -337,6 +337,32 @@ private func duasContas() throws -> Cenario {
         #expect(await leitor.estadoDaChave == .pronta)
     }
 
+    @Test func ativaComChaveRuimPreservaChaveQuandoOutroPerfilAguarda() async throws {
+        let c = try duasContas(); defer { c.apagar() }
+        let http = ClienteFalso()
+        await http.definirUso("TOKEN-A", .ok(200, corpo(corpoBom)))
+        await http.definirUso("TOKEN-B", .ok(429, Data(), retryAfter: "120"))
+        let cofre = CofreFalso()
+        let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: http, cofre: cofre)
+        #expect(await leitor.lerComGesto() == .lidas)
+        #expect(await leitor.cotas()["bbb"]?.erro == .limite)
+        // a conta ativa passa a ter um login que a chave não decifra; o perfil salvo segue em espera
+        let ilegivel = cifrar(login(conta: "aaa", token: "TOKEN-A"), senha: "outra")
+        try escrever(config([("oauth:tokenCacheV2", .texto(ilegivel)), ("lastKnownAccountUuid", .texto("aaa"))]),
+                     em: c.raiz.appendingPathComponent("app/config.json"))
+        c.relogio.definir(t0.addingTimeInterval(30))
+        #expect(await leitor.reler() == .lidas)
+        #expect(await leitor.estadoDaChave == .pronta)
+        #expect(await cofre.apagados == 0)
+        // vencida a espera, com o perfil também ilegível: a rodada que tentou todas descarta
+        try escrever(config([("oauth:tokenCacheV2", .texto(cifrar(login(conta: "bbb", token: "TOKEN-B"), senha: "outra"))),
+                             ("lastKnownAccountUuid", .texto("bbb"))]),
+                     em: c.raiz.appendingPathComponent("logins/contas/bbb/config.json"))
+        c.relogio.definir(t0.addingTimeInterval(200))
+        #expect(await leitor.reler() == .chaveNaoServe)
+        #expect(await leitor.estadoDaChave == .sem)
+    }
+
     @Test func retryAfterSemCabecalhoEForaDosLimites() async throws {
         let casos: [(String?, TimeInterval)] = [(nil, 300), ("0", 1), ("99999", 3600), ("lixo", 300)]
         for (cabecalho, esperado) in casos {

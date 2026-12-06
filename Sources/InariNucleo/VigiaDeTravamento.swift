@@ -10,15 +10,18 @@ public struct LimitesDeTravamento: Sendable, Equatable {
     public var repeticoes: Int
     /// Segundos máximos entre o início da 1ª e o da última das `repeticoes` rodadas iguais mais recentes.
     public var janelaDeRepeticao: TimeInterval
+    /// Segundos sem nenhum evento (além do prazo das ferramentas abertas) para dar o turno como sumido.
+    public var abandono: TimeInterval
 
     public init(
         silencio: TimeInterval = 600, folgaDeComando: TimeInterval = 60, repeticoes: Int = 5,
-        janelaDeRepeticao: TimeInterval = 300
+        janelaDeRepeticao: TimeInterval = 300, abandono: TimeInterval = 3600
     ) {
         self.silencio = silencio
         self.folgaDeComando = folgaDeComando
         self.repeticoes = repeticoes
         self.janelaDeRepeticao = janelaDeRepeticao
+        self.abandono = abandono
     }
 }
 
@@ -105,6 +108,22 @@ public struct VigiaDeTravamento: Sendable {
     /// Ignora a sessão até o próximo `UserPromptSubmit`, haja alarme ou não.
     public mutating func ignorar(_ sessao: String) {
         sessoes[sessao, default: Estado()].ignorada = true
+    }
+
+    /// Encerra o turno das sessões sem evento há mais de `abandono` (processo morto sem `Stop`) e as devolve em
+    /// ordem alfabética. Espera sem prazo aberta (pergunta ao operador) nunca expira.
+    public mutating func expirarAbandonadas(em t: TimeInterval) -> [String] {
+        var expiradas: [String] = []
+        for sessao in sessoesEmTurno {
+            guard let estado = sessoes[sessao], !estado.abertas.contains(where: { $0.folga == nil }) else { continue }
+            let limite = estado.abertas.reduce(estado.ultimoEvento + limites.abandono) {
+                max($0, $1.inicio + ($1.folga ?? 0))
+            }
+            guard t > limite else { continue }
+            sessoes[sessao]?.encerrarTurno()
+            expiradas.append(sessao)
+        }
+        return expiradas
     }
 
     public func alarme(de sessao: String, em t: TimeInterval) -> MotivoDeTravamento? {

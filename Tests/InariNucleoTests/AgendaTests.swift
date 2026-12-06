@@ -86,6 +86,19 @@ import Testing
         #expect(a.pedidos.count == 1)
     }
 
+    @Test func desfazerVencimentoDevolveOPedido() throws {
+        var a = Agenda()
+        let alvo = agora.addingTimeInterval(60)
+        try a.agendar(pedido(em: alvo), agora: agora)
+        let original = a.pedidos
+        let v = a.vencidos(agora: alvo)
+        #expect(a.pedidos.isEmpty && a.emEnvio.count == 1)
+        a.desfazerVencimento(v.map(\.pedido))
+        #expect(a.pedidos == original)
+        #expect(a.emEnvio.isEmpty)
+        #expect(a.pedidos[0].tentativas == 0)
+    }
+
     @Test func venceNaHoraESaiDaLista() throws {
         var a = Agenda()
         let alvo = agora.addingTimeInterval(60)

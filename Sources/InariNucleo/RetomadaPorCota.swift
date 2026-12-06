@@ -57,6 +57,17 @@ public struct EstadoDaRetomada: Codable, Sendable, Equatable {
         return nil
     }
 
+    /// Arquivo ausente = vazio. Arquivo que não decodifica vai para `<arquivo>.bak` (substitui um antigo) e a fila volta vazia.
+    public static func carregar(_ arquivo: URL) -> EstadoDaRetomada {
+        guard let dados = try? Data(contentsOf: arquivo) else { return EstadoDaRetomada() }
+        if let lido = decodificar(dados) { return lido }
+        let fm = FileManager.default
+        let bak = URL(fileURLWithPath: arquivo.path + ".bak")
+        try? fm.removeItem(at: bak)
+        try? fm.moveItem(at: arquivo, to: bak)
+        return EstadoDaRetomada()
+    }
+
     public func codificar() -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -228,7 +239,10 @@ public func horaDaRenovacao(_ texto: String, depoisDe: Date) -> Date? {
         let ano = calendario.component(.year, from: depoisDe)
         for a in [ano, ano + 1] {
             let comps = DateComponents(year: a, month: indice + 1, day: dia, hour: hora, minute: minuto)
-            if let d = calendario.date(from: comps), d > depoisDe { return d }
+            guard let d = calendario.date(from: comps),
+                  calendario.component(.month, from: d) == indice + 1, calendario.component(.day, from: d) == dia
+            else { continue }
+            if d > depoisDe { return d }
         }
         return nil
     }

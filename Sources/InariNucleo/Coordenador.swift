@@ -120,6 +120,10 @@ public actor Coordenador {
     /// Reconcilia o cartão "Sessão travada?" de todas as sessões em turno (chamado pelo tique de 15 s).
     public func verificarTravamentos() {
         var mudou = false
+        for sessao in vigia.expirarAbandonadas(em: relogio()) {
+            emissor.yield(.turnoSumiu(sessao: sessao))
+            if reconciliarTravamento(de: sessao) { mudou = true }
+        }
         for sessao in vigia.sessoesEmTurno where reconciliarTravamento(de: sessao) { mudou = true }
         if mudou { notificar() }
     }

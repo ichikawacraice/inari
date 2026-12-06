@@ -311,6 +311,8 @@ public enum SinalDoClaude: Sendable, Equatable {
     case sessaoComecou(sessao: String), sessaoTerminou(sessao: String)
     /// Parada esperando o operador (`idle_prompt`): cobre o Esc no meio do turno, que não manda `Stop`.
     case ficouParada(sessao: String)
+    /// O turno ficou sem nenhum evento por tempo demais (processo morto sem `Stop`): a sessão deixa de trabalhar.
+    case turnoSumiu(sessao: String)
 }
 
 /// Ações do operador sobre um aviso.
@@ -701,7 +703,7 @@ public struct HumorDaRaposinha: Sendable {
             sessoesTrabalhando.remove(sessao)
             recalcularBase()
             if !haPendencia { tocar(.respondeu) }
-        case .falhou(let sessao), .ficouParada(let sessao):
+        case .falhou(let sessao), .ficouParada(let sessao), .turnoSumiu(let sessao):
             sessoesTrabalhando.remove(sessao)
             recalcularBase()
         case .sessaoComecou:

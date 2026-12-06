@@ -23,15 +23,26 @@ final class ModeloDaAgenda {
     @ObservationIgnored private var relogio: Task<Void, Never>?
     @ObservationIgnored private var observadorDeDespertar: NSObjectProtocol?
 
-    init(enviador: any EnviaMensagem, criador: any CriaSessao, arquivo: URL) {
+    @ObservationIgnored private let gravador: @Sendable (Data, URL) throws -> Void
+
+    init(
+        enviador: any EnviaMensagem, criador: any CriaSessao, arquivo: URL,
+        gravador: @escaping @Sendable (Data, URL) throws -> Void = ModeloDaAgenda.gravarComRename
+    ) {
         self.enviador = enviador
         self.criador = criador
         self.arquivo = arquivo
+        self.gravador = gravador
+    }
+
+    /// Lê a agenda do disco (o `iniciar` usa; o teste chama direto, sem ligar relógio nem observador).
+    func carregar() {
+        agenda = lerDoDisco()
     }
 
     func iniciar() {
         guard relogio == nil else { return }
-        agenda = lerDoDisco()
+        carregar()
         let antes = Set(agenda.avisos.map(\.id))
         agenda.recuperarAoAbrir()
         let recuperou = agenda.avisos.contains { !antes.contains($0.id) }
@@ -71,13 +82,21 @@ final class ModeloDaAgenda {
         } catch {
             return error
         }
-        mudou()
+        guard mudou() else {
+            agenda.cancelar(pedido.id)
+            pedidos = agenda.pedidos
+            return .semDisco
+        }
         return nil
     }
 
     func cancelar(_ id: UUID) {
-        guard agenda.cancelar(id) else { return }
-        mudou()
+        guard let removido = agenda.pedidos.first(where: { $0.id == id }), agenda.cancelar(id) else { return }
+        if !mudou() {
+            // Sem disco: o pedido continua na lista, como está gravado.
+            agenda.desfazerVencimento([removido])
+            pedidos = agenda.pedidos
+        }
     }
 
     func dispensar(_ id: AvisoDaAgenda.ID) {
@@ -88,12 +107,18 @@ final class ModeloDaAgenda {
 
     // MARK: - Relógio
 
-    private func passo(agora: Date) {
+    func passo(agora: Date) {
         guard !enviando else { return }
-        let vencidos = agenda.vencidos(agora: agora)
+        var vencidos = agenda.vencidos(agora: agora)
         guard !vencidos.isEmpty else { return }
         // Sai da lista e é gravado antes do envio: nunca duas vezes.
-        mudou()
+        // Sem gravar "em envio", nada sai: os pedidos voltam à lista (o perdido só vira aviso, sem gravação).
+        if !mudou() {
+            agenda.desfazerVencimento(vencidos.filter { !$0.perdido }.map(\.pedido))
+            vencidos = vencidos.filter(\.perdido)
+            pedidos = agenda.pedidos
+            guard !vencidos.isEmpty else { return }
+        }
         enviando = true
         let enviador = enviador
         let criador = criador
@@ -138,11 +163,12 @@ final class ModeloDaAgenda {
 
     // MARK: - Disco
 
-    private func mudou() {
+    @discardableResult
+    private func mudou() -> Bool {
         pedidos = agenda.pedidos
         avisos = agenda.avisos
         mudouEm = Date()
-        gravar()
+        return gravar()
     }
 
     /// Arquivo ausente = agenda vazia. Arquivo que não decodifica vai para `agenda.json.bak` (substitui um antigo).
@@ -156,20 +182,33 @@ final class ModeloDaAgenda {
         return Agenda()
     }
 
-    /// Temporário 0600 + `rename`. Erro de gravação é ignorado: a lista segue na memória.
-    private func gravar() {
-        let dados = agenda.codificar()
+    /// Devolve `false` quando o disco falhou: a lista segue na memória, mas quem depende da gravação decide o que fazer.
+    private func gravar() -> Bool {
+        do {
+            try gravador(agenda.codificar(), arquivo)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Pasta 0700, temporário 0600 + `rename`; lança se não conseguiu gravar.
+    nonisolated static func gravarComRename(_ dados: Data, _ arquivo: URL) throws {
         let fm = FileManager.default
-        try? fm.createDirectory(
+        try fm.createDirectory(
             at: arquivo.deletingLastPathComponent(), withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
         let tmp = URL(fileURLWithPath: arquivo.path + ".tmp")
         do {
             try dados.write(to: tmp)
             try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: tmp.path)
-            if rename(tmp.path, arquivo.path) != 0 { try? fm.removeItem(at: tmp) }
+            if rename(tmp.path, arquivo.path) != 0 {
+                let codigo = errno
+                throw POSIXError(POSIXErrorCode(rawValue: codigo) ?? .EIO)
+            }
         } catch {
             try? fm.removeItem(at: tmp)
+            throw error
         }
     }
 }

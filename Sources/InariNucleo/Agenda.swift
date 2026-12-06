@@ -82,6 +82,8 @@ public struct Vencimento: Sendable, Equatable {
 
 public enum RecusaDoAgendamento: Error, Equatable {
     case textoVazio, textoLongo, horaPassada, destinoInvalido
+    /// Não deu para gravar o pedido no disco.
+    case semDisco
 }
 
 /// Um resultado de pedido agendado, no cartão de "Precisa de você" até o operador clicar "Ok".
@@ -160,6 +162,13 @@ public struct Agenda: Sendable, Equatable {
             let atraso = agora.timeIntervalSince(p.quando.alvo)
             return Vencimento(pedido: p, atraso: atraso, perdido: atraso > Agenda.validadeDoAtraso)
         }
+    }
+
+    /// Desfaz `vencidos` para os pedidos dados: saem de `emEnvio` e voltam à lista, sem mexer em `tentativas`.
+    public mutating func desfazerVencimento(_ devolvidos: [PedidoAgendado]) {
+        let ids = Set(devolvidos.map(\.id))
+        emEnvio.removeAll { ids.contains($0.id) }
+        for p in devolvidos where !pedidos.contains(where: { $0.id == p.id }) { inserir(p) }
     }
 
     /// Devolve à lista um pedido que não saiu. `false` = desistiu (esgotou as tentativas) e não volta.

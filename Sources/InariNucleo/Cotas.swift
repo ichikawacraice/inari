@@ -1,13 +1,24 @@
 import Foundation
 
 public struct Janela: Sendable, Equatable, Codable {
-    /// De 0 a 100.
+    /// De 0 a 100: o que vem de fora é limitado a esse intervalo (não finito vira 0).
     public var uso: Double
     public var renovaEm: Date?
 
     public init(uso: Double, renovaEm: Date? = nil) {
-        self.uso = uso
+        self.uso = uso.isFinite ? min(max(uso, 0), 100) : 0
         self.renovaEm = renovaEm
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case uso, renovaEm
+    }
+
+    public init(from decoder: Decoder) throws {
+        let recipiente = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            uso: try recipiente.decode(Double.self, forKey: .uso),
+            renovaEm: try recipiente.decodeIfPresent(Date.self, forKey: .renovaEm))
     }
 }
 

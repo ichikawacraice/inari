@@ -182,6 +182,48 @@ import Testing
         #expect(horaDaRenovacao("resets 3pm (Marte/Olimpo)", depoisDe: ref) == nil)
     }
 
+    @Test func horaDaRenovacaoNaoNormalizaDiaQueNaoExiste() {
+        let ref = data(2027, 1, 15, 10)
+        #expect(horaDaRenovacao("resets Feb 29 at 9am (America/Sao_Paulo)", depoisDe: ref) == data(2028, 2, 29, 9))
+        #expect(horaDaRenovacao("resets Feb 30 at 9am (America/Sao_Paulo)", depoisDe: ref) == nil)
+    }
+
+    private func pastaTemporaria() throws -> URL {
+        let pasta = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: true)
+        return pasta
+    }
+
+    @Test func filaIlegivelDeRetomadaVaiParaOBak() throws {
+        let pasta = try pastaTemporaria()
+        defer { try? FileManager.default.removeItem(at: pasta) }
+        let arquivo = pasta.appendingPathComponent("paradas-por-cota.json")
+        let original = Data(#"{"paradas": 3}"#.utf8)
+        try original.write(to: arquivo)
+        try Data("antigo".utf8).write(to: pasta.appendingPathComponent("paradas-por-cota.json.bak"))
+        let estado = EstadoDaRetomada.carregar(arquivo)
+        #expect(estado.paradas.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: arquivo.path))
+        #expect(try Data(contentsOf: pasta.appendingPathComponent("paradas-por-cota.json.bak")) == original)
+    }
+
+    @Test func filaAusenteEhVazia() throws {
+        let pasta = try pastaTemporaria()
+        defer { try? FileManager.default.removeItem(at: pasta) }
+        let estado = EstadoDaRetomada.carregar(pasta.appendingPathComponent("paradas-por-cota.json"))
+        #expect(estado == EstadoDaRetomada())
+    }
+
+    @Test func filaLidaVolta() throws {
+        let pasta = try pastaTemporaria()
+        defer { try? FileManager.default.removeItem(at: pasta) }
+        let arquivo = pasta.appendingPathComponent("paradas-por-cota.json")
+        let parada = ParadaPorCota(sessao: "s1", sessaoDoApp: "a1", pasta: "/p", paradaEm: Date(timeIntervalSince1970: 1_800_000_000))
+        let estado = EstadoDaRetomada(paradas: [parada], retomadas: ["a1": Date(timeIntervalSince1970: 1_800_000_100)])
+        try estado.codificar().write(to: arquivo)
+        #expect(EstadoDaRetomada.carregar(arquivo) == estado)
+    }
+
     @Test func textoDaContagem() {
         let t = agora.addingTimeInterval(30)
         func contagem(_ n: Int) -> ContagemDeRetomada {

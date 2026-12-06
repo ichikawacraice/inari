@@ -868,6 +868,30 @@ private func proximosSinais(_ c: Coordenador, _ n: Int) async -> [SinalDoClaude]
         #expect(lista.first?.motivoDoTravamento == .semProgresso(minutos: 10))
     }
 
+    @Test func turnoDeSessaoQueSumiuSaiDoHumorEDaVigia() async {
+        let relogio = Relogio()
+        let c = Coordenador(
+            limitesDeTravamento: LimitesDeTravamento(silencio: 10, abandono: 100), relogio: { relogio.agora })
+        relogio.ir(para: 0)
+        _ = await c.receber(envelope("UserPromptSubmit"))
+        _ = await c.receber(
+            envelope(
+                "PreToolUse", ferramenta: "Bash",
+                entrada: .objeto(["command": .texto("x"), "timeout": .numero(1000)])))
+        relogio.ir(para: 80)
+        await c.verificarTravamentos()
+        #expect(await travadas(c).count == 1)
+        relogio.ir(para: 200)
+        await c.verificarTravamentos()
+        #expect(await travadas(c).isEmpty)
+        var lidos: [SinalDoClaude] = []
+        for await sinal in c.sinais {
+            lidos.append(sinal)
+            if sinal == .turnoSumiu(sessao: "s1") { break }
+        }
+        #expect(lidos.last == .turnoSumiu(sessao: "s1"))
+    }
+
     @Test func eventoNovoTiraOCartaoDeSilencio() async {
         let relogio = Relogio()
         let c = coordenador(relogio)

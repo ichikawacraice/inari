@@ -455,6 +455,15 @@ import Testing
         #expect(h.reacao == depois, "\(rotulo)")
     }
 
+    @Test func turnoSumiuTiraASessaoDoTrabalho() {
+        var h = HumorDaRaposinha()
+        h.sinal(.pedidoEnviado(sessao: "s1"), em: t(0))
+        h.animacaoTerminou()
+        #expect(h.reacao == .digitando)
+        h.sinal(.turnoSumiu(sessao: "s1"), em: t(1))
+        #expect(h.reacao == .repouso)
+    }
+
     @Test func prioridadeDasBases() {
         var h = HumorDaRaposinha()
         h.cotaMudou(perto: true)
