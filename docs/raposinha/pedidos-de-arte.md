@@ -2,7 +2,7 @@
 
 Arte que falta para a raposinha viva (INA-F38). Cada pedido traz o nome do arquivo e o prompt pronto para colar no
 gerador de imagem. Ordem = prioridade. P1 a P4 foram entregues na arte v1.5 e P5 a P7 na arte v1.6, junto com o fone v2 (todos em 04/12/2026); tudo já está
-no app. **Aberto: lote v1.7 (P8 a P14, INA-F77)**, pronto para o Codex em [`pedido-codex-v1.7.md`](pedido-codex-v1.7.md). Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
+no app. **Abertos: lote v1.7 (P8 a P14, INA-F77)**, pronto para o Codex em [`pedido-codex-v1.7.md`](pedido-codex-v1.7.md), e **lote v1.8 (P15 a P18, INA-F82)**, em [`pedido-codex-v1.8.md`](pedido-codex-v1.8.md). Quem decide o que entra no app é a bíblia (`docs/raposinha/biblia.md`).
 
 ## Como devolver
 
@@ -395,6 +395,32 @@ patinhas, e não encostam na borda.
 `duracoesMs` — 140 ms por quadro como base, 400 a 600 ms nos quadros do ápice — e `laco`), para o
 `scripts/importar-sequencias-do-kit.sh` ler as durações certas.
 
+## Lote v1.8 · P15 a P18 (pedido em 06/12/2026, INA-F82)
+
+O operador tinha a semana de cota do Codex sobrando, com o plano acabando no dia seguinte, e pediu mais trabalho para
+ele. O arquivo único para colar é [`pedido-codex-v1.8.md`](pedido-codex-v1.8.md); continua o v1.7 e depende dele
+(a P15 desenha as vistas das peças que o v1.7 cria).
+
+- **P15 · Vistas** (180 imagens): perfil esquerdo, perfil direito e costas das 60 peças que só têm frente (53 do v1.7
+  e 7 das datas do P7). O v1.7 adiava isso "só para as favoritas"; com cota sobrando, vão todas. Peça que nada mostra
+  de costas vem como PNG transparente.
+- **P16 · Datas novas** (11 peças com as quatro vistas e 2 efeitos): Dia das Mães, Dia dos Pais, Dia das Crianças,
+  Independência, Dia do Programador, Dia do Folclore, Dia da Mentira, Primavera, Dia dos Animais, Dia do Rock e Dia
+  do Amigo. Ficaram de fora, de propósito, as datas em que fantasia vira caricatura de um povo (Dia dos Povos
+  Indígenas, Consciência Negra) e as que dependem de calendário lunar (Ano-Novo Lunar).
+- **P17 · Reações a eventos** (12 sequências): aviso chegando, resposta pronta, PR integrado, CI falhou, cota
+  acabando, cota acabou, cota renovou, pergunta nova, pergunta respondida, sessão travada, modo reunião e item
+  entregue.
+- **P18 · Sequências que esperam arte** (7): ouvindo música separada do "ouvindo" do aviso (ressalva da INA-Q46),
+  piscada de verdade, andar para os dois lados, ser arrastada e pousar (raposinha solta, INA-F80) e boa-noite.
+
+**Datas sem arte nova**, só com peças que já existem ou chegam no v1.7 (entram com uma linha em
+`CalendarioDeDatas.todas` quando a peça estiver no kit): Dia Internacional da Mulher (8/3, `coroa-de-flores`), Dia do
+Trabalhador (1/5, `capacete-de-obra`), Dia do Professor (15/10, `capelo-de-formatura` e `lapis-atras-da-orelha`), Dia
+do Chocolate (7/7, `palitinho-de-chocolate`), Dia do Gamer (29/8, `headset-gamer`), Outono (20 a 26/3,
+`folhinha-de-outono`) e aniversário do Inari (3/12, data do primeiro commit, `chapeu-de-aniversario`; cai dentro do
+Natal, então precisa de prioridade maior que 1).
+
 ## Depois de importar
 
 - P5 (feito na v1.6): importar com `scripts/importar-modelo-do-kit.sh`, passar `temTodasAsVistas` para os casos novos
@@ -414,3 +440,14 @@ patinhas, e não encostam na borda.
 - P12 (v1.7): caso novo em `Efeito`; `bolha-de-sono` vai no nariz, não acima da cabeça.
 - P13 e P14 (v1.7): `scripts/importar-sequencias-do-kit.sh <kit> <nomes…>`, `Reacao` + roteiro no
   `CatalogoDeRoteiros`. `feliz-em-repouso` é laço e candidato a repouso alegre (INA-F78 decide).
+- P15 (v1.8): importar com `scripts/importar-modelo-do-kit.sh` e passar as peças para `temTodasAsVistas`; a `voltinha`
+  volta a valer com elas. PNG transparente de costas conta como vista (a peça some de costas sem fade).
+- P16 (v1.8): Dia das Mães e Dia dos Pais pedem um período novo em `PeriodoDaData` (n-ésimo domingo do mês) e o Dia do
+  Programador outro (256º dia do ano). Dia das Crianças (12/10) e Dia dos Animais (4/10) caem no mês do Halloween:
+  prioridade 3 para vencerem. Efeitos novos: caso em `Efeito`.
+- P17 (v1.8): cada sequência vira `Reacao` e é tocada no evento dela em `HumorDaRaposinha` (aviso → `falando-com-voce`,
+  `.respondeu` → `pronto`, `.sessaoTravada` → `sessao-travada`…). PR integrado, CI falhou, pergunta nova/respondida,
+  cota renovou e item entregue pedem sinais novos ligando `ModeloDoGitHub`, `PerguntasDoKit` e a retomada por cota ao
+  humor.
+- P18 (v1.8): `ouvindo-musica` substitui a pose do roteiro `musica`; `piscada` vira sequência; andar, arrasto e pouso
+  são da raposinha solta (INA-F80) e dos passinhos.
