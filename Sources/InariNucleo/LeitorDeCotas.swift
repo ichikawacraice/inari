@@ -200,6 +200,7 @@ public actor LeitorDeCotas {
                 var parada = velho
                 parada.erro = .limite
                 depois[conta.id] = parada
+                puladas += 1 // em espera por 429: não foi verificada nesta rodada
                 continue
             }
             tentadaEm[conta.id] = relogio()
@@ -213,7 +214,7 @@ public actor LeitorDeCotas {
             nova.tentarDepois = nil
             depois[conta.id] = nova
         }
-        // Só com todas tentadas: a conta em uso sozinha com login torto não prova que a chave não serve.
+        // Só com todas tentadas (nenhuma pulada por intervalo nem em espera por 429): a conta em uso sozinha com login torto não prova que a chave não serve.
         // Conta sem login não conta a favor da chave: basta nenhuma ter decifrado.
         if ruins > 0, !decifrouAlgum, puladas == 0 {
             await esquecerChave()
