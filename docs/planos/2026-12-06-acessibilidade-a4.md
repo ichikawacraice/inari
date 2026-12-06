@@ -99,3 +99,14 @@ Onda 1: Tarefas 1, 2, 3 (sem arquivo em comum).
 ## Fechamento
 - Gate: `swift test` + `swift build` + `scripts/montar-app.sh`; prova no app montado (Enter/Esc sem foco ainda decidem; VoiceOver: anúncio, opções marcadas, ação dos selos); depois `scripts/voltar-para-develop.sh`.
 - Próximo (fora): A4-08 escala de texto, A4-11 contraste dos contornos, A4-06 marcador visual sem cor, A4-07 demais alvos, suspeitas (foco em abas recolhidas, ordem de leitura).
+
+## Andamento
+- Tarefa 1: feita (onda 1, commit a2e7e99 junto com a Tarefa 2, `swift test --filter TecladoDaIlhaTests` → 9 passaram). Decisão: a linha `.repassar` do `switch` em `ModeloDoApp.executar` entrou no mesmo commit da Tarefa 2 — o arquivo é das duas.
+- Tarefa 2: feita (onda 1, commit a2e7e99, `swift test --filter AnuncioDeChegadaTests` → 9 passaram).
+- Tarefa 3: feita (onda 1, commit bd702c9, `swift build` → ok).
+- Gate: `swift test` → 1163 passaram; `swift build` ok; `scripts/montar-app.sh` ok.
+- Prova no app montado (árvore de acessibilidade lida pela API AX, a mesma que o VoiceOver usa; pedido falso pelo `inari-hook`):
+  - Cartão de permissão chega e a ilha mostra Allow/Deny/Open session como botões com `AXPress`.
+  - Atalho global abre a ilha com teclado; elemento focado = a janela; Return → hook recebeu `allow`. Enter sem foco segue decidindo.
+  - Achado da prova: no selo do sino e na música, `.accessibilityAction` antes de `.accessibilityElement(children: .ignore)` se perdia (`AXPress` ausente). Corrigido em d6e4f97 (ação depois do elemento combinado).
+  - Não reproduzível aqui: botão em foco pelo teclado exige "Navegação pelo teclado" ligada nos Ajustes do Sistema (`AppleKeyboardUIMode = 1` nesta máquina; o `AXFocused` não pega). Coberto pelo teste do núcleo e pela medição do `KeyViewProxy` num app de prova.
