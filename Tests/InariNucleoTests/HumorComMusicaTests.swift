@@ -91,3 +91,32 @@ import Testing
         #expect(h.pecasVisiveis.isEmpty)
     }
 }
+
+/// INA-F83: o laço `ouvindo` já traz o fone fininho desenhado; peça do encaixe ouvidos não entra por cima dele.
+@Suite struct FoneDesenhadoNaArteTests {
+    private let agora = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test(arguments: [Acessorio.fone, .foneDeGatinho])
+    func ouvindoNaoCompoeFoneSobreOFoneDesenhado(_ peca: Acessorio) {
+        var h = HumorDaRaposinha()
+        h.vestirLook(LookDoDia(pecas: [peca, .cachecol], ate: agora.addingTimeInterval(3600)))
+        h.pendenciasMudaram(para: 1)
+        #expect(h.reacao == .ouvindo)
+        #expect(h.pecasNaTela() == [.cachecol])
+        // Quieta (modo reunião) a tela mostra o repouso, sem fone desenhado: a peça do look volta.
+        #expect(h.pecasNaTela(quieta: true).contains(peca))
+    }
+
+    @Test func musicaComPendenciaMostraUmFoneSo() {
+        var h = HumorDaRaposinha()
+        h.musicaMudou(dancando: true)
+        h.pendenciasMudaram(para: 1)
+        #expect(h.reacao == .ouvindo)
+        #expect(!h.pecasNaTela().contains { $0.ehFone })
+    }
+
+    @Test func soOLacoOuvindoDesenhaFone() {
+        let comFone = Reacao.allCases.filter { $0.encaixesDesenhados.contains(.ouvidos) }
+        #expect(Set(comFone) == [.ouvindo, .cenaOuvindo])
+    }
+}

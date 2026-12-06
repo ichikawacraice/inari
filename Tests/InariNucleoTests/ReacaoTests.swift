@@ -413,7 +413,7 @@ import Testing
             (.acenarTchau, "acenando-tchau"), (.cansada, "cansada-suando"), (.resmungoFalando, "resmungo-falando"),
             (.escondendo, "escondendo"), (.trocarChapeu, "trocando-de-chapeu"), (.lendoNotinha, "lendo-a-notinha"),
             (.bocejo, "bocejo"), (.cocarOrelha, "cocando-a-orelha"), (.farejar, "farejando"), (.espiar, "espiando"),
-            (.pensar, "pensando"), (.ouvirMusica, "ouvindo"), (.acordar, "cochilando-e-acordando"),
+            (.pensar, "pensando"), (.ouvirMusica, "dancinha"), (.acordar, "cochilando-e-acordando"),
         ]
         for (reacao, nome) in esperadas {
             #expect(reacao.fontes.first?.sequencia == nome, "\(reacao)")
@@ -421,7 +421,7 @@ import Testing
             #expect(reacao.paradas == ["v13-repouso.png", "00-repouso.png"], "\(reacao)")
         }
         #expect(Reacao.impaciente.fontes[0] == FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: 3))
-        #expect(Reacao.ouvirMusica.fontes[0] == FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: 20))
+        #expect(Reacao.ouvirMusica.fontes[0] == FonteDeReacao(sequencia: "dancinha", duracaoAlvo: 20))
     }
 
     @Test func posesV15TemSequencia() {

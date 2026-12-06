@@ -78,7 +78,8 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .farejar: "farejando"
         case .espiar: "espiando"
         case .pensar: "pensando"
-        case .ouvirMusica: "ouvindo"
+        // O laço `ouvindo` traz o fone fininho desenhado; a música usa a dancinha sob o fone v2 (INA-F83).
+        case .ouvirMusica: "dancinha"
         case .acordar: "cochilando-e-acordando"
         case .trocarAcessorio: "trocando-de-acessorio"
         case .pulinho: "pulinho"
@@ -88,6 +89,15 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .espreguicar: "espreguicando"
         default: nil
         }
+    }
+
+    /// Sequências do kit que já trazem uma peça desenhada, por encaixe (INA-F83): o laço `ouvindo` tem o fone fininho
+    /// antigo na cabeça. A tela não compõe peça desses encaixes por cima, para nunca mostrar duas.
+    private static let encaixesDesenhadosNoKit: [String: Set<Encaixe>] = ["ouvindo": [.ouvidos]]
+
+    /// Encaixes que a arte desta reação já desenha (ver `encaixesDesenhadosNoKit`).
+    public var encaixesDesenhados: Set<Encaixe> {
+        sequenciaDoKit.flatMap { Self.encaixesDesenhadosNoKit[$0] } ?? []
     }
 
     /// Duração da fala antiga (10 s); a fala nova repete ciclos de 600 ms até perto disso.
@@ -141,7 +151,7 @@ public enum Reacao: String, Sendable, CaseIterable {
         case .impaciente:
             [FonteDeReacao(sequencia: "impaciente-tamborilando", duracaoAlvo: Self.duracaoDoImpaciente), Self.reservaParada]
         case .ouvirMusica:
-            [FonteDeReacao(sequencia: "ouvindo", duracaoAlvo: Self.duracaoDaMusica), Self.reservaParada]
+            [FonteDeReacao(sequencia: "dancinha", duracaoAlvo: Self.duracaoDaMusica), Self.reservaParada]
         case .digitarSozinha:
             [FonteDeReacao(sequencia: "digitando", duracaoAlvo: Self.duracaoDeDigitarSozinha), Self.reservaParada]
         case .cenaOuvindo, .cenaDigitando, .cenaAmpulheta:
@@ -332,6 +342,13 @@ public struct HumorDaRaposinha: Sendable {
         if tocandoMusica, !pecas.contains(where: \.ehFone) { pecas = RegrasDeEncaixe.vestindo(.fone, sobre: pecas) }
         guard let cena = acessorioDaCena else { return pecas }
         return RegrasDeEncaixe.vestindo(cena, sobre: pecas)
+    }
+
+    /// As peças que a tela compõe sobre o quadro: as visíveis menos as do encaixe que a arte já desenha (INA-F83).
+    /// Quieta (modo reunião), a tela mostra o repouso, e é a arte dele que conta.
+    public func pecasNaTela(quieta: Bool = false) -> [Acessorio] {
+        let desenhados = (quieta ? Reacao.repouso : atual).encaixesDesenhados
+        return pecasVisiveis.filter { !desenhados.contains($0.encaixe) }
     }
 
     public var reacao: Reacao { atual }
