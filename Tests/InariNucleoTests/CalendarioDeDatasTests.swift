@@ -73,4 +73,14 @@ import Testing
     @Test func halloween() {
         #expect(ativa(dia(2026, 10, 31)) == "halloween")
     }
+
+    @Test func datasDaLojinhaMantemNatalComCalendarioHebraico() {
+        var hebraico = Calendar(identifier: .hebrew)
+        hebraico.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+        let natal = dia(2026, 12, 25)
+        let id = CalendarioDeDatas.ativa(em: natal, calendario: hebraico, disponiveis: todas)?.id
+        #expect(id == "natal")
+        let pascoa = CalendarioDeDatas.contem(.pascoa(de: 0, ate: 0), dia(2027, 3, 28), calendario: hebraico)
+        #expect(pascoa)
+    }
 }

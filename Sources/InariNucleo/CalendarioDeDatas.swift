@@ -89,8 +89,16 @@ public enum CalendarioDeDatas {
         return (mes, dia)
     }
 
+    /// As datas da tabela são gregorianas: o calendário do sistema (hebraico, islâmico…) só empresta o fuso.
+    private static func gregoriano(_ c: Calendar) -> Calendar {
+        var g = Calendar(identifier: .gregorian)
+        g.timeZone = c.timeZone
+        return g
+    }
+
     /// Compara dias do calendário dado (ano, mês, dia), nunca instantes.
     public static func contem(_ periodo: PeriodoDaData, _ dia: Date, calendario: Calendar) -> Bool {
+        let calendario = gregoriano(calendario)
         let partes = calendario.dateComponents([.year, .month, .day], from: dia)
         guard let ano = partes.year, let mes = partes.month, let d = partes.day else { return false }
         switch periodo {
