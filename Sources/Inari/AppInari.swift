@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var ilha: JanelaDaIlha?
     private var configuracoes: JanelaDeConfiguracoes?
     private var atalho: AtalhoGlobal?
+    private var raposinhaSolta: JanelaDaRaposinha?
 
     /// Quanto o Inari novo espera o antigo sair (o antigo adia a saída enquanto troca de conta).
     private static let esperaPeloAntigo: Duration = .seconds(10)
@@ -71,6 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         atalho.registrar(modelo.ajustes.atalho)
         modelo.aoMudarAtalho = { [weak atalho] in atalho?.registrar($0) }
         self.atalho = atalho
+        soltarRaposinha(modelo.ajustes.raposinhaSolta)
+        modelo.aoMudarRaposinhaSolta = { [weak self] in self?.soltarRaposinha($0) }
         let janela = JanelaDeConfiguracoes(modelo: modelo)
         configuracoes = janela
         // A ilha recolhe antes: ela não é janela-chave da janela de configurações.
@@ -78,6 +81,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.ilha?.recolher()
             janela.abrir()
         }
+    }
+
+    /// Uma janela nova a cada vez que solta; ao desligar, ela fecha e a raposinha volta para a ilha (INA-F80).
+    private func soltarRaposinha(_ solta: Bool) {
+        raposinhaSolta?.fechar()
+        raposinhaSolta = nil
+        guard solta else { return }
+        let janela = JanelaDaRaposinha(modelo: modelo)
+        janela.mostrar()
+        raposinhaSolta = janela
     }
 
     /// Sair no meio de uma troca a interromperia (o Claude ficaria fechado ou com o login pela metade): espera ela acabar.

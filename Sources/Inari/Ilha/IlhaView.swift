@@ -90,8 +90,11 @@ struct IlhaView: View {
     private var conteudoDaForma: some View {
         ZStack(alignment: .topLeading) {
             direitaDaPilula
-            discoDoPalco
-            raposinha
+            // Solta, a raposinha mora na janela dela: uma vista por vez, para o humor não andar em dobro (INA-F80).
+            if !modelo.ajustes.raposinhaSolta {
+                discoDoPalco
+                raposinha
+            }
             topo
             palco
             colunaDoConteudo
@@ -288,7 +291,7 @@ struct IlhaView: View {
             }
         }
         .frame(width: medidas.inicioDoConteudo - 30, alignment: .leading)
-        .offset(x: 22, y: 46 + medidas.raposinha + 8)
+        .offset(x: 22, y: modelo.ajustes.raposinhaSolta ? 46 : 46 + medidas.raposinha + 8)
         .animation(reduzirMovimento ? nil : .easeOut(duration: 0.2), value: r.numero)
         .entrada(1, aberta: aberta, reduzir: reduzirMovimento)
         .accessibilityElement(children: .ignore)

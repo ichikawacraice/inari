@@ -119,4 +119,16 @@ import Testing
         let dados = try JSONEncoder().encode(a)
         #expect(try JSONDecoder().decode(AjustesDoInari.self, from: dados).atalho == .desligado)
     }
+
+    @Test func raposinhaSoltaAusenteEhDesligadaEVolta() throws {
+        let vazio = try decodificar("{}")
+        #expect(!vazio.raposinhaSolta)
+        #expect(vazio.posicaoDaRaposinha == nil)
+        var a = AjustesDoInari()
+        a.raposinhaSolta = true
+        a.posicaoDaRaposinha = PontoNaTela(x: 120, y: 340)
+        let volta = try JSONDecoder().decode(AjustesDoInari.self, from: JSONEncoder().encode(a))
+        #expect(volta.raposinhaSolta)
+        #expect(volta.posicaoDaRaposinha == PontoNaTela(x: 120, y: 340))
+    }
 }
