@@ -101,12 +101,12 @@ struct GuiaView: View {
             } header: {
                 Text(tr("Ligar ao Claude Code", "Connect to Claude Code")).font(.title2.bold())
             }
-            HooksView(produto: .claude, arquivo: arquivoDosHooks)
+            HooksView(produto: .claude, arquivo: arquivoDosHooks, eventosRecolhidos: true)
             Section {
                 Toggle(tr("Também uso o Codex", "I also use Codex"), isOn: $mostrarCodex)
             }
             if mostrarCodex {
-                HooksView(produto: .codex)
+                HooksView(produto: .codex, eventosRecolhidos: true)
             }
         }
         .formStyle(.grouped)
@@ -193,10 +193,10 @@ struct GuiaView: View {
 private extension PassoDoGuia {
     var titulo: String {
         switch self {
-        case .boasVindas: tr("Boas-vindas", "Welcome")
+        case .boasVindas: tr("Início", "Welcome")
         case .hooks: tr("Hooks", "Hooks")
         case .permissoes: tr("Permissões", "Permissions")
-        case .basico: tr("O básico", "Basics")
+        case .basico: tr("Básico", "Basics")
         case .pronto: tr("Pronto", "Done")
         }
     }
@@ -223,6 +223,7 @@ private struct IndicadorDePassos: View {
                     Text(p.titulo).font(.callout)
                         .foregroundStyle(p == atual ? .primary : .secondary)
                         .fontWeight(p == atual ? .semibold : .regular)
+                        .lineLimit(1).fixedSize()
                 }
                 if p.proximo != nil {
                     Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1).frame(maxWidth: .infinity)
@@ -292,13 +293,12 @@ private struct LinhaDeEstado: View {
     let texto: String
 
     var body: some View {
-        Label {
+        HStack(spacing: 10) {
+            Image(systemName: ok ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(ok ? .green : .secondary)
             Text(texto).fontWeight(.semibold)
             Spacer()
             Text(ok ? tr("Feito", "Done") : tr("Pendente", "Pending"))
-                .foregroundStyle(ok ? .green : .secondary)
-        } icon: {
-            Image(systemName: ok ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(ok ? .green : .secondary)
         }
         .accessibilityElement(children: .combine)

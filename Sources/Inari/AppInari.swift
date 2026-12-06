@@ -11,6 +11,13 @@ struct AppInari {
             print("AXIsProcessTrusted=\(confiavel)")
             exit(confiavel ? 0 : 1)
         }
+        if let indice = CommandLine.arguments.firstIndex(of: "--capturar-guia"),
+            CommandLine.arguments.indices.contains(indice + 1)
+        {
+            _ = NSApplication.shared
+            NSApp.setActivationPolicy(.accessory)
+            exit(CapturaDoGuia.capturar(em: URL(fileURLWithPath: CommandLine.arguments[indice + 1])) ? 0 : 1)
+        }
         AplicadorDeIdioma.aplicarGravado()
         let app = NSApplication.shared
         let delegado = AppDelegate()

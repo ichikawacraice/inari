@@ -16,10 +16,13 @@ struct HooksView: View {
     private let origem: String?
     /// Outro arquivo no lugar do de verdade (capturas do guia, INA-F95).
     private let arquivoFixo: URL?
+    /// No guia, a lista de eventos fica recolhida para o botão Instalar caber na tela.
+    private let eventosRecolhidos: Bool
 
-    init(produto: Produto, arquivo: URL? = nil) {
+    init(produto: Produto, arquivo: URL? = nil, eventosRecolhidos: Bool = false) {
         self.produto = produto
         arquivoFixo = arquivo
+        self.eventosRecolhidos = eventosRecolhidos
         origem = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL)
         // Codex: a cópia fixa, para a confiança do `/hooks` valer entre builds (INA-F41).
         let caminho = produto == .codex ? origem.map { _ in HookFixo.caminho().path } : origem
@@ -65,8 +68,11 @@ struct HooksView: View {
             if !instalado {
                 Text(tr("Serão gravados em \(nomeDoArquivo) (com backup antes):", "Will be written to \(nomeDoArquivo) (backed up first):"))
                     .font(.callout).foregroundStyle(.secondary)
-                ForEach(InstaladorDeHooks.eventosGravados(para: produto), id: \.self) { evento in
-                    Text("• \(descricao(evento))").font(.caption).foregroundStyle(.secondary)
+                if eventosRecolhidos {
+                    DisclosureGroup(tr("Ver os \(eventos.count) eventos", "See the \(eventos.count) events")) { listaDeEventos }
+                        .font(.callout)
+                } else {
+                    listaDeEventos
                 }
             }
             HStack {
@@ -89,6 +95,14 @@ struct HooksView: View {
             if let erro { Text(erro).font(.callout).foregroundStyle(.orange) }
         }
         .onAppear(perform: atualizar)
+    }
+
+    private var eventos: [InstaladorDeHooks.Evento] { InstaladorDeHooks.eventosGravados(para: produto) }
+
+    private var listaDeEventos: some View {
+        ForEach(eventos, id: \.self) { evento in
+            Text("• \(descricao(evento))").font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     private func descricao(_ evento: InstaladorDeHooks.Evento) -> String {
