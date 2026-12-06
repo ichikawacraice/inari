@@ -94,6 +94,9 @@ struct IlhaView: View {
             if !modelo.ajustes.raposinhaSolta {
                 discoDoPalco
                 raposinha
+            } else {
+                // Na pílula fica só o ícone parado, para marcar que a barra é dela (INA-F84); aberta, nada.
+                iconeDaRaposinha
             }
             topo
             palco
@@ -129,17 +132,33 @@ struct IlhaView: View {
 
     // MARK: - Raposinha
 
+    /// Lado e lugar da raposinha na pílula fechada, viva ou só o ícone (INA-F84).
+    private static let ladoDaRaposinhaNaPilula: CGFloat = 28
+    private static let posicaoDaRaposinhaNaPilula = CGSize(width: 10, height: 2)
+
     private var raposinha: some View {
-        let lado: CGFloat = aberta ? medidas.raposinha : 28
+        let lado: CGFloat = aberta ? medidas.raposinha : Self.ladoDaRaposinhaNaPilula
         return RaposinhaView(humor: $modelo.humor, quieta: modelo.reuniao != nil)
             .allowsHitTesting(false)
             .frame(width: lado, height: lado)
             .contentShape(Rectangle())
             .onTapGesture { if aberta { modelo.humor.clique(em: Date()) } else { aoAlternar() } }
-            .offset(x: aberta ? 22 : 10, y: aberta ? 46 : 2)
+            .offset(x: aberta ? 22 : Self.posicaoDaRaposinhaNaPilula.width,
+                    y: aberta ? 46 : Self.posicaoDaRaposinhaNaPilula.height)
             .animation(reduzirMovimento ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: aberta)
             .accessibilityLabel(aberta ? tr("Raposinha", "Little fox") : tr("Abrir a ilha", "Open the island"))
             .accessibilityAddTraits(.isButton)
+    }
+
+    /// Mesmo lado e lugar da raposinha da pílula; some ao abrir, como o resto da pílula.
+    private var iconeDaRaposinha: some View {
+        IconeDaRaposinhaView(aoTocar: aoAlternar)
+            .frame(width: Self.ladoDaRaposinhaNaPilula, height: Self.ladoDaRaposinhaNaPilula)
+            .offset(x: Self.posicaoDaRaposinhaNaPilula.width, y: Self.posicaoDaRaposinhaNaPilula.height)
+            .opacity(aberta ? 0 : 1)
+            .animation(.easeOut(duration: aberta ? 0.12 : 0.2), value: aberta)
+            .allowsHitTesting(!aberta)
+            .accessibilityHidden(aberta)
     }
 
     // MARK: - Aberta
