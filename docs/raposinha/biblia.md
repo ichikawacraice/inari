@@ -56,16 +56,16 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
   nos óculos e na máscara de Carnaval, mas como se desenha por cima a haste e as peninhas passam por baixo da concha:
   combinam. Fora do fone, as peças das datas não têm um pixel em comum com nenhuma peça que a regra deixa juntar
   (`ArteDoLookTests`).
-- **Quantas peças (INA-F78):** primeiro sorteia quantas, favorecendo poucas. Dia comum: nenhuma 30 %, uma 40 %, duas
-  20 %, três 10 % (`GuardaRoupa.pesosDaQuantidade`). Data comemorativa: uma 50 %, duas 35 %, três 15 %. Se o look que
-  sai estava vazio, o novo não vem vazio; se era só a peça da data, o novo leva ao menos duas.
-- **Quais peças num dia comum:** cada uma por peso, entre as que combinam com as já escolhidas. Pesos: fone 3, óculos
-  de leitura 3, óculos escuros 2, boné 2, laço 2, flor 2, fone de gatinho 2, coroa 1 (rara), tiara 1, chapéu de
-  aniversário 1; gorro de dormir 3 só entre 22 h e 6 h; cachecol 2 só de junho a agosto. Nunca repete uma peça do
-  look que acabou de sair. Faltou peça que combine: o look sai com menos.
-- **Numa data comemorativa** (abaixo) a peça da data vai sempre; as outras vêm do mesmo sorteio, com os extras da
-  data (cachecol no Natal, lenço xadrez na Festa Junina…) quatro vezes mais prováveis.
-- **Peça sem arte** no bundle (`kit/acessorios/`) nunca é sorteada; data sem peça com arte é ignorada.
+- **Lojinha (INA-F79):** o look não é mais sorteado: vem da aba Lojinha. No **provador** o operador veste e tira peças
+  (respeitando encaixes e o limite de peças); a escolha vale na hora. **Minhas roupas** é o armário
+  (`~/Library/Application Support/Inari/lojinha.json`): guardar a roupa vestida a põe na lista, sem duplicar; tirar da
+  lista não despe a raposinha. Uma roupa só: ela fica com ela. Duas ou mais: revezam, e a cada 2 a 5 horas
+  (`GuardaRoupa.duracaoMinima/duracaoMaxima`) entra outra roupa da lista, nunca a que já está vestida. Na primeira
+  abertura da versão com Lojinha ela começa sem nada. A aba (`LojinhaView`, ícone `tshirt`, entre Agendados e Ajustes)
+  mostra cada peça numa miniatura da raposinha de referência recortada na cabeça (`MiniaturaDaPeca`); peça que estouraria
+  o limite fica apagada.
+- **Peça sem arte** no bundle (`kit/acessorios/`) não aparece na Lojinha; data sem peça com arte é ignorada.
+- **Datas** (abaixo): a Lojinha só as destaca; nenhuma peça de data é vestida sozinha.
 - **Duração:** 2 a 5 horas. Guardado em `~/Library/Application Support/Inari/raposinha.json` (`pecas`; o formato
   antigo, com `acessorio`, ainda abre): fechar e abrir o app não troca o look.
 - **Troca:** quando vence, o novo fica pendente e entra no próximo momento de repouso com o roteiro `troca-do-dia`:
@@ -95,8 +95,8 @@ calculada para cada ano. Quando duas valem no mesmo dia, vence a de maior priori
 As peças do pedido de arte P7 (óculos de Ano-Novo, máscara, serpentina, orelhas de coelho, chapéu de palha, lenço
 xadrez, óculos de coração) entram sozinhas quando o PNG chegar ao kit.
 
-**Ver uma data na ilha:** `INARI_DATA_DA_RAPOSINHA=2026-12-15 open Inari.app` faz o guarda-roupa achar que hoje é
-esse dia (a hora segue a real) e ignora o look gravado. Some com `INARI_RELOGIO_DA_RAPOSINHA=20` para trocar de look
+**Ver uma data na ilha:** `INARI_DATA_DA_RAPOSINHA=2026-12-15 open Inari.app` faz a Lojinha achar que hoje é
+esse dia (a hora segue a real) e destacar a data. Some com `INARI_RELOGIO_DA_RAPOSINHA=20` para trocar de look
 em minutos.
 
 ### Acrescentar uma data
@@ -181,8 +181,8 @@ repouso. Pausada há 10 s, ela tira o fone e volta ao repouso. Aviso e reação 
 ### Acrescentar um acessório
 
 1. PNG 1024² alinhado a `referencia/00-repouso.png` (ver `pedidos-de-arte.md`).
-2. Caso novo em `Acessorio` (`Sources/InariNucleo/GuardaRoupa.swift`) com `arquivo` e `encaixe`; peso no sorteio
-   comum (`GuardaRoupa.sortear`) ou lugar numa data (`CalendarioDeDatas`). Componha com as peças dos outros encaixes:
+2. Caso novo em `Acessorio` (`Sources/InariNucleo/GuardaRoupa.swift`) com `arquivo` e `encaixe`; entra sozinho na Lojinha
+   (sem peso de sorteio, que não existe mais) e, se for de data, ganha lugar em `CalendarioDeDatas`. Componha com as peças dos outros encaixes:
    colidiu, acrescente o par em `RegrasDeEncaixe.incompativeis`. Se tiver arte de perfil e costas
    (`<nome>-perfil-esq.png`, `-perfil-dir.png`, `-costas.png`), entra também em `temTodasAsVistas`.
 3. `scripts/importar-modelo-do-kit.sh <pasta-do-kit>` reduz e copia para `kit/acessorios/`.
@@ -200,7 +200,7 @@ Ao trocar de aba ela toca a cena da aba e volta à base. Ouvindo, digitando e am
 | Sessões | digitando |
 | Agenda | segurando a ampulheta |
 | Contas | lendo a notinha |
-| Música, Ajustes | nenhuma |
+| Música, Lojinha, Ajustes | nenhuma |
 
 Aviso aberto, lembrete, birra e modo reunião vencem a cena: nesses casos a troca de aba não mexe nela (`HumorDaRaposinha.abaMudou`).
 

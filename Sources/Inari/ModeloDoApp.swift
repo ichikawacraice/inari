@@ -75,6 +75,8 @@ final class ModeloDoApp {
     /// Liga ou desliga a janela da raposinha solta (INA-F80).
     @ObservationIgnored var aoMudarRaposinhaSolta: (Bool) -> Void = { _ in }
     var humor = HumorDaRaposinha()
+    /// Roupas guardadas na Lojinha (INA-F79), gravadas em `lojinha.json`.
+    private(set) var armario = Armario()
     /// Último look gravado em `raposinha.json`; `@Observable` não aceita `didSet`, então compara-se à mão.
     @ObservationIgnored private var lookGravado: LookDoDia?
     /// Preenchido quando o servidor do socket não sobe.
@@ -407,51 +409,103 @@ final class ModeloDoApp {
         }
     }
 
-    /// Lê o look gravado; ausente ou vencido, sorteia outro (nunca o mesmo acessório) e grava.
+    /// Lê o armário e o look gravado. Sem `lojinha.json` (primeira abertura da Lojinha) começa sem nada e grava o
+    /// armário vazio; ilegível, vai para `lojinha.json.bak` e o look vestido fica; com ele, veste o look guardado
+    /// (mesmo vencido: a troca vem no próximo `renovarLookSeVenceu`).
     private func vestirLookDoDiaNoInicio() {
         let agora = Date()
-        // Com a data forçada (prova), o look gravado não vale: a data dele é a de verdade.
-        let guardado = Self.diaForcado == nil ? GuardaRoupa.carregar(Caminhos.raposinha) : nil
+        let guardado = GuardaRoupa.carregar(Caminhos.raposinha)
         lookGravado = guardado
-        if let guardado, !guardado.vencido(em: agora) {
-            humor.vestirLook(guardado)
-        } else {
-            humor.vestirLook(sortearLook(em: agora, atual: guardado))
+        switch Armario.ler(Caminhos.lojinha) {
+        case .lido(let carregado):
+            armario = carregado
+            humor.vestirLook(guardado ?? LookDoDia(pecas: [], ate: proximoAte(agora)))
+        case .ilegivel:
+            // Não é a primeira abertura: guarda o arquivo estragado em `.bak` e mantém o look vestido.
+            let bak = URL(fileURLWithPath: Caminhos.lojinha.path + ".bak")
+            try? FileManager.default.removeItem(at: bak)
+            try? FileManager.default.moveItem(at: Caminhos.lojinha, to: bak)
+            armario = Armario()
+            try? armario.gravar(em: Caminhos.lojinha)
+            humor.vestirLook(guardado ?? LookDoDia(pecas: [], ate: Armario.fixo))
+        case .ausente:
+            armario = Armario()
+            try? armario.gravar(em: Caminhos.lojinha)
+            humor.vestirLook(LookDoDia(pecas: [], ate: Armario.fixo))
         }
         gravarLookSeMudou()
     }
 
-    /// Look vencido e sem outro à espera: sorteia. Com "Reduzir movimento" veste direto; senão a troca
-    /// espera a batida `vestirDoDia` de um roteiro. Grava o look que o roteiro tenha aplicado.
+    /// Look vencido e sem outro à espera: pede a próxima roupa ao armário; sem outra, fica na atual sem vencer.
+    /// Com "Reduzir movimento" veste direto; senão a troca espera a batida `vestirDoDia` de um roteiro. Grava o
+    /// look que o roteiro tenha aplicado.
     private func renovarLookSeVenceu(em agora: Date) {
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, humor.lookPendente != nil {
             humor.vestirPendente()  // sem cena para a batida `vestirDoDia`: não fica preso
         } else if let atual = humor.look, atual.vencido(em: agora), humor.lookPendente == nil {
-            let novo = sortearLook(em: agora, atual: atual)
-            if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-                humor.vestirLook(novo)
+            var gerador = SystemRandomNumberGenerator()
+            if let novo = armario.lookDaVez(
+                depois: atual.pecas, em: agora, fator: RaposinhaView.fatorDoRelogio, usando: &gerador)
+            {
+                if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                    humor.vestirLook(novo)
+                } else {
+                    humor.proporLook(novo)
+                }
             } else {
-                humor.proporLook(novo)
+                humor.vestirLook(LookDoDia(pecas: atual.pecas, ate: Armario.fixo))
             }
         }
         gravarLookSeMudou()
     }
 
-    /// Sorteia entre as peças com arte. Com a data forçada, o calendário vê esse dia na hora real, e o
-    /// vencimento conta a partir de agora.
-    private func sortearLook(em agora: Date, atual: LookDoDia?) -> LookDoDia {
+    /// Escolha na Lojinha: veste já, descarta a troca que esperava e recomeça a contagem do revezamento.
+    func vestirNaLojinha(_ pecas: [Acessorio]) {
+        humor.descartarPendente()
+        humor.vestirLook(LookDoDia(pecas: pecas, ate: proximoAte(Date())))
+        gravarLookSeMudou()
+    }
+
+    /// Guarda a roupa vestida no armário (sem duplicar) e recalcula quando o revezamento troca.
+    func guardarRoupa() {
+        armario.guardar(Roupa(pecas: humor.look?.pecas ?? []))
+        try? armario.gravar(em: Caminhos.lojinha)
+        renovarAteDoLookVestido()
+    }
+
+    /// Tira a roupa do armário; a vestida continua vestida, só muda o `ate`.
+    func tirarRoupa(_ r: Roupa) {
+        armario.tirar(r)
+        try? armario.gravar(em: Caminhos.lojinha)
+        renovarAteDoLookVestido()
+    }
+
+    /// A troca que esperava pode ser de uma roupa que saiu do armário: descarta e recomeça a contagem.
+    private func renovarAteDoLookVestido() {
+        humor.descartarPendente()
+        humor.vestirLook(LookDoDia(pecas: humor.look?.pecas ?? [], ate: proximoAte(Date())))
+        gravarLookSeMudou()
+    }
+
+    /// Revezando: agora + duração sorteada (mesma regra de `lookDaVez`); senão fixo.
+    private func proximoAte(_ agora: Date) -> Date {
+        guard armario.reveza else { return Armario.fixo }
         var gerador = SystemRandomNumberGenerator()
-        let calendario = Calendar.current
-        let dia = Self.diaForcado.flatMap { Self.mesmaHora(de: agora, no: $0, calendario: calendario) } ?? agora
-        let look = GuardaRoupa.sortear(
-            em: dia, atual: atual, calendario: calendario, disponiveis: RaposinhaView.acessoriosComArte,
-            fator: RaposinhaView.fatorDoRelogio, usando: &gerador)
-        return LookDoDia(pecas: look.pecas, ate: agora.addingTimeInterval(look.ate.timeIntervalSince(dia)))
+        let duracao =
+            Double.random(in: GuardaRoupa.duracaoMinima...GuardaRoupa.duracaoMaxima, using: &gerador)
+            / max(RaposinhaView.fatorDoRelogio, 1)
+        return agora.addingTimeInterval(duracao)
+    }
+
+    /// O dia que a Lojinha vê (data comemorativa): o forçado na hora de agora, senão hoje.
+    var diaDaLojinha: Date {
+        let agora = Date()
+        return Self.diaForcado.flatMap { Self.mesmaHora(de: agora, no: $0, calendario: .current) } ?? agora
     }
 
     private static let variavelDaData = "INARI_DATA_DA_RAPOSINHA"
 
-    /// Dia que o guarda-roupa vê no lugar de hoje, para a prova (`AAAA-MM-DD`, INA-F44); nil sem a variável.
+    /// Dia que a Lojinha vê no lugar de hoje, para a prova (`AAAA-MM-DD`, INA-F44); nil sem a variável.
     private static let diaForcado: DateComponents? = {
         guard let texto = ProcessInfo.processInfo.environment[variavelDaData] else { return nil }
         let partes = texto.split(separator: "-").compactMap { Int($0) }

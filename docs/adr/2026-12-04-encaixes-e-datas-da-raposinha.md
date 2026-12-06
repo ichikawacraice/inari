@@ -60,3 +60,10 @@ vista nas datas comemorativas e que combine acessórios (gorro com óculos), nun
   poucas (dia comum 30/40/20/10 % para 0/1/2/3; data 50/35/15 % para 1/2/3), e depois cada peça entre as que combinam
   com todas as já escolhidas. As regras de par (`combinam`) valem para cada par do trio.
 - A F78 é dona da lista de encaixes; a lojinha (INA-F79) e os pedidos de arte (INA-F77) a consomem.
+
+## Atualização (INA-F79, 05/12/2026)
+
+- O sorteio do look (`GuardaRoupa.sortear`, os pesos da quantidade e do pool) sai. O look vem da Lojinha: o operador
+  veste no provador e guarda roupas no armário (`lojinha.json`); com duas ou mais, elas revezam a cada 2 a 5 horas.
+- Ficam os encaixes, o limite de peças (`RegrasDeEncaixe`) e o `CalendarioDeDatas`, que agora só destaca a data na
+  Lojinha, sem vestir nada sozinho.

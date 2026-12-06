@@ -565,6 +565,11 @@ public struct HumorDaRaposinha: Sendable {
         lookPendente = l
     }
 
+    /// Joga fora o look que esperava a batida (a escolha na Lojinha vale mais).
+    public mutating func descartarPendente() {
+        lookPendente = nil
+    }
+
     /// Corre as batidas que não bloqueiam até uma que bloqueia; fila vazia encerra o roteiro.
     private mutating func avancar() {
         while !fila.isEmpty {

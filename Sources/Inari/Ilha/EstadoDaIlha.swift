@@ -1,7 +1,7 @@
 import CoreGraphics
 import Observation
 
-enum Aba: Hashable { case precisaDeVoce, perguntas, sessoes, uso, musica, contas, agenda, ajustes }
+enum Aba: Hashable { case precisaDeVoce, perguntas, sessoes, uso, musica, contas, agenda, lojinha, ajustes }
 
 /// Ponte entre a janela (`JanelaDaIlha`) e a vista (`IlhaView`).
 @MainActor @Observable
