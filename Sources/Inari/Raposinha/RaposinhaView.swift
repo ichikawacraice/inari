@@ -26,7 +26,7 @@ struct RaposinhaView: View {
     @State private var largura: CGFloat = 0
     @State private var imagens = CacheDeImagens()
 
-    private static let subpasta = "Recursos/raposinha"
+    static let subpasta = "Recursos/raposinha"
     private static let catalogo = Bundle.module.resourceURL.flatMap {
         CatalogoDoKit(url: $0.appendingPathComponent("\(subpasta)/kit/sequencias.json"))
     }
@@ -49,7 +49,7 @@ struct RaposinhaView: View {
     private static let molaDaVista = Animation.spring(response: 0.45, dampingFraction: 0.75)
     private static let variavelDoRelogio = "INARI_RELOGIO_DA_RAPOSINHA"
     private static let quadroDeReferencia = "kit/modelo/olhar-centro.png"
-    private static let pastaDosAcessorios = "kit/acessorios"
+    static let pastaDosAcessorios = "kit/acessorios"
     private static let pastaDoModelo = "kit/modelo"
 
     /// Acessórios com PNG no kit: só eles entram no look (a arte do P7 chega depois do código, INA-F44).
@@ -68,14 +68,14 @@ struct RaposinhaView: View {
     }()
 
     /// O olhar-centro: o modelo sobre o qual a arte dos acessórios foi desenhada.
-    private static let modelo: CGImage? = {
+    static let modelo: CGImage? = {
         guard let base = Bundle.module.resourceURL else { return nil }
         let u = base.appendingPathComponent("\(subpasta)/\(quadroDeReferencia)")
         return AnimacaoWebP(url: u)?.proximo()?.imagem
     }()
 
     /// Medida do olhar-centro: tudo é comparado com ela.
-    private static let referencia: MedidaDaCabeca? = modelo.map { MedidorDaCabeca.medir($0) }
+    static let referencia: MedidaDaCabeca? = modelo.map { MedidorDaCabeca.medir($0) }
 
     var body: some View {
         Group {

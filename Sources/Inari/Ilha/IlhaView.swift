@@ -156,6 +156,7 @@ struct IlhaView: View {
             if modelo.musica.situacao.faixa != nil { iconeDaAba("music.note", .musica, tr("Música", "Music"), curto: tr("Música", "Music")) }
             iconeDaAba("person", .contas, tr("Contas", "Accounts"), curto: tr("Contas", "Accounts"))
             iconeDaAba("calendar.badge.clock", .agenda, tr("Agendados", "Scheduled"), curto: tr("Agenda", "Schedule"))
+            iconeDaAba("tshirt", .lojinha, tr("Lojinha", "Shop"), curto: tr("Lojinha", "Shop"))
             Spacer(minLength: 0)
             Button { modelo.alternarReuniaoManual() } label: { icone("video.slash", ativo: modelo.reuniao != nil) }
                 .buttonStyle(.plain)
@@ -255,7 +256,7 @@ struct IlhaView: View {
         case .sessoes: .cenaDigitando
         case .agenda: .cenaAmpulheta
         case .contas: .lendoNotinha
-        case .uso, .musica, .ajustes: nil
+        case .uso, .musica, .lojinha, .ajustes: nil
         }
     }
 
@@ -342,6 +343,12 @@ struct IlhaView: View {
                 numero: "\(pedidos.count)",
                 rotulo: pedidos.count == 1 ? tr("agendado", "scheduled") : tr("agendados", "scheduled"),
                 linha: proximo.map { tr("próximo \(textoDaHoraDoPedido($0.quando))", "next \(textoDaHoraDoPedido($0.quando))") })
+        case .lojinha:
+            let n = modelo.armario.roupas.count
+            guard n > 0 else { return ResumoDoPalco(rotulo: tr("lojinha", "shop")) }
+            return ResumoDoPalco(
+                numero: "\(n)", rotulo: n == 1 ? tr("roupa", "outfit") : tr("roupas", "outfits"),
+                linha: modelo.armario.reveza ? tr("revezando", "taking turns") : nil)
         case .ajustes:
             return ResumoDoPalco(rotulo: tr("ajustes", "settings"))
         }
@@ -407,6 +414,9 @@ struct IlhaView: View {
                 aoPedirTeclado: { modelo.pedirTeclado() }
             )
             .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        case .lojinha:
+            LojinhaView(modelo: modelo, modo: modo)
+                .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         case .ajustes:
             AjustesView(modelo: modelo, modo: modo)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)

@@ -61,7 +61,9 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
   (`~/Library/Application Support/Inari/lojinha.json`): guardar a roupa vestida a põe na lista, sem duplicar; tirar da
   lista não despe a raposinha. Uma roupa só: ela fica com ela. Duas ou mais: revezam, e a cada 2 a 5 horas
   (`GuardaRoupa.duracaoMinima/duracaoMaxima`) entra outra roupa da lista, nunca a que já está vestida. Na primeira
-  abertura da versão com Lojinha ela começa sem nada.
+  abertura da versão com Lojinha ela começa sem nada. A aba (`LojinhaView`, ícone `tshirt`, entre Agendados e Ajustes)
+  mostra cada peça numa miniatura da raposinha de referência recortada na cabeça (`MiniaturaDaPeca`); peça que estouraria
+  o limite fica apagada.
 - **Peça sem arte** no bundle (`kit/acessorios/`) não aparece na Lojinha; data sem peça com arte é ignorada.
 - **Datas** (abaixo): a Lojinha só as destaca; nenhuma peça de data é vestida sozinha.
 - **Duração:** 2 a 5 horas. Guardado em `~/Library/Application Support/Inari/raposinha.json` (`pecas`; o formato
@@ -198,7 +200,7 @@ Ao trocar de aba ela toca a cena da aba e volta à base. Ouvindo, digitando e am
 | Sessões | digitando |
 | Agenda | segurando a ampulheta |
 | Contas | lendo a notinha |
-| Música, Ajustes | nenhuma |
+| Música, Lojinha, Ajustes | nenhuma |
 
 Aviso aberto, lembrete, birra e modo reunião vencem a cena: nesses casos a troca de aba não mexe nela (`HumorDaRaposinha.abaMudou`).
 
