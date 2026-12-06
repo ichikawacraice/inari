@@ -306,8 +306,8 @@ Tudo é gravado por arquivo temporário e `rename`, com permissão 0600 (pastas 
 ### Troca
 
 1. Confere a conta, o login guardado e o formato do `config.json`; pega o `troca.lock`.
-2. Fecha o app (espera até 20 s; passados os 20 s vem `pkill -9` e mais 10 s; sem cancelamento; se não fechar, nada é gravado e o app não é aberto), faz o backup, guarda o login de quem sai, põe o de quem entra e copia a lista de conversas.
-3. Falha ao gravar volta o backup. Marca a retomada das cortadas e abre o app, aconteça o que acontecer.
+2. Fecha o app (pede para sair com até 10 s de resposta do `osascript` e espera até 20 s; passados os 20 s vem `pkill -9` e mais 10 s; cada comando tem prazo próprio; sem cancelamento; se não fechar, nada é gravado e o app não é aberto), faz o backup, guarda o login de quem sai, põe o de quem entra, anota a ativa no `estado.json` e copia a lista de conversas.
+3. Falha ao gravar o login volta o backup. Falha ao anotar a ativa no `estado.json` não desfaz a troca (a ativa vem do `config.json`), como no "Adicionar conta". Marca a retomada das cortadas e abre o app, aconteça o que acontecer.
 
 A troca varre o acervo de conversas 2 ou 3 vezes (~29 s cada no acervo real): pode levar 1 a 2 min. A confirmação confere antes as conversas no meio de um turno (~3 s) e só aceita o clique 0,5 s depois de pronta.
 

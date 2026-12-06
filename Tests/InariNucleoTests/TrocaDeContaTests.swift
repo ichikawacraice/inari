@@ -409,15 +409,22 @@ private struct Ambiente {
         #expect(amb.texto(amb.estado) == "[1]")
     }
 
-    @Test func marcarAtivaQueFalhaVoltaOBackup() async throws {
+    /// A1-07: a última etapa (anotar a ativa no `estado.json`) falhava e desfazia só config e cookies, deixando a
+    /// lista de conversas de B já alterada. A ativa vem do `config.json`: a falha não desfaz mais a troca.
+    @Test func marcarAtivaQueFalhaNaoDesfazATrocaNemALista() async throws {
         let amb = try Ambiente()
         defer { amb.apagar() }
+        try amb.entrada(contaA, "um")
+        try amb.entrada(contaA, "dois")
         let relogio = amb.relogioQueSabotaOEstado(naChamada: 4)
-        let erro = await #expect(throws: ErroDeTroca.self) { try await amb.troca(relogio: relogio).trocar(para: contaB) }
-        #expect(erro == .falhou("Não consegui anotar a conta ativa."))
-        #expect(amb.texto(amb.config) == Ambiente.configDeA)
-        #expect(amb.texto(amb.cookies) == "cookieA")
-        #expect(amb.texto(amb.journal) == "journalA")
+        let r = try await amb.troca(relogio: relogio).trocar(para: contaB)
+        #expect(r.conta == contaB)
+        #expect(r.copiadas == 2)
+        #expect(try amb.app.contaAtiva() == contaB)
+        #expect(amb.texto(amb.cookies) == "cookieB")
+        let pasta = amb.app.sessoes.appendingPathComponent(contaB).appendingPathComponent(org)
+        let nomes = ((try? FileManager.default.contentsOfDirectory(atPath: pasta.path)) ?? []).sorted()
+        #expect(nomes == ["local_dois.json", "local_um.json"])
         #expect(amb.controle.eventos == ["fechar", "abrir"])
     }
 
