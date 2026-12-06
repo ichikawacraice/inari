@@ -24,7 +24,37 @@ import Testing
     }
 
     @Test func gestosDeCarinhoSaoOsProntos() {
-        #expect(Reacao.gestosDeCarinho == [.carinho, .comemoracao, .acenarOi, .comemorarComTrofeu])
+        #expect(Reacao.gestosDeCarinho == [.abracarCoracao, .carinho, .comemoracao, .acenarOi, .comemorarComTrofeu])
+    }
+
+    @Test func cliqueAbracaOCoracaoNaMaiorParte() {
+        var gerador = GeradorFixo(semente: 7)
+        var h = HumorDaRaposinha()
+        var gestos: [Reacao] = []
+        for s in 0..<200 {
+            h.clique(em: base.addingTimeInterval(Double(s) * 13), usando: &gerador)
+            gestos.append(h.reacao)
+            h.animacaoTerminou()
+        }
+        let fracao = Double(gestos.filter { $0 == .abracarCoracao }.count) / Double(gestos.count)
+        #expect(fracao >= 0.30)
+        #expect(zip(gestos, gestos.dropFirst()).allSatisfy { $0 != $1 })
+    }
+
+    @Test func abracoSoltaCoracao() {
+        var gerador = GeradorFixo(semente: 3)
+        var h = HumorDaRaposinha()
+        var numeros: [Int] = []
+        for s in 0..<60 {
+            h.clique(em: base.addingTimeInterval(Double(s) * 13), usando: &gerador)
+            if h.reacao == .abracarCoracao {
+                #expect(h.efeito?.efeito == .coracao)
+                numeros.append(h.efeito?.numero ?? 0)
+            }
+            h.animacaoTerminou()
+        }
+        #expect(numeros.count >= 2)
+        #expect(zip(numeros, numeros.dropFirst()).allSatisfy { $0 < $1 })
     }
 
     @Test(arguments: 0..<200 as Range<UInt64>)

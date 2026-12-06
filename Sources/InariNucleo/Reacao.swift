@@ -22,7 +22,10 @@ public enum Reacao: String, Sendable, CaseIterable {
     public static let cenasDeAba: [Reacao] = [.cenaOuvindo, .pensar, .cenaDigitando, .cenaAmpulheta, .lendoNotinha]
 
     /// Gestos que um clique sorteia (ver `HumorDaRaposinha.clique`).
-    public static let gestosDeCarinho: [Reacao] = [.carinho, .comemoracao, .acenarOi, .comemorarComTrofeu]
+    public static let gestosDeCarinho: [Reacao] = [.abracarCoracao, .carinho, .comemoracao, .acenarOi, .comemorarComTrofeu]
+
+    /// Peso do abraço no coração no sorteio do clique; os outros gestos pesam 1.
+    public static let pesoDoAbracoNoClique = 3
 
     private var nomeBase: String {
         switch self {
@@ -466,9 +469,16 @@ public struct HumorDaRaposinha: Sendable {
             return
         }
         let opcoes = Reacao.gestosDeCarinho.filter { $0 != ultimoCarinho }
-        let gesto = opcoes.randomElement(using: &gerador) ?? .carinho
+        let pesos = opcoes.map { $0 == .abracarCoracao ? Reacao.pesoDoAbracoNoClique : 1 }
+        var sorteio = Int.random(in: 0..<max(pesos.reduce(0, +), 1), using: &gerador)
+        var gesto: Reacao = .carinho
+        for (opcao, peso) in zip(opcoes, pesos) {
+            if sorteio < peso { gesto = opcao; break }
+            sorteio -= peso
+        }
         ultimoCarinho = gesto
         tocar(gesto)
+        if gesto == .abracarCoracao { dispararEfeito(.coracao) }
     }
 
     /// O relógio andou: encerra a birra se `instante` chegou ao fim dela (a brava parada volta à base) e põe
