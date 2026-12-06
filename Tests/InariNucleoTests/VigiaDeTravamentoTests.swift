@@ -42,6 +42,24 @@ import Testing
         #expect(v.alarme(de: "s1", em: 5000) == nil)
     }
 
+    @Test func turnoSemEventoPorUmaHoraExpira() {
+        var v = VigiaDeTravamento(limites: LimitesDeTravamento(abandono: 100))
+        v.registrar(ev("UserPromptSubmit"), produto: .claude, em: 0)
+        v.registrar(ev("PreToolUse", "Bash", bash("sleep 1")), produto: .claude, em: 0)
+        #expect(v.expirarAbandonadas(em: 150) == [])
+        #expect(v.expirarAbandonadas(em: 181) == ["s1"])
+        #expect(v.sessoesEmTurno == [])
+        #expect(v.alarme(de: "s1", em: 200) == nil)
+    }
+
+    @Test func esperaSemPrazoNuncaExpira() {
+        var v = VigiaDeTravamento(limites: LimitesDeTravamento(abandono: 100))
+        v.registrar(ev("UserPromptSubmit"), produto: .claude, em: 0)
+        v.registrar(ev("PreToolUse", "AskUserQuestion"), produto: .claude, em: 0)
+        #expect(v.expirarAbandonadas(em: 10_000) == [])
+        #expect(v.sessoesEmTurno == ["s1"])
+    }
+
     @Test func silencioDeDezMinutosAlarma() {
         var v = vigiaComPrompt()
         v.registrar(ev("PostToolUse", "Read"), produto: .claude, em: 10)
