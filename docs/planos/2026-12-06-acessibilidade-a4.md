@@ -110,3 +110,6 @@ Onda 1: Tarefas 1, 2, 3 (sem arquivo em comum).
   - Atalho global abre a ilha com teclado; elemento focado = a janela; Return → hook recebeu `allow`. Enter sem foco segue decidindo.
   - Achado da prova: no selo do sino e na música, `.accessibilityAction` antes de `.accessibilityElement(children: .ignore)` se perdia (`AXPress` ausente). Corrigido em d6e4f97 (ação depois do elemento combinado).
   - Não reproduzível aqui: botão em foco pelo teclado exige "Navegação pelo teclado" ligada nos Ajustes do Sistema (`AppleKeyboardUIMode = 1` nesta máquina; o `AXFocused` não pega). Coberto pelo teste do núcleo e pela medição do `KeyViewProxy` num app de prova.
+- Anúncio no app montado: observador AX no processo do Inari recebeu `AXAnnouncementRequested` com "Inari: permission request" (app em inglês) ao chegar um pedido.
+- Decisão (rebase): a INA-F88 já trocou a chave do `IdDoToque` por `parado` (= Reduzir movimento ou encoberta), que cobre a parte principal do A4-04; fiquei com a dela e mantive só a mola do `passoDaVista` sem animação com Reduzir movimento. Depois do rebase: `swift test` → 1205 passaram; `swift build` ok.
+- Não medido: a ação do sino e da música no app depois de 6667e35 (o app ficou disputado por provas de outras donas); botão em foco pelo teclado (ver acima); fala real do VoiceOver (só a notificação AX).
