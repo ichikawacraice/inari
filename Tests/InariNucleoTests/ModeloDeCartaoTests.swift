@@ -400,7 +400,7 @@ private func pendencia(
         let c = cartao(de: p, apertaNoClaude: true)
         #expect(c.acoes.isEmpty)
         #expect(c.corpo == "Migrar o cofre")
-        #expect(c.nota == "Aprovado; apertando \"Fazer aqui\" no app…")
+        #expect(c.nota == "Aprovado; o Inari está concluindo a ação no app do Claude…")
     }
 
     @Test func descartarNaPermissaoNega() {

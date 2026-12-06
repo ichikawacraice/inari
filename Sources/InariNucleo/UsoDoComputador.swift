@@ -278,7 +278,7 @@ public func agruparUso(
         if let pidProprio, rota.contains(where: { $0.pid == pidProprio }) {
             chave = simples("inari", .inari, "Inari")
         } else if p.pid == arvore.appClaude || appClaude.casa(r.args) || r.pid == arvore.appClaude {
-            chave = simples("app:Claude", .app, "App Claude")
+            chave = simples("app:Claude", .app, tr("App do Claude", "Claude app"))
         } else if docker.casa(r.args) || (docker.casa(p.args) && ambiente[r.pid] == nil) {
             chave = simples("docker", .docker, "Docker")
         } else if maquinaVirtual.casa(r.args) {

@@ -218,9 +218,13 @@ final class ModeloDeContas {
                 let texto = tr("O Codex passa a usar a conta \(linha.nome). ", "Codex will use the account \(linha.nome). ")
                     + (abertos == 0
                         ? tr("Nenhum processo do Codex está aberto.", "No Codex process is open.")
+                        : abertos == 1
+                        ? tr(
+                            "1 processo do Codex pode continuar na conta anterior até ser reaberto.",
+                            "1 Codex process may stay on the previous account until it restarts.")
                         : tr(
-                            "\(abertos) processo(s) do Codex aberto(s) podem seguir na conta antiga até serem reabertos.",
-                            "\(abertos) open Codex process(es) may stay on the old account until reopened."))
+                            "\(abertos) processos do Codex podem continuar na conta anterior até serem reabertos.",
+                            "\(abertos) Codex processes may stay on the previous account until they restart."))
                 self.pedido = PedidoDeTroca(
                     id: id, confirmacao: nil, destino: linha.nome, produto: .codex, confirmacaoDoCodex: texto,
                     abertaEm: Date())

@@ -11,18 +11,15 @@ private let fusoDeSaoPaulo = TimeZone(identifier: "America/Sao_Paulo") ?? .curre
         c.timeZone = fusoDeSaoPaulo
         return c
     }()
-    private static var porIdioma: [Idioma: (doDia: DateFormatter, deOutroDia: DateFormatter)] = [:]
+    private static var porIdioma: [Idioma: DateFormatter] = [:]
 
-    /// Os dois formatadores do idioma atual, criados uma vez por idioma.
-    static var atuais: (doDia: DateFormatter, deOutroDia: DateFormatter) {
+    /// O formatador de hora do idioma atual, criado uma vez por idioma.
+    static var hora: DateFormatter {
         let idioma = IdiomaDoApp.atual.idioma
-        if let feitos = porIdioma[idioma] { return feitos }
-        let feitos = (
-            doDia: formatador("HH:mm", idioma),
-            deOutroDia: formatador("dd/MM HH:mm", idioma)
-        )
-        porIdioma[idioma] = feitos
-        return feitos
+        if let feito = porIdioma[idioma] { return feito }
+        let feito = formatador("HH:mm", idioma)
+        porIdioma[idioma] = feito
+        return feito
     }
 
     private static func formatador(_ molde: String, _ idioma: Idioma) -> DateFormatter {
@@ -34,17 +31,19 @@ private let fusoDeSaoPaulo = TimeZone(identifier: "America/Sao_Paulo") ?? .curre
     }
 }
 
-/// `HH:mm` no mesmo dia, `dd/MM HH:mm` (`MM/dd HH:mm` em inglês) em outro, sempre em São Paulo.
+/// `HH:mm` no mesmo dia; em outro, dia/mês na ordem do idioma (`06/01 09:05`, `01/06 09:05`), sempre em São Paulo.
 @MainActor private func horaLegivel(_ data: Date, agora: Date = Date()) -> String {
     let mesmoDia = FormatosDeHora.calendario.isDate(data, inSameDayAs: agora)
-    return (mesmoDia ? FormatosDeHora.atuais.doDia : FormatosDeHora.atuais.deOutroDia).string(from: data)
+    let hora = FormatosDeHora.hora.string(from: data)
+    if mesmoDia { return hora }
+    return "\(diaEMes(data, fuso: fusoDeSaoPaulo)) \(hora)"
 }
 
 private func textoDoPR(_ pr: Int?, _ estado: String?) -> String? {
     guard let pr else { return nil }
     let sufixo: String
     switch estado {
-    case "MERGED": sufixo = tr(" mergeado", " merged")
+    case "MERGED": sufixo = tr(" mesclado", " merged")
     case "OPEN": sufixo = tr(" aberto", " open")
     case "CLOSED": sufixo = tr(" fechado", " closed")
     default: sufixo = ""

@@ -56,7 +56,7 @@ private struct CartaoDePerguntaView: View {
                     .textSelection(.enabled)
             }
             if let seNao = pergunta.seNaoDecidir, !seNao.isEmpty {
-                bloco(tr("Se ninguém decidir", "If nobody decides"), seNao, cor: Paleta.secundario)
+                bloco(tr("Se não houver decisão", "If no decision is made"), seNao, cor: Paleta.secundario)
             }
             if let rec = pergunta.recomendacao, !rec.isEmpty {
                 bloco(tr("Recomendação", "Recommendation"), rec, cor: Paleta.laranja)

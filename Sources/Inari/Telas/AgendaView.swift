@@ -41,7 +41,7 @@ struct AgendaView: View {
 
     private var formulario: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(tr("NOVO PEDIDO", "NEW REQUEST"))
+            Text(tr("Novo pedido", "New Request"))
                 .font(.system(size: 11, weight: .semibold)).foregroundStyle(Paleta.secundario)
             TextField(tr("O que pedir", "What to ask"), text: $texto, axis: .vertical)
                 .textFieldStyle(.plain)
@@ -284,8 +284,7 @@ struct AgendaView: View {
         case .hoje: return tr("Hoje", "Today")
         case .amanha: return tr("Amanhã", "Tomorrow")
         case .outro(let data):
-            let c = Calendar.current.dateComponents([.day, .month], from: data)
-            return "\(diaDaSemana(data)) " + String(format: "%02d/%02d", c.day ?? 0, c.month ?? 0)
+            return diaDaSemanaEDiaEMes(data)
         }
     }
 

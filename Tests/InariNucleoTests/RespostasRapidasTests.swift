@@ -38,4 +38,14 @@ import Testing
     @Test func semPerguntaNaoOferece() {
         #expect(respostasRapidas(fala: "A) x\nB) y", pergunta: nil) == [])
     }
+
+    /// INA-F90: a pergunta em inglês também ganha os botões.
+    @Test func perguntaEmInglesGanhaBotoes() {
+        IdiomaDoApp.$forcado.withValue(.ingles) {
+            #expect(respostasRapidas(fala: "Continue (yes/no)?", pergunta: "Continue (yes/no)?") == ["Yes", "No"])
+            #expect(respostasRapidas(fala: "Should I merge it?", pergunta: "Should I merge it?") == ["Yes", "No"])
+            #expect(respostasRapidas(fala: "Choose A or B?", pergunta: "Choose A or B?") == ["A", "B"])
+            #expect(respostasRapidas(fala: "Which route or file?", pergunta: "Which route or file?") == [])
+        }
+    }
 }

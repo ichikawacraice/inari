@@ -94,10 +94,8 @@ private func leituraDe(_ cota: Cota?, agora: Date, fuso: TimeZone) -> (texto: St
     }
     if cota.erro == nil, let lida = cota.lidaEm {
         let cal = calendario(fuso)
-        if cal.isDate(lida, inSameDayAs: agora) { return (tr("lida às \(horaMinuto(lida, cal))", "read at \(horaMinuto(lida, cal))"), false) }
-        let c = cal.dateComponents([.day, .month], from: lida)
-        let quando = "\(doisDigitos(c.day ?? 0))/\(doisDigitos(c.month ?? 0)) \(horaMinuto(lida, cal))"
-        return (tr("lida em \(quando)", "read on \(quando)"), false)
+        if cal.isDate(lida, inSameDayAs: agora) { return (tr("Última leitura às \(horaMinuto(lida, cal))", "Last checked at \(horaMinuto(lida, cal))"), false) }
+        return (tr("Última leitura em \(diaEMes(lida, fuso: fuso)) às \(horaMinuto(lida, cal))", "Last checked on \(diaEMes(lida, fuso: fuso)) at \(horaMinuto(lida, cal))"), false)
     }
     var texto = tr("Sem leitura · ", "No reading · ")
     if let lida = cota.lidaEm { texto += tr("última \(idade(lida, agora: agora))", "last \(idade(lida, agora: agora))") } else { texto += tr("nunca lida", "never read") }
@@ -205,8 +203,7 @@ public func cotaDaBarra(_ todas: [LinhaDeConta], agora: Date, fuso: TimeZone = .
         if cal.isDate(lida, inSameDayAs: agora) {
             desde = horaMinuto(lida, cal)
         } else {
-            let c = cal.dateComponents([.day, .month], from: lida)
-            desde = "\(doisDigitos(c.day ?? 0))/\(doisDigitos(c.month ?? 0)) \(horaMinuto(lida, cal))"
+            desde = "\(diaEMes(lida, fuso: fuso)) \(horaMinuto(lida, cal))"
         }
         aviso = tr("Leitura parada desde \(desde) · abra Contas e clique em Ler cotas\n", "Reading stalled since \(desde) · open Accounts and click Read quotas\n")
     }

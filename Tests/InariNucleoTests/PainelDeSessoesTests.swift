@@ -101,7 +101,7 @@ import Testing
         let s = sessao(arquivada: true, pr: 12, prEstado: "MERGED")
         let r = estadoDoItem(item(), sessao: s, perguntas: [], fresca: true, agora: agora)
         #expect(r.estado == .faltaFechar)
-        #expect(r.motivo == "A dona foi arquivada com o PR #12 mergeado, sem gravar a entrega.")
+        #expect(r.motivo == "A dona foi arquivada com o PR #12 mesclado, sem gravar a entrega.")
         let r2 = estadoDoItem(item(), sessao: sessao(arquivada: true), perguntas: [], fresca: true, agora: agora)
         #expect(r2.estado == .parada)
         #expect(r2.motivo == "A dona foi arquivada sem gravar a entrega.")
