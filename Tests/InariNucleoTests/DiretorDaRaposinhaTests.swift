@@ -132,10 +132,11 @@ import Testing
         }
     }
 
-    @Test func voltinhaSoComArteEmTodasAsVistas() {
+    /// Desde a v1.8 toda peça tem as quatro vistas: a voltinha vale também com as peças da v1.7.
+    @Test func voltinhaComPecasDaV17() {
         var g = GeradorFixo(semente: 9)
         var d = DiretorDaRaposinha(fator: 100)
-        for i in 0..<2000 { #expect(d.escolher(contexto(i, passo: 1000, pecas: [.chapeuDePalha]), usando: &g).id != "voltinha") }
+        #expect((0..<2000).contains { d.escolher(contexto($0, passo: 1000, pecas: [.chapeuDePalha]), usando: &g).id == "voltinha" })
         var g2 = GeradorFixo(semente: 9)
         var d2 = DiretorDaRaposinha(fator: 100)
         #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, pecas: [.coroa]), usando: &g2).id == "voltinha" })
@@ -254,10 +255,10 @@ import Testing
         }
     }
 
-    @Test func voltinhaSoComTodasAsVistas() {
+    @Test func voltinhaComQualquerLook() {
         var g = GeradorFixo(semente: 22)
         var d = DiretorDaRaposinha()
-        for i in 0..<2000 { #expect(d.escolher(contexto(i, pecas: [.oculos, .lencoXadrez]), usando: &g).id != "voltinha") }
+        #expect((0..<2000).contains { d.escolher(contexto($0, pecas: [.oculos, .lencoXadrez]), usando: &g).id == "voltinha" })
         var g2 = GeradorFixo(semente: 23)
         var d2 = DiretorDaRaposinha()
         #expect((0..<2000).contains { d2.escolher(contexto($0, pecas: [.coroa, .oculos]), usando: &g2).id == "voltinha" })

@@ -25,6 +25,9 @@ public enum Acessorio: String, Codable, Sendable, CaseIterable {
     // v1.7: pescoço
     case gravataBorboleta, bandana, colarHavaiano, babador, gravata, medalhaDeOuro, colarDePerolas, capaDeHeroi
     case cracha
+    // v1.8: datas (P16)
+    case colarDeCoracao, chapeuPanama, cataVentoNaOrelha, lacoVerdeEAmarelo, gorroDeProgramador, gorrinhoDeSaci
+    case narizDePalhaco, joaninhaNaOrelha, coleiraComPlaquinha, bandanaNaTesta, pulseiraDaAmizade
 
     /// PNG em `kit/acessorios/` (frente e três-quartos).
     public var arquivo: String {
@@ -53,44 +56,38 @@ public enum Acessorio: String, Codable, Sendable, CaseIterable {
         case .coroa, .gorro, .gorroDeNatal, .bone, .tiara, .chapeuDeBruxa, .chapeuDeAniversario,
             .orelhasDeCoelho, .chapeuDePalha, .folhaDeKitsune, .chapeuDeSapinho, .chapeuDeMorango, .boina,
             .chapeuDeCozinheiro, .chapeuDeDetetive, .cartolaDeMagico, .gorroDePompom, .chapeuDePescador, .aureola,
-            .chifrinhosDeDiabinho, .capaceteDeObra, .boneDeHelice, .capeloDeFormatura, .coroaDeFlores:
+            .chifrinhosDeDiabinho, .capaceteDeObra, .boneDeHelice, .capeloDeFormatura, .coroaDeFlores,
+            .chapeuPanama, .gorroDeProgramador, .gorrinhoDeSaci, .bandanaNaTesta:
             .topo
         case .oculos, .oculosEscuros, .oculosDeAnoNovo, .mascaraDeCarnaval, .oculosDeCoracao, .oculosDeDisfarce,
             .oculos3d, .oculosDeNatacao, .oculosGatinho, .monoculo, .mascaraDeDormir, .tapaOlhoDePirata,
             .oculosDeRealidadeVirtual, .curativoNaBochecha, .adesivosDeCoracao:
             .olhos
         case .pirulito, .palitinhoDeChocolate, .linguaDeSogra, .bolhaDeChiclete, .bigodePostico, .rosaNaBoca,
-            .trevoNaBoca, .dentinhosDeVampiro:
+            .trevoNaBoca, .dentinhosDeVampiro, .narizDePalhaco:
             .boca
         case .laco, .flor, .brincoDeArgola, .prendedorDeMorango, .prendedorDeEstrela, .penaNaOrelha,
-            .lapisAtrasDaOrelha, .folhinhaDeOutono, .cerejasNaOrelha, .sininhoNaOrelha:
+            .lapisAtrasDaOrelha, .folhinhaDeOutono, .cerejasNaOrelha, .sininhoNaOrelha, .cataVentoNaOrelha,
+            .lacoVerdeEAmarelo, .joaninhaNaOrelha, .pulseiraDaAmizade:
             .orelha
         case .cachecol, .serpentina, .lencoXadrez, .gravataBorboleta, .bandana, .colarHavaiano, .babador, .gravata,
-            .medalhaDeOuro, .colarDePerolas, .capaDeHeroi, .cracha:
+            .medalhaDeOuro, .colarDePerolas, .capaDeHeroi, .cracha, .colarDeCoracao, .coleiraComPlaquinha:
             .pescoco
         case .fone, .foneDeGatinho, .protetorDeOrelha, .headsetGamer, .foneRetro: .ouvidos
         }
     }
 
-    /// Só as 14 peças originais têm arte de perfil e de costas; as das datas (P7) e as da v1.7 só têm frente.
-    public var temTodasAsVistas: Bool {
-        switch self {
-        case .fone, .oculos, .coroa, .gorro, .gorroDeNatal, .oculosEscuros, .laco, .cachecol, .flor, .bone, .tiara,
-            .chapeuDeBruxa, .chapeuDeAniversario, .foneDeGatinho:
-            true
-        default: false
-        }
-    }
+    /// Desde a v1.8 toda peça tem frente, perfis e costas; vista transparente = a peça some de propósito naquele ângulo.
+    public var temTodasAsVistas: Bool { true }
 
     public var ehFone: Bool { [.fone, .foneDeGatinho, .headsetGamer, .foneRetro].contains(self) }
 
-    /// PNG do acessório na vista, ou nil se não há arte dele nela.
+    /// PNG do acessório na vista (frente e três-quartos usam o da frente; perfis e costas têm o próprio sufixo).
     public func arquivo(em vista: Vista) -> String? {
         switch vista {
         case .frente, .tresQuartosEsq, .tresQuartosDir:
             return arquivo
         case .perfilEsq, .perfilDir, .costas:
-            guard temTodasAsVistas else { return nil }
             return "\(arquivo.dropLast(".png".count))-\(vista.rawValue).png"
         }
     }
@@ -104,7 +101,7 @@ public enum Encaixe: String, Codable, Sendable, CaseIterable {
 public enum RegrasDeEncaixe {
     public static let incompativeis: [(Acessorio, Acessorio)] = [
         (.gorroDeNatal, .flor), (.gorro, .flor), (.foneDeGatinho, .laco), (.foneDeGatinho, .flor),
-    ] + v17
+    ] + v17 + v18
 
     /// Pares da v1.7 medidos pela composição (docs/planos/2026-12-06-arte-v17.md).
     private static let v17: [(Acessorio, Acessorio)] = {
@@ -130,6 +127,17 @@ public enum RegrasDeEncaixe {
         // O palitinho sobe até a zona dos olhos e some atrás destas lentes (retoque pedido em pedidos-de-arte.md).
         pares += [Acessorio.oculosDeRealidadeVirtual, .tapaOlhoDePirata, .oculosDeNatacao, .oculosGatinho,
                   .mascaraDeDormir, .oculosDeCoracao, .oculos3d, .oculosDeAnoNovo].map { ($0, .palitinhoDeChocolate) }
+        return pares
+    }()
+
+    /// Pares da v1.8 medidos pela composição (docs/planos/2026-12-06-arte-v18.md).
+    private static let v18: [(Acessorio, Acessorio)] = {
+        // As orelhinhas do fone de gatinho ocupam a base da orelha, como o laço e a flor.
+        var pares: [(Acessorio, Acessorio)] = [
+            Acessorio.cataVentoNaOrelha, .lacoVerdeEAmarelo, .joaninhaNaOrelha, .pulseiraDaAmizade,
+        ].map { (.foneDeGatinho, $0) }
+        // O disfarce já tem nariz; a realidade virtual e a máscara de dormir cobrem o do palhaço.
+        pares += [Acessorio.oculosDeDisfarce, .oculosDeRealidadeVirtual, .mascaraDeDormir].map { (.narizDePalhaco, $0) }
         return pares
     }()
 

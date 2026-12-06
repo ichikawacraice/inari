@@ -24,7 +24,7 @@ import Testing
             .chapeuDePalha: "chapeu-de-palha.png", .lencoXadrez: "lenco-xadrez.png",
             .oculosDeCoracao: "oculos-de-coracao.png",
         ]
-        #expect(Acessorio.allCases.count == 74)
+        #expect(Acessorio.allCases.count == 85)
         for (acessorio, arquivo) in esperado { #expect(acessorio.arquivo == arquivo) }
     }
 
@@ -32,7 +32,7 @@ import Testing
         #expect(Acessorio.fone.arquivo(em: .perfilEsq) == "fone-de-ouvido-perfil-esq.png")
         #expect(Acessorio.coroa.arquivo(em: .costas) == "coroa-costas.png")
         #expect(Acessorio.bone.arquivo(em: .perfilDir) == "bone-perfil-dir.png")
-        #expect(Acessorio.chapeuDePalha.arquivo(em: .costas) == nil)
+        #expect(Acessorio.chapeuDePalha.arquivo(em: .costas) == "chapeu-de-palha-costas.png")
         #expect(Acessorio.chapeuDePalha.arquivo(em: .tresQuartosDir) == "chapeu-de-palha.png")
         #expect(Acessorio.bone.arquivo(em: .tresQuartosEsq) == "bone.png")
         #expect(Acessorio.gorro.arquivo(em: .frente) == "gorro-de-dormir.png")
@@ -52,16 +52,17 @@ import Testing
                     .orelhasDeCoelho, .chapeuDePalha, .folhaDeKitsune, .chapeuDeSapinho, .chapeuDeMorango, .boina,
                     .chapeuDeCozinheiro, .chapeuDeDetetive, .cartolaDeMagico, .gorroDePompom, .chapeuDePescador,
                     .aureola, .chifrinhosDeDiabinho, .capaceteDeObra, .boneDeHelice, .capeloDeFormatura,
-                    .coroaDeFlores],
+                    .coroaDeFlores, .chapeuPanama, .gorroDeProgramador, .gorrinhoDeSaci, .bandanaNaTesta],
             .olhos: [.oculos, .oculosEscuros, .oculosDeAnoNovo, .mascaraDeCarnaval, .oculosDeCoracao,
                      .oculosDeDisfarce, .oculos3d, .oculosDeNatacao, .oculosGatinho, .monoculo, .mascaraDeDormir,
                      .tapaOlhoDePirata, .oculosDeRealidadeVirtual, .curativoNaBochecha, .adesivosDeCoracao],
             .boca: [.pirulito, .palitinhoDeChocolate, .linguaDeSogra, .bolhaDeChiclete, .bigodePostico,
-                    .rosaNaBoca, .trevoNaBoca, .dentinhosDeVampiro],
+                    .rosaNaBoca, .trevoNaBoca, .dentinhosDeVampiro, .narizDePalhaco],
             .orelha: [.laco, .flor, .brincoDeArgola, .prendedorDeMorango, .prendedorDeEstrela, .penaNaOrelha,
-                      .lapisAtrasDaOrelha, .folhinhaDeOutono, .cerejasNaOrelha, .sininhoNaOrelha],
+                      .lapisAtrasDaOrelha, .folhinhaDeOutono, .cerejasNaOrelha, .sininhoNaOrelha, .cataVentoNaOrelha, .lacoVerdeEAmarelo,
+                      .joaninhaNaOrelha, .pulseiraDaAmizade],
             .pescoco: [.cachecol, .serpentina, .lencoXadrez, .gravataBorboleta, .bandana, .colarHavaiano, .babador,
-                       .gravata, .medalhaDeOuro, .colarDePerolas, .capaDeHeroi, .cracha],
+                       .gravata, .medalhaDeOuro, .colarDePerolas, .capaDeHeroi, .cracha, .colarDeCoracao, .coleiraComPlaquinha],
             .ouvidos: [.fone, .foneDeGatinho, .protetorDeOrelha, .headsetGamer, .foneRetro],
         ]
         var vistos = 0
@@ -191,5 +192,33 @@ import Testing
         #expect(Acessorio.headsetGamer.ehFone)
         #expect(Acessorio.foneRetro.ehFone)
         #expect(!Acessorio.protetorDeOrelha.ehFone)
+    }
+
+    @Test func encaixesDaV18() {
+        #expect(Acessorio.narizDePalhaco.encaixe == .boca)
+        #expect(Acessorio.chapeuPanama.encaixe == .topo)
+        #expect(Acessorio.pulseiraDaAmizade.encaixe == .orelha)
+        #expect(Acessorio.coleiraComPlaquinha.encaixe == .pescoco)
+        #expect(Acessorio.lacoVerdeEAmarelo.arquivo == "laco-verde-e-amarelo.png")
+        #expect(Acessorio.cataVentoNaOrelha.arquivo == "cata-vento-na-orelha.png")
+    }
+
+    @Test func incompativeisDaV18() {
+        let pares: [(Acessorio, Acessorio)] =
+            [Acessorio.cataVentoNaOrelha, .lacoVerdeEAmarelo, .joaninhaNaOrelha, .pulseiraDaAmizade]
+                .map { (.foneDeGatinho, $0) }
+            + [Acessorio.oculosDeDisfarce, .oculosDeRealidadeVirtual, .mascaraDeDormir].map { (.narizDePalhaco, $0) }
+        for (a, b) in pares {
+            #expect(!RegrasDeEncaixe.combinam(a, b), "\(a) × \(b)")
+            #expect(!RegrasDeEncaixe.combinam(b, a), "\(b) × \(a)")
+        }
+        let combinam: [(Acessorio, Acessorio)] = [
+            (.fone, .joaninhaNaOrelha), (.gorroDeNatal, .joaninhaNaOrelha), (.colarDeCoracao, .bolhaDeChiclete),
+            (.oculosDeNatacao, .narizDePalhaco), (.gorrinhoDeSaci, .laco),
+        ]
+        for (a, b) in combinam {
+            #expect(RegrasDeEncaixe.combinam(a, b), "\(a) × \(b)")
+            #expect(RegrasDeEncaixe.combinam(b, a), "\(b) × \(a)")
+        }
     }
 }

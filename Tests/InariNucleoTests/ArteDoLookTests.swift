@@ -16,29 +16,11 @@ import Testing
 
     private static let disponiveis = Set(Acessorio.allCases.filter { existe($0.arquivo) })
 
-    /// As sete peças das datas (P7): só frente.
+    /// As sete peças das datas (P7): a checagem de colisão vale só para elas.
     private static let pecasDasDatas: Set<Acessorio> = [
         .oculosDeAnoNovo, .mascaraDeCarnaval, .serpentina, .orelhasDeCoelho, .chapeuDePalha, .lencoXadrez,
         .oculosDeCoracao,
     ]
-
-    /// As 53 peças da v1.7: só frente.
-    private static let pecasDaV17: Set<Acessorio> = [
-        .folhaDeKitsune, .chapeuDeSapinho, .chapeuDeMorango, .boina, .chapeuDeCozinheiro, .chapeuDeDetetive,
-        .cartolaDeMagico, .gorroDePompom, .chapeuDePescador, .aureola, .chifrinhosDeDiabinho, .capaceteDeObra,
-        .boneDeHelice, .capeloDeFormatura, .coroaDeFlores,
-        .oculosDeDisfarce, .oculos3d, .oculosDeNatacao, .oculosGatinho, .monoculo, .mascaraDeDormir,
-        .tapaOlhoDePirata, .oculosDeRealidadeVirtual, .curativoNaBochecha, .adesivosDeCoracao,
-        .pirulito, .palitinhoDeChocolate, .linguaDeSogra, .bolhaDeChiclete, .bigodePostico, .rosaNaBoca,
-        .trevoNaBoca, .dentinhosDeVampiro,
-        .protetorDeOrelha, .headsetGamer, .foneRetro,
-        .brincoDeArgola, .prendedorDeMorango, .prendedorDeEstrela, .penaNaOrelha, .lapisAtrasDaOrelha,
-        .folhinhaDeOutono, .cerejasNaOrelha, .sininhoNaOrelha,
-        .gravataBorboleta, .bandana, .colarHavaiano, .babador, .gravata, .medalhaDeOuro, .colarDePerolas,
-        .capaDeHeroi, .cracha,
-    ]
-
-    private static let soFrente = pecasDasDatas.union(pecasDaV17)
 
     private static let calendario: Calendar = {
         var c = Calendar(identifier: .gregorian)
@@ -54,11 +36,10 @@ import Testing
         #expect(Self.disponiveis == Set(Acessorio.allCases))
     }
 
-    @Test func vistasDeQuemTemTodas() {
-        #expect(Acessorio.allCases.filter { !$0.temTodasAsVistas } == Acessorio.allCases.filter(Self.soFrente.contains))
-        #expect(Self.pecasDaV17.count == 53)
-        for acessorio in Acessorio.allCases where acessorio.temTodasAsVistas {
-            for vista in [Vista.perfilEsq, .perfilDir, .costas] {
+    @Test func todaPecaTemAsQuatroVistas() {
+        #expect(Acessorio.allCases.allSatisfy { $0.temTodasAsVistas })
+        for acessorio in Acessorio.allCases {
+            for vista in Vista.allCases {
                 let arquivo = acessorio.arquivo(em: vista)
                 #expect(arquivo.map(Self.existe) == true, "\(acessorio) \(vista)")
             }
