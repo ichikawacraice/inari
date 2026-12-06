@@ -7,12 +7,16 @@ public struct ContextoDoDiretor: Sendable {
     /// Peças visíveis agora.
     public var pecas: [Acessorio]
     public var trocaPendente: Bool
+    /// Mês do calendário (1 a 12), para as estações.
+    public var mes: Int
 
-    public init(agora: Date, hora: Int, pecas: [Acessorio], trocaPendente: Bool) {
+    /// `mes` nil vale o mês de `agora` no calendário do Mac.
+    public init(agora: Date, hora: Int, pecas: [Acessorio], trocaPendente: Bool, mes: Int? = nil) {
         self.agora = agora
         self.hora = hora
         self.pecas = pecas
         self.trocaPendente = trocaPendente
+        self.mes = mes ?? Calendar.current.component(.month, from: agora)
     }
 }
 
@@ -95,9 +99,17 @@ public struct DiretorDaRaposinha: Sendable {
         case .deFone: c.pecas.contains { $0.ehFone }
         case .noite: c.hora >= 22 || c.hora < 6
         case .manha: c.hora >= 6 && c.hora < 11
-        case .deFrio: c.pecas.contains { [.gorro, .gorroDeNatal, .cachecol].contains($0) }
+        case .deFrio: c.pecas.contains { [.gorro, .gorroDeNatal, .cachecol, .gorroDePompom, .protetorDeOrelha].contains($0) }
         case .todasAsVistas: c.pecas.allSatisfy { $0.temTodasAsVistas }
         case .trocaPendente: c.trocaPendente
+        case .almoco: c.hora >= 11 && c.hora < 14
+        case .tarde: c.hora >= 14 && c.hora < 18
+        case .noitinha: c.hora >= 18 && c.hora < 22
+        case .escuro: c.hora >= 18 || c.hora < 6
+        case .primavera: (9...11).contains(c.mes)
+        case .outono: (3...5).contains(c.mes)
+        case .bocaLivre: !c.pecas.contains { $0.encaixe == .boca }
+        case .rostoLivre: !c.pecas.contains { $0.encaixe == .olhos || $0.encaixe == .boca }
         }
     }
 }

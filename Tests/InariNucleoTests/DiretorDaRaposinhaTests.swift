@@ -6,8 +6,8 @@ import Testing
 @Suite struct DiretorDaRaposinhaTests {
     private let base = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func contexto(_ i: Int, passo: TimeInterval = 10, hora: Int = 14, pecas: [Acessorio] = [], troca: Bool = false) -> ContextoDoDiretor {
-        ContextoDoDiretor(agora: base.addingTimeInterval(Double(i) * passo), hora: hora, pecas: pecas, trocaPendente: troca)
+    private func contexto(_ i: Int, passo: TimeInterval = 10, hora: Int = 14, pecas: [Acessorio] = [], troca: Bool = false, mes: Int = 12) -> ContextoDoDiretor {
+        ContextoDoDiretor(agora: base.addingTimeInterval(Double(i) * passo), hora: hora, pecas: pecas, trocaPendente: troca, mes: mes)
     }
 
     @Test func nuncaRepeteEmSeguida() {
@@ -171,9 +171,70 @@ import Testing
         #expect((0..<2000).contains { d2.escolher(contexto($0, passo: 1000, pecas: [.cachecol]), usando: &g2).id == "neve" })
     }
 
-    @Test func catalogoTem37RoteirosComIdsUnicos() {
-        #expect(CatalogoDeRoteiros.todos.count == 37)
-        #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 37)
+    @Test func catalogoTem67RoteirosComIdsUnicos() {
+        #expect(CatalogoDeRoteiros.todos.count == 67)
+        #expect(Set(CatalogoDeRoteiros.todos.map(\.id)).count == 67)
+    }
+
+    // Arte v1.7 (INA-F85)
+
+    @Test func todaReacaoDaV17TemRoteiro() {
+        let novas: [Reacao] = [
+            .felizEmRepouso, .corada, .apaixonada, .convencida, .linguaDeFora, .risada, .emocionada, .confusa,
+            .assobiando, .pescandoDeSono, .tomandoCafe, .tomandoSorvete, .comendoCupNoodles, .disfarce,
+            .tomandoBubbleTea, .comendoOnigiri, .soprandoBolhas, .lendoUmLivro, .regandoPlantinha, .tirandoSelfie,
+            .comendoPipoca, .fazendoBolaDeChiclete, .investigando, .tocandoUkulele, .espirro, .mandandoBeijo,
+        ]
+        #expect(novas.count == 26)
+        let usadas = Set(CatalogoDeRoteiros.todos.flatMap(\.batidas).compactMap { b -> Reacao? in
+            if case .pose(let r) = b { return r } else { return nil }
+        })
+        #expect(Set(novas).subtracting(usadas).isEmpty, "\(Set(novas).subtracting(usadas))")
+    }
+
+    /// Ids de cada roteiro sorteado em 3000 escolhas, com uma hora por escolha ou fixa.
+    private func ids(pecas: [Acessorio], hora: (Int) -> Int, mes: Int = 12, semente: UInt64 = 85) -> Set<String> {
+        var g = GeradorFixo(semente: semente)
+        var d = DiretorDaRaposinha(fator: 100)
+        return Set((0..<3000).map { d.escolher(contexto($0, passo: 1000, hora: hora($0), pecas: pecas, mes: mes), usando: &g).id })
+    }
+
+    @Test func bocaOcupadaNaoComeNemBeija() {
+        let proibidos: Set<String> = [
+            "blee", "nao-fui-eu", "cafe-da-manha", "sorvete", "almoco", "onigiri", "bubble-tea", "bolhas", "pipoca",
+            "chiclete", "beijo", "disfarce",
+        ]
+        let vistos = ids(pecas: [.pirulito], hora: { $0 % 24 })
+        #expect(vistos.intersection(proibidos).isEmpty, "\(vistos.intersection(proibidos))")
+        let livres = ids(pecas: [], hora: { $0 % 24 })
+        #expect(proibidos.isSubset(of: livres), "\(proibidos.subtracting(livres))")
+    }
+
+    @Test func disfarceSoComRostoLivre() {
+        let comOculos = ids(pecas: [.oculos], hora: { $0 % 24 })
+        #expect(!comOculos.contains("disfarce") && !comOculos.contains("lupa") && !comOculos.contains("detetive"))
+        let livre = ids(pecas: [], hora: { $0 % 24 })
+        #expect(livre.contains("disfarce") && livre.contains("lupa") && livre.contains("detetive"))
+    }
+
+    @Test func comidaNaHoraCerta() {
+        for h in [9, 20] { #expect(!ids(pecas: [], hora: { _ in h }).contains("almoco")) }
+        #expect(ids(pecas: [], hora: { _ in 12 }).contains("almoco"))
+        #expect(!ids(pecas: [], hora: { _ in 15 }).contains("cafe-da-manha"))
+        #expect(ids(pecas: [], hora: { _ in 8 }).contains("cafe-da-manha"))
+    }
+
+    @Test func estacoes() {
+        #expect(!ids(pecas: [], hora: { _ in 14 }, mes: 4).contains("sakura"))
+        #expect(ids(pecas: [], hora: { _ in 14 }, mes: 10).contains("sakura"))
+        #expect(!ids(pecas: [], hora: { _ in 14 }, mes: 10).contains("outono"))
+        #expect(ids(pecas: [], hora: { _ in 14 }, mes: 4).contains("outono"))
+    }
+
+    @Test func gorroDePompomEProtetorDeOrelhaSaoDeFrio() {
+        for peca in [Acessorio.gorroDePompom, .protetorDeOrelha] {
+            #expect(ids(pecas: [peca], hora: { _ in 14 }).contains("neve"), "\(peca)")
+        }
     }
 }
 
