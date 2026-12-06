@@ -29,6 +29,12 @@ final class ModeloDeSessoes {
     @ObservationIgnored private var releitura: Task<Void, Never>?
     @ObservationIgnored private var geracao = 0
     @ObservationIgnored private var parado = false
+    /// Avisos novos das donas a cada leitura completa (INA-F91); quem liga decide se mostra.
+    @ObservationIgnored var aoAvisar: ([AvisoDeDona]) -> Void = { _ in }
+    @ObservationIgnored private let arquivoDoMarcador: URL
+    /// Lido do disco na primeira leitura; `nil` antes disso.
+    @ObservationIgnored private var marcador: MarcadorDeAvisos?
+    @ObservationIgnored private var marcadorLido = false
     /// As sessões do app não têm vigia: relidas a cada 15 s; o kit inteiro, a cada 4 voltas (60 s).
     private static let releituraSemEvento: Duration = .seconds(15)
     private static let voltasPorReleituraCompleta = 4
@@ -39,8 +45,10 @@ final class ModeloDeSessoes {
             raiz: PastaDoApp(raiz: PastaDoApp.padrao).sessoes,
             transcritos: FileManager.default.homeDirectoryForCurrentUser
                 .appending(path: ".claude/projects", directoryHint: .isDirectory)),
-        conta: @escaping @Sendable () -> String? = { (try? PastaDoApp(raiz: PastaDoApp.padrao).contaAtiva()) ?? nil }
+        conta: @escaping @Sendable () -> String? = { (try? PastaDoApp(raiz: PastaDoApp.padrao).contaAtiva()) ?? nil },
+        arquivoDoMarcador: URL = Caminhos.avisosDasDonas
     ) {
+        self.arquivoDoMarcador = arquivoDoMarcador
         self.pasta = pasta
         self.leitor = leitor
         self.conta = conta
@@ -134,6 +142,8 @@ final class ModeloDeSessoes {
         completaEmVoo = true
         Task.detached(priority: .utility) { [weak self] in
             let doKit: LeituraDoKit? = (pasta.existe || leitor.existe) ? pasta.ler() : nil
+            // O aviso só depende do kit: sai antes da união com as sessões do app, que pode levar dezenas de segundos.
+            if let doKit { await self?.avisarDonas(doKit) }
             let unida = doKit.map { Self.unir($0, leitor: leitor, conta: conta) }
             // Os estados dependem do relógio: o painel é montado a cada leitura, fora da thread principal.
             let painel = unida.map { montarPainel($0, agora: Date()) }
@@ -174,6 +184,32 @@ final class ModeloDeSessoes {
         titulos.valor = Dictionary(leitura.app.sessoes.map { ($0.id, $0.titulo) }, uniquingKeysWith: { a, _ in a })
         if custos != leitura.custos { custos = leitura.custos }
         if novo != painel { painel = novo }
+    }
+}
+
+extension ModeloDeSessoes {
+    /// Compara a leitura com o marcador, grava o marcador novo e repassa os avisos (INA-F91).
+    /// Leituras fora de ordem não repetem nem perdem aviso: o marcador só avança.
+    fileprivate func avisarDonas(_ leitura: LeituraDoKit) {
+        guard !parado else { return }
+        if !marcadorLido {
+            marcadorLido = true
+            marcador = (try? Data(contentsOf: arquivoDoMarcador))
+                .flatMap { try? JSONDecoder().decode(MarcadorDeAvisos.self, from: $0) }
+        }
+        let r = avisosDasDonas(itens: leitura.itens, perguntas: leitura.perguntas, marcador: marcador, agora: Date())
+        if r.marcador != marcador {
+            marcador = r.marcador
+            gravarMarcador(r.marcador)
+        }
+        if !r.avisos.isEmpty { aoAvisar(r.avisos) }
+    }
+
+    private func gravarMarcador(_ m: MarcadorDeAvisos) {
+        guard let dados = try? JSONEncoder().encode(m) else { return }
+        try? FileManager.default.createDirectory(
+            at: arquivoDoMarcador.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? dados.write(to: arquivoDoMarcador, options: .atomic)
     }
 }
 
