@@ -511,7 +511,7 @@ final class ModeloDoApp {
             semana: l.usoSemana.map { Janela(uso: $0, renovaEm: l.semanaRenovaEm) }, agora: Date())
     }
 
-    /// A raposinha fica triste com a cota da conta ativa perto do fim ou sem leitura.
+    /// A raposinha fica triste com a cota da conta ativa perto do fim (não com a leitura falhando, INA-F78).
     private func atualizarTristeza() {
         humor.cotaMudou(perto: contas.cotaPerto)
     }

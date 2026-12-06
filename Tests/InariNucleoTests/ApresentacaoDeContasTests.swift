@@ -498,3 +498,47 @@ import Testing
         #expect(cotaDaBarra(linhas, agora: agora, fuso: sp) == nil)
     }
 }
+
+/// A raposinha fica triste só com a cota da conta ativa do Claude perto do fim (INA-F78).
+@Suite struct CotaPertoDoFimTests {
+    private let sp = TimeZone(identifier: "America/Sao_Paulo")!
+    private let agora = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func linhas(_ cotas: [String: Cota], ativa: String = "a", produto: Produto = .claude) -> [LinhaDeConta] {
+        let contas = cotas.keys.sorted().map {
+            ContaGuardada(id: $0, nome: $0, salva: true, ativa: $0 == ativa, produto: produto)
+        }
+        return linhasDeConta(contas, cotas: cotas, agora: agora, fuso: sp)
+    }
+
+    private func cota(semana: Double, cinco: Double = 0, erro: ErroDeCota? = nil) -> Cota {
+        Cota(cincoHoras: Janela(uso: cinco), semana: Janela(uso: semana), lidaEm: agora, erro: erro)
+    }
+
+    /// O caso medido em 05/12/2026: leitura com limite da API (429) e semana em 61 %.
+    @Test func erroDeLeituraNaoEntristece() {
+        let l = linhas(["a": cota(semana: 61, erro: .limite)])
+        #expect(l[0].semLeitura)
+        #expect(!cotaPertoDoFim(l))
+    }
+
+    @Test func semLeituraNenhumaNaoEntristece() {
+        #expect(!cotaPertoDoFim(linhas(["a": Cota(cincoHoras: nil, semana: nil, lidaEm: nil, erro: .venceu)])))
+        #expect(!cotaPertoDoFim([]))
+    }
+
+    @Test func ativaEm90Entristece() {
+        #expect(cotaPertoDoFim(linhas(["a": cota(semana: 90)])))
+        #expect(cotaPertoDoFim(linhas(["a": cota(semana: 10, cinco: 95)])))
+        #expect(cotaPertoDoFim(linhas(["a": cota(semana: 95, erro: .limite)])))
+        #expect(!cotaPertoDoFim(linhas(["a": cota(semana: 89)])))
+    }
+
+    @Test func outraContaCheiaNaoEntristece() {
+        #expect(!cotaPertoDoFim(linhas(["a": cota(semana: 10), "b": cota(semana: 100)])))
+    }
+
+    @Test func codexNaoConta() {
+        #expect(!cotaPertoDoFim(linhas(["a": cota(semana: 100)], produto: .codex)))
+    }
+}

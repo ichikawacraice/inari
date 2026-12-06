@@ -234,6 +234,13 @@ public struct AvisoDeCota: Sendable, Equatable {
     }
 }
 
+/// A raposinha fica triste (INA-F78): a conta ativa do Claude tem o último uso bom em `VigiaDeCotas.limiar` ou mais.
+/// Erro de leitura (o 429 da conta em uso é frequente) e falta de leitura não contam: isso a pílula já mostra.
+public func cotaPertoDoFim(_ linhas: [LinhaDeConta]) -> Bool {
+    guard let uso = linhas.first(where: { $0.ativa && $0.produto == .claude })?.maiorCota?.uso else { return false }
+    return uso >= VigiaDeCotas.limiar
+}
+
 /// Avisa uma vez por (conta, janela, `renovaEm`) quando o uso chega ao limiar.
 public struct VigiaDeCotas: Sendable {
     public static let limiar = 90.0

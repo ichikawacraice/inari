@@ -139,10 +139,8 @@ final class ModeloDeContas {
     /// Troca, leitura ou adicionar em andamento: os outros gestos esperam.
     var ocupado: Bool { trocando || lendo || faseDoAdicionar != nil || faseDoCodex != nil }
 
-    /// A conta ativa está com cota perto do fim, ou sem leitura.
-    var cotaPerto: Bool {
-        aviso != nil || precisaPermitir || linhas.first(where: { $0.ativa && $0.produto == .claude })?.semLeitura == true
-    }
+    /// Conta ativa do Claude com o último uso bom em 90 % ou mais; erro de leitura não conta (INA-F78).
+    var cotaPerto: Bool { cotaPertoDoFim(linhas) }
 
     /// Monta as linhas do cache (sem pedir senha), retoma a chave guardada (INA-F31) e liga a releitura (em uso a
     /// cada 1 min, outras a cada 5 min) enquanto a chave estiver pronta. Sem chave guardada, nada é lido até o gesto
