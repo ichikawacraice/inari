@@ -26,69 +26,17 @@ public struct RodadorDeGhReal: RodadorDeGh {
         self.prazo = prazo
     }
 
-    private final class Caixa: @unchecked Sendable {
-        let processo = Process()
-    }
-
-    private enum Fim { case terminou(Int32), prazo, cancelado }
-
-    /// Lê o pipe até o fim, fora do pool cooperativo.
-    private static func lerTudo(_ leitor: FileHandle) async -> Data {
-        await withCheckedContinuation { continuacao in
-            DispatchQueue.global().async {
-                continuacao.resume(returning: leitor.readDataToEndOfFile())
-            }
-        }
-    }
-
+    /// Pelo executor comum: o prazo vale até o fim da leitura, mesmo com um `gh` do `PATH` que deixe um filho
+    /// segurando a saída (A2-4); cancelar a tarefa mata o processo.
     public func rodar(_ argumentos: [String]) async -> SaidaDeProcesso? {
-        let caixa = Caixa()
-        let processo = caixa.processo
-        let saida = Pipe()
-        processo.executableURL = executavel
-        processo.arguments = argumentos
-        processo.standardOutput = saida
-        processo.standardError = FileHandle.nullDevice
-        processo.standardInput = FileHandle.nullDevice
         var ambiente = ProcessInfo.processInfo.environment
         ambiente["GH_PROMPT_DISABLED"] = "1"
         ambiente["GH_NO_UPDATE_NOTIFIER"] = "1"
         ambiente["NO_COLOR"] = "1"
-        processo.environment = ambiente
-
-        let terminou = AsyncStream<Int32>.makeStream()
-        processo.terminationHandler = { p in
-            terminou.continuation.yield(p.terminationStatus)
-            terminou.continuation.finish()
-        }
-        do { try processo.run() } catch { return nil }
-
-        // Lê em paralelo à espera: saída grande não pode travar o processo.
-        let leitor = saida.fileHandleForReading
-        let leitura = Task { await Self.lerTudo(leitor) }
-
-        let prazo = self.prazo
-        let fim = await withTaskGroup(of: Fim.self) { grupo in
-            grupo.addTask {
-                for await status in terminou.stream { return .terminou(status) }
-                return .cancelado
-            }
-            grupo.addTask {
-                do { try await Task.sleep(for: prazo) } catch { return .cancelado }
-                return .prazo
-            }
-            let primeiro = await grupo.next() ?? .cancelado
-            grupo.cancelAll()
-            return primeiro
-        }
-
-        switch fim {
-        case .prazo, .cancelado:
-            if caixa.processo.isRunning { caixa.processo.terminate() }
-            return nil
-        case .terminou(let status):
-            return SaidaDeProcesso(status: status, stdout: await leitura.value)
-        }
+        guard case let .terminou(status, saida) = await executarComPrazo(
+            executavel, argumentos, ambiente: ambiente, prazo: prazo)
+        else { return nil }
+        return SaidaDeProcesso(status: status, stdout: saida)
     }
 }
 

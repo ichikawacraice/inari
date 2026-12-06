@@ -9,30 +9,37 @@ public protocol ControleDoApp: Sendable {
 
 /// O controle de verdade: `pgrep`, `osascript`, `pkill` e `open`. Nenhum teste o executa (fecha o Claude de quem está usando).
 /// `-a` no `pgrep` e no `pkill`: sem ele os dois pulam o próprio processo e todos os ancestrais.
+/// Cada comando tem prazo próprio (A2-2): um `osascript` que não volta não segura o fechamento nem a saída do Inari.
 public struct ControleRealDoApp: ControleDoApp {
+    /// O pedido para sair espera a resposta do app; sem ela, segue para a espera e o `pkill`.
+    static let prazoDoPedidoDeSaida: Duration = .seconds(10)
+    static let prazoDosOutros: Duration = .seconds(5)
+
     public init() {}
 
     public func rodando() async -> Bool {
-        Self.executar("/usr/bin/pgrep", ["-a", "-x", "Claude"]) == 0
+        await Self.executar("/usr/bin/pgrep", ["-a", "-x", "Claude"]) == 0
     }
 
     public func fechar() async throws(ErroDeTroca) {
         guard await rodando() else { return }
-        _ = Self.executar("/usr/bin/osascript", ["-e", "tell application \"Claude\" to quit"])
-        if await esperarSair(segundos: 20) { return }
-        _ = Self.executar("/usr/bin/pkill", ["-9", "-a", "-x", "Claude"])
-        if await esperarSair(segundos: 10) { return }
+        _ = await Self.executar(
+            "/usr/bin/osascript", ["-e", "tell application \"Claude\" to quit"], prazo: Self.prazoDoPedidoDeSaida)
+        if await esperarSair(.seconds(20)) { return }
+        _ = await Self.executar("/usr/bin/pkill", ["-9", "-a", "-x", "Claude"])
+        if await esperarSair(.seconds(10)) { return }
         throw .naoFechou
     }
 
     public func abrir() async throws(ErroDeTroca) {
-        guard Self.executar("/usr/bin/open", ["-a", "Claude"]) == 0 else { throw .naoAbriu }
+        guard await Self.executar("/usr/bin/open", ["-a", "Claude"]) == 0 else { throw .naoAbriu }
     }
 
-    /// Olha a cada 300 ms; quando o app sai, espera mais 700 ms (o app solta os arquivos).
-    private func esperarSair(segundos: Double) async -> Bool {
-        let fim = Date().addingTimeInterval(segundos)
-        while Date() < fim {
+    /// Olha a cada 300 ms; quando o app sai, espera mais 700 ms (o app solta os arquivos). Relógio monotônico.
+    private func esperarSair(_ prazo: Duration) async -> Bool {
+        let relogio = ContinuousClock()
+        let fim = relogio.now.advanced(by: prazo)
+        while relogio.now < fim {
             if !(await rodando()) {
                 try? await Task.sleep(for: .milliseconds(700))
                 return true
@@ -42,15 +49,11 @@ public struct ControleRealDoApp: ControleDoApp {
         return false
     }
 
-    private static func executar(_ caminho: String, _ argumentos: [String]) -> Int32 {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: caminho)
-        p.arguments = argumentos
-        p.standardInput = FileHandle.nullDevice
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        do { try p.run() } catch { return -1 }
-        p.waitUntilExit()
-        return p.terminationStatus
+    /// Status de saída; `-1` se não iniciou ou se o prazo venceu (o processo é encerrado).
+    private static func executar(_ caminho: String, _ argumentos: [String], prazo: Duration = prazoDosOutros) async -> Int32 {
+        guard case let .terminou(status, _) = await executarComPrazo(
+            URL(fileURLWithPath: caminho), argumentos, prazo: prazo)
+        else { return -1 }
+        return status
     }
 }
