@@ -409,16 +409,26 @@ private struct Ambiente {
         #expect(amb.texto(amb.estado) == "[1]")
     }
 
-    @Test func marcarAtivaQueFalhaVoltaOBackup() async throws {
+    /// A1-07: a última etapa (anotar a ativa no `estado.json`) falhava e desfazia só config e cookies, deixando a
+    /// lista de conversas de B já alterada. A ativa vem do `config.json`: a falha não desfaz mais a troca.
+    @Test func marcarAtivaQueFalhaNaoDesfazATrocaNemALista() async throws {
         let amb = try Ambiente()
         defer { amb.apagar() }
+        try amb.entrada(contaA, "um")
+        try amb.entrada(contaA, "dois")
         let relogio = amb.relogioQueSabotaOEstado(naChamada: 4)
-        let erro = await #expect(throws: ErroDeTroca.self) { try await amb.troca(relogio: relogio).trocar(para: contaB) }
-        #expect(erro == .falhou("Não consegui anotar a conta ativa."))
-        #expect(amb.texto(amb.config) == Ambiente.configDeA)
-        #expect(amb.texto(amb.cookies) == "cookieA")
-        #expect(amb.texto(amb.journal) == "journalA")
+        let r = try await amb.troca(relogio: relogio).trocar(para: contaB)
+        #expect(r.conta == contaB)
+        #expect(r.copiadas == 2)
+        #expect(try amb.app.contaAtiva() == contaB)
+        #expect(amb.texto(amb.cookies) == "cookieB")
+        let pasta = amb.app.sessoes.appendingPathComponent(contaB).appendingPathComponent(org)
+        let nomes = ((try? FileManager.default.contentsOfDirectory(atPath: pasta.path)) ?? []).sorted()
+        #expect(nomes == ["local_dois.json", "local_um.json"])
         #expect(amb.controle.eventos == ["fechar", "abrir"])
+        // A sabotagem pegou mesmo o `marcarAtiva`: o estado continua pasta, sem a ativa gravada.
+        var ehPasta: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: amb.estado.path, isDirectory: &ehPasta) && ehPasta.boolValue)
     }
 
     @Test func registrarQueFalhaDizQueNaoAnotouAContaSalva() async throws {
@@ -724,6 +734,23 @@ private let contaC = "cccccccc-3333-4333-8333-cccccccccccc"
         #expect(amb.texto(amb.cookies) == "cookieA")
         let perfis = (try? FileManager.default.contentsOfDirectory(atPath: amb.lojaDir.appendingPathComponent("contas").path)) ?? []
         #expect(Set(perfis) == [contaA, contaB])
+        #expect(amb.controle.eventos == ["fechar", "abrir", "fechar", "abrir"])
+    }
+
+    /// A2-1: sair do Inari só olhava a troca; no "Adicionar conta" o Claude ficava sem login.
+    @Test func sairDuranteOAdicionarCancelaAEsperaEAguarda() {
+        #expect(pedidoDeSaida(trocando: false, adicionando: false) == .agora)
+        #expect(pedidoDeSaida(trocando: true, adicionando: false) == .esperar(cancelarEspera: false))
+        #expect(pedidoDeSaida(trocando: false, adicionando: true) == .esperar(cancelarEspera: true))
+    }
+
+    /// Sair ainda no primeiro fechamento liga o cancelamento antes da espera: volta para A sem esperar a outra conta.
+    @Test func canceladoDesdeOFechamentoVoltaSemEsperar() async throws {
+        let amb = try Ambiente()
+        defer { amb.apagar() }
+        await #expect(throws: ErroDeTroca.cancelado) { try await adicionar(amb, cancelado: { true }) }
+        #expect(configEhADeAntes(amb))
+        #expect(amb.texto(amb.cookies) == "cookieA")
         #expect(amb.controle.eventos == ["fechar", "abrir", "fechar", "abrir"])
     }
 

@@ -493,6 +493,33 @@ private func duasContas() throws -> Cenario {
         #expect(await primeira.value == .lidas)
     }
 
+    /// A2-6: a conta que a lista dava como ativa trocou por fora (a página de contas) enquanto a leitura esperava
+    /// a rede. O `config.json` do app já era da outra conta, e o login guardado e válido virava "vencido".
+    @Test func trocaExternaDuranteALeituraNaoVenceOLoginGuardado() async throws {
+        let c = try Cenario(logins: [("bbb", false, "TOKEN-B", nil), ("aaa", true, "TOKEN-A", nil)]); defer { c.apagar() }
+        let fm = FileManager.default
+        let perfilA = c.loja.perfil("aaa").appendingPathComponent("config.json")
+        try fm.createDirectory(at: perfilA.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.copyItem(at: c.loja.app.config, to: perfilA) // A tem o login guardado, como depois de qualquer troca
+        let http = ClienteFalso()
+        await http.definirUso("TOKEN-A", .ok(200, corpo(corpoBom)))
+        await http.definirUso("TOKEN-B", .ok(200, corpo(corpoBom)))
+        let portao = Portao()
+        let (avisos, aviso) = AsyncStream<Void>.makeStream()
+        await http.prender(portao: portao, aviso: aviso)
+        let leitor = c.leitor(senha: SenhaFalsa(.success("peanuts")), http: http)
+        let leitura = Task { await leitor.lerComGesto() }
+        for await _ in avisos { break } // a leitura de B está na rede
+        try fm.removeItem(at: c.loja.app.config)
+        try fm.copyItem(at: c.loja.perfil("bbb").appendingPathComponent("config.json"), to: c.loja.app.config)
+        await portao.abrir()
+        #expect(await leitura.value == .lidas)
+        let cotas = await leitor.cotas()
+        #expect(cotas["aaa"]?.erro == nil)
+        #expect(cotas["aaa"]?.semana?.uso == 10)
+        #expect(await http.chamadasDeUso == ["TOKEN-B", "TOKEN-A"])
+    }
+
     @Test func emailDoPerfilEntraEOutroUuidNaoVale() async throws {
         let c = try duasContas(); defer { c.apagar() }
         let http = ClienteFalso()

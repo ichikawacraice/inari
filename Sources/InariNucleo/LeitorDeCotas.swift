@@ -233,6 +233,7 @@ public actor LeitorDeCotas {
         switch tokenDaContaLida(conta, chave: chave) {
         case .venceu: return Leitura(erro: .venceu)
         case .chaveRuim: return Leitura(erro: .venceu, chaveRuim: true)
+        case .semLogin: return Leitura() // mantém o último uso, sem erro: a próxima leitura acerta
         case let .token(t): token = t
         }
         let resposta: (status: Int, corpo: Data, retryAfter: String?)
@@ -257,12 +258,24 @@ public actor LeitorDeCotas {
             cota: Cota(cincoHoras: lida.cincoHoras, semana: lida.semana, lidaEm: agora), email: email)
     }
 
-    private enum LoginLido { case venceu, chaveRuim, token(String) }
+    /// `semLogin`: a conta deixou de ser a ativa durante a leitura e não tem login guardado para ler.
+    private enum LoginLido { case venceu, chaveRuim, semLogin, token(String) }
 
     /// Sem login (ou config ilegível) = venceu, sem culpar a chave; texto que não decifra ou não é JSON = chave ruim.
+    /// A conta ativa na lista lê o `config.json` do app só se ele ainda for dela, conferido no mesmo instantâneo
+    /// de onde sai o token: trocada por fora no meio da leitura, lê o login guardado (A2-6).
     private func tokenDaContaLida(_ conta: ContaGuardada, chave: ChaveDoApp) -> LoginLido {
-        guard let pares = try? (conta.ativa ? loja.app.lerConfig() : loja.configDoPerfil(conta.id)),
-              let bruto = JSONOrdenado.objeto(pares)["oauth:tokenCacheV2"]?.comoTexto, !bruto.isEmpty
+        var pares: [(String, JSONOrdenado)]?
+        if conta.ativa {
+            pares = try? loja.app.lerConfig()
+            if let doApp = pares, JSONOrdenado.objeto(doApp)["lastKnownAccountUuid"]?.comoTexto != conta.id {
+                guard let guardado = try? loja.configDoPerfil(conta.id) else { return .semLogin }
+                pares = guardado
+            }
+        } else {
+            pares = try? loja.configDoPerfil(conta.id)
+        }
+        guard let pares, let bruto = JSONOrdenado.objeto(pares)["oauth:tokenCacheV2"]?.comoTexto, !bruto.isEmpty
         else { return .venceu }
         do {
             let texto = try decifrar(bruto, com: chave)

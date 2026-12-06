@@ -12,6 +12,18 @@ public enum ResultadoDoEnvio: Sendable, Equatable {
 /// Quem sabe mandar texto a uma sessão (o app implementa pela Acessibilidade).
 public protocol EnviaMensagem: Sendable {
     func enviar(_ texto: String, para sessaoDoApp: String) async -> ResultadoDoEnvio
+    /// Envia só se `condicao` ainda valer na hora do envio; `nil` = não enviou porque ela caiu (A2-5).
+    func enviar(_ texto: String, para sessaoDoApp: String, se condicao: @escaping @Sendable () async -> Bool) async
+        -> ResultadoDoEnvio?
+}
+
+extension EnviaMensagem {
+    public func enviar(
+        _ texto: String, para sessaoDoApp: String, se condicao: @escaping @Sendable () async -> Bool
+    ) async -> ResultadoDoEnvio? {
+        guard await condicao() else { return nil }
+        return await enviar(texto, para: sessaoDoApp)
+    }
 }
 
 public let tituloDoCampoDeMensagem = "Prompt"
@@ -56,11 +68,20 @@ public final class EnvioEmSerie: EnviaMensagem {
     }
 
     public func enviar(_ texto: String, para sessaoDoApp: String) async -> ResultadoDoEnvio {
+        await enviar(texto, para: sessaoDoApp, se: { true }) ?? .naoAchou // `{ true }` nunca devolve `nil`
+    }
+
+    /// A condição é conferida na saída da fila, depois do envio anterior: um envio automático que esperou atrás
+    /// de uma resposta manual não sai se o ajuste foi desligado nesse meio-tempo (A2-5).
+    public func enviar(
+        _ texto: String, para sessaoDoApp: String, se condicao: @escaping @Sendable () async -> Bool
+    ) async -> ResultadoDoEnvio? {
         let base = base
-        let tarefa: Task<ResultadoDoEnvio, Never> = anterior.withLock { ultima in
+        let tarefa: Task<ResultadoDoEnvio?, Never> = anterior.withLock { ultima in
             let espera = ultima
-            let nova = Task {
+            let nova = Task { () -> ResultadoDoEnvio? in
                 await espera?.value
+                guard await condicao() else { return nil }
                 return await base.enviar(texto, para: sessaoDoApp)
             }
             ultima = Task { _ = await nova.value }

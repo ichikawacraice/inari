@@ -217,6 +217,75 @@ import Testing
         #expect(relogio.now - inicio < .seconds(1))
     }
 
+    /// A2-3: cada envelope virava uma `Task` solta, e um `PostToolUse` podia entrar no coordenador antes do
+    /// `PreToolUse` da mesma chamada. Os eventos sem espera entram na ordem em que o socket os aceitou.
+    @Test func eventosSemEsperaEntramNaOrdemDeChegada() async throws {
+        let caminho = caminhoCurto()
+        let (entrou, avisarEntrou) = AsyncStream.makeStream(of: String.self)
+        let (liberar, liberacao) = AsyncStream.makeStream(of: Void.self)
+        let (concluidos, concluiu) = AsyncStream.makeStream(of: String.self)
+        let servidor = ServidorDeSocket(
+            caminho: caminho,
+            aoReceber: { e in
+                avisarEntrou.yield(e.evento.nome)
+                if e.evento.nome == "PreToolUse" { for await _ in liberar {} }
+                concluiu.yield(e.evento.nome)
+                return .semDecisao
+            },
+            aoCair: { _ in }
+        )
+        try servidor.iniciar()
+        defer { servidor.parar(); liberacao.finish() }
+
+        _ = await enviar(envelope("PreToolUse"), caminho: caminho, esperarAte: .milliseconds(50))
+        #expect(await primeiro(entrou) == "PreToolUse")
+        // O cliente do `PostToolUse` só volta depois da confirmação de recebimento: o servidor já o aceitou.
+        _ = await enviar(envelope("PostToolUse"), caminho: caminho, esperarAte: .milliseconds(200))
+        liberacao.finish()
+        var ordem: [String] = []
+        for await nome in concluidos {
+            ordem.append(nome)
+            if ordem.count == 2 { break }
+        }
+        #expect(ordem == ["PreToolUse", "PostToolUse"])
+    }
+
+    /// A1-05 (via A2-3): o `Stop` atrasado do turno 1 entra antes do `PermissionRequest` do turno 2, e o pedido
+    /// continua decidível (a fila não espera a decisão dele).
+    @Test func pedidoDepoisDeStopAtrasadoEntraDepoisEContinuaDecidivel() async throws {
+        let caminho = caminhoCurto()
+        let (entrou, avisarEntrou) = AsyncStream.makeStream(of: String.self)
+        let (liberar, liberacao) = AsyncStream.makeStream(of: Void.self)
+        let servidor = ServidorDeSocket(
+            caminho: caminho,
+            aoReceber: { e in
+                avisarEntrou.yield(e.evento.nome)
+                if e.evento.nome == "Stop" {
+                    for await _ in liberar {}
+                    avisarEntrou.yield("Stop-fim")
+                }
+                return e.evento.esperaResposta ? .permitir : .semDecisao
+            },
+            aoCair: { _ in }
+        )
+        try servidor.iniciar()
+        defer { servidor.parar(); liberacao.finish() }
+
+        _ = await enviar(envelope("Stop"), caminho: caminho, esperarAte: .milliseconds(50))
+        var ordem: [String] = []
+        for await nome in entrou { ordem.append(nome); break }
+        let pedido = Task { await enviar(envelope(), caminho: caminho) }
+        // Dá tempo de o pedido ser aceito com o `Stop` ainda preso: sem a fila em ordem, ele entraria agora.
+        try await Task.sleep(for: .milliseconds(200))
+        liberacao.finish()
+        for await nome in entrou {
+            ordem.append(nome)
+            if ordem.count == 3 { break }
+        }
+        #expect(ordem == ["Stop", "Stop-fim", "PermissionRequest"])
+        #expect(await pedido.value == .permitir)
+    }
+
     /// `aoCair` só para quem espera resposta; um `Stop` que cai não apaga o cartão.
     @Test func semAoCairParaQuemNaoEspera() async throws {
         let caminho = caminhoCurto()

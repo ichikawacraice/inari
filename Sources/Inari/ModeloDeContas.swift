@@ -375,6 +375,20 @@ final class ModeloDeContas {
         }
     }
 
+    /// Troca ou "Adicionar conta" em andamento: o Inari não pode sair (o Claude ficaria fechado ou sem login).
+    var seguraASaida: Bool { trocando || faseDoAdicionar != nil }
+
+    /// Pedido de saída do Inari: no "Adicionar conta", cancela a espera (em qualquer fase, o laço confere o pedido
+    /// antes de cada volta) para o Claude voltar logo à conta de antes. Devolve se a saída precisa esperar.
+    func prepararSaida() -> Bool {
+        switch pedidoDeSaida(trocando: trocando, adicionando: faseDoAdicionar != nil) {
+        case .agora: return false
+        case .esperar(let cancelar):
+            if cancelar { cancelarEspera.valor = true }
+            return true
+        }
+    }
+
     /// "Cancelar" durante a espera pela outra conta: o Claude volta para a conta de antes.
     func cancelarAdicionar() {
         guard case .esperando = faseDoAdicionar else { return }

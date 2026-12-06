@@ -93,11 +93,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         raposinhaSolta = janela
     }
 
-    /// Sair no meio de uma troca a interromperia (o Claude ficaria fechado ou com o login pela metade): espera ela acabar.
+    /// Sair no meio de uma troca ou de um "Adicionar conta" a interromperia (o Claude ficaria fechado, sem login ou
+    /// com o login pela metade): espera acabar. No adicionar, a espera pela outra conta é cancelada e o Claude volta
+    /// para a conta de antes (A2-1). Cada comando do fechamento tem prazo, então a espera termina.
     func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
-        guard modelo.contas.trocando else { return .terminateNow }
+        guard modelo.contas.prepararSaida() else { return .terminateNow }
         Task { @MainActor [modelo] in
-            while modelo.contas.trocando { try? await Task.sleep(for: .milliseconds(500)) }
+            while modelo.contas.seguraASaida { try? await Task.sleep(for: .milliseconds(500)) }
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

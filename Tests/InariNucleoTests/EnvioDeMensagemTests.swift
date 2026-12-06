@@ -73,6 +73,48 @@ import Testing
         #expect(await base.maximo == 1)
     }
 
+    /// Base cujo primeiro envio fica preso até `soltar()`; conta os envios feitos.
+    private actor BasePresa: EnviaMensagem {
+        private(set) var enviados: [String] = []
+        private var preso: CheckedContinuation<Void, Never>?
+        private(set) var solto = false
+        private var avisoDeEntrada: AsyncStream<Void>.Continuation?
+
+        func avisarEntrada(_ c: AsyncStream<Void>.Continuation) { avisoDeEntrada = c }
+        func soltar() {
+            solto = true
+            preso?.resume()
+            preso = nil
+        }
+
+        func enviar(_ texto: String, para sessaoDoApp: String) async -> ResultadoDoEnvio {
+            enviados.append(texto)
+            avisoDeEntrada?.yield()
+            if enviados.count == 1, !solto { await withCheckedContinuation { preso = $0 } }
+            return .enviou
+        }
+    }
+
+    /// A2-5: a retomada desligada enquanto um envio esperava a fila ainda mandava a mensagem. A condição vale
+    /// na saída da fila, logo antes do envio.
+    @Test func envioNaFilaNaoSaiSeACondicaoCaiu() async {
+        let base = BasePresa()
+        let (entradas, aviso) = AsyncStream.makeStream(of: Void.self)
+        await base.avisarEntrada(aviso)
+        let serie = EnvioEmSerie(base)
+        async let primeiro = serie.enviar("manual", para: sessao)
+        for await _ in entradas { break } // o primeiro já está no envio, preso
+        // A condição vale enquanto o primeiro está preso e cai quando ele sai: conferida na entrada da fila daria
+        // verdadeiro, na saída dá falso.
+        async let segundo = serie.enviar("retomada", para: sessao, se: { await !base.solto })
+        // Só dá tempo de uma conferência na entrada aparecer; o conserto passa com ou sem esta espera.
+        try? await Task.sleep(for: .milliseconds(200))
+        await base.soltar()
+        #expect(await primeiro == .enviou)
+        #expect(await segundo == nil)
+        #expect(await base.enviados == ["manual"])
+    }
+
     @Test func mensagensDoEnvio() {
         #expect(mensagemDoEnvio(.enviou) == nil)
         #expect(mensagemDoEnvio(.semPermissao) == "Sem permissão de Acessibilidade: responda no app.")

@@ -179,7 +179,9 @@ public struct TrocaDeConta: Sendable {
         let (copiadas, removidas) = lista.copiar(para: id, orgsAlternativas: orgsSaida)
         // Falha ao gravar o resíduo não desfaz a troca (como no JS: só ia ao log).
         try? lista.gravarResiduo(conta: id, residuo: lista.faltamPeloNome(conta: id), agora: relogio())
-        do { try loja.marcarAtiva(id) } catch { throw .falhou(tr("Não consegui anotar a conta ativa.", "Could not record the active account.")) }
+        // Como no "Adicionar conta": falha ao anotar a ativa não desfaz a troca. A conta ativa vem do config.json do
+        // app, e desfazer aqui voltaria config e cookies mas deixaria a lista de conversas já mexida (A1-07).
+        try? loja.marcarAtiva(id)
         return (copiadas, removidas)
     }
 
