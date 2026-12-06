@@ -93,23 +93,34 @@ final class ModeloDeRetomada {
         /// A transcrição já não termina no erro de limite: o operador retomou (talvez com o Inari fechado).
         case jaSeguia
         case envio(ResultadoDoEnvio)
+        /// O ajuste foi desligado antes de a vez dela chegar: não mandou (conta como "sem retomar").
+        case desligado
     }
 
     /// Em série, uma sessão por vez; a lista já foi gravada sem elas (nunca duas vezes).
-    /// Antes de cada envio, confere na transcrição que a sessão ainda está parada no limite.
+    /// Antes de cada envio, confere na transcrição que a sessão ainda está parada no limite, e o ajuste é
+    /// conferido de novo na saída da fila de envio: desligado no meio do lote, o resto não sai (A2-5).
     private func enviar(_ sessoes: [ParadaPorCota]) {
         enviando = true
         resultado = tr("Retomando…", "Resuming…")
         mudouEm = Date()
         let enviador = enviador
+        let aindaLigado: @Sendable () async -> Bool = { [weak self] in
+            await MainActor.run { self?.ligado() ?? false }
+        }
         Task { [weak self] in
             var desfechos: [Desfecho] = []
             for s in sessoes {
+                guard await aindaLigado() else {
+                    desfechos.append(.desligado)
+                    continue
+                }
                 guard await Self.aindaParada(s) else {
                     desfechos.append(.jaSeguia)
                     continue
                 }
-                desfechos.append(.envio(await enviador.enviar(Self.mensagem, para: s.sessaoDoApp)))
+                let r = await enviador.enviar(Self.mensagem, para: s.sessaoDoApp, se: aindaLigado)
+                desfechos.append(r.map { .envio($0) } ?? .desligado)
             }
             self?.terminou(desfechos)
         }
