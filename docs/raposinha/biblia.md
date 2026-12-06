@@ -63,7 +63,7 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
   que fica errado na tela. Óculos de disfarce com toda peça de boca (o bigode desce até a boca); gorro de Natal e gorro
   de dormir com prendedor de estrela, cerejas e pena (o pompom cai em cima, como na flor); fone de gatinho com as peças
   da base da orelha (prendedores, lápis, folhinha, sininho); curativo e adesivos de coração com pirulito, rosa, trevo e
-  língua de sogra (o adesivo cairia em cima do doce); monóculo com pirulito; palitinho de chocolate com oito
+  língua de sogra (o adesivo cairia em cima do doce); monóculo com pirulito, trevo e língua de sogra (a correntinha cai em cima); palitinho de chocolate com oito
   óculos (ele sobe até a zona dos olhos e some atrás da lente; retoque pedido). Combinam, mesmo encostando: fones com
   óculos (a concha cobre a haste), peças de orelha sobre o arco do fone ou a aba do gorro (como o laço) e peça de boca
   na frente do cachecol.

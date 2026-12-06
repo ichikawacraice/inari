@@ -125,8 +125,8 @@ public enum RegrasDeEncaixe {
         pares += [Acessorio.curativoNaBochecha, .adesivosDeCoracao].flatMap { a in
             [Acessorio.pirulito, .rosaNaBoca, .trevoNaBoca, .linguaDeSogra].map { (a, $0) }
         }
-        // A correntinha do monóculo cai sobre o pirulito.
-        pares.append((.monoculo, .pirulito))
+        // A correntinha do monóculo cai sobre o pirulito, o trevo e a língua de sogra.
+        pares += [Acessorio.pirulito, .trevoNaBoca, .linguaDeSogra].map { (.monoculo, $0) }
         // O palitinho sobe até a zona dos olhos e some atrás destas lentes (retoque pedido em pedidos-de-arte.md).
         pares += [Acessorio.oculosDeRealidadeVirtual, .tapaOlhoDePirata, .oculosDeNatacao, .oculosGatinho,
                   .mascaraDeDormir, .oculosDeCoracao, .oculos3d, .oculosDeAnoNovo].map { ($0, .palitinhoDeChocolate) }

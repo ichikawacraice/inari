@@ -170,8 +170,9 @@ import Testing
         pares += [Acessorio.prendedorDeMorango, .prendedorDeEstrela, .lapisAtrasDaOrelha, .folhinhaDeOutono,
                   .sininhoNaOrelha].map { (.foneDeGatinho, $0) }
         pares += [Acessorio.curativoNaBochecha, .adesivosDeCoracao].flatMap { a in doces.map { (a, $0) } }
-        pares.append((.monoculo, .pirulito))
-        pares += [(.oculosDeCoracao, .palitinhoDeChocolate), (.oculosDeRealidadeVirtual, .palitinhoDeChocolate)]
+        pares += [Acessorio.pirulito, .trevoNaBoca, .linguaDeSogra].map { (.monoculo, $0) }
+        pares += [Acessorio.oculosDeRealidadeVirtual, .tapaOlhoDePirata, .oculosDeNatacao, .oculosGatinho,
+                  .mascaraDeDormir, .oculosDeCoracao, .oculos3d, .oculosDeAnoNovo].map { ($0, .palitinhoDeChocolate) }
         for (a, b) in pares {
             #expect(!RegrasDeEncaixe.combinam(a, b), "\(a) × \(b)")
             #expect(!RegrasDeEncaixe.combinam(b, a), "\(b) × \(a)")
