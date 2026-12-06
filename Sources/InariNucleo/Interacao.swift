@@ -159,3 +159,26 @@ public struct ChegadaDeAvisos: Sendable {
         return !novos.isEmpty
     }
 }
+
+/// Intervalo mínimo entre dois anúncios ao VoiceOver; chegadas mais próximas ficam em silêncio (INA-F89).
+public let intervaloEntreAnuncios: TimeInterval = 3
+
+/// O que o VoiceOver fala quando chega pedido: só o tipo, nunca o conteúdo (comando, pasta).
+/// `nil` quando nada deve ser dito: nenhum tipo novo que peça decisão (permissão, pergunta, pedido no app),
+/// modo reunião, ou último anúncio a menos de `intervaloEntreAnuncios`.
+/// `esperando` conta os pedidos abertos desses três tipos; com mais de um, diz a contagem.
+public func anuncioDeChegada(
+    novos: [Pendencia.Tipo], esperando: Int, emReuniao: Bool, ultimoAnuncio: Date?, agora: Date
+) -> String? {
+    guard !emReuniao else { return nil }
+    if let ultimoAnuncio, agora.timeIntervalSince(ultimoAnuncio) < intervaloEntreAnuncios { return nil }
+    guard let tipo = novos.first(where: { $0 == .permissao || $0 == .pedidoNoApp || $0 == .pergunta }) else {
+        return nil
+    }
+    if esperando > 1 {
+        return tr("Inari: \(esperando) pedidos esperando", "Inari: \(esperando) requests waiting")
+    }
+    return tipo == .pergunta
+        ? tr("Inari: pergunta do Claude", "Inari: question from Claude")
+        : tr("Inari: pedido de permissão", "Inari: permission request")
+}

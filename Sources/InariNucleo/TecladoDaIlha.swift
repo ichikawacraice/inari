@@ -51,6 +51,8 @@ public enum GestoDoTeclado: Equatable, Sendable {
     case agir(Acao, pendencia: UUID)
     case abrirGitHub(id: String), dispensarGitHub(id: String)
     case fecharIlha, nada
+    /// Outro controle tem o foco: a tecla segue para ele.
+    case repassar
 }
 
 public func cartaoDoTopo(
@@ -69,8 +71,13 @@ public func cartaoDoTopo(
     return nil
 }
 
-public func gesto(para tecla: TeclaDaIlha, em topo: CartaoDoTopo?) -> GestoDoTeclado {
+/// Com `controleComFoco` (botão, por exemplo, focado pelo teclado), o Enter vai ao controle e o Esc só
+/// fecha a ilha: nunca decide o cartão do topo.
+public func gesto(
+    para tecla: TeclaDaIlha, em topo: CartaoDoTopo?, controleComFoco: Bool = false
+) -> GestoDoTeclado {
     let enter = tecla == .enter
+    if controleComFoco { return enter ? .repassar : .fecharIlha }
     guard let topo else { return enter ? .nada : .fecharIlha }
     switch topo {
     case .troca:
