@@ -80,6 +80,9 @@ struct AjustesView: View {
             linha(tr("Música tocando", "Now playing")) {
                 Chave(ligada: $modelo.ajustes.musica, rotulo: tr("Mostrar a música tocando na ilha", "Show now playing in the island"))
             }
+            linha(tr("Raposinha solta na tela", "Little fox loose on screen")) {
+                Chave(ligada: $modelo.ajustes.raposinhaSolta, rotulo: tr("Soltar a raposinha numa janela sobre a tela", "Let the little fox loose in a window over the screen"))
+            }
         }
     }
 
