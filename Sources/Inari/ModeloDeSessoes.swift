@@ -24,6 +24,8 @@ final class ModeloDeSessoes {
     @ObservationIgnored private var ultimaLeitura: LeituraDoKit?
     /// Há leitura completa em voo: a leve esperaria por ela e usaria itens velhos, então vira completa.
     @ObservationIgnored private var completaEmVoo = false
+    /// Evento durante a leitura completa: ela roda de novo uma vez ao terminar, em vez de outra em paralelo (INA-F88).
+    @ObservationIgnored private var completaPendente = false
     @ObservationIgnored private var releitura: Task<Void, Never>?
     @ObservationIgnored private var geracao = 0
     @ObservationIgnored private var parado = false
@@ -67,6 +69,7 @@ final class ModeloDeSessoes {
 
     func parar() {
         parado = true
+        completaPendente = false
         vigia?.parar()
         vigia = nil
         vigiaDoApp?.parar()
@@ -114,12 +117,17 @@ final class ModeloDeSessoes {
         Task.detached(priority: .utility) { [weak self] in
             let doKit = pasta.relerAppEAusente(anterior)
             let unida = Self.unir(doKit, leitor: leitor, conta: conta)
-            await self?.aplicar(doKit, unida, geracao: minha)
+            let painel = montarPainel(unida, agora: Date())
+            await self?.aplicar(doKit, unida, painel, geracao: minha)
         }
     }
 
     /// Lê o disco fora da thread principal; uma leitura mais nova que termina antes de uma velha vence pela geração.
     private func recarregar() {
+        if completaEmVoo {
+            completaPendente = true
+            return
+        }
         geracao += 1
         let minha = geracao
         let pasta = pasta, leitor = leitor, conta = conta
@@ -127,7 +135,9 @@ final class ModeloDeSessoes {
         Task.detached(priority: .utility) { [weak self] in
             let doKit: LeituraDoKit? = (pasta.existe || leitor.existe) ? pasta.ler() : nil
             let unida = doKit.map { Self.unir($0, leitor: leitor, conta: conta) }
-            await self?.aplicar(doKit, unida, geracao: minha, completa: true)
+            // Os estados dependem do relógio: o painel é montado a cada leitura, fora da thread principal.
+            let painel = unida.map { montarPainel($0, agora: Date()) }
+            await self?.aplicar(doKit, unida, painel, geracao: minha, completa: true)
         }
     }
 
@@ -140,13 +150,22 @@ final class ModeloDeSessoes {
             unirSessoes(proprias: leitor.ler(conta: conta(), agora: agora), doKit: doKit.app, agora: agora))
     }
 
-    private func aplicar(_ doKit: LeituraDoKit?, _ leitura: LeituraDoKit?, geracao g: Int, completa: Bool = false) {
-        guard g == geracao, !parado else { return }
+    private func aplicar(
+        _ doKit: LeituraDoKit?, _ leitura: LeituraDoKit?, _ novo: PainelDeSessoes?, geracao g: Int, completa: Bool = false
+    ) {
         if completa { completaEmVoo = false }
+        // Aplica esta e só depois relê o que chegou durante ela (a releitura muda a geração).
+        defer {
+            if completa, completaPendente, !parado {
+                completaPendente = false
+                recarregar()
+            }
+        }
+        guard g == geracao, !parado else { return }
         ultimaLeitura = doKit
         let existe = leitura != nil
         if disponivel != existe { disponivel = existe }
-        guard let leitura else {
+        guard let leitura, let novo else {
             if painel != .vazio { painel = .vazio }
             titulos.valor = [:]
             if !custos.isEmpty { custos = [:] }
@@ -154,8 +173,6 @@ final class ModeloDeSessoes {
         }
         titulos.valor = Dictionary(leitura.app.sessoes.map { ($0.id, $0.titulo) }, uniquingKeysWith: { a, _ in a })
         if custos != leitura.custos { custos = leitura.custos }
-        // Os estados dependem do relógio: recalcula a cada leitura, mesmo sem evento.
-        let novo = montarPainel(leitura, agora: Date())
         if novo != painel { painel = novo }
     }
 }
