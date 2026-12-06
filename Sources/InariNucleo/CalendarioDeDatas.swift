@@ -5,6 +5,8 @@ public enum PeriodoDaData: Sendable, Equatable {
     case mes(Int)  // o mês inteiro
     case dias(mes: Int, de: Int, ate: Int)  // dias do mês, inclusive
     case pascoa(de: Int, ate: Int)  // dias relativos ao Domingo de Páscoa, inclusive
+    case domingo(mes: Int, ordem: Int)  // o n-ésimo domingo do mês
+    case diaDoAno(Int)  // ordinal 1-based no ano
 }
 
 public struct DataComemorativa: Sendable {
@@ -68,6 +70,40 @@ public enum CalendarioDeDatas {
             id: "dia-dos-namorados", nome: "Dia dos Namorados", prioridade: 3,
             periodo: .dias(mes: 6, de: 12, ate: 12),
             pecas: [.oculosDeCoracao], extras: [.chapeuDePalha, .lencoXadrez]),
+        // Arte v1.8 (INA-F92)
+        DataComemorativa(
+            id: "dia-das-maes", nome: "Dia das Mães", prioridade: 3, periodo: .domingo(mes: 5, ordem: 2),
+            pecas: [.colarDeCoracao], extras: [.flor]),
+        DataComemorativa(
+            id: "dia-dos-pais", nome: "Dia dos Pais", prioridade: 3, periodo: .domingo(mes: 8, ordem: 2),
+            pecas: [.chapeuPanama], extras: [.gravata]),
+        DataComemorativa(
+            id: "dia-das-criancas", nome: "Dia das Crianças", prioridade: 3, periodo: .dias(mes: 10, de: 12, ate: 12),
+            pecas: [.cataVentoNaOrelha], extras: [.boneDeHelice]),
+        DataComemorativa(
+            id: "independencia", nome: "Independência", prioridade: 3, periodo: .dias(mes: 9, de: 7, ate: 7),
+            pecas: [.lacoVerdeEAmarelo], extras: []),
+        DataComemorativa(
+            id: "dia-do-programador", nome: "Dia do Programador", prioridade: 3, periodo: .diaDoAno(256),
+            pecas: [.gorroDeProgramador], extras: [.oculos]),
+        DataComemorativa(
+            id: "folclore", nome: "Dia do Folclore", prioridade: 3, periodo: .dias(mes: 8, de: 22, ate: 22),
+            pecas: [.gorrinhoDeSaci], extras: []),
+        DataComemorativa(
+            id: "dia-da-mentira", nome: "Dia da Mentira", prioridade: 3, periodo: .dias(mes: 4, de: 1, ate: 1),
+            pecas: [.narizDePalhaco], extras: []),
+        DataComemorativa(
+            id: "primavera", nome: "Primavera", prioridade: 1, periodo: .dias(mes: 9, de: 22, ate: 30),
+            pecas: [.joaninhaNaOrelha], extras: [.coroaDeFlores]),
+        DataComemorativa(
+            id: "dia-dos-animais", nome: "Dia dos Animais", prioridade: 3, periodo: .dias(mes: 10, de: 4, ate: 4),
+            pecas: [.coleiraComPlaquinha], extras: []),
+        DataComemorativa(
+            id: "dia-do-rock", nome: "Dia do Rock", prioridade: 3, periodo: .dias(mes: 7, de: 13, ate: 13),
+            pecas: [.bandanaNaTesta], extras: [.oculosEscuros]),
+        DataComemorativa(
+            id: "dia-do-amigo", nome: "Dia do Amigo", prioridade: 3, periodo: .dias(mes: 7, de: 20, ate: 20),
+            pecas: [.pulseiraDaAmizade], extras: []),
     ]
 
     /// Domingo de Páscoa (gregoriano, algoritmo de Meeus/Jones/Butcher).
@@ -116,6 +152,10 @@ public enum CalendarioDeDatas {
                 ).day
             else { return false }
             return diferenca >= de && diferenca <= ate
+        case .domingo(let m, let ordem):
+            return mes == m && calendario.component(.weekday, from: dia) == 1 && (d - 1) / 7 + 1 == ordem
+        case .diaDoAno(let n):
+            return calendario.ordinality(of: .day, in: .year, for: dia) == n
         }
     }
 

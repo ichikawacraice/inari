@@ -83,4 +83,35 @@ import Testing
         let pascoa = CalendarioDeDatas.contem(.pascoa(de: 0, ate: 0), dia(2027, 3, 28), calendario: hebraico)
         #expect(pascoa)
     }
+
+    // Arte v1.8 (INA-F92)
+
+    private func vale(_ id: String, _ data: Date) -> Bool {
+        let d = CalendarioDeDatas.todas.first { $0.id == id }!
+        return CalendarioDeDatas.contem(d.periodo, data, calendario: calendario())
+    }
+
+    @Test func diaDasMaesEhOSegundoDomingoDeMaio() {
+        #expect(vale("dia-das-maes", dia(2026, 5, 10)))
+        #expect(!vale("dia-das-maes", dia(2026, 5, 3)))
+        #expect(!vale("dia-das-maes", dia(2026, 5, 17)))
+    }
+
+    @Test func diaDosPaisEhOSegundoDomingoDeAgosto() {
+        #expect(vale("dia-dos-pais", dia(2026, 8, 9)))
+        #expect(!vale("dia-dos-pais", dia(2026, 8, 2)))
+    }
+
+    @Test func diaDoProgramadorEhODia256() {
+        #expect(vale("dia-do-programador", dia(2026, 9, 13)))
+        #expect(vale("dia-do-programador", dia(2028, 9, 12)))
+        #expect(!vale("dia-do-programador", dia(2028, 9, 13)))
+    }
+
+    @Test func diaUnicoVenceAsDatasLongas() {
+        #expect(ativa(dia(2026, 10, 12)) == "dia-das-criancas")
+        #expect(ativa(dia(2026, 4, 1)) == "dia-da-mentira")
+        #expect(ativa(dia(2026, 9, 25)) == "primavera")
+        #expect(ativa(dia(2026, 9, 7)) == "independencia")
+    }
 }
