@@ -106,7 +106,7 @@ struct RaposinhaView: View {
     /// As peças visíveis compostas numa imagem, com a arte da vista atual. Na vista em que nenhuma peça tem arte,
     /// entrega a da frente (parada, escondida pela âncora nula), para a troca de vista não contar como troca de look.
     private var acessorioDaCena: (imagem: CGImage, pecas: [Acessorio])? {
-        let pecas = humor.pecasVisiveis
+        let pecas = humor.pecasNaTela(quieta: quieta)
         guard !pecas.isEmpty else { return nil }
         let naVista = pecas.compactMap { $0.arquivo(em: vistaAtual) }
         let arquivos = naVista.isEmpty ? pecas.map(\.arquivo) : naVista
@@ -149,7 +149,7 @@ struct RaposinhaView: View {
         defer {
             frente = comFrente ? ancora.flatMap { imagens.frente(de: imagem, ancora: $0, modelo: Self.modelo) } : nil
         }
-        guard comAcessorio, !humor.pecasVisiveis.isEmpty, let referencia = Self.referencia else {
+        guard comAcessorio, !humor.pecasNaTela(quieta: quieta).isEmpty, let referencia = Self.referencia else {
             ancora = nil
             faltasDeAncora = 0
             return
@@ -266,7 +266,7 @@ struct RaposinhaView: View {
             mostrar(imagem, vista: vista)
         case .perfilEsq, .perfilDir, .costas:
             mostrar(imagem, comAcessorio: false, vista: vista)
-            if humor.pecasVisiveis.contains(where: { $0.arquivo(em: vista) != nil }) { ancora = .neutra }
+            if humor.pecasNaTela(quieta: quieta).contains(where: { $0.arquivo(em: vista) != nil }) { ancora = .neutra }
         }
     }
 

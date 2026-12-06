@@ -72,6 +72,11 @@ Ela não fala, não pede atenção e não cobra nada. O carinho vem de quem olha
   ela olha para baixo, *puf* (o velho encolhe, o novo cresce com mola), um coração sobe e ela pisca.
 - **Roteiro que veste** (fone na música, coroa na rainha) põe a peça por cima do look e tira só o que não combina com
   ela; música e rainha só saem com o topo e os ouvidos livres, para nunca tirar a peça da data.
+- **Peça já desenhada na arte (INA-F83):** o laço `ouvindo` (pendência e cena de aba) traz o fone fininho antigo
+  desenhado na cabeça. Enquanto ele toca, a tela não compõe peça do encaixe ouvidos (fone, fone de gatinho, o fone da
+  música): fica o desenhado, nunca dois fones. Fora dele vale o fone v2 (grandão) do look e da música; o roteiro
+  `musica` curte a música com a dancinha, sob o fone v2. Quieta (modo reunião), a tela mostra o repouso e a peça do look
+  volta. A regra mora em `Reacao.encaixesDesenhados` e `HumorDaRaposinha.pecasNaTela`.
 - **Dormindo,** usa só o gorro de dormir, seja qual for o look; ao acordar volta o do dia.
 - **Em todas as animações:** a cabeça é medida em cada quadro pelos olhos (posição, escala e giro); de olho fechado,
   pelo nariz. As peças do look são compostas numa imagem só, de baixo para cima: pescoço, boca, olhos, ouvidos,
@@ -148,7 +153,7 @@ Um roteiro é uma lista de batidas: `pose` (sequência do kit; a arte v1.5 troux
 | curiosa | olha para o alto, interrogação, inclina a cabeça | rara |
 | ue | exclamação e cara de surpresa | rara |
 | passeio | vira ¾ e dá um passinho para um lado, depois para o outro | rara |
-| musica | põe o fone, notas musicais, curte a música, tira o fone | rara (topo e ouvidos livres) |
+| musica | põe o fone, notas musicais, dancinha curtindo a música, tira o fone | rara (topo e ouvidos livres) |
 | musica-de-fone | já de fone, notas musicais e dancinha | rara (de fone ou de fone de gatinho) |
 | vaidosa | admira o próprio acessório (rubor), solta um coração e pisca | rara (com acessório) |
 | voltinha | dá uma volta completa (¾, perfil, costas, perfil, ¾) e estrelinhas | épica (sem peça de data comemorativa no look) |
