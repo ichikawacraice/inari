@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var configuracoes: JanelaDeConfiguracoes?
     private var atalho: AtalhoGlobal?
     private var raposinhaSolta: JanelaDaRaposinha?
+    private var guia: JanelaDoGuia?
 
     /// Quanto o Inari novo espera o antigo sair (o antigo adia a saída enquanto troca de conta).
     private static let esperaPeloAntigo: Duration = .seconds(10)
@@ -81,6 +82,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.ilha?.recolher()
             self?.configuracoes?.abrir() // sem capturar a janela: ela guarda o modelo, que guarda esta closure
         }
+        abrirGuiaSePrimeiraVez()
+    }
+
+    /// App limpo (guia nunca visto e nenhum hook do Inari no `settings.json`) abre o guia (INA-F95).
+    /// Visto fica gravado já na abertura, e quem já tem hooks é marcado sem ver: fechar no meio não faz voltar.
+    private func abrirGuiaSePrimeiraVez() {
+        let guia = JanelaDoGuia(modelo: modelo)
+        self.guia = guia
+        modelo.abrirGuia = { [weak self] in
+            self?.ilha?.recolher()
+            self?.guia?.abrir()
+        }
+        guard !modelo.ajustes.guiaVisto else { return }
+        let temHooks = InstaladorDeHooks.temHooksDoInari(try? Data(contentsOf: Caminhos.ajustesDoClaude))
+        let abre = deveAbrirGuia(guiaVisto: false, temHooks: temHooks)
+        modelo.ajustes.guiaVisto = true
+        if abre { guia.abrir() }
     }
 
     /// Uma janela nova a cada vez que solta; ao desligar, ela fecha e a raposinha volta para a ilha (INA-F80).

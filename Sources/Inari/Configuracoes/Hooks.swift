@@ -14,16 +14,21 @@ struct HooksView: View {
     private let instalador: InstaladorDeHooks?
     /// O `inari-hook` dentro deste `.app`.
     private let origem: String?
+    /// Outro arquivo no lugar do de verdade (capturas do guia, INA-F95).
+    private let arquivoFixo: URL?
 
-    init(produto: Produto) {
+    init(produto: Produto, arquivo: URL? = nil) {
         self.produto = produto
+        arquivoFixo = arquivo
         origem = InstaladorDeHooks.caminhoDoHook(noApp: Bundle.main.bundleURL)
         // Codex: a cópia fixa, para a confiança do `/hooks` valer entre builds (INA-F41).
         let caminho = produto == .codex ? origem.map { _ in HookFixo.caminho().path } : origem
         instalador = caminho.map { InstaladorDeHooks(caminhoDoHook: $0, produto: produto) }
     }
 
-    private var arquivo: URL {
+    private var arquivo: URL { arquivoFixo ?? arquivoReal }
+
+    private var arquivoReal: URL {
         switch produto {
         case .claude: Caminhos.ajustesDoClaude
         case .codex: PastaDoCodex.hooks
@@ -33,7 +38,7 @@ struct HooksView: View {
     /// Caminho como o operador o reconhece (`~/…`).
     private var nomeDoArquivo: String {
         let casa = FileManager.default.homeDirectoryForCurrentUser.path
-        let caminho = arquivo.path
+        let caminho = arquivoReal.path
         return caminho.hasPrefix(casa) ? "~" + caminho.dropFirst(casa.count) : caminho
     }
 
