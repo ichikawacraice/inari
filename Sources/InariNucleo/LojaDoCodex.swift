@@ -243,13 +243,15 @@ public struct LojaDoCodex: Sendable {
     }
 
     /// Igual a `comTrava`, mas espera com `Task.sleep` e deixa o corpo fazer `await` com a trava presa.
+    /// Tarefa cancelada desiste da trava (antes, o `sleep` cancelado voltava na hora e o laço girava sem pausa, A2-9).
     private func comTravaAssincrona<T>(_ corpo: () async throws(ErroDoCodex) -> T) async throws(ErroDoCodex) -> T {
         let fd = try abrirTrava()
         defer { close(fd) }
-        let limite = Date().addingTimeInterval(Self.esperaDaTrava)
+        let relogio = ContinuousClock()
+        let limite = relogio.now.advanced(by: .seconds(Self.esperaDaTrava))
         while flock(fd, LOCK_EX | LOCK_NB) != 0 {
-            guard errno == EWOULDBLOCK, Date() < limite else { throw .naoGravou }
-            try? await Task.sleep(for: .milliseconds(50))
+            guard errno == EWOULDBLOCK, relogio.now < limite else { throw .naoGravou }
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { throw .naoGravou }
         }
         defer { flock(fd, LOCK_UN) }
         return try await corpo()

@@ -8,7 +8,7 @@ public enum LeitorDeReuniao {
 
     /// `SLSIsScreenWatcherPresent` (SkyLight, privado): verdadeiro com captura de tela ou de janela em curso.
     /// Resolvido uma vez; nil se o símbolo sumir numa versão futura do macOS.
-    private nonisolated(unsafe) static let observadorDeTela: Consulta? = {
+    private static let observadorDeTela: Consulta? = {
         guard let skylight = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY),
               let simbolo = dlsym(skylight, "SLSIsScreenWatcherPresent")
         else { return nil }
