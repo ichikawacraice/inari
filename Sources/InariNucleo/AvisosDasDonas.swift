@@ -14,8 +14,8 @@ public struct MarcadorDeAvisos: Codable, Sendable, Equatable {
     }
 }
 
-/// A aba que o clique na notificação abre.
-public enum DestinoDoAviso: String, Sendable { case sessoes, perguntas }
+/// Onde o clique na notificação leva: a seção Entregues da aba Sessões ou a aba Perguntas.
+public enum DestinoDoAviso: String, Sendable { case entregues, perguntas }
 
 public struct AvisoDeDona: Sendable, Equatable {
     public let id: String
@@ -45,17 +45,21 @@ public func avisosDasDonas(
         marcar(item.projeto, em)
         avisos.append(AvisoDeDona(
             id: "\(item.id)#\(dataISOdoKit(em))", titulo: tituloDaEntrega(item, entrega), corpo: item.titulo,
-            destino: .sessoes, em: em))
+            destino: .entregues, em: em))
     }
     for pergunta in perguntas where pergunta.estado == .aberta {
-        guard let item = pergunta.item?.trimmingCharacters(in: .whitespaces), !item.isEmpty,
-              let em = pergunta.criadoEm, em > corte(pergunta.projeto) else { continue }
+        guard let em = pergunta.criadoEm, em > corte(pergunta.projeto) else { continue }
         marcar(pergunta.projeto, em)
-        let rotuloDoItem = item.contains("-") ? item : "\(pergunta.sigla)-\(item)"
-        avisos.append(AvisoDeDona(
-            id: pergunta.id,
-            titulo: "\(rotuloDoItem) · 🟡 \(tr("aguarda", "waiting")) · \(pergunta.rotulo) \(pergunta.titulo)",
-            corpo: pergunta.caso, destino: .perguntas, em: em))
+        let aguarda = "🟡 \(tr("aguarda", "waiting"))"
+        // Com item: o selo do item na frente; sem item (do operador com a orquestradora): o da pergunta.
+        let titulo: String
+        if let item = pergunta.item?.trimmingCharacters(in: .whitespaces), !item.isEmpty {
+            let rotuloDoItem = item.contains("-") ? item : "\(pergunta.sigla)-\(item)"
+            titulo = "\(rotuloDoItem) · \(aguarda) · \(pergunta.rotulo) \(pergunta.titulo)"
+        } else {
+            titulo = "\(pergunta.rotulo) · \(aguarda) · \(pergunta.titulo)"
+        }
+        avisos.append(AvisoDeDona(id: pergunta.id, titulo: titulo, corpo: pergunta.caso, destino: .perguntas, em: em))
     }
     avisos.sort { $0.em < $1.em }
     guard avisos.count > teto else { return (avisos, novo) }
@@ -64,7 +68,7 @@ public func avisosDasDonas(
     cortados.append(AvisoDeDona(
         id: "resumo",
         titulo: tr("Inari · mais \(resto) novidades das donas", "Inari · \(resto) more updates from owner sessions"),
-        corpo: tr("Veja na aba Sessões.", "See the Sessions tab."), destino: .sessoes, em: avisos[teto].em))
+        corpo: tr("Veja na aba Sessões.", "See the Sessions tab."), destino: .entregues, em: avisos[teto].em))
     return (cortados, novo)
 }
 

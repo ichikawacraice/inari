@@ -377,7 +377,13 @@ final class ModeloDoApp {
         perguntas.iniciar()
         notificador.iniciar()
         notificador.aoClicar = { [weak self] destino in
-            self?.pedirParaAbrir(aba: destino == .perguntas ? .perguntas : .sessoes)
+            guard let self else { return }
+            switch destino {
+            case .perguntas: self.pedirParaAbrir(aba: .perguntas)
+            case .entregues:
+                self.sessoes.mostrarEntregues()
+                self.pedirParaAbrir(aba: .sessoes)
+            }
         }
         if ajustes.avisarDonas { notificador.pedirPermissao() }
         sessoes.aoAvisar = { [weak self] avisos in

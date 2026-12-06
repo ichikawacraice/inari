@@ -374,11 +374,23 @@ struct IlhaView: View {
         }
     }
 
+    private static let esperaParaRolarAteEntregues: Duration = .milliseconds(400)
+
     private var colunaDoConteudo: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: medidas.espacoEntreAvisos) { blocos }
-                .frame(width: larguraDaColuna, alignment: .topLeading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { estado.alturaDoConteudo = $0 }
+        ScrollViewReader { rolagem in
+            ScrollView {
+                VStack(alignment: .leading, spacing: medidas.espacoEntreAvisos) { blocos }
+                    .frame(width: larguraDaColuna, alignment: .topLeading)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { estado.alturaDoConteudo = $0 }
+            }
+            // Clique numa notificação de entrega (INA-F91): rola até Entregues depois que a ilha troca de aba
+            // e a seção se abre (as duas animam; sem a espera o id ainda não está na rolagem).
+            .onChange(of: modelo.sessoes.pedidosDeEntregues) {
+                Task { @MainActor in
+                    try? await Task.sleep(for: Self.esperaParaRolarAteEntregues)
+                    withAnimation(reduzirMovimento ? nil : .default) { rolagem.scrollTo(SessoesView.idDasEntregues, anchor: .top) }
+                }
+            }
         }
         // A rolagem segue o conteúdo medido, não a forma (que anima atrasada): sem barra de rolagem
         // no meio da troca de aba, a tabela de Contas não desliza 7 pt (INA-F37).
