@@ -41,17 +41,23 @@ public struct Armario: Codable, Equatable, Sendable {
 
     public init(roupas: [Roupa] = []) {
         var vistas = Set<Roupa>()
-        self.roupas = roupas.filter { vistas.insert($0).inserted }
+        self.roupas = roupas.filter { !$0.pecas.isEmpty && vistas.insert($0).inserted }
     }
 
     private enum Chaves: String, CodingKey { case roupas }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Chaves.self)
-        self.init(roupas: try c.decode([Roupa].self, forKey: .roupas))
+        self.init(roupas: try c.decode([RoupaTolerante].self, forKey: .roupas).compactMap(\.roupa))
     }
 
-    /// Não duplica; roupa vazia não entra.
+    /// Uma roupa estragada no arquivo vira nil, sem derrubar a lista inteira.
+    private struct RoupaTolerante: Decodable {
+        let roupa: Roupa?
+        init(from decoder: Decoder) throws { roupa = try? Roupa(from: decoder) }
+    }
+
+    /// Não duplica; roupa vazia não entra (nem pelo `init`).
     public mutating func guardar(_ r: Roupa) {
         guard !r.pecas.isEmpty, !roupas.contains(r) else { return }
         roupas.append(r)
@@ -81,12 +87,25 @@ public struct Armario: Codable, Equatable, Sendable {
         return LookDoDia(pecas: roupa.pecas, ate: agora.addingTimeInterval(duracao))
     }
 
-    /// nil se o arquivo faltar ou não decodificar.
-    public static func carregar(_ url: URL) -> Armario? {
-        guard let dados = try? Data(contentsOf: url) else { return nil }
+    /// O que se achou no disco: separa o arquivo ausente (primeira abertura) do que não decodifica.
+    public enum Leitura: Equatable, Sendable {
+        case ausente, ilegivel
+        case lido(Armario)
+    }
+
+    public static func ler(_ url: URL) -> Leitura {
+        guard FileManager.default.fileExists(atPath: url.path) else { return .ausente }
+        guard let dados = try? Data(contentsOf: url) else { return .ilegivel }
         let decodificador = JSONDecoder()
         decodificador.dateDecodingStrategy = .iso8601
-        return try? decodificador.decode(Armario.self, from: dados)
+        guard let armario = try? decodificador.decode(Armario.self, from: dados) else { return .ilegivel }
+        return .lido(armario)
+    }
+
+    /// nil se o arquivo faltar ou não decodificar.
+    public static func carregar(_ url: URL) -> Armario? {
+        if case .lido(let armario) = ler(url) { return armario }
+        return nil
     }
 
     public func gravar(em url: URL) throws {

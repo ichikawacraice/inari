@@ -410,15 +410,25 @@ final class ModeloDoApp {
     }
 
     /// Lê o armário e o look gravado. Sem `lojinha.json` (primeira abertura da Lojinha) começa sem nada e grava o
-    /// armário vazio; com ele, veste o look guardado (mesmo vencido: a troca vem no próximo `renovarLookSeVenceu`).
+    /// armário vazio; ilegível, vai para `lojinha.json.bak` e o look vestido fica; com ele, veste o look guardado
+    /// (mesmo vencido: a troca vem no próximo `renovarLookSeVenceu`).
     private func vestirLookDoDiaNoInicio() {
         let agora = Date()
         let guardado = GuardaRoupa.carregar(Caminhos.raposinha)
         lookGravado = guardado
-        if let carregado = Armario.carregar(Caminhos.lojinha) {
+        switch Armario.ler(Caminhos.lojinha) {
+        case .lido(let carregado):
             armario = carregado
             humor.vestirLook(guardado ?? LookDoDia(pecas: [], ate: proximoAte(agora)))
-        } else {
+        case .ilegivel:
+            // Não é a primeira abertura: guarda o arquivo estragado em `.bak` e mantém o look vestido.
+            let bak = URL(fileURLWithPath: Caminhos.lojinha.path + ".bak")
+            try? FileManager.default.removeItem(at: bak)
+            try? FileManager.default.moveItem(at: Caminhos.lojinha, to: bak)
+            armario = Armario()
+            try? armario.gravar(em: Caminhos.lojinha)
+            humor.vestirLook(guardado ?? LookDoDia(pecas: [], ate: Armario.fixo))
+        case .ausente:
             armario = Armario()
             try? armario.gravar(em: Caminhos.lojinha)
             humor.vestirLook(LookDoDia(pecas: [], ate: Armario.fixo))

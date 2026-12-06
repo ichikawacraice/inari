@@ -69,6 +69,29 @@ import Testing
         #expect(armario.roupas == [Roupa(pecas: [.coroa])])
     }
 
+    @Test func roupaQueFicaVaziaSaiDaLista() throws {
+        let json = #"{"roupas":[{"pecas":["nao-existe"]},{"pecas":["coroa"]}]}"#
+        let armario = try JSONDecoder().decode(Armario.self, from: Data(json.utf8))
+        #expect(armario.roupas == [Roupa(pecas: [.coroa])])
+    }
+
+    @Test func roupaEstragadaNaoDerrubaAsOutras() throws {
+        let json = #"{"roupas":[{"pecas":null},{"pecas":["coroa"]}]}"#
+        let armario = try JSONDecoder().decode(Armario.self, from: Data(json.utf8))
+        #expect(armario.roupas == [Roupa(pecas: [.coroa])])
+    }
+
+    @Test func lerDistingueAusenteDeIlegivel() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "lojinha-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(Armario.ler(url) == .ausente)
+        try Data("{quebrado".utf8).write(to: url)
+        #expect(Armario.ler(url) == .ilegivel)
+        let armario = Armario(roupas: [a])
+        try armario.gravar(em: url)
+        #expect(Armario.ler(url) == .lido(armario))
+    }
+
     @Test func gravarECarregarIdaEVolta() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "lojinha-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }

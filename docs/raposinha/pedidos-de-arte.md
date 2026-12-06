@@ -399,7 +399,7 @@ patinhas, e não encostam na borda.
 
 - P5 (feito na v1.6): importar com `scripts/importar-modelo-do-kit.sh`, passar `temTodasAsVistas` para os casos novos
   em `Acessorio` (`GuardaRoupa.swift`) e ajustar o teste `arquivoPorVista`.
-- P2 (já feito na v1.5, vale para acessório novo): caso novo em `Acessorio` + peso no `GuardaRoupa.sortear` (+ teste de pesos).
+- P2 (já feito na v1.5, vale para acessório novo): caso novo em `Acessorio` com `arquivo` e `encaixe`; aparece sozinho na Lojinha (INA-F79).
 - P3: caso novo em `Efeito` + roteiro que o use.
 - P4: `Reacao` com a sequência + roteiro no `CatalogoDeRoteiros`.
 - P6 (feito na v1.6): `.brava` e `.triste` usam `FonteDeReacao(sequencia: "brava-em-repouso", acaoDe: "resmungo",
