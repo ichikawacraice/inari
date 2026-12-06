@@ -80,6 +80,9 @@ final class ModeloDeContas {
     @ObservationIgnored private var historico = HistoricoDeUso()
     @ObservationIgnored private var vigiaDePrevisao = VigiaDePrevisao()
     @ObservationIgnored private var vigiaDePrevisaoDoCodex = VigiaDePrevisao()
+    /// O "Agora não" do cartão de troca; gravado para sobreviver a reabrir o app (INA-F97).
+    @ObservationIgnored private var pausa = ModeloDeContas.lerPausa()
+    private static let chaveDaPausa = "inari.pausasDaTroca"
     /// Série da prova manual (`INARI_SERIE_DA_COTA`): fica no lugar da série da conta Claude em uso.
     @ObservationIgnored private var serieDaProva: [LeituraDeUso]? = ProcessInfo.processInfo.environment[
         "INARI_SERIE_DA_COTA"
@@ -241,8 +244,12 @@ final class ModeloDeContas {
         }
     }
 
-    /// "Agora não": o cartão some e só volta quando o gatilho rearmar.
+    /// "Agora não": o cartão some por 1 h, ou até a maior cota da conta em uso chegar a 98 % (INA-F97).
     func dispensarSugestao() {
+        if let sugestao {
+            pausa.dispensar(sugestao, agora: Date())
+            gravarPausa()
+        }
         sugestao = nil
     }
 
@@ -574,16 +581,13 @@ final class ModeloDeContas {
            linhas.first(where: { $0.ativa && $0.produto == s.produto })?.id != s.contaEmUso { sugestao = nil }
         if avaliar, let limite = limiteDaSugestao {
             // O cartão mais novo vence: o do Codex é avaliado por último.
+            let antes = pausa
             let novas = [
-                vigiaDeTroca.avaliar(linhas, limite: limite, produto: .claude),
-                vigiaDeTrocaDoCodex.avaliar(linhas, limite: limite, produto: .codex),
+                candidata(.claude, limite: limite, previsoes: previsoes, agora: agora),
+                candidata(.codex, limite: limite, previsoes: previsoes, agora: agora),
             ]
             if let nova = novas.compactMap({ $0 }).last { sugestao = nova }
-            // A previsão vence o limite: diz a hora em que acaba (INA-F55).
-            if let p = previsoes[.claude], let nova = sugestaoPorPrevisao(linhas, previsao: p.previsao, produto: .claude),
-               vigiaDePrevisao.avaliar(conta: p.conta, previsao: p.previsao, agora: agora) != nil { sugestao = nova }
-            if let p = previsoes[.codex], let nova = sugestaoPorPrevisao(linhas, previsao: p.previsao, produto: .codex),
-               vigiaDePrevisaoDoCodex.avaliar(conta: p.conta, previsao: p.previsao, agora: agora) != nil { sugestao = nova }
+            if pausa != antes { gravarPausa() }
         }
         if estadoDaChave == .sem { estadoDaChave = await leitor.estadoDaChave }
         recalcularPermissao()
@@ -596,6 +600,34 @@ final class ModeloDeContas {
             }
         }
         aoAtualizar?()
+    }
+
+    /// O cartão do produto: a previsão vence o limite (diz a hora em que acaba, INA-F55); o "Agora não" segura os dois.
+    private func candidata(
+        _ produto: Produto, limite: Double, previsoes: [Produto: (conta: String, previsao: PrevisaoDeFim)], agora: Date
+    ) -> SugestaoDeTroca? {
+        var nova = produto == .claude
+            ? vigiaDeTroca.avaliar(linhas, limite: limite, produto: .claude)
+            : vigiaDeTrocaDoCodex.avaliar(linhas, limite: limite, produto: .codex)
+        let p = previsoes[produto]
+        if let p, let porPrevisao = sugestaoPorPrevisao(linhas, previsao: p.previsao, produto: produto) {
+            let avisou = produto == .claude
+                ? vigiaDePrevisao.avaliar(conta: p.conta, previsao: p.previsao, agora: agora)
+                : vigiaDePrevisaoDoCodex.avaliar(conta: p.conta, previsao: p.previsao, agora: agora)
+            if avisou != nil { nova = porPrevisao }
+        }
+        return pausa.filtrar(nova, produto: produto, linhas: linhas, limite: limite, previsao: p?.previsao, agora: agora)
+    }
+
+    private static func lerPausa() -> PausaDaTroca {
+        guard let dados = UserDefaults.standard.data(forKey: chaveDaPausa),
+              let lida = try? JSONDecoder().decode(PausaDaTroca.self, from: dados) else { return PausaDaTroca() }
+        return lida
+    }
+
+    private func gravarPausa() {
+        guard let dados = try? JSONEncoder().encode(pausa) else { return }
+        UserDefaults.standard.set(dados, forKey: Self.chaveDaPausa)
     }
 
     /// Registra a leitura de 5 h de cada conta em uso, põe "acaba ~HH:MM no ritmo atual" na linha e devolve a
