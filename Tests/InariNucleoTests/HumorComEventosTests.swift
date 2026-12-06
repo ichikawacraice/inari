@@ -44,6 +44,8 @@ import Testing
             ("perguntaRespondida", { $0.perguntaRespondida(em: agora) }, .perguntaRespondida),
             ("reuniaoComecou", { $0.reuniaoComecou(em: agora) }, .shh),
             ("donaEntregou", { $0.donaEntregou(em: agora) }, .entregandoPresente),
+            ("prIntegrado", { $0.prIntegrado(em: agora) }, .prMergeado),
+            ("ciFalhou", { $0.ciFalhou(em: agora) }, .testesFalharam),
         ]
         for (nome, evento, esperada) in casos {
             var h = HumorDaRaposinha()

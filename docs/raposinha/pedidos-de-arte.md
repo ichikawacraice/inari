@@ -461,8 +461,8 @@ Natal, então precisa de prioridade maior que 1).
 - P17 (v1.8): cada sequência vira `Reacao` e é tocada no evento dela em `HumorDaRaposinha` (aviso → `falando-com-voce`,
   `.respondeu` → `pronto`, `.sessaoTravada` → `sessao-travada`…). PR integrado, CI falhou, pergunta nova/respondida,
   cota renovou e item entregue pedem sinais novos ligando `ModeloDoGitHub`, `PerguntasDoKit` e a retomada por cota ao
-  humor. Feito na v1.8 (INA-F92), tabela na bíblia; sem gatilho ainda: PR integrado e CI que falhou (o leitor do GitHub
-  não percebe esses eventos); item entregue usa o aviso das donas (INA-F91).
+  humor. Feito na v1.8 (INA-F92), tabela na bíblia; PR integrado e CI que falhou ganharam
+  gatilho em INA-F93 (consulta dos PRs pelo `gh`); item entregue usa o aviso das donas (INA-F91).
 - P18 (v1.8): `ouvindo-musica` substitui a pose do roteiro `musica`; `piscada` vira sequência; andar, arrasto e pouso
   são da raposinha solta (INA-F80) e dos passinhos. Feito na v1.8 (INA-F92), e o `boa-noite` substitui o bocejo
   quando ela pega no sono entre 22 h e 6 h.

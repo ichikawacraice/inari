@@ -21,12 +21,15 @@ final class ModeloDoGitHub {
     }
     /// Chamado quando entra um aviso que não estava na lista (a primeira leitura conta).
     @ObservationIgnored var aoChegar: () -> Void = {}
+    /// PR do operador integrado ou CI que passou a falhar entre duas leituras (INA-F93); a primeira leitura não conta.
+    @ObservationIgnored var aoEventoDePR: (EventoDePR) -> Void = { _ in }
 
     @ObservationIgnored private var iniciado = false
     @ObservationIgnored private var laco: Task<Void, Never>?
     /// Tudo que a última leitura 200 trouxe, visto ou não; some sem `gh` ou sem login.
     @ObservationIgnored private var lidos: [AvisoDoGitHub] = []
     @ObservationIgnored private var vistos: Set<String> = ModeloDoGitHub.carregarVistos()
+    @ObservationIgnored private var vigiaDePRs = VigiaDePRs()
 
     private static let chaveDosVistos = "inari.github.vistos"
 
@@ -74,24 +77,31 @@ final class ModeloDoGitHub {
         laco?.cancel()
         laco = nil
         lidos = []
+        vigiaDePRs.esquecer()
         estado = .desligado
         recalcular()
     }
 
-    private func novoLeitor() -> LeitorDoGitHub {
-        LeitorDoGitHub(rodador: localizarGh().map { RodadorDeGhReal(executavel: $0) })
+    private func novosLeitores() -> (LeitorDoGitHub, LeitorDePRs) {
+        let rodador = localizarGh().map { RodadorDeGhReal(executavel: $0) }
+        return (LeitorDoGitHub(rodador: rodador), LeitorDePRs(rodador: rodador))
     }
 
     private func comecar() {
         laco?.cancel()
         if estado == .desligado { estado = .lendo }
         laco = Task { [weak self] in
-            var leitor = self?.novoLeitor()
-            while !Task.isCancelled, let atual = leitor {
+            var leitores = self?.novosLeitores()
+            while !Task.isCancelled, case let (atual, dePRs)? = leitores {
                 let leitura = await atual.ler()
                 guard !Task.isCancelled, let self else { return }
                 self.aplicar(leitura)
-                if leitura == .semGh { leitor = self.novoLeitor() }
+                if leitura.gitHubRespondeu {
+                    let retrato = await dePRs.ler()
+                    guard !Task.isCancelled else { return }
+                    if let retrato { self.verPRs(retrato) }
+                }
+                if leitura == .semGh { leitores = self.novosLeitores() }
                 let intervalo = await atual.intervalo
                 try? await Task.sleep(for: intervalo)
             }
@@ -110,10 +120,15 @@ final class ModeloDoGitHub {
         case .semGh, .deslogado:
             // Duradouro: os cartões eram da conta que saiu.
             lidos = []
+            vigiaDePRs.esquecer()
             estado = leitura == .semGh ? .semGh : .deslogado
             recalcular()
         case .falhou: estado = .falhou
         }
+    }
+
+    private func verPRs(_ retrato: RetratoDosPRs) {
+        for evento in vigiaDePRs.ver(retrato) { aoEventoDePR(evento) }
     }
 
     private func recalcular() {
@@ -125,5 +140,15 @@ final class ModeloDoGitHub {
         avisos = novos
         mudouEm = Date()
         if novos.contains(where: { !antes.contains($0.id) }) { aoChegar() }
+    }
+}
+
+private extension LeituraDoGitHub {
+    /// O `gh` respondeu com a conta logada: dá para ler os PRs também.
+    var gitHubRespondeu: Bool {
+        switch self {
+        case .novidades, .semMudanca: true
+        case .semGh, .deslogado, .falhou: false
+        }
     }
 }

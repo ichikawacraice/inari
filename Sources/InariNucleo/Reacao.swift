@@ -546,6 +546,10 @@ public struct HumorDaRaposinha: Sendable {
         evento(.shh, em: instante)
     }
     public mutating func donaEntregou(em instante: Date) { evento(.entregandoPresente, em: instante) }
+    /// PR do operador integrado entre duas leituras do GitHub (INA-F93).
+    public mutating func prIntegrado(em instante: Date) { evento(.prMergeado, em: instante) }
+    /// CI de um PR aberto do operador passou a falhar (INA-F93).
+    public mutating func ciFalhou(em instante: Date) { evento(.testesFalharam, em: instante) }
 
     private mutating func evento(_ r: Reacao, em instante: Date) {
         atividade(em: instante)
