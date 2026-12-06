@@ -105,13 +105,13 @@ Desenho: dispensado — conserto de bugs apontados pela auditoria, cada um com c
 - `ServidorDeSocket` numera cada envelope decodificado com um contador que só sobe (começa em 1), na fila serial onde `receber(_:_:)` já roda, antes de criar a `Task`.
 - `Coordenador` guarda a ordem de cada pedido que espera resposta (`[UUID: UInt64]`, limpo em `encerrar`). No `Stop`, `StopFailure` e `Interrupt` (Codex), só entram em `resolvidos` os pedidos com ordem `0`, ou quando o evento tem ordem `0`, ou ordem do pedido `<` ordem do evento. As ofertas e encomendas de `removerOfertas` seguem a mesma regra.
 
-- [x] **Passo 1: testes que falham**
+- [ ] **Passo 1: testes que falham**
   - Coordenador `stopDeTurnoAnteriorNaoFechaPermissaoNova`: entrega `UserPromptSubmit` (ordem 2) e `PermissionRequest` (ordem 3) da sessão s1 e espera a pendência; depois `Stop` de s1 com ordem 1 → a pendência continua na lista e `decidir` com a decisão de permitir que o arquivo já usa chega ao hook.
   - Coordenador `stopEmOrdemFechaPermissaoDoTurno`: `PermissionRequest` ordem 1, `Stop` ordem 2 → pendência some e o hook recebe `.semDecisao` (o comportamento de hoje continua).
   - Socket `servidorNumeraEnvelopesEmOrdemDeChegada`: dois clientes enviados em sequência (o segundo só depois da resposta do primeiro) → `aoReceber` vê ordens 1 e 2.
-- [x] **Passo 2: ver falhar** — `swift test --filter "CoordenadorTests|SocketTests"` → erro de compilação (`ordem` não existe).
-- [x] **Passo 3: implementar** conforme Interfaces.
-- [x] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
+- [ ] **Passo 2: ver falhar** — `swift test --filter "CoordenadorTests|SocketTests"` → erro de compilação (`ordem` não existe).
+- [ ] **Passo 3: implementar** conforme Interfaces.
+- [ ] **Passo 4: ver passar** — mesmo comando + `swift build` → PASS.
 
 ### Tarefa 5: Agenda só envia o que gravou como "em envio" (A1-01)
 
