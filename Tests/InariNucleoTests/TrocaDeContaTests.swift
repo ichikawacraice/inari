@@ -426,6 +426,9 @@ private struct Ambiente {
         let nomes = ((try? FileManager.default.contentsOfDirectory(atPath: pasta.path)) ?? []).sorted()
         #expect(nomes == ["local_dois.json", "local_um.json"])
         #expect(amb.controle.eventos == ["fechar", "abrir"])
+        // A sabotagem pegou mesmo o `marcarAtiva`: o estado continua pasta, sem a ativa gravada.
+        var ehPasta: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: amb.estado.path, isDirectory: &ehPasta) && ehPasta.boolValue)
     }
 
     @Test func registrarQueFalhaDizQueNaoAnotouAContaSalva() async throws {

@@ -44,12 +44,20 @@ private final class ColetorDeSaida: Sendable {
         }
     }
 
-    var lido: Data { acumulado.dados.withLock { $0 } }
+    /// Entrega a posse do que chegou: o coletor fica vazio, e quem recebe zera sem cópia sobrando (senha do cofre).
+    func tomarLido() -> Data {
+        acumulado.dados.withLock { dados in
+            let lido = dados
+            dados = Data()
+            return lido
+        }
+    }
 
-    /// Para de ler e fecha a ponta de leitura (quem ainda escrever recebe `EPIPE`).
+    /// Para de ler, fecha a ponta de leitura (quem ainda escrever recebe `EPIPE`) e zera o que ninguém tomou.
     func largar() {
         leitor.readabilityHandler = nil
         try? leitor.close()
+        acumulado.dados.withLock { $0.resetBytes(in: 0..<$0.count) }
         avisarFim.finish()
     }
 }
@@ -109,7 +117,7 @@ func executarComPrazo(
 
     switch fim {
     case .terminou(let status):
-        let lido = coletor.lido
+        let lido = coletor.tomarLido()
         coletor.largar()
         return .terminou(status: status, saida: lido)
     case .prazo, .cancelado:

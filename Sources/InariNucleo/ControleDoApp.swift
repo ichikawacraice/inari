@@ -14,11 +14,21 @@ public struct ControleRealDoApp: ControleDoApp {
     /// O pedido para sair espera a resposta do app; sem ela, segue para a espera e o `pkill`.
     static let prazoDoPedidoDeSaida: Duration = .seconds(10)
     static let prazoDosOutros: Duration = .seconds(5)
+    /// O `open` volta quando o app termina de lançar: num Mac recém-ligado isso passa de 5 s.
+    static let prazoDoAbrir: Duration = .seconds(20)
 
     public init() {}
 
     public func rodando() async -> Bool {
-        await Self.executar("/usr/bin/pgrep", ["-a", "-x", "Claude"]) == 0
+        Self.rodandoPeloPgrep(await executarComPrazo(
+            URL(fileURLWithPath: "/usr/bin/pgrep"), ["-a", "-x", "Claude"], prazo: Self.prazoDosOutros))
+    }
+
+    /// Só o status 1 do `pgrep` ("nada encontrado") quer dizer fechado. Prazo vencido ou `pgrep` que não iniciou
+    /// contam como aberto: na dúvida, o fechamento acaba em `.naoFechou` e nada é gravado com o app vivo.
+    static func rodandoPeloPgrep(_ fim: FimDoProcesso) -> Bool {
+        guard case let .terminou(status, _) = fim else { return true }
+        return status != 1
     }
 
     public func fechar() async throws(ErroDeTroca) {
@@ -32,7 +42,7 @@ public struct ControleRealDoApp: ControleDoApp {
     }
 
     public func abrir() async throws(ErroDeTroca) {
-        guard await Self.executar("/usr/bin/open", ["-a", "Claude"]) == 0 else { throw .naoAbriu }
+        guard await Self.executar("/usr/bin/open", ["-a", "Claude"], prazo: Self.prazoDoAbrir) == 0 else { throw .naoAbriu }
     }
 
     /// Olha a cada 300 ms; quando o app sai, espera mais 700 ms (o app solta os arquivos). Relógio monotônico.

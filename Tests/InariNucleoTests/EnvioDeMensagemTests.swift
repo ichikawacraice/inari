@@ -77,7 +77,7 @@ import Testing
     private actor BasePresa: EnviaMensagem {
         private(set) var enviados: [String] = []
         private var preso: CheckedContinuation<Void, Never>?
-        private var solto = false
+        private(set) var solto = false
         private var avisoDeEntrada: AsyncStream<Void>.Continuation?
 
         func avisarEntrada(_ c: AsyncStream<Void>.Continuation) { avisoDeEntrada = c }
@@ -102,12 +102,13 @@ import Testing
         let (entradas, aviso) = AsyncStream.makeStream(of: Void.self)
         await base.avisarEntrada(aviso)
         let serie = EnvioEmSerie(base)
-        let ligado = CaixaDoTeste<Bool>()
-        ligado.valor = true
         async let primeiro = serie.enviar("manual", para: sessao)
         for await _ in entradas { break } // o primeiro já está no envio, preso
-        async let segundo = serie.enviar("retomada", para: sessao, se: { ligado.valor == true })
-        ligado.valor = false
+        // A condição vale enquanto o primeiro está preso e cai quando ele sai: conferida na entrada da fila daria
+        // verdadeiro, na saída dá falso.
+        async let segundo = serie.enviar("retomada", para: sessao, se: { await !base.solto })
+        // Só dá tempo de uma conferência na entrada aparecer; o conserto passa com ou sem esta espera.
+        try? await Task.sleep(for: .milliseconds(200))
         await base.soltar()
         #expect(await primeiro == .enviou)
         #expect(await segundo == nil)
