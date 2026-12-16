@@ -40,14 +40,14 @@ private struct SecaoConexoesView: View {
                     "Questions and waits from Orca sessions become cards, with no hooks. With Orca on, hooks fired inside it are ignored so cards are not repeated."))
             }
             Section {
-                Cabecalho(nome: nome(.claudeCode), detectada: detectadas.claudeCode, instala: tr("hooks em ~/.claude/settings.json", "hooks in ~/.claude/settings.json"))
+                Cabecalho(nome: nome(.claudeCode), detectada: detectadas.claudeCode, instala: tr("hooks em \(curto(Caminhos.ajustesDoClaude))", "hooks in \(curto(Caminhos.ajustesDoClaude))"))
                 Toggle(
                     tr("Sessões do app do Claude e itens do kit na aba Sessões", "Claude app sessions and kit items in the Sessions tab"),
                     isOn: $modelo.ajustes.sessoesDoAppClaude)
             }
             HooksView(produto: .claude)
             Section {
-                Cabecalho(nome: nome(.codex), detectada: detectadas.codex, instala: tr("hooks em ~/.codex/hooks.json", "hooks in ~/.codex/hooks.json"))
+                Cabecalho(nome: nome(.codex), detectada: detectadas.codex, instala: tr("hooks em \(curto(PastaDoCodex.hooks))", "hooks in \(curto(PastaDoCodex.hooks))"))
             }
             HooksView(produto: .codex)
             Section {
@@ -96,6 +96,8 @@ private struct SecaoConexoesView: View {
         hooksDoClaude = InstaladorDeHooks.temHooksDoInari(try? Data(contentsOf: Caminhos.ajustesDoClaude))
         hooksDoCodex = InstaladorDeHooks.temHooksDoInari(try? Data(contentsOf: PastaDoCodex.hooks))
     }
+
+    private func curto(_ url: URL) -> String { (url.path as NSString).abbreviatingWithTildeInPath }
 
     private func nome(_ c: FonteDoInari) -> String {
         switch c {

@@ -20,14 +20,14 @@ public struct ConexoesDetectadas: Equatable, Sendable {
         self.kit = kit
     }
 
-    /// Orca pelo `orca`; Claude Code por `~/.claude`; Codex por `~/.codex` (ou `CODEX_HOME`); kit por `raizDoKit()`.
+    /// Orca pelo `orca`; Claude Code por `~/.claude`; Codex por `~/.codex` (ou `CODEX_HOME`); kit pela pasta `perguntas/` em `raizDoKit()` (a mesma regra que mostra a aba Perguntas).
     public static func lerDoMac(ambiente: [String: String] = ProcessInfo.processInfo.environment) -> ConexoesDetectadas {
         let casa = FileManager.default.homeDirectoryForCurrentUser
         return ConexoesDetectadas(
             orca: localizarOrca(path: ambiente["PATH"]) != nil,
             claudeCode: pastaExiste(casa.appending(path: ".claude", directoryHint: .isDirectory)),
             codex: pastaExiste(PastaDoCodex.raiz(ambiente: ambiente)),
-            kit: pastaExiste(raizDoKit(ambiente: ambiente)))
+            kit: pastaExiste(PastaDePerguntas(raiz: raizDoKit(ambiente: ambiente)).perguntas))
     }
 }
 
