@@ -32,6 +32,9 @@ private struct SecaoGeralView: View {
                 Toggle(
                     tr("Perguntas das sessões do Orca", "Questions from Orca sessions"),
                     isOn: $modelo.ajustes.orca)
+                Toggle(
+                    tr("Sessões do app do Claude e itens do kit na aba Sessões", "Claude app sessions and kit items in the Sessions tab"),
+                    isOn: $modelo.ajustes.sessoesDoAppClaude)
                 Picker(tr("Atalho para abrir a ilha", "Shortcut to open the island"), selection: $modelo.ajustes.atalho) {
                     ForEach(AtalhoDaIlha.allCases, id: \.self) { Text($0.rotulo).tag($0) }
                 }

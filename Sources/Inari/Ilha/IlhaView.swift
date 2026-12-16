@@ -1,3 +1,4 @@
+import AppKit
 import InariNucleo
 import SwiftUI
 
@@ -6,6 +7,7 @@ struct IlhaView: View {
     @Bindable var modelo: ModeloDoApp
     let estado: EstadoDaIlha
     let aoAlternar: () -> Void
+    @State private var arrastoDaRaposinha: CGSize = .zero
     /// Toque no anel ou no % da cota da pílula fechada: abre direto em Contas (INA-F33).
     let aoAbrirContas: () -> Void
     /// Toque no selo de perguntas da pílula fechada: abre direto em Perguntas (INA-F42).
@@ -136,6 +138,9 @@ struct IlhaView: View {
     private static let ladoDaRaposinhaNaPilula: CGFloat = 28
     private static let posicaoDaRaposinhaNaPilula = CGSize(width: 10, height: 2)
 
+    /// Arrastada para fora da ilha aberta mais que isto, a raposinha vira a solta na tela.
+    private static let arrastoParaSoltar: CGFloat = 40
+
     private var raposinha: some View {
         let lado: CGFloat = aberta ? medidas.raposinha : Self.ladoDaRaposinhaNaPilula
         return RaposinhaView(humor: $modelo.humor, quieta: modelo.reuniao != nil)
@@ -143,12 +148,36 @@ struct IlhaView: View {
             .frame(width: lado, height: lado)
             .contentShape(Rectangle())
             .onTapGesture { if aberta { modelo.humor.clique(em: Date()) } else { aoAlternar() } }
+            .offset(arrastoDaRaposinha)
+            .gesture(DragGesture(minimumDistance: 4).onChanged { valor in
+                guard aberta else { return }
+                if arrastoDaRaposinha == .zero { modelo.humor.arrastoComecou(em: Date()) }
+                arrastoDaRaposinha = valor.translation
+            }.onEnded { valor in
+                guard aberta else { return }
+                arrastoDaRaposinha = .zero
+                modelo.humor.arrastoTerminou(em: Date())
+                if hypot(valor.translation.width, valor.translation.height) >= Self.arrastoParaSoltar { soltarRaposinha() }
+            })
             .offset(x: aberta ? 22 : Self.posicaoDaRaposinhaNaPilula.width,
                     y: aberta ? 46 : Self.posicaoDaRaposinhaNaPilula.height)
             .animation(reduzirMovimento ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: aberta)
             .accessibilityLabel(aberta ? tr("Raposinha", "Little fox") : tr("Abrir a ilha", "Open the island"))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { if aberta { modelo.humor.clique(em: Date()) } else { aoAlternar() } }
+    }
+
+    /// Põe a raposinha solta onde o ponteiro soltou, dentro da área visível da tela dele (o "Solta na tela" dos ajustes).
+    private func soltarRaposinha() {
+        let ponteiro = NSEvent.mouseLocation
+        let tamanho = JanelaDaRaposinha.tamanho
+        var x = ponteiro.x - tamanho.width / 2, y = ponteiro.y - tamanho.height / 2
+        if let tela = (NSScreen.screens.first { $0.frame.contains(ponteiro) } ?? NSScreen.main)?.visibleFrame {
+            x = min(max(x, tela.minX), tela.maxX - tamanho.width)
+            y = min(max(y, tela.minY), tela.maxY - tamanho.height)
+        }
+        modelo.ajustes.posicaoDaRaposinha = PontoNaTela(x: x, y: y)
+        modelo.ajustes.raposinhaSolta = true
     }
 
     /// Mesmo lado e lugar da raposinha da pílula; some ao abrir, como o resto da pílula.
@@ -342,7 +371,7 @@ struct IlhaView: View {
                 let hoje = entreguesHoje(painel.entregues, agora: Date(), calendario: sp)
                 linha = hoje == 1 ? tr("1 entregue hoje", "1 delivered today") : tr("\(hoje) entregues hoje", "\(hoje) delivered today")
             }
-            return ResumoDoPalco(numero: "\(painel.emAndamento)", rotulo: tr("em andamento", "running"), linha: linha)
+            return ResumoDoPalco(numero: "\(SessoesView.emAndamento(modelo.sessoes, modelo.orca))", rotulo: tr("em andamento", "running"), linha: linha)
         case .uso:
             guard let u = modelo.uso.amostra, u.erro == nil else { return ResumoDoPalco(rotulo: tr("medindo…", "measuring…")) }
             let usada = textoDeBytes(u.memoria), total = textoDeBytes(u.memoriaTotal)
@@ -418,9 +447,11 @@ struct IlhaView: View {
             }
         case .sessoes:
             if let motivo = modelo.reuniao, !estado.revelarNaReuniao {
-                veu(motivo, avisos: modelo.sessoes.painel.emAndamento)
+                veu(motivo, avisos: SessoesView.emAndamento(modelo.sessoes, modelo.orca))
             } else {
-                SessoesView(modelo: modelo.sessoes, modo: modo, aberta: aberta)
+                SessoesView(
+                    modelo: modelo.sessoes, orca: modelo.orca, aoLimparAppClaude: { modelo.ajustes.sessoesDoAppClaude = false },
+                    modo: modo, aberta: aberta)
                     .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
             }
         case .uso:

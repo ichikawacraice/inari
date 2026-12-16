@@ -62,6 +62,8 @@ public struct SessaoDoApp: Sendable, Equatable {
 public struct SessoesDoApp: Sendable, Equatable {
     public let lidoEm: Date?
     public let sessoes: [SessaoDoApp]
+
+    public static let nenhuma = SessoesDoApp(lidoEm: nil, sessoes: [])
 }
 
 public struct ModoAusente: Sendable, Equatable {

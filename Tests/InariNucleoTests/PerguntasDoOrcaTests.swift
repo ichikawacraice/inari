@@ -71,4 +71,37 @@ import Testing
     @Test func outroTurnoÉOutroCartão() {
         #expect(agente(ha: 10).idDoCartao != agente(ha: 20).idDoCartao)
     }
+
+    @Test func sessõesPorProjetoComAQueEsperaPrimeiro() {
+        func a(_ id: String, _ state: String, repo: String?, ha: TimeInterval) -> AgenteDoOrca {
+            AgenteDoOrca(
+                orcaSessionId: id, kind: "chat", agent: nil, state: state, title: id, workspace: "ws",
+                repo: repo, lastAssistantMessage: nil, updatedAt: (agora.timeIntervalSince1970 - ha) * 1000)
+        }
+        let grupos = gruposDoOrca([
+            a("velha", "done", repo: "inari", ha: 2 * 86400),
+            a("feita", "done", repo: "inari", ha: 60),
+            a("roda", "working", repo: "inari", ha: 600),
+            a("trava", "blocked", repo: "squad", ha: 9000),
+            a("solta", "done", repo: nil, ha: 10),
+        ], agora: agora)
+        #expect(grupos.map(\.projeto) == ["squad", "inari", "ws"])
+        #expect(grupos[1].agentes.map(\.orcaSessionId) == ["roda", "feita"])
+    }
+
+    @Test func leituraTrazOEstadoDoTranscriptEPulaFalaSóDeFerramenta() throws {
+        let json = #"{"ok":true,"result":{"state":"done","entries":[{"kind":"message","role":"assistant","text":"fim"},{"kind":"message","role":"assistant","text":"","tools":[{"name":"Bash"}]}]}}"#
+        let l = try #require(leituraDoOrca(Data(json.utf8)))
+        #expect(l == LeituraDoAgente(estado: "done", mensagem: "fim"))
+        // Terminal fechado que o `list` ainda diz `blocked`: corrigido para `done` e sem pergunta, sem cartão.
+        #expect(cartaoDoOrca(agente(state: "blocked", kind: "terminal").comEstado("done"), mensagem: "fim", agora: agora) == nil)
+    }
+
+    @Test func esperandoMostraAPerguntaEARecomendação() throws {
+        let msg = "Posso apagar a pasta?\n\n**Recomendo:** sim — porque é cópia."
+        let c = try #require(cartaoDoOrca(agente(state: "blocked", kind: "terminal"), mensagem: msg, agora: agora))
+        #expect(c.resposta == .aviso)
+        #expect(c.corpo.contains("Posso apagar a pasta?"))
+        #expect(c.recomendacao == "sim — porque é cópia.")
+    }
 }

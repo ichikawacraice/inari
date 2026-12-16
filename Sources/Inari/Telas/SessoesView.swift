@@ -54,6 +54,9 @@ private func textoDoPR(_ pr: Int?, _ estado: String?) -> String? {
 /// Aba Sessões da ilha: ativas por projeto, a fila sem dona de todos os projetos e entregues.
 struct SessoesView: View {
     let modelo: ModeloDeSessoes
+    let orca: ModeloDoOrca
+    /// Desliga o ajuste `sessoesDoAppClaude`: a aba deixa de mostrar as sessões do app do Claude.
+    let aoLimparAppClaude: () -> Void
     let modo: ModoDaIlha
     /// A ilha fechada não desmonta a coluna (só some na opacidade): a coleta do uso segue este valor.
     let aberta: Bool
@@ -63,6 +66,12 @@ struct SessoesView: View {
     @State private var pedidoAtendido = 0
 
     private static let blocoDeEntregues = 10
+
+    /// Itens do kit em andamento (se a aba os mostra) mais as sessões do Orca que não terminaram.
+    static func emAndamento(_ sessoes: ModeloDeSessoes, _ orca: ModeloDoOrca) -> Int {
+        (sessoes.comAppClaude ? sessoes.painel.emAndamento : 0)
+            + orca.grupos.reduce(0) { $0 + $1.agentes.filter { $0.state != "done" }.count }
+    }
     /// Id da seção Entregues: a ilha rola até ela no clique de uma notificação de entrega (INA-F91).
     static let idDasEntregues = "secao-entregues"
     private var painel: PainelDeSessoes { modelo.painel }
@@ -82,8 +91,13 @@ struct SessoesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             topo
-            ativas
-            if !painel.fila.isEmpty { fila }
+            if !orca.grupos.isEmpty { ForEach(orca.grupos) { grupoDoOrca($0) } }
+            if modelo.comAppClaude {
+                ativas
+                if !painel.fila.isEmpty { fila }
+            } else if orca.grupos.isEmpty {
+                semSessao
+            }
             if !painel.entregues.isEmpty { entregues.id(Self.idDasEntregues) }
         }
         .onChange(of: modelo.pedidosDeEntregues) { atenderPedidoDeEntregues() }
@@ -105,13 +119,24 @@ struct SessoesView: View {
                         chip(tr("Ausente desligado", "Away mode off"))
                     }
                 }
-                chip(tr("\(painel.emAndamento) em andamento", "\(painel.emAndamento) running"))
+                let rodando = Self.emAndamento(modelo, orca)
+                chip(tr("\(rodando) em andamento", "\(rodando) running"))
                 chip(tr("\(hoje) entregues hoje", "\(hoje) delivered today"), ponto: Paleta.salvia)
                 Spacer(minLength: 0)
             }
-            if !painel.fresca {
-                Text(tr("Sem o status do app: abra uma sessão do Claude com a barra", "No app status: open a Claude session with the bar"))
-                    .font(.system(size: 11)).foregroundStyle(Paleta.secundario)
+            if modelo.comAppClaude, !painel.grupos.isEmpty || !painel.fila.isEmpty {
+                HStack(spacing: 8) {
+                    if !painel.fresca {
+                        Text(tr("Sem o status do app: abra uma sessão do Claude com a barra", "No app status: open a Claude session with the bar"))
+                            .font(.system(size: 11)).foregroundStyle(Paleta.secundario)
+                    }
+                    Spacer(minLength: 0)
+                    Button(tr("Mostrar só o Orca", "Show only Orca"), action: aoLimparAppClaude)
+                        .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Paleta.laranjaClaro)
+                        .help(tr(
+                            "Some com as sessões do app do Claude e os itens abertos do kit. Para voltar: Ajustes → Geral.",
+                            "Hides Claude app sessions and open kit items. To bring them back: Settings → General."))
+                }
             }
         }
     }
@@ -127,13 +152,59 @@ struct SessoesView: View {
         .fixedSize()
     }
 
+    private var semSessao: some View {
+        Text(tr("Nenhuma sessão ativa", "No active sessions"))
+            .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
+            .padding(.horizontal, 12)
+    }
+
+    // MARK: - Orca
+
+    /// Um projeto do Orca: as sessões dele, com o estado; clicar abre o workspace no Orca.
+    private func grupoDoOrca(_ grupo: GrupoDoOrca) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(grupo.projeto) · Orca · \(grupo.agentes.count)")
+                .font(.system(size: 11, weight: .semibold)).textCase(.uppercase).tracking(0.8)
+                .foregroundStyle(Paleta.secundario)
+            VStack(spacing: 0) {
+                ForEach(Array(grupo.agentes.enumerated()), id: \.element.orcaSessionId) { indice, a in
+                    if indice > 0 { divisor }
+                    linhaDoOrca(a)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    private func linhaDoOrca(_ a: AgenteDoOrca) -> some View {
+        let (rotulo, cor): (String, Color) = a.esperaNoOrca
+            ? (tr("esperando você", "waiting for you"), Paleta.laranja)
+            : a.state == "working" ? (tr("trabalhando", "working"), Paleta.salvia)
+            : (atividade(a.atualizadoEm) ?? "", Paleta.contorno)
+        return Button { Task { await orca.abrir(worktree: a.worktreeId) } } label: {
+            HStack(spacing: 8) {
+                Circle().fill(cor).frame(width: 6, height: 6)
+                Text(a.title?.isEmpty == false ? a.title! : (a.agent ?? "Orca"))
+                    .font(.system(size: 12)).foregroundStyle(Paleta.texto)
+                    .lineLimit(1).truncationMode(.tail).layoutPriority(-1)
+                Spacer(minLength: 0)
+                Text(rotulo).font(.system(size: 11)).foregroundStyle(a.esperaNoOrca ? Paleta.laranja : Paleta.secundario)
+                    .lineLimit(1).fixedSize()
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(tr("Abre a sessão no Orca", "Opens the session in Orca"))
+    }
+
     // MARK: - Ativas
 
     @ViewBuilder private var ativas: some View {
-        if painel.grupos.isEmpty {
-            Text(tr("Nenhuma sessão ativa", "No active sessions"))
-                .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
-                .padding(.horizontal, 12)
+        if painel.grupos.isEmpty && orca.grupos.isEmpty {
+            semSessao
         } else {
             ForEach(painel.grupos) { grupo in grupoView(grupo) }
         }
