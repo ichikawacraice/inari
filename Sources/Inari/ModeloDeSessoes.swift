@@ -12,6 +12,10 @@ final class ModeloDeSessoes {
     /// Custo por `ItemDoKit.id`, para o detalhe das entregues (o painel só carrega o dos cartões vivos).
     private(set) var custos: [String: CustoDoItem] = [:]
 
+    /// Desligado (ajuste `sessoesDoAppClaude`), a aba não mostra sessão do app do Claude nenhuma.
+    var comAppClaude = true {
+        didSet { if comAppClaude != oldValue { recarregar() } }
+    }
     @ObservationIgnored private let pasta: PastaDeItens
     @ObservationIgnored private let leitor: LeitorDeSessoesDoAppClaude
     @ObservationIgnored private let conta: @Sendable () -> String?
@@ -125,10 +129,10 @@ final class ModeloDeSessoes {
         guard let anterior = ultimaLeitura, !completaEmVoo else { return recarregar() }
         geracao += 1
         let minha = geracao
-        let pasta = pasta, leitor = leitor, conta = conta
+        let pasta = pasta, leitor = leitor, conta = conta, comApp = comAppClaude
         Task.detached(priority: .utility) { [weak self] in
             let doKit = pasta.relerAppEAusente(anterior)
-            let unida = Self.unir(doKit, leitor: leitor, conta: conta)
+            let unida = Self.unir(doKit, leitor: leitor, conta: conta, comApp: comApp)
             let painel = montarPainel(unida, agora: Date())
             await self?.aplicar(doKit, unida, painel, geracao: minha)
         }
@@ -142,13 +146,13 @@ final class ModeloDeSessoes {
         }
         geracao += 1
         let minha = geracao
-        let pasta = pasta, leitor = leitor, conta = conta
+        let pasta = pasta, leitor = leitor, conta = conta, comApp = comAppClaude
         completaEmVoo = true
         Task.detached(priority: .utility) { [weak self] in
             let doKit: LeituraDoKit? = (pasta.existe || leitor.existe) ? pasta.ler() : nil
             // O aviso só depende do kit: sai antes da união com as sessões do app, que pode levar dezenas de segundos.
             if let doKit { await self?.avisarDonas(doKit) }
-            let unida = doKit.map { Self.unir($0, leitor: leitor, conta: conta) }
+            let unida = doKit.map { Self.unir($0, leitor: leitor, conta: conta, comApp: comApp) }
             // Os estados dependem do relógio: o painel é montado a cada leitura, fora da thread principal.
             let painel = unida.map { montarPainel($0, agora: Date()) }
             await self?.aplicar(doKit, unida, painel, geracao: minha, completa: true)
@@ -157,8 +161,9 @@ final class ModeloDeSessoes {
 
     /// A leitura do kit com as sessões do app Claude no lugar das do `sessoes-do-app.json` (que só corrige, se fresco).
     private nonisolated static func unir(
-        _ doKit: LeituraDoKit, leitor: LeitorDeSessoesDoAppClaude, conta: @Sendable () -> String?
+        _ doKit: LeituraDoKit, leitor: LeitorDeSessoesDoAppClaude, conta: @Sendable () -> String?, comApp: Bool
     ) -> LeituraDoKit {
+        guard comApp else { return doKit.comApp(.nenhuma) }
         let agora = Date()
         return doKit.comApp(
             unirSessoes(proprias: leitor.ler(conta: conta(), agora: agora), doKit: doKit.app, agora: agora))

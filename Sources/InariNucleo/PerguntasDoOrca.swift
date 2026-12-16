@@ -17,11 +17,14 @@ public struct AgenteDoOrca: Sendable, Equatable, Decodable {
     public let lastAssistantMessage: String?
     /// Milissegundos desde 1970.
     public let updatedAt: Double
+    /// `<repo-id>::<pasta>`: abre o workspace no Orca (`orca worktree activate --worktree id:…`).
+    public let worktreeId: String?
 
     public init(
         orcaSessionId: String, kind: String, agent: String?, state: String, title: String?, workspace: String?,
-        repo: String?, lastAssistantMessage: String?, updatedAt: Double
+        repo: String?, lastAssistantMessage: String?, updatedAt: Double, worktreeId: String? = nil
     ) {
+        self.worktreeId = worktreeId
         self.orcaSessionId = orcaSessionId
         self.kind = kind
         self.agent = agent
@@ -38,6 +41,13 @@ public struct AgenteDoOrca: Sendable, Equatable, Decodable {
     public var atualizadoEm: Date { Date(timeIntervalSince1970: updatedAt / 1000) }
     /// Muda a cada turno: a mesma sessão com outra pergunta vira outro cartão.
     public var idDoCartao: String { "orca-\(orcaSessionId)-\(Int(updatedAt))" }
+
+    /// O mesmo agente com outro estado: o `list` guarda `blocked` de terminal que já fechou, o `read` não.
+    public func comEstado(_ novo: String) -> AgenteDoOrca {
+        AgenteDoOrca(
+            orcaSessionId: orcaSessionId, kind: kind, agent: agent, state: novo, title: title, workspace: workspace,
+            repo: repo, lastAssistantMessage: lastAssistantMessage, updatedAt: updatedAt, worktreeId: worktreeId)
+    }
 }
 
 /// `nil` se a saída não é a resposta `ok` do `orca agent list --json`.
@@ -52,17 +62,29 @@ public func agentesDoOrca(_ dados: Data) -> [AgenteDoOrca]? {
 }
 
 /// O texto da última mensagem do assistente no `orca agent read --json`; o `list` corta e achata a mensagem.
-public func ultimaMensagemDoOrca(_ dados: Data) -> String? {
+public func ultimaMensagemDoOrca(_ dados: Data) -> String? { leituraDoOrca(dados)?.mensagem }
+
+/// O que o `orca agent read --json` diz da sessão: o estado do transcript e a última fala com texto.
+public struct LeituraDoAgente: Sendable, Equatable {
+    public let estado: String?
+    public let mensagem: String?
+}
+
+public func leituraDoOrca(_ dados: Data) -> LeituraDoAgente? {
     struct Leitura: Decodable {
         struct Resultado: Decodable {
             struct Entrada: Decodable { let kind: String; let role: String?; let text: String? }
             let entries: [Entrada]
+            let state: String?
         }
         let ok: Bool
         let result: Resultado?
     }
     guard let leitura = try? JSONDecoder().decode(Leitura.self, from: dados), leitura.ok else { return nil }
-    return leitura.result?.entries.last { $0.kind == "message" && $0.role == "assistant" }?.text
+    let texto = leitura.result?.entries.last {
+        $0.kind == "message" && $0.role == "assistant" && !($0.text ?? "").isEmpty
+    }?.text
+    return LeituraDoAgente(estado: leitura.result?.state, mensagem: texto)
 }
 
 /// A parte de uma mensagem que pergunta algo ao operador.
@@ -130,11 +152,14 @@ public func cartaoDoOrca(_ a: AgenteDoOrca, mensagem: String?, agora: Date) -> C
     let projeto = a.repo ?? a.workspace
     let sessao = a.title?.isEmpty == false ? a.title! : (a.agent ?? "Orca")
     if a.esperaNoOrca {
+        let espera = tr("Esperando você no Orca (permissão ou pergunta na tela da sessão).",
+                        "Waiting for you in Orca (a permission or question on the session's screen).")
+        let trecho = (mensagem ?? a.lastAssistantMessage).flatMap(trechoDaPergunta)
+        let ultima = (mensagem ?? a.lastAssistantMessage).map { String(limparMarkdown($0).suffix(400)) }
         return CartaoDaCaixa(
-            id: a.idDoCartao, origem: origemDoOrca, titulo: sessao,
-            corpo: tr("Esperando você no Orca (permissão ou pergunta na tela da sessão).",
-                      "Waiting for you in Orca (a permission or question on the session's screen)."),
-            seNaoDecidir: nil, recomendacao: nil, projeto: projeto, resposta: .aviso,
+            id: a.idDoCartao, origem: origemDoOrca, titulo: trecho?.titulo.map { "\(sessao) · \($0)" } ?? sessao,
+            corpo: [espera, trecho?.corpo ?? ultima].compactMap { $0 }.joined(separator: "\n\n"),
+            seNaoDecidir: nil, recomendacao: trecho?.recomendacao, projeto: projeto, resposta: .aviso,
             criadoEm: a.atualizadoEm, expiraEm: nil)
     }
     guard a.state == "done", let texto = mensagem ?? a.lastAssistantMessage,
@@ -171,11 +196,19 @@ public struct ClienteDoOrca: Sendable {
         return agentesDoOrca(saida)
     }
 
-    public func ultimaMensagem(de id: String) async -> String? {
+    public func ler(_ id: String) async -> LeituraDoAgente? {
         guard case let .terminou(0, saida) = await executarComPrazo(
-            executavel, ["agent", "read", id, "--limit", "3", "--json"], prazo: .seconds(15))
+            executavel, ["agent", "read", id, "--limit", "6", "--json"], prazo: .seconds(15))
         else { return nil }
-        return ultimaMensagemDoOrca(saida)
+        return leituraDoOrca(saida)
+    }
+
+    /// Traz o Orca para a frente já no workspace da sessão; `false` se o Orca recusou (workspace apagado).
+    public func abrir(worktree: String) async -> Bool {
+        guard case .terminou(0, _) = await executarComPrazo(
+            executavel, ["worktree", "activate", "--worktree", "id:\(worktree)", "--json"], prazo: .seconds(15))
+        else { return false }
+        return true
     }
 
     /// `true` quando o chat aceitou a mensagem (não quer dizer que o agente já leu).
@@ -184,5 +217,30 @@ public struct ClienteDoOrca: Sendable {
             executavel, ["agent", "send", id, texto, "--json"], prazo: .seconds(30))
         else { return false }
         return true
+    }
+}
+
+/// Um projeto do Orca na aba Sessões: as sessões dele, da que espera você à concluída mais antiga.
+public struct GrupoDoOrca: Sendable, Equatable, Identifiable {
+    public var id: String { projeto.lowercased() }
+    public let projeto: String
+    public let agentes: [AgenteDoOrca]
+}
+
+/// Concluídas há mais que isto saem da aba; as que esperam ou trabalham ficam sempre.
+public let janelaDasSessoesDoOrca: TimeInterval = 24 * 3600
+
+/// Por projeto (`repo`, senão `workspace`); dentro, esperando → trabalhando → concluída, e a mais recente antes.
+/// Os grupos seguem a sessão mais urgente de cada um e depois o nome.
+public func gruposDoOrca(_ agentes: [AgenteDoOrca], agora: Date) -> [GrupoDoOrca] {
+    func ordem(_ a: AgenteDoOrca) -> Int { a.esperaNoOrca ? 0 : a.state == "working" ? 1 : 2 }
+    let vivos = agentes.filter {
+        ordem($0) < 2 || agora.timeIntervalSince($0.atualizadoEm) <= janelaDasSessoesDoOrca
+    }
+    let porProjeto = Dictionary(grouping: vivos) { $0.repo ?? $0.workspace ?? "Orca" }
+    return porProjeto.map { projeto, lista in
+        GrupoDoOrca(projeto: projeto, agentes: lista.sorted { (ordem($0), -$0.updatedAt) < (ordem($1), -$1.updatedAt) })
+    }.sorted {
+        (ordem($0.agentes[0]), $0.projeto.lowercased()) < (ordem($1.agentes[0]), $1.projeto.lowercased())
     }
 }

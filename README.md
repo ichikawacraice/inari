@@ -76,7 +76,7 @@ The **Install hooks** button is disabled outside an `.app` (for example with `sw
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/digitando.gif" alt="The fox typing on a little keyboard" width="110"></td>
-    <td><b>Claude Code and Codex.</b> It takes hooks from Claude Code and from the Codex CLI. In <b>Orca</b> it needs no hooks at all: a session that ends its turn with a question, or stops on a request in Orca, becomes a card you can answer from the island (<b>Settings</b> → <b>General</b> → <b>Questions from Orca sessions</b>). The <b>Schedule</b> tab sends a request to a session at a set time or when the quota renews.</td>
+    <td><b>Claude Code and Codex.</b> It takes hooks from Claude Code and from the Codex CLI. In <b>Orca</b> it needs no hooks at all: a session that ends its turn with a question, or stops on a request in Orca, becomes a card you can answer from the island (<b>Settings</b> → <b>General</b> → <b>Questions from Orca sessions</b>). The <b>Sessions</b> tab lists your Orca sessions by project; <b>Show only Orca</b> hides the Claude app sessions and open kit items. The <b>Schedule</b> tab sends a request to a session at a set time or when the quota renews.</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/bebendo-agua.gif" alt="The fox drinking water and stretching" width="110"></td>
@@ -103,7 +103,7 @@ The fox is not decoration: its face tells you what your sessions are up to befor
 
 - **Pet it:** with the island open, click the fox for a happy gesture.
 - **Dress it up:** the **Shop** tab has a fitting room with hats and accessories; save two or more outfits and it takes turns wearing them. On holidays the shop shows a seasonal theme (Christmas, Easter, Festa Junina and more).
-- **Let it loose:** the fox can leave the island and sit anywhere on your screen, in a window you drag around.
+- **Let it loose:** the fox can leave the island and sit anywhere on your screen, in a window you drag around. Drag it out of the open island to let it loose.
 
 ## Privacy and permissions
 

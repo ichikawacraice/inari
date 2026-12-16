@@ -9,6 +9,8 @@ import Observation
 final class ModeloDoOrca {
     /// Mais nova primeiro.
     private(set) var cartoes: [CartaoDaCaixa] = []
+    /// As sessões do Orca por projeto, para a aba Sessões.
+    private(set) var grupos: [GrupoDoOrca] = []
     /// Chamado quando a lista muda.
     @ObservationIgnored var aoMudar: () -> Void = {}
     var ligado = false {
@@ -21,7 +23,8 @@ final class ModeloDoOrca {
     @ObservationIgnored private var iniciado = false
     @ObservationIgnored private var laco: Task<Void, Never>?
     /// Última mensagem inteira por id de cartão; `nil` guardado = já tentou ler e não veio.
-    @ObservationIgnored private var mensagens: [String: String?] = [:]
+    @ObservationIgnored private var leituras: [String: LeituraDoAgente?] = [:]
+    @ObservationIgnored private var worktrees: [String: String] = [:]
     /// Sessão do Orca de cada cartão, para responder.
     @ObservationIgnored private var sessoes: [String: String] = [:]
     @ObservationIgnored private var dispensados = Set(UserDefaults.standard.stringArray(forKey: ModeloDoOrca.chave) ?? [])
@@ -47,7 +50,7 @@ final class ModeloDoOrca {
     func responder(_ cartao: CartaoDaCaixa, com texto: String) async -> Bool {
         guard let sessao = sessoes[cartao.id] else { return false }
         if cartao.resposta == .aviso {
-            abrirOrca()
+            await abrir(worktree: worktrees[cartao.id])
         } else {
             guard let orca = localizarOrca(), await ClienteDoOrca(executavel: orca).enviar(texto, para: sessao)
             else { return false }
@@ -64,13 +67,18 @@ final class ModeloDoOrca {
         aoMudar()
     }
 
-    private func abrirOrca() {
+    /// O Orca na frente, já no workspace da sessão quando ele ainda existe.
+    func abrir(worktree: String?) async {
+        if let worktree, let orca = localizarOrca(), await ClienteDoOrca(executavel: orca).abrir(worktree: worktree) {
+            return
+        }
         NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Orca.app"))
     }
 
     private func desligar() {
         laco?.cancel()
         laco = nil
+        grupos = []
         guard !cartoes.isEmpty else { return }
         cartoes = []
         aoMudar()
@@ -94,37 +102,46 @@ final class ModeloDoOrca {
         }
     }
 
-    private func aplicar(_ agentes: [AgenteDoOrca], cliente: ClienteDoOrca) async {
+    private func aplicar(_ lista: [AgenteDoOrca], cliente: ClienteDoOrca) async {
         let agora = Date()
-        let candidatos = agentes.filter {
-            ($0.state == "done" || $0.esperaNoOrca) && agora.timeIntervalSince($0.atualizadoEm) < janelaDoOrca
-                && !dispensados.contains($0.idDoCartao)
-        }
+        var agentes: [AgenteDoOrca] = []
         var novos: [CartaoDaCaixa] = []
         var sessoes: [String: String] = [:]
-        for a in candidatos {
-            var mensagem: String?
-            if a.state == "done" {
-                if let lida = mensagens[a.idDoCartao] {
-                    mensagem = lida
+        var worktrees: [String: String] = [:]
+        for bruto in lista {
+            var a = bruto
+            let candidato = (a.state == "done" || a.esperaNoOrca) && agora.timeIntervalSince(a.atualizadoEm) < janelaDoOrca
+            if candidato {
+                let leitura: LeituraDoAgente?
+                if let lida = leituras[a.idDoCartao] {
+                    leitura = lida
                 } else {
-                    mensagem = await cliente.ultimaMensagem(de: a.orcaSessionId)
-                    mensagens[a.idDoCartao] = .some(mensagem)
+                    leitura = await cliente.ler(a.orcaSessionId)
+                    leituras[a.idDoCartao] = .some(leitura)
+                }
+                // O `list` segue dizendo `blocked` de terminal já fechado; o transcript diz `done`.
+                if a.esperaNoOrca, leitura?.estado == "done" { a = a.comEstado("done") }
+                if !dispensados.contains(a.idDoCartao),
+                    let cartao = cartaoDoOrca(a, mensagem: leitura?.mensagem, agora: agora) {
+                    novos.append(cartao)
+                    sessoes[cartao.id] = a.orcaSessionId
+                    worktrees[cartao.id] = a.worktreeId
                 }
             }
-            guard let cartao = cartaoDoOrca(a, mensagem: mensagem, agora: agora) else { continue }
-            novos.append(cartao)
-            sessoes[cartao.id] = a.orcaSessionId
+            agentes.append(a)
         }
+        let novosGrupos = gruposDoOrca(agentes, agora: agora)
+        if novosGrupos != grupos { grupos = novosGrupos }
         // Esquece o que saiu da lista: o id leva o turno, então não volta.
-        let vivos = Set(agentes.map(\.idDoCartao))
-        mensagens = mensagens.filter { vivos.contains($0.key) }
+        let vivos = Set(lista.map(\.idDoCartao))
+        leituras = leituras.filter { vivos.contains($0.key) }
         let podados = dispensados.intersection(vivos)
         if podados != dispensados {
             dispensados = podados
             UserDefaults.standard.set(dispensados.sorted(), forKey: Self.chave)
         }
         self.sessoes = sessoes
+        self.worktrees = worktrees
         // Dispensado enquanto as leituras rodavam não volta.
         novos.removeAll { dispensados.contains($0.id) }
         novos.sort { ($0.criadoEm ?? .distantPast) > ($1.criadoEm ?? .distantPast) }

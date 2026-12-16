@@ -18,6 +18,8 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public var github = true
     /// Perguntas das sessões do Orca, lidas pelo `orca` do Mac (sem hook).
     public var orca = true
+    /// Sessões do app do Claude e itens abertos do kit na aba Sessões; desligado, a aba mostra só o Orca (e as entregues).
+    public var sessoesDoAppClaude = true
     /// Atalho global que abre e fecha a ilha.
     public var atalho: AtalhoDaIlha = .controleOpcaoI
     /// Ilha discreta sozinha quando a tela é gravada ou compartilhada (INA-F49).
@@ -57,7 +59,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto
+        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, sessoesDoAppClaude, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto
     }
 
     public init(from decoder: Decoder) throws {
@@ -76,6 +78,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         limiteDeTroca = min(max(limite, Self.limitesDeTroca.lowerBound), Self.limitesDeTroca.upperBound)
         github = try c.decodeIfPresent(Bool.self, forKey: .github) ?? p.github
         orca = try c.decodeIfPresent(Bool.self, forKey: .orca) ?? p.orca
+        sessoesDoAppClaude = try c.decodeIfPresent(Bool.self, forKey: .sessoesDoAppClaude) ?? p.sessoesDoAppClaude
         atalho = (try? c.decodeIfPresent(AtalhoDaIlha.self, forKey: .atalho)) ?? p.atalho
         reuniaoAutomatica = try c.decodeIfPresent(Bool.self, forKey: .reuniaoAutomatica) ?? p.reuniaoAutomatica
         musica = try c.decodeIfPresent(Bool.self, forKey: .musica) ?? p.musica
@@ -105,6 +108,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(limiteDeTroca, forKey: .limiteDeTroca)
         try c.encode(github, forKey: .github)
         try c.encode(orca, forKey: .orca)
+        try c.encode(sessoesDoAppClaude, forKey: .sessoesDoAppClaude)
         try c.encode(atalho, forKey: .atalho)
         try c.encode(reuniaoAutomatica, forKey: .reuniaoAutomatica)
         try c.encode(musica, forKey: .musica)

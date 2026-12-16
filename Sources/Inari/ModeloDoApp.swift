@@ -33,6 +33,7 @@ final class ModeloDoApp {
             repassarLimiteDaSugestao()
             github.ligado = ajustes.github
             orca.ligado = ajustes.orca
+            sessoes.comAppClaude = ajustes.sessoesDoAppClaude
             if ajustes.musica != oldValue.musica { musica.ligar(ajustes.musica) }
         }
     }
@@ -402,6 +403,7 @@ final class ModeloDoApp {
         github.iniciar(ligado: ajustes.github)
         orca.aoMudar = { [weak self] in self?.recarregarCaixa() }
         orca.iniciar(ligado: ajustes.orca)
+        sessoes.comAppClaude = ajustes.sessoesDoAppClaude
         perguntas.aoMudarDisponivel = { [weak self] _ in self?.recarregarCaixa() }
         perguntas.iniciar()
         notificador.iniciar()
