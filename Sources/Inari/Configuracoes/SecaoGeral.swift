@@ -29,6 +29,9 @@ private struct SecaoGeralView: View {
                 Toggle(
                     tr("Avisar quando uma dona entrega, para ou pergunta", "Notify when an owner session delivers, stops or asks"),
                     isOn: $modelo.ajustes.avisarDonas)
+                Toggle(
+                    tr("Perguntas das sessões do Orca", "Questions from Orca sessions"),
+                    isOn: $modelo.ajustes.orca)
                 Picker(tr("Atalho para abrir a ilha", "Shortcut to open the island"), selection: $modelo.ajustes.atalho) {
                     ForEach(AtalhoDaIlha.allCases, id: \.self) { Text($0.rotulo).tag($0) }
                 }

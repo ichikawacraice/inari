@@ -191,6 +191,9 @@ private struct LinhaDeContaView: View {
                     .help(tr("Dar nome", "Rename"))
                     .contextMenu {
                         Button(tr("Dar nome", "Rename")) { modelo.editarNome(linha.id) }.disabled(modelo.ocupado)
+                        if !linha.ativa {
+                            Button(tr("Remover…", "Remove…")) { modelo.editarNome(linha.id) }.disabled(modelo.ocupado)
+                        }
                     }
                     .accessibilityLabel(tr("Dar nome à conta \(linha.nome)", "Rename account \(linha.nome)"))
                     .gridColumnAlignment(.leading)
@@ -216,7 +219,7 @@ private struct LinhaDeContaView: View {
                 caixa(pedido).padding(.horizontal, 14).padding(.bottom, 12)
             }
             if modelo.editandoNome == linha.id {
-                CaixaDeNome(nomeAtual: linha.nome, modelo: modelo)
+                CaixaDeNome(nomeAtual: linha.nome, podeRemover: !linha.ativa, modelo: modelo)
                     .padding(.horizontal, 14).padding(.bottom, 12)
             }
         }
@@ -288,8 +291,11 @@ private struct LinhaDeContaView: View {
 /// "Dar nome": campo com o nome atual, Cancelar e Salvar (Enter salva).
 private struct CaixaDeNome: View {
     let nomeAtual: String
+    let podeRemover: Bool
     let modelo: ModeloDeContas
     @State private var nome = ""
+    /// O primeiro clique em "Remover" só pede confirmação.
+    @State private var confirmandoRemocao = false
     @FocusState private var focado: Bool
 
     var body: some View {
@@ -306,6 +312,14 @@ private struct CaixaDeNome: View {
                 Button(tr("Cancelar", "Cancel")) { modelo.cancelarNome() }
                     .buttonStyle(BotaoContorno(altura: 26))
                     .keyboardShortcut(.cancelAction)
+                if podeRemover {
+                    Button(confirmandoRemocao ? tr("Confirmar remoção", "Confirm removal") : tr("Remover", "Remove")) {
+                        if confirmandoRemocao { modelo.removerConta() } else { confirmandoRemocao = true }
+                    }
+                    .buttonStyle(BotaoContorno(altura: 26, borda: Paleta.vermelho))
+                    .disabled(modelo.ocupado)
+                    .help(tr("Tira a conta da lista. O login fica guardado em removidas/.", "Removes the account from the list. The login is kept in removidas/."))
+                }
                 Spacer()
                 Button(tr("Salvar", "Save")) { modelo.salvarNome(nome) }
                     .buttonStyle(BotaoCheio(altura: 26))

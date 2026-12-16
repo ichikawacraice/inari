@@ -285,6 +285,17 @@ public struct LojaDoCodex: Sendable {
         return limpo
     }
 
+    /// Tira da lista uma conta do Codex que não está em uso; o `auth.json` dela vai para `removidas/`.
+    public func remover(_ id: String, agora: Date = Date()) throws(ErroDeNome) {
+        guard LojaDeContas.idSeguro(id), let conta = contas().first(where: { $0.id == id }) else {
+            throw .contaDesconhecida
+        }
+        guard !conta.ativa else { throw .emUso }
+        try removerDaLoja(
+            id, raiz: raiz, pastaDoLogin: guardado(id).deletingLastPathComponent(), lerEstado: estadoParaGravar,
+            gravarEstado: gravarEstado, agora: agora)
+    }
+
     private static func iso(_ data: Date) -> String {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

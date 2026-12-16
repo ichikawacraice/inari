@@ -211,4 +211,15 @@ import Testing
         #expect(throws: ErroDeNome.contaDesconhecida) { try c.loja.nomear("zzz", nome: "x") }
         #expect(c.loja.contas().first { $0.id == Self.contaA }?.nome == "Trabalho")
     }
+
+    @Test func removerTiraDaListaEGuardaOAuth() throws {
+        let c = try Cenario(); defer { c.limpar() }
+        try c.guardarDireto(Self.contaB)
+        try c.gravarNaCasa(Self.auth(Self.contaA))
+        #expect(throws: ErroDeNome.emUso) { try c.loja.remover(Self.contaA) }
+        try c.loja.remover(Self.contaB, agora: Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(c.loja.contas().map(\.id) == [Self.contaA])
+        #expect(FileManager.default.fileExists(
+            atPath: c.raiz.appending(path: "removidas/\(Self.contaB)-1800000000/auth.json").path))
+    }
 }

@@ -515,6 +515,20 @@ final class ModeloDeContas {
         }
     }
 
+    /// Tira da lista a conta da caixa de nome (não a em uso); o login vai para `removidas/`, não é apagado.
+    func removerConta() {
+        guard let id = editandoNome, faseDoAdicionar == nil, faseDoCodex == nil, !trocando else { return }
+        let produto = linhas.first(where: { $0.id == id })?.produto ?? .claude
+        do throws(ErroDeNome) {
+            if produto == .codex { try lojaDoCodex.remover(id) } else { try loja.remover(id) }
+            editandoNome = nil
+            erroDoNome = nil
+            atualizarLista()
+        } catch {
+            erroDoNome = error.mensagem
+        }
+    }
+
     /// Monta as linhas de novo, sem ler a rede.
     func atualizarLista() {
         montagem?.cancel()

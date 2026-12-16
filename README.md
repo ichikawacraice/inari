@@ -76,7 +76,7 @@ The **Install hooks** button is disabled outside an `.app` (for example with `sw
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/digitando.gif" alt="The fox typing on a little keyboard" width="110"></td>
-    <td><b>Claude Code and Codex.</b> It takes hooks from Claude Code and from the Codex CLI. The <b>Schedule</b> tab sends a request to a session at a set time or when the quota renews.</td>
+    <td><b>Claude Code and Codex.</b> It takes hooks from Claude Code and from the Codex CLI. In <b>Orca</b> it needs no hooks at all: a session that ends its turn with a question, or stops on a request in Orca, becomes a card you can answer from the island (<b>Settings</b> → <b>General</b> → <b>Questions from Orca sessions</b>). The <b>Schedule</b> tab sends a request to a session at a set time or when the quota renews.</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/bebendo-agua.gif" alt="The fox drinking water and stretching" width="110"></td>
@@ -111,6 +111,7 @@ The fox is not decoration: its face tells you what your sessions are up to befor
 - **Your settings are backed up.** Installing or removing hooks touches only Inari's entries in `~/.claude/settings.json`, and makes a backup first.
 - **Accessibility is optional.** It is used only to press **Create session**, **Do it here** and **Discard** in the Claude app from a suggested-session card (asked once, or in **Settings** → **General**). This needs the Claude app in Portuguese, since Inari finds those buttons by their Portuguese labels. Without it, the card just opens the session.
 - **Cards live only in memory:** restarting the app clears them.
+- **Accounts you remove** leave the list, but their login is kept in a `removidas/` folder next to the others, so nothing is deleted.
 
 Contracts and socket format: [`docs/contratos.md`](docs/contratos.md) (in Portuguese).
 

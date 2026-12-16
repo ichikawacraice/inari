@@ -50,6 +50,24 @@ final class NotificadorDoSistema: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// Uma notificação por pergunta nova das sessões do Orca; o clique abre a ilha.
+    func mostrar(perguntas cartoes: [CartaoDaCaixa]) {
+        guard !cartoes.isEmpty, let centro else { return }
+        pedirPermissao()
+        for cartao in cartoes {
+            let conteudo = UNMutableNotificationContent()
+            conteudo.title = cartao.projeto.map { "\($0) · \(cartao.titulo)" } ?? cartao.titulo
+            conteudo.body = cartao.corpo
+            conteudo.sound = .default
+            conteudo.categoryIdentifier = Self.categoria
+            conteudo.threadIdentifier = Self.categoria
+            conteudo.userInfo = [Self.chaveDoDestino: DestinoDoAviso.caixa.rawValue]
+            centro.add(UNNotificationRequest(identifier: cartao.id, content: conteudo, trigger: nil)) { @Sendable erro in
+                if let erro { NSLog("Inari: notificação recusada pelo macOS: \(erro.localizedDescription)") }
+            }
+        }
+    }
+
     // MARK: UNUserNotificationCenterDelegate
 
     /// Com o Inari em primeiro plano o macOS esconde a notificação por padrão: aqui ela aparece igual.

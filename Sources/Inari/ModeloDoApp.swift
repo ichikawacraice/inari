@@ -32,6 +32,7 @@ final class ModeloDoApp {
             if ajustes.raposinhaSolta != oldValue.raposinhaSolta { aoMudarRaposinhaSolta(ajustes.raposinhaSolta) }
             repassarLimiteDaSugestao()
             github.ligado = ajustes.github
+            orca.ligado = ajustes.orca
             if ajustes.musica != oldValue.musica { musica.ligar(ajustes.musica) }
         }
     }
@@ -105,6 +106,8 @@ final class ModeloDoApp {
     /// Aba Uso e CPU/memória na pílula (INA-F73); lê os títulos das sessões para nomear os grupos.
     @ObservationIgnored lazy var uso = ModeloDeUso(titulos: sessoes.titulos)
     let github = ModeloDoGitHub()
+    /// Perguntas das sessões do Orca, sem hook: entram como cartões da caixa.
+    let orca = ModeloDoOrca()
     /// Retomar as sessões paradas por cota quando ela volta (INA-F47).
     let retomada = ModeloDeRetomada(enviador: ModeloDoApp.enviador, arquivo: Caminhos.paradasPorCota, ligado: { false })
     /// Um envio por vez ao app do Claude: a retomada (INA-F47) e a resposta pela ilha (INA-F56) dividem a fila.
@@ -397,6 +400,8 @@ final class ModeloDoApp {
             self.tocarAviso()
         }
         github.iniciar(ligado: ajustes.github)
+        orca.aoMudar = { [weak self] in self?.recarregarCaixa() }
+        orca.iniciar(ligado: ajustes.orca)
         perguntas.aoMudarDisponivel = { [weak self] _ in self?.recarregarCaixa() }
         perguntas.iniciar()
         notificador.iniciar()
@@ -404,6 +409,7 @@ final class ModeloDoApp {
             guard let self else { return }
             switch destino {
             case .perguntas: self.pedirParaAbrir(aba: .perguntas)
+            case .caixa: self.pedirParaAbrir(aba: .precisaDeVoce)
             case .entregues:
                 self.sessoes.mostrarEntregues()
                 self.pedirParaAbrir(aba: .sessoes)
@@ -578,6 +584,7 @@ final class ModeloDoApp {
     func parar() {
         gravarLookSeMudou()
         github.parar()
+        orca.parar()
         retomada.parar()
         agenda.parar()
         perguntas.parar()
@@ -745,6 +752,7 @@ final class ModeloDoApp {
     /// Relê `entrada/`. Mantém a ordem dos que já estão na tela (nada pula sob o cursor) e os recém-respondidos.
     private func recarregarCaixa() {
         let lidos = cartoesDaCaixaVisiveis(caixaDeArquivos.ler(agora: Date()), abaDePerguntas: perguntas.disponivel)
+            + orca.cartoes
         let porId = Dictionary(lidos.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var nova = cartoesDaCaixa.compactMap { c in respondidosDaCaixa[c.id] != nil ? c : porId[c.id] }
         let presentes = Set(nova.map(\.id))
@@ -760,6 +768,9 @@ final class ModeloDoApp {
         if !novos.isEmpty {
             pedirParaAbrir()
             tocarAviso()
+            if ajustes.avisarDonas {
+                notificador.mostrar(perguntas: nova.filter { novos.contains($0.id) && $0.origem == origemDoOrca })
+            }
         }
     }
 
@@ -770,6 +781,7 @@ final class ModeloDoApp {
         guard aceitaClique(agora: agora, ultimaMudanca: mudouEm), respondidosDaCaixa[id] == nil,
             let cartao = cartoesDaCaixa.first(where: { $0.id == id })
         else { return false }
+        if cartao.origem == origemDoOrca { return responderNoOrca(cartao, com: resposta, agora: agora) }
         do {
             try caixaDeArquivos.responder(cartao, com: resposta, agora: agora)
         } catch {
@@ -786,6 +798,37 @@ final class ModeloDoApp {
             self?.recarregarCaixa()
         }
         return true
+    }
+
+    /// O envio ao Orca leva ~1 s: o cartão já mostra "Enviando…" e não aceita outro clique.
+    private func responderNoOrca(_ cartao: CartaoDaCaixa, com resposta: String, agora: Date) -> Bool {
+        respondidosDaCaixa[cartao.id] = tr("Enviando…", "Sending…")
+        caixaDeArquivosMudouEm = agora
+        atualizarHumor()
+        Task { [weak self] in
+            guard let self else { return }
+            let foi = await self.orca.responder(cartao, com: resposta)
+            if foi {
+                self.erroDaCaixa = nil
+                self.respondidosDaCaixa[cartao.id] = cartao.resposta == .aviso ? tr("Abrindo o Orca", "Opening Orca") : tr("Respondido", "Answered")
+            } else {
+                self.respondidosDaCaixa[cartao.id] = nil
+                self.erroDaCaixa = tr("O Orca não aceitou a resposta para \(cartao.titulo).", "Orca did not take the reply to \(cartao.titulo).")
+            }
+            self.caixaDeArquivosMudouEm = Date()
+            self.atualizarHumor()
+            guard foi else { return }
+            try? await Task.sleep(for: .seconds(Caixa.permanencia))
+            self.respondidosDaCaixa[cartao.id] = nil
+            self.recarregarCaixa()
+        }
+        return true
+    }
+
+    /// Esconde o cartão do Orca sem responder.
+    func dispensarCartaoDoOrca(_ id: String) {
+        guard let cartao = cartoesDaCaixa.first(where: { $0.id == id }), cartao.origem == origemDoOrca else { return }
+        orca.dispensar(cartao)
     }
 
     /// A resposta da recomendação (`respostaDaRecomendacao`). O atalho de teclado (INA-F6) chama esta.

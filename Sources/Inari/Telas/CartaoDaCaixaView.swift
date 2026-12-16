@@ -12,6 +12,8 @@ struct CartaoDaCaixaView: View {
     let aoResponder: (String) -> Void
     /// O campo de texto precisa do teclado: a ilha aberta sozinha ainda não é janela-chave.
     let aoPedirTeclado: () -> Void
+    /// Só nos cartões que se pode esconder sem responder (sessões do Orca).
+    var aoDispensar: (() -> Void)? = nil
 
     @State private var texto = ""
     @FocusState private var campoComFoco: Bool
@@ -52,14 +54,22 @@ struct CartaoDaCaixaView: View {
             Text(cartao.titulo).font(.system(size: 12)).foregroundStyle(Paleta.secundario)
                 .lineLimit(2).truncationMode(.tail)
             Spacer(minLength: 0)
+            if let aoDispensar, desfecho == nil {
+                Button(action: aoDispensar) { Image(systemName: "xmark") }
+                    .buttonStyle(.plain).foregroundStyle(Paleta.secundario)
+                    .help(tr("Dispensar", "Dismiss"))
+                    .accessibilityLabel(tr("Dispensar", "Dismiss"))
+            }
         }
         .help(cartao.titulo)
     }
 
     /// `projeto · id`; sem projeto, só o id.
     private var origemCurta: String {
-        guard let projeto = cartao.projeto, !projeto.isEmpty else { return cartao.id }
-        return "\(projeto) · \(cartao.id)"
+        // O id do Orca é técnico (sessão e turno): o nome do app diz mais.
+        let id = cartao.origem == origemDoOrca ? "Orca" : cartao.id
+        guard let projeto = cartao.projeto, !projeto.isEmpty else { return id }
+        return "\(projeto) · \(id)"
     }
 
     private func bloco(_ rotulo: String, _ conteudo: String, cor: Color) -> some View {
@@ -74,7 +84,8 @@ struct CartaoDaCaixaView: View {
     @ViewBuilder private var resposta: some View {
         switch cartao.resposta {
         case .aviso:
-            Button(tr("Ciente", "Got it"), action: aoAceitarRecomendacao)
+            Button(cartao.origem == origemDoOrca ? tr("Abrir no Orca", "Open in Orca") : tr("Ciente", "Got it"),
+                   action: aoAceitarRecomendacao)
                 .buttonStyle(BotaoCheio(altura: medidas.botao))
         case .opcoes(let opcoes, let padrao):
             VStack(alignment: .leading, spacing: 6) {

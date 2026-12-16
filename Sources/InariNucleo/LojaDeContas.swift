@@ -17,7 +17,7 @@ public struct ContaGuardada: Sendable, Equatable, Identifiable {
 }
 
 public enum ErroDeNome: Error, Equatable {
-    case vazio, longo, repetido, contaDesconhecida, estadoTorto, naoGravou, ocupado
+    case vazio, longo, repetido, contaDesconhecida, estadoTorto, naoGravou, ocupado, emUso
 
     public var mensagem: String {
         switch self {
@@ -29,9 +29,31 @@ public enum ErroDeNome: Error, Equatable {
             tr("O estado.json da pasta de contas está num formato que o Inari não conhece; nada foi gravado.",
                "The accounts folder's estado.json is in a format Inari does not recognize; nothing was written.")
         case .naoGravou: tr("Não consegui gravar o nome.", "Could not save the name.")
-        case .ocupado: tr("Outra troca de conta está em andamento; dê o nome quando ela terminar.", "Another account switch is in progress; set the name when it finishes.")
+        case .ocupado: tr("Outra troca de conta está em andamento; tente quando ela terminar.", "Another account switch is in progress; try again when it finishes.")
+        case .emUso: tr("A conta em uso não sai da lista; troque de conta antes.", "The account in use can't be removed; switch accounts first.")
         }
     }
+}
+
+/// Tira a conta `id` do `estado.json` e leva a pasta do login para `raiz/removidas/<id>-<carimbo>`:
+/// sai da lista sem apagar nada (dá para trazer de volta à mão). Usado pelas lojas do Claude e do Codex.
+func removerDaLoja(
+    _ id: String, raiz: URL, pastaDoLogin: URL, lerEstado: () throws -> JSONOrdenado,
+    gravarEstado: (JSONOrdenado) throws -> Void, agora: Date
+) throws(ErroDeNome) {
+    var estado: JSONOrdenado
+    do { estado = try lerEstado() } catch { throw .estadoTorto }
+    var contas = estado["contas"] ?? .objeto([])
+    if case .objeto = contas { contas.remover(id) }
+    estado.definir("contas", contas)
+    do { try gravarEstado(estado) } catch { throw .naoGravou }
+    let fm = FileManager.default
+    guard fm.fileExists(atPath: pastaDoLogin.path) else { return }
+    let removidas = raiz.appending(path: "removidas", directoryHint: .isDirectory)
+    let carimbo = Int(agora.timeIntervalSince1970)
+    // Já fora do estado: se a pasta não mover, a conta só some da lista e o login fica onde estava.
+    try? fm.createDirectory(at: removidas, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    try? fm.moveItem(at: pastaDoLogin, to: removidas.appending(path: "\(id)-\(carimbo)", directoryHint: .isDirectory))
 }
 
 /// A pasta de logins guardados (formato do Claude Account Switcher).
@@ -184,6 +206,21 @@ public struct LojaDeContas: Sendable {
         estado.definir("contas", contasDoEstado)
         do { try gravarEstado(estado) } catch { throw .naoGravou }
         return limpo
+    }
+
+    /// Tira da lista uma conta que não está em uso. Recusa durante uma troca, como `nomear`.
+    public func remover(_ id: String, agora: Date = Date(), vivo: (Int32) -> Bool = processoVivo) throws(ErroDeNome) {
+        guard Self.idSeguro(id), let conta = (try? contas())?.first(where: { $0.id == id }) else {
+            throw .contaDesconhecida
+        }
+        guard !conta.ativa else { throw .emUso }
+        if let texto = try? String(contentsOf: raiz.appendingPathComponent("troca.lock"), encoding: .utf8),
+           let pid = Int32(texto.trimmingCharacters(in: .whitespacesAndNewlines)), vivo(pid) {
+            throw .ocupado
+        }
+        try removerDaLoja(
+            id, raiz: raiz, pastaDoLogin: perfil(id), lerEstado: estadoParaGravar, gravarEstado: gravarEstado,
+            agora: agora)
     }
 
     private static func iso(_ data: Date) -> String {
