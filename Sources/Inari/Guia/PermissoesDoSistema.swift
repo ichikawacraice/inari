@@ -31,7 +31,6 @@ final class PermissoesDoSistema {
     /// Fora de um `.app` (`swift run`) o centro de notificações não existe.
     var notificacoesDisponiveis: Bool { Bundle.main.bundleIdentifier != nil }
 
-    var todasPermitidas: Bool { notificacoes == .permitida && acessibilidade }
 
     func reler() async {
         guard !fixas else { return }
