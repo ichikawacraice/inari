@@ -11,6 +11,8 @@ final class ModeloDoOrca {
     private(set) var cartoes: [CartaoDaCaixa] = []
     /// As sessões do Orca por projeto, para a aba Sessões.
     private(set) var grupos: [GrupoDoOrca] = []
+    /// Todas as sessões da última leitura (estado corrigido pelo transcript), para o "Para" da agenda.
+    private(set) var agentes: [AgenteDoOrca] = []
     /// Chamado quando a lista muda.
     @ObservationIgnored var aoMudar: () -> Void = {}
     var ligado = false {
@@ -79,6 +81,7 @@ final class ModeloDoOrca {
         laco?.cancel()
         laco = nil
         grupos = []
+        agentes = []
         guard !cartoes.isEmpty else { return }
         cartoes = []
         aoMudar()
@@ -132,6 +135,7 @@ final class ModeloDoOrca {
         }
         let novosGrupos = gruposDoOrca(agentes, agora: agora)
         if novosGrupos != grupos { grupos = novosGrupos }
+        if agentes != self.agentes { self.agentes = agentes }
         // Esquece o que saiu da lista: o id leva o turno, então não volta.
         let vivos = Set(lista.map(\.idDoCartao))
         leituras = leituras.filter { vivos.contains($0.key) }

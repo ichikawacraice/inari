@@ -17,6 +17,7 @@ final class ModeloDaAgenda {
 
     @ObservationIgnored private let enviador: any EnviaMensagem
     @ObservationIgnored private let criador: any CriaSessao
+    @ObservationIgnored private let orca: any EnviaAoOrca
     @ObservationIgnored private let arquivo: URL
     @ObservationIgnored private var agenda = Agenda()
     @ObservationIgnored private var enviando = false
@@ -26,9 +27,10 @@ final class ModeloDaAgenda {
     @ObservationIgnored private let gravador: @Sendable (Data, URL) throws -> Void
 
     init(
-        enviador: any EnviaMensagem, criador: any CriaSessao, arquivo: URL,
+        enviador: any EnviaMensagem, criador: any CriaSessao, orca: any EnviaAoOrca = EnviadorDoOrca(), arquivo: URL,
         gravador: @escaping @Sendable (Data, URL) throws -> Void = ModeloDaAgenda.gravarComRename
     ) {
+        self.orca = orca
         self.enviador = enviador
         self.criador = criador
         self.arquivo = arquivo
@@ -122,6 +124,7 @@ final class ModeloDaAgenda {
         enviando = true
         let enviador = enviador
         let criador = criador
+        let orca = orca
         Task { [weak self] in
             for v in vencidos {
                 guard !v.perdido else {
@@ -134,6 +137,10 @@ final class ModeloDaAgenda {
                     resultado = await enviador.enviar(v.pedido.texto, para: id)
                 case .novaSessao(let pasta):
                     resultado = await criador.criar(v.pedido.texto, naPasta: pasta)
+                case .orca(let sessao, _):
+                    resultado = await orca.enviar(v.pedido.texto, sessao: sessao)
+                case .novaNoOrca(let worktree, _, let agente):
+                    resultado = await orca.lancar(v.pedido.texto, worktree: worktree, agente: agente)
                 }
                 self?.concluir(v, resultado)
             }

@@ -203,6 +203,16 @@ public struct ClienteDoOrca: Sendable {
         return leituraDoOrca(saida)
     }
 
+    /// Abre um agente novo no workspace com o pedido, sem tirar o foco do que está na tela.
+    public func lancar(_ texto: String, worktree: String, agente: String) async -> Bool {
+        guard case .terminou(0, _) = await executarComPrazo(
+            executavel,
+            ["agent", "launch", "--agent", agente, "--worktree", "id:\(worktree)", "--prompt", texto, "--json"],
+            prazo: .seconds(60))
+        else { return false }
+        return true
+    }
+
     /// Traz o Orca para a frente já no workspace da sessão; `false` se o Orca recusou (workspace apagado).
     public func abrir(worktree: String) async -> Bool {
         guard case .terminou(0, _) = await executarComPrazo(
@@ -243,4 +253,48 @@ public func gruposDoOrca(_ agentes: [AgenteDoOrca], agora: Date) -> [GrupoDoOrca
     }.sorted {
         (ordem($0.agentes[0]), $0.projeto.lowercased()) < (ordem($1.agentes[0]), $1.projeto.lowercased())
     }
+}
+
+/// Manda os pedidos agendados ao Orca (INA-F57): chat pelo `agent send`, sessão nova pelo `agent launch`.
+public protocol EnviaAoOrca: Sendable {
+    func enviar(_ texto: String, sessao: String) async -> ResultadoDoEnvio
+    func lancar(_ texto: String, worktree: String, agente: String) async -> ResultadoDoEnvio
+}
+
+/// Sem Orca ou com o comando recusado, `.naoAchou`: a agenda tenta de novo.
+public struct EnviadorDoOrca: EnviaAoOrca {
+    public init() {}
+
+    public func enviar(_ texto: String, sessao: String) async -> ResultadoDoEnvio {
+        guard let orca = localizarOrca() else { return .naoAchou }
+        return await ClienteDoOrca(executavel: orca).enviar(texto, para: sessao) ? .enviou : .naoAchou
+    }
+
+    public func lancar(_ texto: String, worktree: String, agente: String) async -> ResultadoDoEnvio {
+        guard let orca = localizarOrca() else { return .naoAchou }
+        return await ClienteDoOrca(executavel: orca).lancar(texto, worktree: worktree, agente: agente) ? .enviou : .naoAchou
+    }
+}
+
+/// Um workspace do Orca onde dá para abrir sessão nova, com o agente usado por último nele.
+public struct PastaDoOrca: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let nome: String
+    public let agente: String
+}
+
+/// As opções do "Para" da agenda: chats (o `send` só fala com chat) e workspaces, do mais recente ao mais antigo.
+public func destinosDoOrca(_ agentes: [AgenteDoOrca], limite: Int = 15) -> (chats: [AgenteDoOrca], pastas: [PastaDoOrca]) {
+    let recentes = agentes.sorted { $0.updatedAt > $1.updatedAt }
+    let chats = Array(recentes.filter { $0.kind == "chat" && idSeguroDoOrca($0.orcaSessionId) }.prefix(limite))
+    var vistos = Set<String>()
+    var pastas: [PastaDoOrca] = []
+    for a in recentes {
+        guard let w = a.worktreeId, !w.isEmpty, vistos.insert(w).inserted else { continue }
+        let agente = a.agent.flatMap { idSeguroDoOrca($0) ? $0 : nil } ?? "claude"
+        let nome = [a.repo, a.workspace].compactMap { $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        pastas.append(PastaDoOrca(id: w, nome: nome.isEmpty ? "Orca" : nome.joined(separator: " · "), agente: agente))
+        if pastas.count == limite { break }
+    }
+    return (chats, pastas)
 }

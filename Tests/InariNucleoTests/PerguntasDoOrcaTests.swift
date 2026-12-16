@@ -104,4 +104,38 @@ import Testing
         #expect(c.corpo.contains("Posso apagar a pasta?"))
         #expect(c.recomendacao == "sim — porque é cópia.")
     }
+
+    @Test func destinosDaAgendaSóChatsEUmWorkspacePorVez() {
+        func a(_ id: String, _ kind: String, wt: String?, ha: TimeInterval, agent: String? = "claude") -> AgenteDoOrca {
+            AgenteDoOrca(
+                orcaSessionId: id, kind: kind, agent: agent, state: "done", title: id, workspace: "ws-\(wt ?? "")",
+                repo: "inari", lastAssistantMessage: nil, updatedAt: (agora.timeIntervalSince1970 - ha) * 1000,
+                worktreeId: wt)
+        }
+        let d = destinosDoOrca([
+            a("velho", "chat", wt: "r::/a", ha: 900),
+            a("term", "terminal", wt: "r::/b", ha: 10, agent: "codex"),
+            a("novo", "chat", wt: "r::/a", ha: 60),
+            a("--x", "chat", wt: nil, ha: 5),
+        ])
+        #expect(d.chats.map(\.orcaSessionId) == ["novo", "velho"])
+        #expect(d.pastas.map(\.id) == ["r::/b", "r::/a"])
+        #expect(d.pastas[0].agente == "codex")
+        #expect(d.pastas[1].nome == "inari · ws-r::/a")
+    }
+
+    @Test func agendaRecusaDestinoDoOrcaQueViraOpção() {
+        var agenda = Agenda()
+        let quando = QuandoDoPedido.hora(agora.addingTimeInterval(3600))
+        func pedido(_ d: DestinoDoPedido) -> PedidoAgendado { PedidoAgendado(texto: "oi", destino: d, quando: quando, criadoEm: agora) }
+        #expect(throws: RecusaDoAgendamento.destinoInvalido) { try agenda.agendar(pedido(.orca(sessao: "--help", titulo: "x")), agora: agora) }
+        #expect(throws: RecusaDoAgendamento.destinoInvalido) {
+            try agenda.agendar(pedido(.novaNoOrca(worktree: "r::/a", nome: "a", agente: "-x")), agora: agora)
+        }
+        #expect(throws: Never.self) { try agenda.agendar(pedido(.orca(sessao: "df09c2fe-8132", titulo: "x")), agora: agora) }
+        #expect(throws: Never.self) {
+            try agenda.agendar(pedido(.novaNoOrca(worktree: "r::/Users/x/a b", nome: "a", agente: "claude")), agora: agora)
+        }
+        #expect(agenda.pedidos.count == 2)
+    }
 }
