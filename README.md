@@ -194,9 +194,9 @@ The `~/.claude/settings.json.bak-inari-*` backups stay; delete them whenever you
 <summary><b>Settings</b></summary>
 
 
-A separate window (gear on the island → **All settings**) with a sidebar: **General** (language, open at login, sound, shortcut, quit), **Connections** (Orca, Claude Code and Codex hooks, ichikawa-plugins, GitHub, Music, Calendar), **Island**, **Reminders** and **Accounts**.
+A separate window (gear on the island → **All settings**) with a sidebar: **General** (language, open at login, sound, shortcut, quit), **Connections** (Orca, Claude Code and Codex hooks, ichikawa-plugins, GitHub, Music, Calendar), **Island**, **Reminders**, **Meetings** and **Accounts**.
 
-To add a section: create `Sources/Inari/Configuracoes/Secao<Name>.swift` with an `extension SecaoDeConfiguracao { static let … }` and add it to the list in `Configuracoes/Catalogo.swift`. `ordem` (order) sets the position (Geral 10, Conexões 15, Ilha 20, Lembretes 30, Contas 40).
+To add a section: create `Sources/Inari/Configuracoes/Secao<Name>.swift` with an `extension SecaoDeConfiguracao { static let … }` and add it to the list in `Configuracoes/Catalogo.swift`. `ordem` (order) sets the position (Geral 10, Conexões 15, Ilha 20, Lembretes 30, Reuniões 35, Contas 40).
 
 </details>
 

@@ -1,4 +1,3 @@
-import EventKit
 import InariNucleo
 import SwiftUI
 
@@ -122,15 +121,17 @@ private struct SecaoConexoesView: View {
         }
     }
 
-    /// Só o estado da permissão; quem pede e lê os eventos é a parte de reuniões.
+    /// Só o estado; ligar, pedir acesso e escolher calendários fica na seção Reuniões.
     private var estadoDoCalendario: String {
-        switch EKEventStore.authorizationStatus(for: .event) {
-        case .fullAccess, .authorized: tr("Acesso ao Calendário permitido.", "Calendar access allowed.")
-        case .notDetermined: tr("O Inari ainda não pediu acesso ao Calendário.", "Inari has not asked for Calendar access yet.")
-        case .denied, .restricted: tr("Acesso negado. Libere em Ajustes do Sistema → Privacidade e Segurança → Calendários.", "Access denied. Allow it in System Settings → Privacy & Security → Calendars.")
-        case .writeOnly: tr("Só escrita permitida; o Inari precisa ler os eventos.", "Write-only access; Inari needs to read events.")
-        @unknown default: tr("Estado do acesso desconhecido.", "Unknown access state.")
+        let ligado = modelo.ajustes.reunioes
+            ? tr("Avisos de reunião ligados (seção Reuniões).", "Meeting alerts on (Meetings section).")
+            : tr("Avisos de reunião desligados; ligue na seção Reuniões.", "Meeting alerts off; turn them on in the Meetings section.")
+        let acesso = switch modelo.reunioes.acesso {
+        case .permitido: tr("Acesso ao Calendário permitido.", "Calendar access allowed.")
+        case .naoPedido: tr("O Inari ainda não pediu acesso ao Calendário.", "Inari has not asked for Calendar access yet.")
+        case .negado: tr("Acesso ao Calendário negado.", "Calendar access denied.")
         }
+        return ligado + " " + acesso
     }
 }
 
