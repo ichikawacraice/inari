@@ -134,8 +134,8 @@ struct SessoesView: View {
                     Button(tr("Mostrar só o Orca", "Show only Orca"), action: aoLimparAppClaude)
                         .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(Paleta.laranjaClaro)
                         .help(tr(
-                            "Some com as sessões do app do Claude e os itens abertos do kit. Para voltar: Ajustes → Geral.",
-                            "Hides Claude app sessions and open kit items. To bring them back: Settings → General."))
+                            "Some com as sessões do app do Claude e os itens abertos do kit. Para voltar: Ajustes → Conexões.",
+                            "Hides Claude app sessions and open kit items. To bring them back: Settings → Connections."))
                 }
             }
         }

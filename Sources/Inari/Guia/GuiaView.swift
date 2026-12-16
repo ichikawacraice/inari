@@ -18,6 +18,8 @@ struct GuiaView: View {
     @State private var temHooks = false
     /// O `orca` do Orca existe: as perguntas das sessões dele chegam sem hook.
     @State private var temOrca = false
+    /// A mesma detecção de Ajustes → Conexões.
+    @State private var detectadas = ConexoesDetectadas(orca: false, claudeCode: false, codex: false, kit: false)
     @State private var mostrarCodex = false
     @State private var visitados: Set<PassoDoGuia> = []
 
@@ -49,7 +51,8 @@ struct GuiaView: View {
     private func reler() {
         let dados = try? Data(contentsOf: arquivoDosHooks ?? Caminhos.ajustesDoClaude)
         temHooks = InstaladorDeHooks.temHooksDoInari(dados)
-        temOrca = localizarOrca() != nil
+        detectadas = .lerDoMac()
+        temOrca = detectadas.orca
     }
 
     private func feito(_ p: PassoDoGuia) -> Bool {
@@ -118,11 +121,15 @@ struct GuiaView: View {
                          "Claude Code tells Inari through hooks: small commands it runs on every permission request, question or end of turn. Without them, the island stays empty."))
                     .foregroundStyle(.secondary)
             } header: {
-                Text(tr("Claude Code (hooks)", "Claude Code (hooks)")).font(.headline)
+                Text(detectadas.claudeCode
+                    ? tr("Claude Code (hooks) · encontrado neste Mac", "Claude Code (hooks) · found on this Mac")
+                    : tr("Claude Code (hooks)", "Claude Code (hooks)")).font(.headline)
             }
             HooksView(produto: .claude, arquivo: arquivoDosHooks, eventosRecolhidos: true)
             Section {
-                Toggle(tr("Também uso o Codex", "I also use Codex"), isOn: $mostrarCodex)
+                Toggle(detectadas.codex
+                    ? tr("Também uso o Codex (encontrado neste Mac)", "I also use Codex (found on this Mac)")
+                    : tr("Também uso o Codex", "I also use Codex"), isOn: $mostrarCodex)
             }
             if mostrarCodex {
                 HooksView(produto: .codex, eventosRecolhidos: true)
@@ -178,7 +185,7 @@ struct GuiaView: View {
                     .font(.callout).foregroundStyle(.orange)
             }
             Spacer(minLength: 0)
-            Text(tr("Para rever este guia: Configurações › Geral › Abrir o guia.", "To see this guide again: Settings › General › Open the guide."))
+            Text(tr("Para rever este guia: Configurações › Geral › Abrir o guia. Tudo o que o Inari lê fica em Configurações › Conexões.", "To see this guide again: Settings › General › Open the guide. Everything Inari reads is in Settings › Connections."))
                 .font(.callout).foregroundStyle(.secondary)
         }
         .padding(24)

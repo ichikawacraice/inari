@@ -111,12 +111,15 @@ public struct Envelope: Codable, Sendable, Equatable {
     public var sessaoDoApp: String?
     /// Quem chamou o hook. Ausente = Claude (hook instalado antes do Codex, INA-F41).
     public var produto: Produto?
+    /// Hook disparado num terminal ou chat do Orca (`hookDentroDoOrca`). Ausente = hook antigo, fora do Orca.
+    public var doOrca: Bool?
 
-    public init(id: UUID, evento: EventoDeHook, sessaoDoApp: String? = nil, produto: Produto? = nil) {
+    public init(id: UUID, evento: EventoDeHook, sessaoDoApp: String? = nil, produto: Produto? = nil, doOrca: Bool? = nil) {
         self.id = id
         self.evento = evento
         self.sessaoDoApp = sessaoDoApp
         self.produto = produto
+        self.doOrca = doOrca
     }
 
     public var produtoEfetivo: Produto { produto ?? .claude }
@@ -127,8 +130,9 @@ public struct Envelope: Codable, Sendable, Equatable {
 public func envelopeDoHook(
     evento: EventoDeHook, argumentos: [String], ambiente: [String: String], id: UUID
 ) -> Envelope {
+    let doOrca = hookDentroDoOrca(ambiente) ? true : nil
     if argumentos.dropFirst().first == Produto.codex.rawValue {
-        return Envelope(id: id, evento: evento, sessaoDoApp: nil, produto: .codex)
+        return Envelope(id: id, evento: evento, sessaoDoApp: nil, produto: .codex, doOrca: doOrca)
     }
-    return Envelope(id: id, evento: evento, sessaoDoApp: ambiente["CLAUDE_CODE_HOST_SESSION_ID"])
+    return Envelope(id: id, evento: evento, sessaoDoApp: ambiente["CLAUDE_CODE_HOST_SESSION_ID"], doOrca: doOrca)
 }

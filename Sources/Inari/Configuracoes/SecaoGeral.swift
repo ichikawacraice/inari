@@ -29,12 +29,6 @@ private struct SecaoGeralView: View {
                 Toggle(
                     tr("Avisar quando uma dona entrega, para ou pergunta", "Notify when an owner session delivers, stops or asks"),
                     isOn: $modelo.ajustes.avisarDonas)
-                Toggle(
-                    tr("Perguntas das sessões do Orca", "Questions from Orca sessions"),
-                    isOn: $modelo.ajustes.orca)
-                Toggle(
-                    tr("Sessões do app do Claude e itens do kit na aba Sessões", "Claude app sessions and kit items in the Sessions tab"),
-                    isOn: $modelo.ajustes.sessoesDoAppClaude)
                 Picker(tr("Atalho para abrir a ilha", "Shortcut to open the island"), selection: $modelo.ajustes.atalho) {
                     ForEach(AtalhoDaIlha.allCases, id: \.self) { Text($0.rotulo).tag($0) }
                 }
@@ -57,14 +51,12 @@ private struct SecaoGeralView: View {
                     "Lets the suggested-session card create the session, do it here or dismiss it without opening the app."))
             }
             .onAppear { modelo.relerPermissaoDeAcessibilidade() }
-            HooksView(produto: .claude)
-            HooksView(produto: .codex)
             Section {
                 Button(tr("Abrir o guia de primeira abertura", "Open the first-run guide")) { modelo.abrirGuia() }
             } footer: {
                 Text(tr(
-                    "Passo a passo: hooks, permissões do macOS e o básico da ilha.",
-                    "Step by step: hooks, macOS permissions and the island basics."))
+                    "Passo a passo: conexões, permissões do macOS e o básico da ilha. Orca, hooks, GitHub e música ficam em Conexões.",
+                    "Step by step: connections, macOS permissions and the island basics. Orca, hooks, GitHub and music live in Connections."))
             }
             Section {
                 Button(tr("Sair do Inari", "Quit Inari")) { NSApplication.shared.terminate(nil) }
