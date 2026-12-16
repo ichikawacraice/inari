@@ -398,12 +398,13 @@ struct IlhaView: View {
             let n = modelo.contas.linhas.count
             return ResumoDoPalco(numero: "\(n)", rotulo: n == 1 ? tr("conta", "account") : tr("contas", "accounts"))
         case .agenda:
-            let pedidos = modelo.agenda.pedidos
-            let proximo = pedidos.min { $0.quando.alvo < $1.quando.alvo }
+            // Pedidos e lembretes rápidos pendentes (os já na tela são cartão, não agendados).
+            let horas = modelo.agenda.pedidos.map(\.quando) + modelo.agenda.lembretes.filter { !$0.naTela }.map { QuandoDoPedido.hora($0.hora) }
+            let n = horas.count
             return ResumoDoPalco(
-                numero: "\(pedidos.count)",
-                rotulo: pedidos.count == 1 ? tr("agendado", "scheduled") : tr("agendados", "scheduled"),
-                linha: proximo.map { tr("próximo \(textoDaHoraDoPedido($0.quando))", "next \(textoDaHoraDoPedido($0.quando))") })
+                numero: "\(n)",
+                rotulo: n == 1 ? tr("agendado", "scheduled") : tr("agendados", "scheduled"),
+                linha: horas.min { $0.alvo < $1.alvo }.map { tr("próximo \(textoDaHoraDoPedido($0))", "next \(textoDaHoraDoPedido($0))") })
         case .lojinha:
             let n = modelo.armario.roupas.count
             guard n > 0 else { return ResumoDoPalco(rotulo: tr("lojinha", "shop")) }
