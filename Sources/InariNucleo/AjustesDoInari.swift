@@ -61,12 +61,17 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// Calendários (`calendarIdentifier`) que não avisam; vazio = todos avisam.
     public var calendariosIgnorados: [String] = []
 
+    /// Cartão "Bom dia" na primeira abertura do dia.
+    public var resumoDaManha = true
+    /// Antes desta hora (São Paulo) o resumo espera.
+    public var horaDoResumo = 6
+
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, sessoesDoAppClaude, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto, reunioes, reuniaoNoEvento, calendariosIgnorados
+        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, sessoesDoAppClaude, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto, reunioes, reuniaoNoEvento, calendariosIgnorados, resumoDaManha, horaDoResumo
     }
 
     public init(from decoder: Decoder) throws {
@@ -102,6 +107,8 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         reunioes = try c.decodeIfPresent(Bool.self, forKey: .reunioes) ?? p.reunioes
         reuniaoNoEvento = try c.decodeIfPresent(Bool.self, forKey: .reuniaoNoEvento) ?? p.reuniaoNoEvento
         calendariosIgnorados = try c.decodeIfPresent([String].self, forKey: .calendariosIgnorados) ?? p.calendariosIgnorados
+        resumoDaManha = try c.decodeIfPresent(Bool.self, forKey: .resumoDaManha) ?? p.resumoDaManha
+        horaDoResumo = min(max(try c.decodeIfPresent(Int.self, forKey: .horaDoResumo) ?? p.horaDoResumo, 0), 23)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -135,5 +142,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(reunioes, forKey: .reunioes)
         try c.encode(reuniaoNoEvento, forKey: .reuniaoNoEvento)
         try c.encode(calendariosIgnorados, forKey: .calendariosIgnorados)
+        try c.encode(resumoDaManha, forKey: .resumoDaManha)
+        try c.encode(horaDoResumo, forKey: .horaDoResumo)
     }
 }
