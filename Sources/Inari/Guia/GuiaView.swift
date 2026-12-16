@@ -1,7 +1,7 @@
 import InariNucleo
 import SwiftUI
 
-/// Guia de primeira abertura (INA-F95): boas-vindas, hooks, permissões, o básico e pronto.
+/// Guia de primeira abertura (INA-F95): boas-vindas, conectar (Orca sem hook, hooks do Claude Code), permissões, o básico e pronto.
 /// Os hooks são a mesma `HooksView` dos Ajustes; as permissões são relidas a cada segundo com o guia aberto.
 struct GuiaView: View {
     let atalho: AtalhoDaIlha
@@ -14,6 +14,8 @@ struct GuiaView: View {
 
     @State var passo: PassoDoGuia = .boasVindas
     @State private var temHooks = false
+    /// O `orca` do Orca existe: as perguntas das sessões dele chegam sem hook.
+    @State private var temOrca = false
     @State private var mostrarCodex = false
     @State private var visitados: Set<PassoDoGuia> = []
 
@@ -45,12 +47,14 @@ struct GuiaView: View {
     private func reler() {
         let dados = try? Data(contentsOf: arquivoDosHooks ?? Caminhos.ajustesDoClaude)
         temHooks = InstaladorDeHooks.temHooksDoInari(dados)
+        temOrca = localizarOrca() != nil
     }
 
     private func feito(_ p: PassoDoGuia) -> Bool {
         switch p {
-        case .hooks: temHooks
-        case .permissoes: permissoes.todasPermitidas
+        case .hooks: temHooks || temOrca
+        // A Acessibilidade só serve ao app do Claude: o passo fica feito só com as notificações.
+        case .permissoes: permissoes.notificacoes == .permitida
         case .boasVindas, .basico: visitados.contains(p)
         case .pronto: false
         }
@@ -77,12 +81,12 @@ struct GuiaView: View {
             }
             Text(tr("Bem-vindo ao Inari", "Welcome to Inari")).font(.largeTitle.bold())
             Text(tr(
-                "O Inari mora no notch e mostra o que o Claude Code precisa de você: permissões, perguntas, sessões que terminaram e a sua cota.",
-                "Inari lives in the notch and shows what Claude Code needs from you: permissions, questions, finished sessions and your quota."))
+                "O Inari mora no notch e mostra o que os seus agentes (Orca, Claude Code, Codex) precisam de você: permissões, perguntas, sessões que terminaram e a sua cota.",
+                "Inari lives in the notch and shows what your agents (Orca, Claude Code, Codex) need from you: permissions, questions, finished sessions and your quota."))
                 .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 440)
             VStack(alignment: .leading, spacing: 8) {
-                Label(tr("Ligar o Inari ao Claude Code (hooks)", "Connect Inari to Claude Code (hooks)"), systemImage: "link")
-                Label(tr("Liberar duas permissões do macOS", "Allow two macOS permissions"), systemImage: "lock.open")
+                Label(tr("Ligar o Inari ao Orca ou ao Claude Code", "Connect Inari to Orca or Claude Code"), systemImage: "link")
+                Label(tr("Liberar as permissões do macOS", "Allow the macOS permissions"), systemImage: "lock.open")
                 Label(tr("Conhecer o básico da ilha", "Learn the island basics"), systemImage: "sparkles")
             }
             .padding(.top, 8)
@@ -94,12 +98,25 @@ struct GuiaView: View {
     private var hooks: some View {
         Form {
             Section {
-                Text(tr(
-                    "O Claude Code avisa o Inari por hooks: pequenos comandos que ele roda a cada pedido de permissão, pergunta ou fim de turno. Sem eles, a ilha fica vazia.",
-                    "Claude Code tells Inari through hooks: small commands it runs on every permission request, question or end of turn. Without them, the island stays empty."))
+                LinhaDeEstado(ok: temOrca, texto: "Orca")
+                Text(temOrca
+                    ? tr("Orca encontrado: as perguntas e esperas das sessões dele chegam à ilha sem hook nenhum.",
+                         "Orca found: questions and waits from its sessions reach the island with no hooks at all.")
+                    : tr("Usa o Orca? Instale-o e as sessões dele chegam à ilha sem hook nenhum.",
+                         "Using Orca? Install it and its sessions reach the island with no hooks at all."))
+                    .font(.callout).foregroundStyle(.secondary)
+            } header: {
+                Text(tr("Conectar", "Connect")).font(.title2.bold())
+            }
+            Section {
+                Text(temOrca
+                    ? tr("Só se você também usa o Claude Code fora do Orca: ele avisa o Inari por hooks, pequenos comandos que roda a cada permissão, pergunta ou fim de turno.",
+                         "Only if you also use Claude Code outside Orca: it tells Inari through hooks, small commands it runs on every permission, question or end of turn.")
+                    : tr("O Claude Code avisa o Inari por hooks: pequenos comandos que ele roda a cada pedido de permissão, pergunta ou fim de turno. Sem eles, a ilha fica vazia.",
+                         "Claude Code tells Inari through hooks: small commands it runs on every permission request, question or end of turn. Without them, the island stays empty."))
                     .foregroundStyle(.secondary)
             } header: {
-                Text(tr("Ligar ao Claude Code", "Connect to Claude Code")).font(.title2.bold())
+                Text(tr("Claude Code (hooks)", "Claude Code (hooks)")).font(.headline)
             }
             HooksView(produto: .claude, arquivo: arquivoDosHooks, eventosRecolhidos: true)
             Section {
@@ -136,7 +153,7 @@ struct GuiaView: View {
                     Bloco(
                         icone: "pawprint",
                         titulo: tr("A raposinha", "The little fox"),
-                        texto: tr("Ela reage ao que acontece: comemora entregas e fica brava com o CI quebrado. Dá para soltá-la nos Ajustes.", "She reacts to what happens: celebrates deliveries and gets cross at a broken CI. You can let her loose in Settings."))
+                        texto: tr("Ela reage ao que acontece: comemora entregas e fica brava com o CI quebrado. Arraste-a para fora da ilha aberta e ela fica solta na tela.", "She reacts to what happens: celebrates deliveries and gets cross at a broken CI. Drag her out of the open island and she stays loose on your screen."))
                 }
             }
         }
@@ -148,11 +165,12 @@ struct GuiaView: View {
             Text(tr("Pronto", "All set")).font(.title2.bold())
             Text(tr("O que ficou configurado:", "What is set up:")).foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 10) {
+                LinhaDeEstado(ok: temOrca, texto: "Orca")
                 LinhaDeEstado(ok: temHooks, texto: tr("Hooks do Claude Code", "Claude Code hooks"))
                 LinhaDeEstado(ok: permissoes.notificacoes == .permitida, texto: tr("Notificações", "Notifications"))
                 LinhaDeEstado(ok: permissoes.acessibilidade, texto: tr("Acessibilidade", "Accessibility"))
             }
-            if !temHooks {
+            if !temHooks && !temOrca {
                 Text(tr("Sem os hooks, o Inari não recebe nada do Claude Code. Volte ao passo 2 quando quiser.", "Without hooks, Inari receives nothing from Claude Code. Go back to step 2 whenever you like."))
                     .font(.callout).foregroundStyle(.orange)
             }
@@ -194,7 +212,7 @@ private extension PassoDoGuia {
     var titulo: String {
         switch self {
         case .boasVindas: tr("Início", "Welcome")
-        case .hooks: tr("Hooks", "Hooks")
+        case .hooks: tr("Conectar", "Connect")
         case .permissoes: tr("Permissões", "Permissions")
         case .basico: tr("Básico", "Basics")
         case .pronto: tr("Pronto", "Done")
@@ -244,8 +262,8 @@ private struct PassoDePermissoes: View {
         Form {
             Section {
                 Text(tr(
-                    "As duas são opcionais: o Inari funciona sem elas, só com menos coisas.",
-                    "Both are optional: Inari works without them, just with fewer features."))
+                    "As duas são opcionais: o Inari funciona sem elas, só com menos coisas. O Orca não pede nenhuma.",
+                    "Both are optional: Inari works without them, just with fewer features. Orca needs neither."))
                     .foregroundStyle(.secondary)
             } header: {
                 Text(tr("Permissões do macOS", "macOS permissions")).font(.title2.bold())
@@ -272,8 +290,8 @@ private struct PassoDePermissoes: View {
             Section {
                 LinhaDeEstado(ok: permissoes.acessibilidade, texto: tr("Acessibilidade", "Accessibility"))
                 Text(tr(
-                    "Deixa o cartão de sessão sugerida apertar Criar sessão, Fazer aqui ou Descartar no app do Claude, sem você abrir o app.",
-                    "Lets the suggested-session card press Create session, Do it here or Dismiss in the Claude app, without you opening it."))
+                    "Só para o app do Claude: deixa o cartão de sessão sugerida apertar Criar sessão, Fazer aqui ou Descartar lá, sem você abrir o app. Quem usa só o Orca pode pular.",
+                    "Only for the Claude app: lets the suggested-session card press Create session, Do it here or Dismiss there, without you opening it. If you only use Orca, skip it."))
                     .font(.callout).foregroundStyle(.secondary)
                 if !permissoes.acessibilidade {
                     Button(tr("Permitir na Acessibilidade", "Allow in Accessibility")) { permissoes.pedirAcessibilidade() }
