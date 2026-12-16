@@ -93,6 +93,36 @@ public struct TrechoDaPergunta: Sendable, Equatable {
     public let titulo: String?
     public let corpo: String
     public let recomendacao: String?
+    /// A recomendação veio de `Recommend:`: a resposta "seguir" sai em inglês.
+    public var recomendacaoEmIngles = false
+
+    /// Como a resposta cita a pergunta: o título marcado ou o começo da pergunta.
+    public var referencia: String {
+        if let titulo { return titulo }
+        let linha = corpo.split(separator: "\n").first.map(String.init) ?? corpo
+        return linha.count > 120 ? linha.prefix(119) + "…" : linha
+    }
+}
+
+/// Cada pergunta marcada com ❓ vira um trecho, com a própria recomendação; sem marca, o trecho único (ou nenhum).
+public func perguntasDaMensagem(_ mensagem: String) -> [TrechoDaPergunta] {
+    let linhas = mensagem.components(separatedBy: "\n")
+    let inicios = linhas.indices.filter { linhas[$0].contains("❓") }
+    guard inicios.count > 1 else { return trechoDaPergunta(mensagem).map { [$0] } ?? [] }
+    return inicios.enumerated().compactMap { k, inicio in
+        let fim = k + 1 < inicios.count ? inicios[k + 1] : linhas.endIndex
+        return trechoDaPergunta(linhas[inicio..<fim].joined(separator: "\n"))
+    }
+}
+
+/// O texto que vai à sessão: sempre cita a pergunta; "seguir a recomendação" diz qual, no idioma dela.
+public func respostaComReferencia(_ texto: String, trecho: TrechoDaPergunta, seguiu: Bool) -> String {
+    if seguiu, let recomendacao = trecho.recomendacao {
+        return trecho.recomendacaoEmIngles
+            ? "\(trecho.referencia): go with your recommendation — \(recomendacao)"
+            : "\(trecho.referencia): sigo a sua recomendação — \(recomendacao)"
+    }
+    return "\(trecho.referencia): \(texto)"
 }
 
 /// Acha a pergunta no fim da mensagem: o bloco marcado com ❓ ou, sem marca, um dos dois últimos parágrafos
@@ -116,14 +146,15 @@ public func trechoDaPergunta(_ mensagem: String) -> TrechoDaPergunta? {
         corpo = paragrafos[i...].joined(separator: "\n\n").components(separatedBy: "\n").map(limparMarkdown)
             .joined(separator: "\n")
     }
-    let recomendacao = linhas.lazy.map(limparMarkdown).compactMap { linha -> String? in
+    let achada = linhas.lazy.map(limparMarkdown).compactMap { linha -> (String, Bool)? in
+        let ingles = linha.range(of: "Recomendo:") == nil
         guard let r = linha.range(of: "Recomendo:") ?? linha.range(of: "Recommend:") else { return nil }
         let resto = linha[r.upperBound...].trimmingCharacters(in: .whitespaces)
-        return resto.isEmpty ? nil : resto
+        return resto.isEmpty ? nil : (resto, ingles)
     }.last
     return TrechoDaPergunta(
         titulo: titulos.isEmpty ? nil : titulos.joined(separator: " · "),
-        corpo: String(corpo.prefix(limiteDoCorpo)), recomendacao: recomendacao)
+        corpo: String(corpo.prefix(limiteDoCorpo)), recomendacao: achada?.0, recomendacaoEmIngles: achada?.1 ?? false)
 }
 
 private let limiteDoCorpo = 900
@@ -148,7 +179,19 @@ public let janelaDoOrca: TimeInterval = 3 * 24 * 3600
 /// O cartão de uma sessão do Orca, ou `nil` se ela não espera o operador.
 /// `mensagem` é a última mensagem inteira (do `orca agent read`); sem ela vale a cortada do `list`.
 public func cartaoDoOrca(_ a: AgenteDoOrca, mensagem: String?, agora: Date) -> CartaoDaCaixa? {
-    guard agora.timeIntervalSince(a.atualizadoEm) < janelaDoOrca else { return nil }
+    perguntasDoOrca(a, mensagem: mensagem, agora: agora).first?.cartao
+}
+
+/// Um cartão do Orca e como a resposta a ele cita a pergunta.
+public struct PerguntaDoOrca: Sendable, Equatable {
+    public let cartao: CartaoDaCaixa
+    /// A pergunta de onde o cartão saiu; `nil` no cartão de espera sem pergunta legível.
+    public let trecho: TrechoDaPergunta?
+}
+
+/// Os cartões de uma sessão: um por pergunta marcada (ids `…-q1`, `…-q2` depois da primeira); esperando no Orca, um só.
+public func perguntasDoOrca(_ a: AgenteDoOrca, mensagem: String?, agora: Date) -> [PerguntaDoOrca] {
+    guard agora.timeIntervalSince(a.atualizadoEm) < janelaDoOrca else { return [] }
     let projeto = a.repo ?? a.workspace
     let sessao = a.title?.isEmpty == false ? a.title! : (a.agent ?? "Orca")
     if a.esperaNoOrca {
@@ -156,21 +199,24 @@ public func cartaoDoOrca(_ a: AgenteDoOrca, mensagem: String?, agora: Date) -> C
                         "Waiting for you in Orca (a permission or question on the session's screen).")
         let trecho = (mensagem ?? a.lastAssistantMessage).flatMap(trechoDaPergunta)
         let ultima = (mensagem ?? a.lastAssistantMessage).map { String(limparMarkdown($0).suffix(400)) }
-        return CartaoDaCaixa(
+        let cartao = CartaoDaCaixa(
             id: a.idDoCartao, origem: origemDoOrca, titulo: trecho?.titulo.map { "\(sessao) · \($0)" } ?? sessao,
             corpo: [espera, trecho?.corpo ?? ultima].compactMap { $0 }.joined(separator: "\n\n"),
             seNaoDecidir: nil, recomendacao: trecho?.recomendacao, projeto: projeto, resposta: .aviso,
             criadoEm: a.atualizadoEm, expiraEm: nil)
+        return [PerguntaDoOrca(cartao: cartao, trecho: trecho)]
     }
-    guard a.state == "done", let texto = mensagem ?? a.lastAssistantMessage,
-        let trecho = trechoDaPergunta(texto)
-    else { return nil }
+    guard a.state == "done", let texto = mensagem ?? a.lastAssistantMessage else { return [] }
     // Terminal não recebe texto pelo `orca agent send`: o cartão só avisa.
     let resposta: FormaDaResposta = a.kind == "chat" ? .texto(padrao: nil) : .aviso
-    return CartaoDaCaixa(
-        id: a.idDoCartao, origem: origemDoOrca, titulo: trecho.titulo.map { "\(sessao) · \($0)" } ?? sessao,
-        corpo: trecho.corpo, seNaoDecidir: nil, recomendacao: trecho.recomendacao, projeto: projeto,
-        resposta: resposta, criadoEm: a.atualizadoEm, expiraEm: nil)
+    return perguntasDaMensagem(texto).enumerated().map { k, trecho in
+        let cartao = CartaoDaCaixa(
+            id: k == 0 ? a.idDoCartao : "\(a.idDoCartao)-q\(k)", origem: origemDoOrca,
+            titulo: trecho.titulo.map { "\(sessao) · \($0)" } ?? sessao,
+            corpo: trecho.corpo, seNaoDecidir: nil, recomendacao: trecho.recomendacao, projeto: projeto,
+            resposta: resposta, criadoEm: a.atualizadoEm, expiraEm: nil)
+        return PerguntaDoOrca(cartao: cartao, trecho: trecho)
+    }
 }
 
 /// O `orca` do app instalado ou do `PATH`; `nil` sem Orca.
