@@ -4,6 +4,10 @@ import Foundation
 public enum DestinoDoPedido: Codable, Sendable, Equatable {
     case sessao(sessaoDoApp: String, titulo: String)
     case novaSessao(pasta: String)
+    /// Chat do Orca, pelo `orcaSessionId` (`orca agent send`).
+    case orca(sessao: String, titulo: String)
+    /// Agente novo num workspace do Orca (`orca agent launch`); `worktree` é o `worktreeId` (`<repo-id>::<pasta>`).
+    case novaNoOrca(worktree: String, nome: String, agente: String)
 
     /// `titulo` da sessão, ou "sessão nova em <última pasta>".
     public var nome: String {
@@ -13,6 +17,10 @@ public enum DestinoDoPedido: Codable, Sendable, Equatable {
         case .novaSessao(let pasta):
             let ultima = URL(fileURLWithPath: pasta).lastPathComponent
             return tr("sessão nova em \(ultima)", "new session in \(ultima)")
+        case .orca(_, let titulo):
+            return titulo
+        case .novaNoOrca(_, let nome, _):
+            return tr("sessão nova em \(nome) (Orca)", "new session in \(nome) (Orca)")
         }
     }
 }
@@ -138,6 +146,10 @@ public struct Agenda: Sendable, Equatable {
         case .novaSessao(let pasta):
             if !pasta.hasPrefix("/") { throw .destinoInvalido }
             p.destino = .novaSessao(pasta: URL(fileURLWithPath: pasta).standardizedFileURL.path)
+        case .orca(let sessao, _):
+            if !idSeguroDoOrca(sessao) { throw .destinoInvalido }
+        case .novaNoOrca(let worktree, _, let agente):
+            if worktree.isEmpty || worktree.hasPrefix("-") || !idSeguroDoOrca(agente) { throw .destinoInvalido }
         }
         inserir(p)
     }
@@ -298,4 +310,9 @@ public func textoDoVencimento(_ v: Vencimento, resultado: ResultadoDoEnvio?, ago
     case .semConfirmacao:
         return tr("Enviei o pedido para \(nome), mas não consegui confirmar: confira a sessão.", "I sent the request to \(nome), but could not confirm it: check the session.")
     }
+}
+
+/// Id que vai como argumento do `orca`: letras, números, `-` e `_`, sem começar por `-` (não vira opção).
+func idSeguroDoOrca(_ id: String) -> Bool {
+    !id.isEmpty && !id.hasPrefix("-") && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
 }

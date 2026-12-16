@@ -7,6 +7,10 @@ struct AgendaView: View {
     /// A hora em que a cota renova (já com a margem); `nil` desliga "Quando a cota renovar".
     let renovacaoDaCota: Date?
     let modo: ModoDaIlha
+    /// Chats e workspaces do Orca para o "Para".
+    let orca: (chats: [AgenteDoOrca], pastas: [PastaDoOrca])
+    /// Desligado ("Mostrar só o Orca"), o "Para" não oferece o app do Claude.
+    let comAppClaude: Bool
     /// O campo de texto precisa do teclado: a ilha aberta sozinha ainda não é janela-chave.
     let aoPedirTeclado: () -> Void
 
@@ -16,7 +20,7 @@ struct AgendaView: View {
     @State private var sessoes: [SessaoRecente] = []
     /// A lista do "Para" ainda está sendo lida: o menu e a pílula dizem isso em vez de ficar vazios.
     @State private var carregandoSessoes = true
-    /// `s:<sessaoDoApp>` ou `p:<pasta>`; vazio = nada escolhido.
+    /// `s:<sessaoDoApp>`, `p:<pasta>`, `o:<sessão do Orca>` ou `w:<worktree do Orca>`; vazio = nada escolhido.
     @State private var destino = ""
     @State private var opcao: Opcao = .hora
     @State private var hora = Date()
@@ -97,7 +101,10 @@ struct AgendaView: View {
             return titulo.count > Self.letrasNaPilula ? titulo.prefix(Self.letrasNaPilula - 1) + "…" : titulo
         }
         if destino.hasPrefix("p:") { return URL(fileURLWithPath: String(destino.dropFirst(2))).lastPathComponent }
-        return carregandoSessoes ? tr("carregando…", "loading…") : tr("Escolha", "Choose")
+        if let nome = destinoEscolhido().map(\.nome) {
+            return nome.count > Self.letrasNaPilula ? nome.prefix(Self.letrasNaPilula - 1) + "…" : nome
+        }
+        return carregandoSessoes && comAppClaude ? tr("carregando…", "loading…") : tr("Escolha", "Choose")
     }
 
     /// Item do menu com a marca do macOS quando é o destino escolhido.
@@ -107,17 +114,33 @@ struct AgendaView: View {
 
     private var pilulaPara: some View {
         PilulaDeMenu(prefixo: tr("Para", "To"), rotulo: nomeDoDestino) {
-            if carregandoSessoes && sessoes.isEmpty {
-                Text(tr("Carregando sessões…", "Loading sessions…"))
-            }
-            Section(tr("Sessões", "Sessions")) {
-                ForEach(sessoes) { s in
-                    opcaoDoPara(s.titulo, chave: "s:" + s.sessaoDoApp)
+            if !orca.chats.isEmpty {
+                Section(tr("Chats do Orca", "Orca chats")) {
+                    ForEach(orca.chats, id: \.orcaSessionId) { a in
+                        opcaoDoPara(Self.tituloNoOrca(a), chave: "o:" + a.orcaSessionId)
+                    }
                 }
             }
-            Section(tr("Sessão nova em", "New session in")) {
-                ForEach(pastas, id: \.self) { p in
-                    opcaoDoPara(URL(fileURLWithPath: p).lastPathComponent, chave: "p:" + p)
+            if !orca.pastas.isEmpty {
+                Section(tr("Sessão nova no Orca em", "New Orca session in")) {
+                    ForEach(orca.pastas) { p in
+                        opcaoDoPara("\(p.nome) (\(p.agente))", chave: "w:" + p.id)
+                    }
+                }
+            }
+            if comAppClaude {
+                if carregandoSessoes && sessoes.isEmpty {
+                    Text(tr("Carregando sessões…", "Loading sessions…"))
+                }
+                Section(tr("Sessões do app do Claude", "Claude app sessions")) {
+                    ForEach(sessoes) { s in
+                        opcaoDoPara(s.titulo, chave: "s:" + s.sessaoDoApp)
+                    }
+                }
+                Section(tr("Sessão nova no app do Claude em", "New Claude app session in")) {
+                    ForEach(pastas, id: \.self) { p in
+                        opcaoDoPara(URL(fileURLWithPath: p).lastPathComponent, chave: "p:" + p)
+                    }
                 }
             }
         }
@@ -225,7 +248,22 @@ struct AgendaView: View {
             return .sessao(sessaoDoApp: s.sessaoDoApp, titulo: s.titulo)
         }
         if destino.hasPrefix("p:") { return .novaSessao(pasta: String(destino.dropFirst(2))) }
+        if destino.hasPrefix("o:") {
+            let id = String(destino.dropFirst(2))
+            guard let a = orca.chats.first(where: { $0.orcaSessionId == id }) else { return nil }
+            return .orca(sessao: id, titulo: Self.tituloNoOrca(a))
+        }
+        if destino.hasPrefix("w:") {
+            let id = String(destino.dropFirst(2))
+            guard let p = orca.pastas.first(where: { $0.id == id }) else { return nil }
+            return .novaNoOrca(worktree: id, nome: p.nome, agente: p.agente)
+        }
         return nil
+    }
+
+    private static func tituloNoOrca(_ a: AgenteDoOrca) -> String {
+        let titulo = a.title?.isEmpty == false ? a.title! : (a.agent ?? "Orca")
+        return a.repo.map { "\(titulo) · \($0)" } ?? titulo
     }
 
     private func agendar() {

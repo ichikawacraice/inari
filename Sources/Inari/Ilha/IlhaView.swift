@@ -475,6 +475,7 @@ struct IlhaView: View {
         case .agenda:
             AgendaView(
                 modelo: modelo.agenda, renovacaoDaCota: modelo.agenda.renovacaoDaCota, modo: modo,
+                orca: destinosDoOrca(modelo.orca.agentes), comAppClaude: modelo.ajustes.sessoesDoAppClaude,
                 aoPedirTeclado: { modelo.pedirTeclado() }
             )
             .entrada(2, aberta: aberta, reduzir: reduzirMovimento)

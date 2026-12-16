@@ -17,6 +17,20 @@ private final class ContaChamadas: EnviaMensagem, CriaSessao, @unchecked Sendabl
     }
 }
 
+private final class OrcaFalso: EnviaAoOrca, @unchecked Sendable {
+    private let trava = NSLock()
+    private var _feitos: [String] = []
+    var feitos: [String] { trava.withLock { _feitos } }
+    func enviar(_ texto: String, sessao: String) async -> ResultadoDoEnvio {
+        trava.withLock { _feitos.append("send \(sessao) \(texto)") }
+        return .enviou
+    }
+    func lancar(_ texto: String, worktree: String, agente: String) async -> ResultadoDoEnvio {
+        trava.withLock { _feitos.append("launch \(agente) \(worktree) \(texto)") }
+        return .enviou
+    }
+}
+
 private struct ErroDeDisco: Error {}
 
 @MainActor
@@ -84,5 +98,27 @@ struct ModeloDaAgendaTests {
             quando: .hora(Date().addingTimeInterval(3600)))
         #expect(r == .semDisco)
         #expect(modelo.pedidos.isEmpty)
+    }
+
+    @Test func pedidoDoOrcaSaiPeloOrcaENãoPeloAppDoClaude() async throws {
+        let arquivo = arquivoTemporario()
+        try FileManager.default.createDirectory(at: arquivo.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let agora = Date()
+        let antes = agora.addingTimeInterval(-10)
+        try Agenda(pedidos: [
+            PedidoAgendado(texto: "a", destino: .orca(sessao: "abc-1", titulo: "Chat"), quando: .hora(antes), criadoEm: antes),
+            PedidoAgendado(
+                texto: "b", destino: .novaNoOrca(worktree: "r::/p", nome: "p", agente: "codex"), quando: .hora(antes),
+                criadoEm: antes),
+        ]).codificar().write(to: arquivo)
+        let conta = ContaChamadas()
+        let orca = OrcaFalso()
+        let modelo = ModeloDaAgenda(enviador: conta, criador: conta, orca: orca, arquivo: arquivo)
+        modelo.carregar()
+        modelo.passo(agora: agora)
+        for _ in 0..<50 where orca.feitos.count < 2 { await Task.yield() }
+
+        #expect(conta.chamadas == 0)
+        #expect(Set(orca.feitos) == ["send abc-1 a", "launch codex r::/p b"])
     }
 }
