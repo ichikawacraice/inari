@@ -54,12 +54,19 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     /// O guia de primeira abertura já foi mostrado (INA-F95).
     public var guiaVisto = false
 
+    /// Cartões das reuniões do Calendário do Mac, 10 e 1 min antes. Ligar pede o acesso ao Calendário.
+    public var reunioes = false
+    /// Liga o modo reunião durante o evento (com `reunioes` ligado).
+    public var reuniaoNoEvento = true
+    /// Calendários (`calendarIdentifier`) que não avisam; vazio = todos avisam.
+    public var calendariosIgnorados: [String] = []
+
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, sessoesDoAppClaude, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto
+        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, sessoesDoAppClaude, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto, reunioes, reuniaoNoEvento, calendariosIgnorados
     }
 
     public init(from decoder: Decoder) throws {
@@ -92,6 +99,9 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         posicaoDaRaposinha = try? c.decodeIfPresent(PontoNaTela.self, forKey: .posicaoDaRaposinha)
         avisarDonas = try c.decodeIfPresent(Bool.self, forKey: .avisarDonas) ?? p.avisarDonas
         guiaVisto = try c.decodeIfPresent(Bool.self, forKey: .guiaVisto) ?? p.guiaVisto
+        reunioes = try c.decodeIfPresent(Bool.self, forKey: .reunioes) ?? p.reunioes
+        reuniaoNoEvento = try c.decodeIfPresent(Bool.self, forKey: .reuniaoNoEvento) ?? p.reuniaoNoEvento
+        calendariosIgnorados = try c.decodeIfPresent([String].self, forKey: .calendariosIgnorados) ?? p.calendariosIgnorados
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -122,5 +132,8 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encodeIfPresent(posicaoDaRaposinha, forKey: .posicaoDaRaposinha)
         try c.encode(avisarDonas, forKey: .avisarDonas)
         try c.encode(guiaVisto, forKey: .guiaVisto)
+        try c.encode(reunioes, forKey: .reunioes)
+        try c.encode(reuniaoNoEvento, forKey: .reuniaoNoEvento)
+        try c.encode(calendariosIgnorados, forKey: .calendariosIgnorados)
     }
 }

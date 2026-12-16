@@ -35,6 +35,8 @@ final class ModeloDoApp {
             orca.ligado = ajustes.orca
             sessoes.comAppClaude = ajustes.sessoesDoAppClaude
             if ajustes.musica != oldValue.musica { musica.ligar(ajustes.musica) }
+            reunioes.ignorados = Set(ajustes.calendariosIgnorados)
+            if ajustes.reunioes != oldValue.reunioes { ligarReunioes() }
         }
     }
     /// O app tem a permissão de Acessibilidade: o cartão de sessão sugerida ganha os botões do app (INA-F19).
@@ -118,6 +120,9 @@ final class ModeloDoApp {
     /// A música tocando (INA-F53): leitor do sistema e reserva por notificações.
     let musica = ModeloDaMusica()
 
+    /// Reuniões do Calendário do Mac: cartões antes e o modo reunião durante o evento.
+    let reunioes = ModeloDasReunioes()
+
     /// Pedidos agendados para uma sessão (INA-F57).
     let agenda = ModeloDaAgenda(enviador: EnviadorDoClaude(), criador: CriadorDeSessaoDoClaude(), arquivo: Caminhos.agenda)
 
@@ -157,14 +162,14 @@ final class ModeloDoApp {
     /// Quantos avisos a pílula conta: pendências mais lembretes.
     /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
     var ultimaMudancaNaLista: Date? {
-        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm, retomada.mudouEm, agenda.mudouEm)
+        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm, retomada.mudouEm, agenda.mudouEm, reunioes.mudouEm)
     }
     /// Última vez que o cartão da troca sugerida entrou ou saiu: entra na trava de clique.
     private(set) var sugestaoMudouEm = Date.distantPast
 
     var avisosNaTela: Int {
         pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) + cartoesDaCaixaAbertos
-            + github.avisos.count + (temCartaoDeRetomada ? 1 : 0) + agenda.avisos.count
+            + github.avisos.count + (temCartaoDeRetomada ? 1 : 0) + agenda.avisos.count + reunioes.avisos.count
     }
 
     /// Há contagem ou resultado de retomada na tela.
@@ -329,6 +334,12 @@ final class ModeloDoApp {
         lembretes.removeAll { $0 == tipo }
     }
 
+    /// Liga ou desliga as reuniões do calendário conforme o ajuste (ligar pede o acesso na primeira vez).
+    func ligarReunioes() {
+        let ligado = ajustes.reunioes
+        Task { await reunioes.ligar(ligado) }
+    }
+
     private func repassarLimiteDaSugestao() {
         contas.limiteDaSugestao = ajustes.sugerirTroca ? Double(ajustes.limiteDeTroca) : nil
     }
@@ -379,6 +390,13 @@ final class ModeloDoApp {
         relogio.iniciar()
         retomada.iniciar()
         agenda.iniciar()
+        reunioes.ignorados = Set(ajustes.calendariosIgnorados)
+        reunioes.aoAvisar = { [weak self] in
+            guard let self else { return }
+            self.pedirParaAbrir()
+            self.tocarAviso()
+        }
+        if ajustes.reunioes { ligarReunioes() }
         let coordenador = coordenador
         let retomada = retomada
         let servidor = ServidorDeSocket(
@@ -447,9 +465,10 @@ final class ModeloDoApp {
                 try? await Task.sleep(for: Self.passoDaReuniao)
                 guard let automatico = self?.ajustes.reuniaoAutomatica else { return }
                 // Sem a detecção automática, o modo manual só precisa dos prazos: não consulta a captura de tela.
-                let sinais = automatico && LeitorDeReuniao.disponivel
+                var sinais = automatico && LeitorDeReuniao.disponivel
                     ? await Task.detached { LeitorDeReuniao.ler() }.value : SinaisDeReuniao()
                 guard let self, !Task.isCancelled else { return }
+                sinais.emEvento = self.ajustes.reuniaoNoEvento && self.reunioes.emCurso != nil
                 self.aplicarSinaisDaReuniao(sinais)
             }
         }
@@ -600,6 +619,7 @@ final class ModeloDoApp {
         sinais?.cancel()
         relogioDoSono?.cancel()
         leituraDaReuniao?.cancel()
+        reunioes.parar()
         musica.ligar(false)
         servidor?.parar()
     }

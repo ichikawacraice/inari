@@ -10,6 +10,8 @@ struct GuiaView: View {
     var arquivoDosHooks: URL?
     /// Releitura ao vivo de hooks e permissões; desligada nas capturas.
     var aoVivo = true
+    /// Liga as reuniões do calendário nos Ajustes, o que pede o acesso ao Calendário.
+    var aoLigarReunioes: () -> Void = {}
     let aoFechar: () -> Void
 
     @State var passo: PassoDoGuia = .boasVindas
@@ -66,7 +68,7 @@ struct GuiaView: View {
         switch passo {
         case .boasVindas: boasVindas
         case .hooks: hooks
-        case .permissoes: PassoDePermissoes(permissoes: permissoes)
+        case .permissoes: PassoDePermissoes(permissoes: permissoes, aoLigarReunioes: aoLigarReunioes)
         case .basico: basico
         case .pronto: pronto
         }
@@ -169,6 +171,7 @@ struct GuiaView: View {
                 LinhaDeEstado(ok: temHooks, texto: tr("Hooks do Claude Code", "Claude Code hooks"))
                 LinhaDeEstado(ok: permissoes.notificacoes == .permitida, texto: tr("Notificações", "Notifications"))
                 LinhaDeEstado(ok: permissoes.acessibilidade, texto: tr("Acessibilidade", "Accessibility"))
+                LinhaDeEstado(ok: permissoes.calendario == .permitido, texto: tr("Calendário", "Calendar"))
             }
             if !temHooks && !temOrca {
                 Text(tr("Sem os hooks, o Inari não recebe nada do Claude Code. Volte ao passo 2 quando quiser.", "Without hooks, Inari receives nothing from Claude Code. Go back to step 2 whenever you like."))
@@ -257,13 +260,14 @@ private struct IndicadorDePassos: View {
 
 private struct PassoDePermissoes: View {
     let permissoes: PermissoesDoSistema
+    let aoLigarReunioes: () -> Void
 
     var body: some View {
         Form {
             Section {
                 Text(tr(
-                    "As duas são opcionais: o Inari funciona sem elas, só com menos coisas. O Orca não pede nenhuma.",
-                    "Both are optional: Inari works without them, just with fewer features. Orca needs neither."))
+                    "Todas são opcionais: o Inari funciona sem elas, só com menos coisas. O Orca não pede nenhuma.",
+                    "All are optional: Inari works without them, just with fewer features. Orca needs none."))
                     .foregroundStyle(.secondary)
             } header: {
                 Text(tr("Permissões do macOS", "macOS permissions")).font(.title2.bold())
@@ -299,6 +303,22 @@ private struct PassoDePermissoes: View {
                         "O macOS abre Ajustes do Sistema › Privacidade e Segurança › Acessibilidade: ligue o Inari na lista.",
                         "macOS opens System Settings › Privacy & Security › Accessibility: turn Inari on in the list."))
                         .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                LinhaDeEstado(ok: permissoes.calendario == .permitido, texto: tr("Calendário", "Calendar"))
+                Text(tr(
+                    "Avisa 10 e 1 min antes das reuniões, com Entrar quando há link, e deixa a ilha discreta durante elas.",
+                    "Alerts you 10 and 1 min before meetings, with Join when there is a link, and keeps the island low-key during them."))
+                    .font(.callout).foregroundStyle(.secondary)
+                switch permissoes.calendario {
+                case .permitido: EmptyView()
+                case .naoPedido:
+                    Button(tr("Avisar das reuniões", "Alert me about meetings"), action: aoLigarReunioes)
+                case .negado:
+                    Text(tr("Recusado antes. Só dá para mudar nos Ajustes do Sistema.", "Declined before. It can only be changed in System Settings."))
+                        .font(.callout).foregroundStyle(.orange)
+                    Button(tr("Abrir Ajustes do Sistema", "Open System Settings")) { abrirAjustesDoCalendario() }
                 }
             }
         }

@@ -13,5 +13,6 @@
     <key>CFBundleLocalizations</key><array><string>pt-BR</string><string>en</string></array>
     <key>LSUIElement</key><true/>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>NSCalendarsFullAccessUsageDescription</key><string>Inari reads your calendar to alert you before meetings, show the Join button and turn on meeting mode during them.</string>
 </dict>
 </plist>
