@@ -85,8 +85,9 @@ private struct SecaoConexoesView: View {
                 } else {
                     Text(estadoDoCalendario).font(.callout).foregroundStyle(.secondary)
                 }
+                Button(tr("Adicionar conta Google", "Add Google account")) { abrirContasDeInternet() }
             } footer: {
-                Text(tr("Um cartão 10 e 1 min antes de cada reunião. Os calendários que avisam se escolhem na seção Reuniões.", "A card 10 and 1 min before each meeting. Choose which calendars alert you in the Meetings section."))
+                Text(tr("Um cartão 10 e 1 min antes de cada reunião. A conta Google entra em Ajustes do Sistema › Contas de Internet, com Calendários ligado. Os calendários que avisam se escolhem na seção Reuniões.", "A card 10 and 1 min before each meeting. Google accounts are added in System Settings › Internet Accounts, with Calendars on. Choose which calendars alert you in the Meetings section."))
             }
         }
         .formStyle(.grouped)
