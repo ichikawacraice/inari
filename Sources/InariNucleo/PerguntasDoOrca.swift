@@ -1,0 +1,188 @@
+import Foundation
+
+/// Origem dos cartões que vêm das sessões do Orca (lidas pelo `orca agent list`), sem hook nenhum.
+public let origemDoOrca = "orca"
+
+/// Uma sessão (chat ou terminal) que o `orca agent list --json` lista.
+public struct AgenteDoOrca: Sendable, Equatable, Decodable {
+    public let orcaSessionId: String
+    /// `chat` ou `terminal`.
+    public let kind: String
+    public let agent: String?
+    /// `working`, `blocked`, `waiting` ou `done`.
+    public let state: String
+    public let title: String?
+    public let workspace: String?
+    public let repo: String?
+    public let lastAssistantMessage: String?
+    /// Milissegundos desde 1970.
+    public let updatedAt: Double
+
+    public init(
+        orcaSessionId: String, kind: String, agent: String?, state: String, title: String?, workspace: String?,
+        repo: String?, lastAssistantMessage: String?, updatedAt: Double
+    ) {
+        self.orcaSessionId = orcaSessionId
+        self.kind = kind
+        self.agent = agent
+        self.state = state
+        self.title = title
+        self.workspace = workspace
+        self.repo = repo
+        self.lastAssistantMessage = lastAssistantMessage
+        self.updatedAt = updatedAt
+    }
+
+    /// `blocked` e `waiting`: a sessão parou num pedido da própria interface do Orca (permissão, pergunta).
+    public var esperaNoOrca: Bool { state == "blocked" || state == "waiting" }
+    public var atualizadoEm: Date { Date(timeIntervalSince1970: updatedAt / 1000) }
+    /// Muda a cada turno: a mesma sessão com outra pergunta vira outro cartão.
+    public var idDoCartao: String { "orca-\(orcaSessionId)-\(Int(updatedAt))" }
+}
+
+/// `nil` se a saída não é a resposta `ok` do `orca agent list --json`.
+public func agentesDoOrca(_ dados: Data) -> [AgenteDoOrca]? {
+    struct Lista: Decodable {
+        struct Resultado: Decodable { let agents: [AgenteDoOrca] }
+        let ok: Bool
+        let result: Resultado?
+    }
+    guard let lista = try? JSONDecoder().decode(Lista.self, from: dados), lista.ok else { return nil }
+    return lista.result?.agents
+}
+
+/// O texto da última mensagem do assistente no `orca agent read --json`; o `list` corta e achata a mensagem.
+public func ultimaMensagemDoOrca(_ dados: Data) -> String? {
+    struct Leitura: Decodable {
+        struct Resultado: Decodable {
+            struct Entrada: Decodable { let kind: String; let role: String?; let text: String? }
+            let entries: [Entrada]
+        }
+        let ok: Bool
+        let result: Resultado?
+    }
+    guard let leitura = try? JSONDecoder().decode(Leitura.self, from: dados), leitura.ok else { return nil }
+    return leitura.result?.entries.last { $0.kind == "message" && $0.role == "assistant" }?.text
+}
+
+/// A parte de uma mensagem que pergunta algo ao operador.
+public struct TrechoDaPergunta: Sendable, Equatable {
+    /// Os títulos das perguntas marcadas (`❓ Q1 · título`), juntos; `nil` sem marca.
+    public let titulo: String?
+    public let corpo: String
+    public let recomendacao: String?
+}
+
+/// Acha a pergunta no fim da mensagem: o bloco marcado com ❓ ou, sem marca, um dos dois últimos parágrafos
+/// terminando em `?`. `nil` quando a mensagem só informa.
+public func trechoDaPergunta(_ mensagem: String) -> TrechoDaPergunta? {
+    let linhas = mensagem.components(separatedBy: "\n")
+    let corpo: String
+    var titulos: [String] = []
+    if let inicio = linhas.firstIndex(where: { $0.contains("❓") }) {
+        let trecho = linhas[inicio...]
+        corpo = trecho.map { limparMarkdown($0).replacingOccurrences(of: "❓", with: "").trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: "\n")
+        titulos = trecho.filter { $0.contains("❓") }.map { linha in
+            limparMarkdown(linha).replacingOccurrences(of: "❓", with: "").trimmingCharacters(in: .whitespaces)
+        }
+    } else {
+        let paragrafos = mensagem.components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        let fim = paragrafos.suffix(2)
+        guard let i = fim.firstIndex(where: terminaEmPergunta) else { return nil }
+        corpo = paragrafos[i...].joined(separator: "\n\n").components(separatedBy: "\n").map(limparMarkdown)
+            .joined(separator: "\n")
+    }
+    let recomendacao = linhas.lazy.map(limparMarkdown).compactMap { linha -> String? in
+        guard let r = linha.range(of: "Recomendo:") ?? linha.range(of: "Recommend:") else { return nil }
+        let resto = linha[r.upperBound...].trimmingCharacters(in: .whitespaces)
+        return resto.isEmpty ? nil : resto
+    }.last
+    return TrechoDaPergunta(
+        titulo: titulos.isEmpty ? nil : titulos.joined(separator: " · "),
+        corpo: String(corpo.prefix(limiteDoCorpo)), recomendacao: recomendacao)
+}
+
+private let limiteDoCorpo = 900
+
+private func terminaEmPergunta(_ paragrafo: String) -> Bool {
+    let semFecho = paragrafo.trimmingCharacters(in: CharacterSet(charactersIn: "*_)\"' \n"))
+    return semFecho.hasSuffix("?")
+}
+
+/// Tira `>`, `-`, `**` e espaços das pontas; o cartão mostra texto puro.
+private func limparMarkdown(_ linha: String) -> String {
+    var s = linha.trimmingCharacters(in: .whitespaces)
+    while s.hasPrefix(">") { s = String(s.dropFirst()).trimmingCharacters(in: .whitespaces) }
+    if s == "---" { return "" }
+    if s.hasPrefix("- ") { s = "• " + s.dropFirst(2) }
+    return s.replacingOccurrences(of: "**", with: "")
+}
+
+/// Só entram sessões mexidas neste prazo: pergunta de uma semana atrás já não espera ninguém.
+public let janelaDoOrca: TimeInterval = 3 * 24 * 3600
+
+/// O cartão de uma sessão do Orca, ou `nil` se ela não espera o operador.
+/// `mensagem` é a última mensagem inteira (do `orca agent read`); sem ela vale a cortada do `list`.
+public func cartaoDoOrca(_ a: AgenteDoOrca, mensagem: String?, agora: Date) -> CartaoDaCaixa? {
+    guard agora.timeIntervalSince(a.atualizadoEm) < janelaDoOrca else { return nil }
+    let projeto = a.repo ?? a.workspace
+    let sessao = a.title?.isEmpty == false ? a.title! : (a.agent ?? "Orca")
+    if a.esperaNoOrca {
+        return CartaoDaCaixa(
+            id: a.idDoCartao, origem: origemDoOrca, titulo: sessao,
+            corpo: tr("Esperando você no Orca (permissão ou pergunta na tela da sessão).",
+                      "Waiting for you in Orca (a permission or question on the session's screen)."),
+            seNaoDecidir: nil, recomendacao: nil, projeto: projeto, resposta: .aviso,
+            criadoEm: a.atualizadoEm, expiraEm: nil)
+    }
+    guard a.state == "done", let texto = mensagem ?? a.lastAssistantMessage,
+        let trecho = trechoDaPergunta(texto)
+    else { return nil }
+    // Terminal não recebe texto pelo `orca agent send`: o cartão só avisa.
+    let resposta: FormaDaResposta = a.kind == "chat" ? .texto(padrao: nil) : .aviso
+    return CartaoDaCaixa(
+        id: a.idDoCartao, origem: origemDoOrca, titulo: trecho.titulo.map { "\(sessao) · \($0)" } ?? sessao,
+        corpo: trecho.corpo, seNaoDecidir: nil, recomendacao: trecho.recomendacao, projeto: projeto,
+        resposta: resposta, criadoEm: a.atualizadoEm, expiraEm: nil)
+}
+
+/// O `orca` do app instalado ou do `PATH`; `nil` sem Orca.
+public func localizarOrca(
+    caminhos: [String] = ["/Applications/Orca.app/Contents/Resources/bin/orca"],
+    path: String? = ProcessInfo.processInfo.environment["PATH"]
+) -> URL? {
+    let doPath = (path ?? "").split(separator: ":").map { "\($0)/orca" }
+    return (caminhos + doPath).first { FileManager.default.isExecutableFile(atPath: $0) }
+        .map { URL(fileURLWithPath: $0) }
+}
+
+/// Chama o `orca` sem shell. Lê a lista, a última mensagem de uma sessão e manda a resposta.
+public struct ClienteDoOrca: Sendable {
+    public let executavel: URL
+
+    public init(executavel: URL) { self.executavel = executavel }
+
+    public func agentes() async -> [AgenteDoOrca]? {
+        guard case let .terminou(0, saida) = await executarComPrazo(
+            executavel, ["agent", "list", "--json"], prazo: .seconds(15))
+        else { return nil }
+        return agentesDoOrca(saida)
+    }
+
+    public func ultimaMensagem(de id: String) async -> String? {
+        guard case let .terminou(0, saida) = await executarComPrazo(
+            executavel, ["agent", "read", id, "--limit", "3", "--json"], prazo: .seconds(15))
+        else { return nil }
+        return ultimaMensagemDoOrca(saida)
+    }
+
+    /// `true` quando o chat aceitou a mensagem (não quer dizer que o agente já leu).
+    public func enviar(_ texto: String, para id: String) async -> Bool {
+        guard case .terminou(0, _) = await executarComPrazo(
+            executavel, ["agent", "send", id, texto, "--json"], prazo: .seconds(30))
+        else { return false }
+        return true
+    }
+}

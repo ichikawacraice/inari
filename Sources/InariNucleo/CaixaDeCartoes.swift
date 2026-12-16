@@ -50,7 +50,10 @@ public func idSeguroDaCaixa(_ id: String) -> Bool {
 /// O que o Enter do cartão responde; `nil` quando não há resposta padrão válida.
 public func respostaDaRecomendacao(_ c: CartaoDaCaixa) -> String? {
     switch c.resposta {
-    case .texto(let padrao): return padrao ?? respostaPadraoDoKit
+    case .texto(let padrao):
+        // Sessão do Orca sem recomendação na mensagem: não há o que "seguir".
+        if padrao == nil, c.origem == origemDoOrca, c.recomendacao == nil { return nil }
+        return padrao ?? respostaPadraoDoKit
     case .opcoes(let opcoes, let padrao):
         guard let padrao, opcoes.contains(padrao) else { return nil }
         return padrao

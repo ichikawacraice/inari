@@ -1,0 +1,135 @@
+import AppKit
+import Foundation
+import InariNucleo
+import Observation
+
+/// Perguntas das sessões do Orca, lidas pelo `orca agent list` a cada intervalo, sem hook nenhum.
+/// Cada sessão que terminou o turno perguntando (ou parou num pedido do Orca) vira um cartão da caixa.
+@MainActor @Observable
+final class ModeloDoOrca {
+    /// Mais nova primeiro.
+    private(set) var cartoes: [CartaoDaCaixa] = []
+    /// Chamado quando a lista muda.
+    @ObservationIgnored var aoMudar: () -> Void = {}
+    var ligado = false {
+        didSet {
+            guard iniciado, ligado != oldValue else { return }
+            if ligado { comecar() } else { desligar() }
+        }
+    }
+
+    @ObservationIgnored private var iniciado = false
+    @ObservationIgnored private var laco: Task<Void, Never>?
+    /// Última mensagem inteira por id de cartão; `nil` guardado = já tentou ler e não veio.
+    @ObservationIgnored private var mensagens: [String: String?] = [:]
+    /// Sessão do Orca de cada cartão, para responder.
+    @ObservationIgnored private var sessoes: [String: String] = [:]
+    @ObservationIgnored private var dispensados = Set(UserDefaults.standard.stringArray(forKey: ModeloDoOrca.chave) ?? [])
+
+    private static let chave = "inari.orca.dispensados"
+    /// `orca agent list` custa ~1 s de relógio; 6 s não pesa e a pergunta chega logo.
+    private static let intervalo: Duration = .seconds(6)
+    private static let semOrca: Duration = .seconds(60)
+
+    func iniciar(ligado: Bool) {
+        self.ligado = ligado
+        iniciado = true
+        if ligado { comecar() }
+    }
+
+    func parar() {
+        iniciado = false
+        laco?.cancel()
+        laco = nil
+    }
+
+    /// Chat: manda o texto à sessão. Aviso (terminal ou pedido na tela do Orca): traz o Orca para a frente.
+    func responder(_ cartao: CartaoDaCaixa, com texto: String) async -> Bool {
+        guard let sessao = sessoes[cartao.id] else { return false }
+        if cartao.resposta == .aviso {
+            abrirOrca()
+        } else {
+            guard let orca = localizarOrca(), await ClienteDoOrca(executavel: orca).enviar(texto, para: sessao)
+            else { return false }
+        }
+        dispensar(cartao)
+        return true
+    }
+
+    /// Esconde no Inari; a sessão continua como está no Orca.
+    func dispensar(_ cartao: CartaoDaCaixa) {
+        dispensados.insert(cartao.id)
+        UserDefaults.standard.set(dispensados.sorted(), forKey: Self.chave)
+        cartoes.removeAll { $0.id == cartao.id }
+        aoMudar()
+    }
+
+    private func abrirOrca() {
+        NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Orca.app"))
+    }
+
+    private func desligar() {
+        laco?.cancel()
+        laco = nil
+        guard !cartoes.isEmpty else { return }
+        cartoes = []
+        aoMudar()
+    }
+
+    private func comecar() {
+        laco?.cancel()
+        laco = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let orca = localizarOrca() else {
+                    try? await Task.sleep(for: Self.semOrca)
+                    continue
+                }
+                let cliente = ClienteDoOrca(executavel: orca)
+                if let agentes = await cliente.agentes() {
+                    guard !Task.isCancelled, let self else { return }
+                    await self.aplicar(agentes, cliente: cliente)
+                }
+                try? await Task.sleep(for: Self.intervalo)
+            }
+        }
+    }
+
+    private func aplicar(_ agentes: [AgenteDoOrca], cliente: ClienteDoOrca) async {
+        let agora = Date()
+        let candidatos = agentes.filter {
+            ($0.state == "done" || $0.esperaNoOrca) && agora.timeIntervalSince($0.atualizadoEm) < janelaDoOrca
+                && !dispensados.contains($0.idDoCartao)
+        }
+        var novos: [CartaoDaCaixa] = []
+        var sessoes: [String: String] = [:]
+        for a in candidatos {
+            var mensagem: String?
+            if a.state == "done" {
+                if let lida = mensagens[a.idDoCartao] {
+                    mensagem = lida
+                } else {
+                    mensagem = await cliente.ultimaMensagem(de: a.orcaSessionId)
+                    mensagens[a.idDoCartao] = .some(mensagem)
+                }
+            }
+            guard let cartao = cartaoDoOrca(a, mensagem: mensagem, agora: agora) else { continue }
+            novos.append(cartao)
+            sessoes[cartao.id] = a.orcaSessionId
+        }
+        // Esquece o que saiu da lista: o id leva o turno, então não volta.
+        let vivos = Set(agentes.map(\.idDoCartao))
+        mensagens = mensagens.filter { vivos.contains($0.key) }
+        let podados = dispensados.intersection(vivos)
+        if podados != dispensados {
+            dispensados = podados
+            UserDefaults.standard.set(dispensados.sorted(), forKey: Self.chave)
+        }
+        self.sessoes = sessoes
+        // Dispensado enquanto as leituras rodavam não volta.
+        novos.removeAll { dispensados.contains($0.id) }
+        novos.sort { ($0.criadoEm ?? .distantPast) > ($1.criadoEm ?? .distantPast) }
+        guard novos != cartoes else { return }
+        cartoes = novos
+        aoMudar()
+    }
+}

@@ -519,7 +519,8 @@ struct IlhaView: View {
                 cartao: c, desfecho: modelo.respondidosDaCaixa[c.id], modo: modo,
                 aoAceitarRecomendacao: { modelo.aceitarRecomendacao(c.id, mudouEm: modelo.ultimaMudancaNaLista) },
                 aoResponder: { modelo.responderCartao(c.id, com: $0, mudouEm: modelo.ultimaMudancaNaLista) },
-                aoPedirTeclado: { modelo.pedirTeclado() }
+                aoPedirTeclado: { modelo.pedirTeclado() },
+                aoDispensar: c.origem == origemDoOrca ? { modelo.dispensarCartaoDoOrca(c.id) } : nil
             )
             .entrada(2 + antes + lembretes.count + i, aberta: aberta, reduzir: reduzirMovimento)
         }

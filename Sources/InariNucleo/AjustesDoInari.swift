@@ -16,6 +16,8 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public var limiteDeTroca = 85
     /// Avisos do GitHub lidos pelo `gh` do Mac.
     public var github = true
+    /// Perguntas das sessões do Orca, lidas pelo `orca` do Mac (sem hook).
+    public var orca = true
     /// Atalho global que abre e fecha a ilha.
     public var atalho: AtalhoDaIlha = .controleOpcaoI
     /// Ilha discreta sozinha quando a tela é gravada ou compartilhada (INA-F49).
@@ -55,7 +57,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto
+        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto
     }
 
     public init(from decoder: Decoder) throws {
@@ -73,6 +75,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         let limite = try c.decodeIfPresent(Int.self, forKey: .limiteDeTroca) ?? p.limiteDeTroca
         limiteDeTroca = min(max(limite, Self.limitesDeTroca.lowerBound), Self.limitesDeTroca.upperBound)
         github = try c.decodeIfPresent(Bool.self, forKey: .github) ?? p.github
+        orca = try c.decodeIfPresent(Bool.self, forKey: .orca) ?? p.orca
         atalho = (try? c.decodeIfPresent(AtalhoDaIlha.self, forKey: .atalho)) ?? p.atalho
         reuniaoAutomatica = try c.decodeIfPresent(Bool.self, forKey: .reuniaoAutomatica) ?? p.reuniaoAutomatica
         musica = try c.decodeIfPresent(Bool.self, forKey: .musica) ?? p.musica
@@ -101,6 +104,7 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(sugerirTroca, forKey: .sugerirTroca)
         try c.encode(limiteDeTroca, forKey: .limiteDeTroca)
         try c.encode(github, forKey: .github)
+        try c.encode(orca, forKey: .orca)
         try c.encode(atalho, forKey: .atalho)
         try c.encode(reuniaoAutomatica, forKey: .reuniaoAutomatica)
         try c.encode(musica, forKey: .musica)

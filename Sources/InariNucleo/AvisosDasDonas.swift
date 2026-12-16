@@ -15,7 +15,7 @@ public struct MarcadorDeAvisos: Codable, Sendable, Equatable {
 }
 
 /// Onde o clique na notificação leva: a seção Entregues da aba Sessões ou a aba Perguntas.
-public enum DestinoDoAviso: String, Sendable { case entregues, perguntas }
+public enum DestinoDoAviso: String, Sendable { case entregues, perguntas, caixa }
 
 public struct AvisoDeDona: Sendable, Equatable {
     public let id: String
