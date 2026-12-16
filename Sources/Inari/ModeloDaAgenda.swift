@@ -8,12 +8,16 @@ import Observation
 final class ModeloDaAgenda {
     private(set) var pedidos: [PedidoAgendado] = []
     private(set) var avisos: [AvisoDaAgenda] = []
+    /// Lembretes rápidos: os pendentes vão à lista da aba; os `naTela` viram cartão na ilha.
+    private(set) var lembretes: [LembreteRapido] = []
     /// Última mudança de `pedidos` ou `avisos`: entra na trava de clique.
     private(set) var mudouEm = Date.distantPast
     /// A hora em que a cota renova (com margem); o app atualiza. `nil` desliga "Quando a cota renovar".
     var renovacaoDaCota: Date?
     /// Chamado quando um aviso novo chega (a ilha abre).
     @ObservationIgnored var aoAvisar: (() -> Void)?
+    /// Chamado com os lembretes rápidos que acabaram de vencer.
+    @ObservationIgnored var aoLembrar: (([LembreteRapido]) -> Void)?
 
     @ObservationIgnored private let enviador: any EnviaMensagem
     @ObservationIgnored private let criador: any CriaSessao
@@ -107,9 +111,44 @@ final class ModeloDaAgenda {
         mudou()
     }
 
+    // MARK: - Lembretes rápidos
+
+    /// `nil` = guardou; senão a mensagem curta da recusa.
+    func lembrar(_ frase: String) -> String? {
+        let lido: LembreteInterpretado
+        switch interpretarLembrete(frase, agora: Date()) {
+        case .success(let l): lido = l
+        case .failure(let recusa): return recusa.mensagem
+        }
+        let novo = LembreteRapido(texto: lido.texto, hora: lido.hora)
+        agenda.lembrar(novo)
+        guard mudou() else {
+            agenda.concluirLembrete(novo.id)
+            lembretes = agenda.lembretes
+            return tr("Não consegui gravar o lembrete", "Could not save the reminder")
+        }
+        return nil
+    }
+
+    /// "Feito" no cartão ou "Cancelar" na lista.
+    func concluirLembrete(_ id: UUID) {
+        agenda.concluirLembrete(id)
+        mudou()
+    }
+
+    func adiarLembrete(_ id: UUID) {
+        agenda.adiarLembrete(id, agora: Date())
+        mudou()
+    }
+
     // MARK: - Relógio
 
     func passo(agora: Date) {
+        let lembrados = agenda.lembretesVencidos(agora: agora)
+        if !lembrados.isEmpty {
+            mudou()
+            aoLembrar?(lembrados)
+        }
         guard !enviando else { return }
         var vencidos = agenda.vencidos(agora: agora)
         guard !vencidos.isEmpty else { return }
@@ -174,6 +213,7 @@ final class ModeloDaAgenda {
     private func mudou() -> Bool {
         pedidos = agenda.pedidos
         avisos = agenda.avisos
+        lembretes = agenda.lembretes
         mudouEm = Date()
         return gravar()
     }

@@ -29,6 +29,9 @@ struct AgendaView: View {
     @State private var mostraRelogio = false
     @State private var recusa: String?
     @FocusState private var campoComFoco: Bool
+    @State private var frase = ""
+    @State private var recusaDoLembrete: String?
+    @FocusState private var lembreteComFoco: Bool
 
     private var medidas: MedidasDaIlha { .de(modo == .compacto ? .normal : modo) }
     private var textoLimpo: String { texto.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -37,8 +40,38 @@ struct AgendaView: View {
     private var alvoDaHora: Date { escolhido ?? proximaOcorrencia(de: hora) }
 
     var body: some View {
+        lembreteRapido
         formulario
         lista
+    }
+
+    // MARK: - Lembrete rápido
+
+    /// Uma linha: "15h ligar pro João" + Enter vira lembrete; sem hora reconhecível, a recusa aparece embaixo.
+    private var lembreteRapido: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField(tr("Lembrete: 15h ligar pro João", "Reminder: 3pm call mom"), text: $frase)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .foregroundStyle(Paleta.texto)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Paleta.preto, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Paleta.trilho, lineWidth: 1))
+                .focused($lembreteComFoco)
+                .onTapGesture {
+                    aoPedirTeclado()
+                    lembreteComFoco = true
+                }
+                .onSubmit {
+                    recusaDoLembrete = modelo.lembrar(frase)
+                    if recusaDoLembrete == nil { frase = "" }
+                }
+                .accessibilityLabel(tr("Lembrete rápido", "Quick reminder"))
+            if let recusaDoLembrete {
+                Text(recusaDoLembrete).font(.system(size: 11)).foregroundStyle(Paleta.laranja)
+            }
+        }
     }
 
     // MARK: - Formulário
@@ -302,7 +335,9 @@ struct AgendaView: View {
     @ViewBuilder private var lista: some View {
         let linhas = linhasDaAgenda(
             modelo.pedidos, renovacaoDaCota: renovacaoDaCota, agora: Date(), calendario: .current)
-        if linhas.isEmpty {
+        let pendentes = modelo.lembretes.filter { !$0.naTela }
+        ForEach(pendentes) { linhaDoLembrete($0) }
+        if linhas.isEmpty && pendentes.isEmpty {
             Text(tr("Nada agendado.", "Nothing scheduled.")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
         }
         ForEach(linhas) { linha in
@@ -376,6 +411,31 @@ struct AgendaView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 10))
         }
+    }
+
+    private func linhaDoLembrete(_ l: LembreteRapido) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "bell").font(.system(size: 11)).foregroundStyle(Paleta.laranja)
+            Text(textoDaHoraDoPedido(.hora(l.hora))).font(.system(size: 12, weight: .bold)).foregroundStyle(Paleta.texto)
+            Text(l.texto).font(.system(size: 12)).foregroundStyle(Paleta.texto).lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 4)
+            Button {
+                guard aceitaClique(agora: Date(), ultimaMudanca: modelo.mudouEm) else { return }
+                modelo.concluirLembrete(l.id)
+            } label: {
+                Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Paleta.secundario)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(tr("Cancelar lembrete: \(l.texto)", "Cancel reminder: \(l.texto)"))
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Paleta.cartao, in: RoundedRectangle(cornerRadius: 10))
     }
 
     private static func hhmm(_ d: Date) -> String {
