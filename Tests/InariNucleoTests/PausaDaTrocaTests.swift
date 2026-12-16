@@ -101,4 +101,30 @@ import Testing
         #expect(lida == pausa)
         #expect(lida.filtrar(sugestao(uso: 90), produto: .claude, linhas: linhas(cinco: 90), limite: 85, previsao: nil, agora: minutos(5)) == nil)
     }
+
+    /// Cota esgotada e nenhuma conta com folga: o "Agora não" segura até renovar ou surgir folga, não 1 h, nem os 98 %.
+    @Test func esgotadaSemFolgaSóVoltaQuandoRenovaOuSurgeFolga() {
+        func cheias(_ uso: Double, folga: Double = 100) -> [LinhaDeConta] {
+            var l = linhas(cinco: uso, produto: .codex)
+            l[1].usoCincoHoras = folga
+            l[1].usoSemana = folga
+            return l
+        }
+        var semFolga = sugestao(uso: 100, produto: .codex)
+        semFolga.destino = nil
+        var pausa = PausaDaTroca()
+        pausa.dispensar(semFolga, agora: inicio)
+        #expect(pausa.filtrar(semFolga, produto: .codex, linhas: cheias(100), limite: 85, previsao: nil, agora: minutos(1)) == nil)
+        #expect(pausa.filtrar(semFolga, produto: .codex, linhas: cheias(100), limite: 85, previsao: nil, agora: minutos(180)) == nil)
+        let comFolga = pausa.filtrar(nil, produto: .codex, linhas: cheias(100, folga: 5), limite: 85, previsao: nil, agora: minutos(200))
+        #expect(comFolga?.destino == "folga")
+    }
+
+    /// Esgotada com destino: os 98 % não quebram na hora; volta depois de 1 h.
+    @Test func esgotadaComDestinoVoltaSóDepoisDeUmaHora() {
+        var pausa = PausaDaTroca()
+        pausa.dispensar(sugestao(uso: 100), agora: inicio)
+        #expect(pausa.filtrar(sugestao(uso: 100), produto: .claude, linhas: linhas(cinco: 100), limite: 85, previsao: nil, agora: minutos(5)) == nil)
+        #expect(pausa.filtrar(nil, produto: .claude, linhas: linhas(cinco: 100), limite: 85, previsao: nil, agora: minutos(61))?.destino == "folga")
+    }
 }
