@@ -27,6 +27,12 @@ import Testing
         #expect(d.avaliar(SinaisDeReuniao(telaCompartilhada: true), automatico: false, em: t0) == nil)
     }
 
+    @Test func eventoDoCalendarioLigaMesmoSemAutomatico() {
+        var d = DetectorDeReuniao()
+        #expect(d.avaliar(SinaisDeReuniao(emEvento: true), automatico: false, em: t0) == .calendario)
+        #expect(d.avaliar(SinaisDeReuniao(), automatico: false, em: t0.addingTimeInterval(10)) == nil)
+    }
+
     @Test func manualDuraUmaHora() {
         var d = DetectorDeReuniao()
         d.ligarManual(em: t0)

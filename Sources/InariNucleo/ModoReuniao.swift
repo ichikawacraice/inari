@@ -2,13 +2,14 @@ import Foundation
 
 /// Por que o modo reunião está ligado.
 public enum MotivoDaReuniao: String, Sendable, Equatable {
-    case manual, tela
+    case manual, tela, calendario
 
     /// Texto curto para a interface.
     public var texto: String {
         switch self {
         case .manual: tr("modo reunião", "meeting mode")
         case .tela: tr("tela compartilhada", "screen sharing")
+        case .calendario: tr("evento do calendário", "calendar event")
         }
     }
 }
@@ -17,9 +18,12 @@ public enum MotivoDaReuniao: String, Sendable, Equatable {
 public struct SinaisDeReuniao: Sendable, Equatable {
     /// Algum app grava ou compartilha a tela.
     public var telaCompartilhada: Bool
+    /// Há um evento do calendário em curso e o ajuste `reuniaoNoEvento` está ligado.
+    public var emEvento: Bool
 
-    public init(telaCompartilhada: Bool = false) {
+    public init(telaCompartilhada: Bool = false, emEvento: Bool = false) {
         self.telaCompartilhada = telaCompartilhada
+        self.emEvento = emEvento
     }
 }
 
@@ -47,8 +51,8 @@ public struct DetectorDeReuniao: Sendable {
 
     public mutating func avaliar(_ sinais: SinaisDeReuniao, automatico: Bool, em agora: Date) -> MotivoDaReuniao? {
         if let ate = manualAte, agora < ate { return .manual }
-        guard automatico else { return nil }
-        let motivo: MotivoDaReuniao? = sinais.telaCompartilhada ? .tela : nil
+        // `automatico` vale só para a tela; o evento já chega filtrado pelo ajuste dele.
+        let motivo: MotivoDaReuniao? = automatico && sinais.telaCompartilhada ? .tela : sinais.emEvento ? .calendario : nil
         if let motivo {
             ultimoSinal = (agora, motivo)
             return motivo

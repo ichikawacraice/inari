@@ -80,7 +80,7 @@ The **Install hooks** button is disabled outside an `.app` (for example with `sw
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/bebendo-agua.gif" alt="The fox drinking water and stretching" width="110"></td>
-    <td><b>Small comforts.</b> Reminders to drink water and stretch, the music now playing, and a meeting mode that hides the cards while you share your screen.</td>
+    <td><b>Small comforts.</b> Reminders to drink water and stretch, the music now playing, and a meeting mode that hides the cards while you share your screen. With <b>Settings</b> → <b>Meetings</b> on, it reads the Mac's Calendar (Google accounts included, if you added them there): a card 10 and 1 minutes before each meeting with its time and attendees, a <b>Join</b> button when the event has a Meet, Zoom or Teams link, and meeting mode on its own for the length of the event. All-day events and the ones you declined are skipped.</td>
   </tr>
 </table>
 
@@ -110,6 +110,7 @@ The fox is not decoration: its face tells you what your sessions are up to befor
 - **No Inari server.** The hook (`inari-hook`) talks to the app over a local socket. Inari only reaches services you already use, with your own logins: Anthropic's API to read your Claude quota, OpenAI's for the Codex quota, and GitHub through `gh`.
 - **Your settings are backed up.** Installing or removing hooks touches only Inari's entries in `~/.claude/settings.json`, and makes a backup first.
 - **Accessibility is optional.** It is used only to press **Create session**, **Do it here** and **Discard** in the Claude app from a suggested-session card (asked once, or in **Settings** → **General**). This needs the Claude app in Portuguese, since Inari finds those buttons by their Portuguese labels. Without it, the card just opens the session.
+- **Calendar is optional.** Inari asks for it only when you turn on **Meetings** (in **Settings** or the first-run guide). Events are read on your Mac and never leave it. If you declined before, the setting explains it and opens System Settings › Privacy & Security › Calendars.
 - **Cards live only in memory:** restarting the app clears them.
 - **Accounts you remove** leave the list, but their login is kept in a `removidas/` folder next to the others, so nothing is deleted.
 

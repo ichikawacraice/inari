@@ -7,24 +7,28 @@ enum EstadoDaPermissao: Sendable {
     case naoPedida, permitida, negada
 }
 
-/// As duas permissões do macOS que o Inari usa, com o estado relido sob demanda (INA-F95).
+/// As permissões do macOS que o Inari usa, com o estado relido sob demanda (INA-F95).
 /// Notificações: avisos das donas (INA-F91). Acessibilidade: apertar os botões do app do Claude.
+/// Calendário: reuniões (pedido pelo `ModeloDasReunioes` quando o operador liga a função).
 @MainActor @Observable
 final class PermissoesDoSistema {
     private(set) var notificacoes: EstadoDaPermissao
     private(set) var acessibilidade: Bool
+    private(set) var calendario: AcessoAoCalendario
     /// Estado fixo (capturas do guia): `reler` não muda nada.
     private let fixas: Bool
 
     init() {
         notificacoes = .naoPedida
         acessibilidade = ApertadorDoClaude.temPermissao
+        calendario = .atual
         fixas = false
     }
 
     init(fixasEm notificacoes: EstadoDaPermissao, acessibilidade: Bool) {
         self.notificacoes = notificacoes
         self.acessibilidade = acessibilidade
+        calendario = .naoPedido
         fixas = true
     }
 
@@ -35,6 +39,7 @@ final class PermissoesDoSistema {
     func reler() async {
         guard !fixas else { return }
         acessibilidade = ApertadorDoClaude.temPermissao
+        calendario = .atual
         guard notificacoesDisponiveis else { return }
         notificacoes = switch await Self.estadoDasNotificacoes() {
         case .authorized, .provisional, .ephemeral: .permitida

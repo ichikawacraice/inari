@@ -493,12 +493,13 @@ struct IlhaView: View {
             .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
     }
 
-    /// Troca sugerida primeiro, depois lembretes, depois a caixa por arquivo, depois os cartões de hook, por último os do GitHub. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
+    /// Retomada, agenda e reuniões do calendário, depois a troca sugerida, depois lembretes, depois a caixa por arquivo, depois os cartões de hook, por último os do GitHub. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
     @ViewBuilder private var avisos: some View {
         let sugestao = modelo.contas.sugestao
         let comRetomada = modelo.temCartaoDeRetomada
         let daAgenda = modelo.agenda.avisos
-        let antes = (sugestao == nil ? 0 : 1) + (comRetomada ? 1 : 0) + daAgenda.count
+        let reunioes = modelo.reunioes.avisos
+        let antes = (sugestao == nil ? 0 : 1) + (comRetomada ? 1 : 0) + daAgenda.count + reunioes.count
         let lembretes = modelo.lembretes
         let itens = modelo.caixa.itens
         if let erro = modelo.erroDaCaixa {
@@ -510,7 +511,7 @@ struct IlhaView: View {
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         let daCaixa = modelo.cartoesDaCaixa
-        if sugestao == nil && !comRetomada && daAgenda.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
+        if sugestao == nil && !comRetomada && daAgenda.isEmpty && reunioes.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
             Text(tr("Tudo seguindo", "All good")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
@@ -528,6 +529,13 @@ struct IlhaView: View {
             )
             .entrada(2 + (comRetomada ? 1 : 0) + i, aberta: aberta, reduzir: reduzirMovimento)
         }
+        ForEach(Array(reunioes.enumerated()), id: \.element.id) { i, aviso in
+            CartaoDeReuniaoView(
+                aviso: aviso, modo: modo, mudouEm: modelo.ultimaMudancaNaLista,
+                aoEntrar: { modelo.reunioes.entrar(aviso) }, aoDispensar: { modelo.reunioes.dispensar(aviso) }
+            )
+            .entrada(2 + (comRetomada ? 1 : 0) + daAgenda.count + i, aberta: aberta, reduzir: reduzirMovimento)
+        }
         if let sugestao {
             CartaoDeTrocaView(
                 sugestao: sugestao, modo: modo, mudouEm: modelo.ultimaMudancaNaLista,
@@ -537,7 +545,7 @@ struct IlhaView: View {
                 },
                 aoDispensar: { modelo.contas.dispensarSugestao() }
             )
-            .entrada(2 + (comRetomada ? 1 : 0) + daAgenda.count, aberta: aberta, reduzir: reduzirMovimento)
+            .entrada(2 + (comRetomada ? 1 : 0) + daAgenda.count + reunioes.count, aberta: aberta, reduzir: reduzirMovimento)
         }
         ForEach(Array(lembretes.enumerated()), id: \.element) { i, tipo in
             CartaoDeLembreteView(

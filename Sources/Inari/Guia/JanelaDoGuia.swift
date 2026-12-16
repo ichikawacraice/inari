@@ -25,7 +25,10 @@ final class JanelaDoGuia: NSObject, NSWindowDelegate {
         janela.title = tr("Bem-vindo ao Inari", "Welcome to Inari")
         let atalho = modelo.ajustes.atalho
         janela.contentView = NSHostingView(rootView: ComIdioma { [weak self] in
-            GuiaView(atalho: atalho, permissoes: PermissoesDoSistema(), aoFechar: { self?.fechar() })
+            GuiaView(
+                atalho: atalho, permissoes: PermissoesDoSistema(),
+                aoLigarReunioes: { self?.modelo.ajustes.reunioes = true },
+                aoFechar: { self?.fechar() })
         })
         janela.center()
         NSApp.activate()
