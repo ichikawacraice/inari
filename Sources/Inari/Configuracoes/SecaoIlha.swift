@@ -29,6 +29,9 @@ private struct SecaoIlhaView: View {
                 } else {
                     LabeledContent(tr("Discreta ao compartilhar a tela", "Low-key when sharing the screen"), value: tr("indisponível nesta versão do macOS", "not available on this macOS version"))
                 }
+                Picker(tr("Duração do foco", "Focus length"), selection: $modelo.ajustes.duracaoDoFoco) {
+                    ForEach(ResumoDoFoco.duracoes, id: \.self) { Text("\($0) min").tag($0) }
+                }
                 Toggle(tr("Raposinha solta na tela (arraste para onde quiser)", "Little fox loose on screen (drag it anywhere)"), isOn: $modelo.ajustes.raposinhaSolta)
             }
             Section(tr("Resumo da manhã", "Morning summary")) {

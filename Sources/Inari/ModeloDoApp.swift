@@ -16,7 +16,8 @@ final class ModeloDoApp {
             }
             if chegada.chegou(pendencias.map(\.id)) {
                 pedirPermissaoDeAcessibilidadeSePrecisar()
-                pedirParaAbrir()
+                let anteriores = Set(oldValue.map(\.id))
+                pedirParaAbrir(perguntas: pendencias.filter { !anteriores.contains($0.id) && Self.decidem.contains($0.tipo) }.count)
                 tocarAviso()
                 anunciarChegada(depoisDe: oldValue)
             }
@@ -61,9 +62,15 @@ final class ModeloDoApp {
         didSet {
             if oldValue == nil, reuniao != nil { humor.reuniaoComecou(em: Date()) }
             guard oldValue != nil, reuniao == nil, avisosNaTela > 0 else { return }
-            pedirParaAbrir()
+            pedirParaAbrir(aba: fimDoFoco == nil ? nil : .precisaDeVoce)
         }
     }
+    /// Minutos que faltam do Foco, para a pílula e o botão; `nil` sem Foco (mesmo com reunião na frente dele).
+    private(set) var minutosDoFoco: Int?
+    /// O que chegou no Foco em curso; `nil` fora dele.
+    @ObservationIgnored private var contagemDoFoco: ResumoDoFoco?
+    /// Cartão "Foco encerrado" no topo de "Precisa de você", até o operador dispensar.
+    private(set) var fimDoFoco: ResumoDoFoco?
     /// Sobe 1 a cada pulso do ponto da pílula por pedido esperando há tempo demais na reunião.
     private(set) var pulsosDaReuniao = 0
     @ObservationIgnored private var detector = DetectorDeReuniao()
@@ -180,6 +187,7 @@ final class ModeloDoApp {
         pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) + cartoesDaCaixaAbertos
             + github.avisos.count + (temCartaoDeRetomada ? 1 : 0) + agenda.avisos.count + reunioes.avisos.count
             + agenda.lembretes.filter(\.naTela).count
+            + (fimDoFoco == nil ? 0 : 1)
             + (resumoNaTela ? 1 : 0)
     }
 
@@ -234,6 +242,7 @@ final class ModeloDoApp {
 
     /// O que a pílula recolhida diz: o cartão em que o Enter age (`cartaoDoTopo`).
     var tituloDaPilula: String? {
+        if reuniao == .foco, let m = minutosDoFoco { return tr("foco \(m) min", "focus \(m) min") }
         if reuniao != nil { return nil }
         // O aviso "N perguntas pendentes" (5 s) vence o título normal.
         if let aviso = perguntas.textoDoAviso { return aviso }
@@ -251,7 +260,7 @@ final class ModeloDoApp {
 
     /// O título que a pílula fechada mostra de fato: só com aviso na tela ou o aviso de perguntas.
     var tituloVisivelNaPilula: String? {
-        avisosNaTela > 0 || perguntas.textoDoAviso != nil ? tituloDaPilula : nil
+        avisosNaTela > 0 || perguntas.textoDoAviso != nil || reuniao == .foco ? tituloDaPilula : nil
     }
 
     /// A música na pílula fechada; `nil` sem música tocando. Com título de aviso ou modo reunião, só as barrinhas.
@@ -273,10 +282,39 @@ final class ModeloDoApp {
             caracteresDoTitulo: tituloVisivelNaPilula?.count ?? 0, notch: larguraDoNotch)
     }
 
-    func pedirParaAbrir(aba: Aba? = nil) {
-        guard reuniao == nil else { return }
+    /// `perguntas` > 0: a chegada traz pergunta ou permissão, que passa pelo Foco (não pela reunião).
+    func pedirParaAbrir(aba: Aba? = nil, perguntas: Int = 0) {
+        if contagemDoFoco != nil {
+            if perguntas > 0 { contagemDoFoco?.perguntas += perguntas } else { contagemDoFoco?.avisos += 1 }
+        }
+        guard reuniao == nil || (reuniao == .foco && perguntas > 0) else { return }
         abaPedida = aba
         pedidosDeAbrir += 1
+    }
+
+    /// Tipos de pendência que pedem decisão do operador.
+    private static let decidem: [Pendencia.Tipo] = [.permissao, .pergunta, .pedidoNoApp]
+
+    /// Botão do Foco: liga pela duração dos ajustes ou encerra o que está correndo.
+    func alternarFoco() {
+        let agora = Date()
+        if detector.focoAte == nil {
+            detector.ligarFoco(minutos: ajustes.duracaoDoFoco, em: agora)
+            contagemDoFoco = ResumoDoFoco()
+            fimDoFoco = nil
+        } else {
+            _ = detector.encerrarFoco(antes: true, em: agora)
+            terminarFoco(em: agora)
+        }
+        reavaliarReuniao(em: agora)
+    }
+
+    func dispensarFimDoFoco() { fimDoFoco = nil }
+
+    private func terminarFoco(em agora: Date) {
+        fimDoFoco = contagemDoFoco ?? ResumoDoFoco()
+        contagemDoFoco = nil
+        humor.focoAcabou(em: agora)
     }
 
     /// Toque no botão da ilha: com o manual vigente desliga; senão liga por 1 h. Reavalia na hora.
@@ -291,6 +329,9 @@ final class ModeloDoApp {
     }
 
     private func reavaliarReuniao(em agora: Date) {
+        if detector.encerrarFoco(em: agora) { terminarFoco(em: agora) }
+        let minutos = detector.focoAte.map { Int(($0.timeIntervalSince(agora) / 60).rounded(.up)) }
+        if minutos != minutosDoFoco { minutosDoFoco = minutos }
         let nova = detector.avaliar(ultimosSinais, automatico: ajustes.reuniaoAutomatica && LeitorDeReuniao.disponivel, em: agora)
         if nova != reuniao { reuniao = nova }
     }
@@ -314,7 +355,7 @@ final class ModeloDoApp {
     /// Avisa o VoiceOver de pedido novo (permissão, pergunta, pedido no app): só o tipo, nunca o conteúdo.
     private func anunciarChegada(depoisDe antes: [Pendencia]) {
         let anteriores = Set(antes.map(\.id))
-        let decidem: [Pendencia.Tipo] = [.permissao, .pergunta, .pedidoNoApp]
+        let decidem = Self.decidem
         let novos = pendencias.filter { !anteriores.contains($0.id) }.map(\.tipo)
         let esperando = pendencias.filter { decidem.contains($0.tipo) }.count
         let agora = Date()
@@ -853,7 +894,7 @@ final class ModeloDoApp {
         // Esquece quem saiu: a mesma pergunta gravada de novo volta a abrir a ilha.
         cartoesConhecidos = Set(nova.map(\.id))
         if !novos.isEmpty {
-            pedirParaAbrir()
+            pedirParaAbrir(perguntas: novos.count)
             tocarAviso()
             if ajustes.avisarDonas {
                 notificador.mostrar(perguntas: nova.filter { novos.contains($0.id) && $0.origem == origemDoOrca })

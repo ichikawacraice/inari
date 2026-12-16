@@ -117,9 +117,10 @@ struct IlhaView: View {
         let selo = modelo.seloDePerguntas
         let musica = modelo.musicaNaPilula
         let uso = modelo.cargaNaBarra
-        if avisos > 0 || cota != nil || avisoDePerguntas != nil || selo != nil || musica != nil || uso != nil {
+        let titulo = modelo.tituloVisivelNaPilula
+        if avisos > 0 || cota != nil || avisoDePerguntas != nil || selo != nil || musica != nil || uso != nil || titulo != nil {
             DireitaDaPilula(
-                titulo: modelo.tituloVisivelNaPilula, avisos: avisos,
+                titulo: titulo, tituloApagado: modelo.reuniao == .foco, avisos: avisos,
                 perguntas: selo, musica: musica, cota: cota, uso: uso,
                 largura: modelo.larguraDaPilula, notch: modelo.larguraDoNotch,
                 gatilho: modelo.pedidosDeAbrir + modelo.pulsosDaReuniao, reduzirMovimento: reduzirMovimento,
@@ -208,10 +209,17 @@ struct IlhaView: View {
             iconeDaAba("calendar.badge.clock", .agenda, tr("Agendados", "Scheduled"), curto: tr("Agenda", "Schedule"))
             iconeDaAba("tshirt", .lojinha, tr("Lojinha", "Shop"), curto: tr("Lojinha", "Shop"))
             Spacer(minLength: 0)
-            Button { modelo.alternarReuniaoManual() } label: { icone("video.slash", ativo: modelo.reuniao != nil) }
+            let rotuloDoFoco = modelo.minutosDoFoco == nil
+                ? tr("Foco por \(modelo.ajustes.duracaoDoFoco) min", "Focus for \(modelo.ajustes.duracaoDoFoco) min")
+                : tr("Encerrar o foco", "End focus")
+            Button { modelo.alternarFoco() } label: { icone("timer", ativo: modelo.minutosDoFoco != nil) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(rotuloDoFoco)
+                .help(rotuloDoFoco)
+            Button { modelo.alternarReuniaoManual() } label: { icone("video.slash", ativo: modelo.reuniao != nil && modelo.reuniao != .foco) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
-                .help(modelo.reuniao?.texto ?? tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
+                .help(modelo.reuniao.flatMap { $0 == .foco ? nil : $0.texto } ?? tr("Modo reunião por 1 hora", "Meeting mode for 1 hour"))
             iconeDaAba("gearshape", .ajustes, tr("Ajustes", "Settings"), curto: tr("Ajustes", "Settings"))
             alfinete
             Button(action: aoAlternar) { icone("chevron.up", ativo: false) }
@@ -352,6 +360,9 @@ struct IlhaView: View {
     private var resumoDoPalco: ResumoDoPalco {
         switch estado.aba {
         case .precisaDeVoce:
+            if modelo.reuniao == .foco, let m = modelo.minutosDoFoco {
+                return ResumoDoPalco(numero: "\(m)", rotulo: tr("min de foco", "min of focus"))
+            }
             if modelo.reuniao != nil { return ResumoDoPalco(rotulo: tr("modo reunião", "meeting mode")) }
             let n = modelo.avisosNaTela
             return n > 0
@@ -433,20 +444,20 @@ struct IlhaView: View {
     @ViewBuilder private var blocos: some View {
         switch estado.aba {
         case .precisaDeVoce:
-            if let motivo = modelo.reuniao, !estado.revelarNaReuniao {
+            if let motivo = modelo.reuniao, motivo != .foco, !estado.revelarNaReuniao {
                 veu(motivo, avisos: modelo.avisosNaTela)
             } else {
                 avisos
             }
         case .perguntas:
-            if let motivo = modelo.reuniao, !estado.revelarNaReuniao {
+            if let motivo = modelo.reuniao, motivo != .foco, !estado.revelarNaReuniao {
                 veu(motivo, avisos: modelo.perguntas.abertas)
             } else {
                 PerguntasView(modelo: modelo.perguntas, modo: modo, aoPedirTeclado: { modelo.pedirTeclado() })
                     .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
             }
         case .sessoes:
-            if let motivo = modelo.reuniao, !estado.revelarNaReuniao {
+            if let motivo = modelo.reuniao, motivo != .foco, !estado.revelarNaReuniao {
                 veu(motivo, avisos: SessoesView.emAndamento(modelo.sessoes, modelo.orca))
             } else {
                 SessoesView(
@@ -530,6 +541,14 @@ struct IlhaView: View {
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         let daCaixa = modelo.cartoesDaCaixa
+        if let fim = modelo.fimDoFoco {
+            CartaoDoFimDoFocoView(
+                resumo: fim, modo: modo, mudouEm: modelo.ultimaMudancaNaLista,
+                aoVerPerguntas: modelo.perguntas.disponivel && modelo.perguntas.abertas > 0
+                    ? { modelo.dispensarFimDoFoco(); estado.aba = .perguntas } : nil,
+                aoDispensar: { modelo.dispensarFimDoFoco() })
+            .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        }
         let resumo = modelo.resumoDaManha
         if let resumo {
             CartaoDoResumoView(
@@ -538,7 +557,7 @@ struct IlhaView: View {
             )
             .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
-        if resumo == nil && sugestao == nil && !comRetomada && daAgenda.isEmpty && reunioes.isEmpty && rapidos.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
+        if resumo == nil && modelo.fimDoFoco == nil && sugestao == nil && !comRetomada && daAgenda.isEmpty && reunioes.isEmpty && rapidos.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
             Text(tr("Tudo seguindo", "All good")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
@@ -627,6 +646,8 @@ struct IlhaView: View {
 /// A faixa da direita da pílula fechada: título, selo do sino, selo de perguntas, CPU e memória e o anel de cota.
 struct DireitaDaPilula: View {
     let titulo: String?
+    /// Título em cinza (a contagem do Foco, discreta).
+    var tituloApagado = false
     let avisos: Int
     /// Perguntas abertas do kit (`seloDePerguntas`); `nil` esconde o selo.
     var perguntas: Int? = nil
@@ -656,8 +677,8 @@ struct DireitaDaPilula: View {
         HStack(spacing: 10) {
             if let titulo {
                 Text(titulo)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Paleta.texto)
+                    .font(.system(size: 12, weight: tituloApagado ? .regular : .semibold).monospacedDigit())
+                    .foregroundStyle(tituloApagado ? Paleta.secundario : Paleta.texto)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: notch > 0 ? .trailing : .leading)

@@ -65,13 +65,15 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
     public var resumoDaManha = true
     /// Antes desta hora (São Paulo) o resumo espera.
     public var horaDoResumo = 6
+    /// Minutos do Foco (um de `ResumoDoFoco.duracoes`).
+    public var duracaoDoFoco = 25
 
     public static let limitesDeTroca = 60...95
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, sessoesDoAppClaude, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto, reunioes, reuniaoNoEvento, calendariosIgnorados, resumoDaManha, horaDoResumo
+        case modo, tela, abrirSozinha, fecharSozinha, fixarAberta, som, mostrarCota, lembretes, sugerirTroca, limiteDeTroca, github, orca, sessoesDoAppClaude, atalho, reuniaoAutomatica, musica, pediuAcessibilidade, retomarPorCota, idioma, lembrarDeApoiar, ultimoLembreteDeApoio, usoNaBarra, raposinhaSolta, posicaoDaRaposinha, avisarDonas, guiaVisto, reunioes, reuniaoNoEvento, calendariosIgnorados, resumoDaManha, horaDoResumo, duracaoDoFoco
     }
 
     public init(from decoder: Decoder) throws {
@@ -109,6 +111,8 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         calendariosIgnorados = try c.decodeIfPresent([String].self, forKey: .calendariosIgnorados) ?? p.calendariosIgnorados
         resumoDaManha = try c.decodeIfPresent(Bool.self, forKey: .resumoDaManha) ?? p.resumoDaManha
         horaDoResumo = min(max(try c.decodeIfPresent(Int.self, forKey: .horaDoResumo) ?? p.horaDoResumo, 0), 23)
+        let foco = try c.decodeIfPresent(Int.self, forKey: .duracaoDoFoco) ?? p.duracaoDoFoco
+        duracaoDoFoco = ResumoDoFoco.duracoes.contains(foco) ? foco : p.duracaoDoFoco
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -144,5 +148,6 @@ public struct AjustesDoInari: Codable, Sendable, Equatable {
         try c.encode(calendariosIgnorados, forKey: .calendariosIgnorados)
         try c.encode(resumoDaManha, forKey: .resumoDaManha)
         try c.encode(horaDoResumo, forKey: .horaDoResumo)
+        try c.encode(duracaoDoFoco, forKey: .duracaoDoFoco)
     }
 }
