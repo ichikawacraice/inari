@@ -23,6 +23,12 @@ enum AcessoAoCalendario: Sendable {
     NSWorkspace.shared.open(url)
 }
 
+/// Ajustes do Sistema › Contas de Internet: a conta Google entra por lá e o Calendário do Mac a repassa.
+@MainActor func abrirContasDeInternet() {
+    guard let url = URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension") else { return }
+    NSWorkspace.shared.open(url)
+}
+
 /// Reuniões do Calendário do Mac (que já recebe as contas Google): cartão 10 e 1 min antes e o evento em curso,
 /// que liga o modo reunião. O acesso só é pedido quando o operador liga a função.
 @MainActor @Observable
