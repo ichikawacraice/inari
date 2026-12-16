@@ -401,7 +401,9 @@ final class ModeloDoApp {
         let retomada = retomada
         let servidor = ServidorDeSocket(
             caminho: Caminhos.socket,
-            aoReceber: { envelope in
+            aoReceber: { [weak self] envelope in
+                // Sessão de dentro do Orca com o Orca ligado: ele já mostra o cartão (não duplica).
+                if envelope.doOrca == true, await MainActor.run(body: { self?.ajustes.orca ?? false }) { return .semDecisao }
                 await MainActor.run { retomada.receber(envelope) }
                 return await coordenador.receber(envelope)
             },

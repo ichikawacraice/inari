@@ -123,6 +123,16 @@ let jsonPergunta = """
         #expect(e.sessaoDoApp == "local_x")
     }
 
+    @Test func hookDoOrcaMarcaOEnvelope() {
+        let evento = EventoDeHook(nome: "Stop", sessao: "s", pasta: "/x")
+        let terminal = envelopeDoHook(evento: evento, argumentos: ["inari-hook"], ambiente: ["ORCA_AGENT_HOOK_PORT": "51234"], id: UUID())
+        let chat = envelopeDoHook(evento: evento, argumentos: ["inari-hook", "codex"], ambiente: ["ORCA_STRUCTURED_SESSION": "1"], id: UUID())
+        let fora = envelopeDoHook(evento: evento, argumentos: ["inari-hook"], ambiente: ["ORCA_AGENT_HOOK_PORT": ""], id: UUID())
+        #expect(terminal.doOrca == true)
+        #expect(chat.doOrca == true)
+        #expect(fora.doOrca == nil)
+    }
+
     @Test func payloadDoCodexDecodifica() throws {
         let json = #"{"session_id":"01a242d3-0d65-7162-b1cc-b2421ff02c40","turn_id":"01a242d3-11f4","transcript_path":"/Users/x/.codex/sessions/2026/12/04/rollout-x.jsonl","cwd":"/tmp/proj","hook_event_name":"Stop","model":"gpt-6.2-sol","permission_mode":"bypassPermissions","stop_hook_active":false,"last_assistant_message":"Pronto."}"#
         let e = try JSONDecoder().decode(EventoDeHook.self, from: Data(json.utf8))

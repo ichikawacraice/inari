@@ -49,15 +49,16 @@ scripts/montar-app.sh         # builds and signs build/Inari.app
 ```
 
 1. Copy `build/Inari.app` to `/Applications` and open it. A black pill appears at the top of the screen, on the notch if your Mac has one.
-2. Click the pill → gear → **All settings** → **General** → **Install hooks**. Inari lists the events before writing to `~/.claude/settings.json` and shows the backup path afterwards.
-3. Start a new Claude Code session (hooks are read when a session starts). The next permission request shows up in the island.
+2. Click the pill → gear → **All settings** → **Connections**. It shows everything Inari reads (Orca, Claude Code, Codex, ichikawa-plugins, GitHub, Music, Calendar), whether each was found on this Mac, whether it is on and what it installs, and suggests turning on what it found.
+   - **Orca:** nothing to install. Questions and waits from Orca sessions become cards.
+   - **Claude Code or Codex outside Orca:** **Install hooks**. Inari lists the events before writing to `~/.claude/settings.json` (or `~/.codex/hooks.json`) and shows the backup path afterwards. Then start a new session (hooks are read when a session starts).
 
 That's it. Click the pill to open the island; Esc or a click outside closes it.
 
 The **Install hooks** button is disabled outside an `.app` (for example with `swift run`), because the hook path written to `settings.json` is the `inari-hook` inside the running app. If you move the app, install the hooks again.
 
 > [!TIP]
-> Inari works on its own. It goes further with **[ichikawa-plugins](https://github.com/ichikawacraice/ichikawa-plugins)**, a Claude Code kit of orchestrated sessions whose questions waiting for you show up in Inari's **Questions** tab.
+> Inari works on its own. It goes further with **[ichikawa-plugins](https://github.com/ichikawacraice/ichikawa-plugins)**, a Claude Code kit of orchestrated sessions whose questions waiting for you show up in Inari's **Questions** tab. Without it, that tab is hidden and nothing else changes.
 
 ## What it does
 
@@ -76,7 +77,7 @@ The **Install hooks** button is disabled outside an `.app` (for example with `sw
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/digitando.gif" alt="The fox typing on a little keyboard" width="110"></td>
-    <td><b>Claude Code and Codex.</b> It takes hooks from Claude Code and from the Codex CLI. In <b>Orca</b> it needs no hooks at all: a session that ends its turn with a question, or stops on a request in Orca, becomes a card you can answer from the island (<b>Settings</b> → <b>General</b> → <b>Questions from Orca sessions</b>). The <b>Sessions</b> tab lists your Orca sessions by project; <b>Show only Orca</b> hides the Claude app sessions and open kit items. The <b>Schedule</b> tab sends a request to a session at a set time or when the quota renews: to an Orca chat, a new Orca session in a workspace, or the Claude app.</td>
+    <td><b>Claude Code and Codex.</b> It takes hooks from Claude Code and from the Codex CLI. In <b>Orca</b> it needs no hooks at all: a session that ends its turn with a question, or stops on a request in Orca, becomes a card you can answer from the island (<b>Settings</b> → <b>Connections</b> → <b>Orca</b>). A hook fired inside an Orca terminal or chat (Orca sets <code>ORCA_AGENT_HOOK_PORT</code> or <code>ORCA_STRUCTURED_SESSION=1</code>) is ignored while Orca is on, so the same session never shows two cards. The <b>Sessions</b> tab lists your Orca sessions by project; <b>Show only Orca</b> hides the Claude app sessions and open kit items. The <b>Schedule</b> tab sends a request to a session at a set time or when the quota renews: to an Orca chat, a new Orca session in a workspace, or the Claude app.</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/bebendo-agua.gif" alt="The fox drinking water and stretching" width="110"></td>
@@ -151,7 +152,7 @@ macOS ties the Accessibility permission to the app's signature. With ad hoc sign
 <summary><b>Uninstall</b></summary>
 
 
-1. In **All settings** → **General**, click **Remove hooks**. It removes only Inari's entries and makes a backup first.
+1. In **All settings** → **Connections**, click **Remove hooks** (Claude Code and Codex). It removes only Inari's entries and makes a backup first.
 2. If it was on, turn off **Open at login**.
 3. Quit Inari and delete `/Applications/Inari.app` and, if you like, `~/Library/Application Support/Inari/`.
 
@@ -193,9 +194,9 @@ The `~/.claude/settings.json.bak-inari-*` backups stay; delete them whenever you
 <summary><b>Settings</b></summary>
 
 
-A separate window (gear on the island → **All settings**) with a sidebar: **General** (language, open at login, sound, hooks, quit), **Island**, **Reminders**, **Accounts** and **GitHub**.
+A separate window (gear on the island → **All settings**) with a sidebar: **General** (language, open at login, sound, shortcut, quit), **Connections** (Orca, Claude Code and Codex hooks, ichikawa-plugins, GitHub, Music, Calendar), **Island**, **Reminders**, **Meetings** and **Accounts**.
 
-To add a section: create `Sources/Inari/Configuracoes/Secao<Name>.swift` with an `extension SecaoDeConfiguracao { static let … }` and add it to the list in `Configuracoes/Catalogo.swift`. `ordem` (order) sets the position (Geral 10, Ilha 20, Lembretes 30, Contas 40, GitHub 45).
+To add a section: create `Sources/Inari/Configuracoes/Secao<Name>.swift` with an `extension SecaoDeConfiguracao { static let … }` and add it to the list in `Configuracoes/Catalogo.swift`. `ordem` (order) sets the position (Geral 10, Conexões 15, Ilha 20, Lembretes 30, Reuniões 35, Contas 40).
 
 </details>
 
