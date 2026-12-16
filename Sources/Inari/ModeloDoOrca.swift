@@ -27,6 +27,8 @@ final class ModeloDoOrca {
     /// Última mensagem inteira por id de cartão; `nil` guardado = já tentou ler e não veio.
     @ObservationIgnored private var leituras: [String: LeituraDoAgente?] = [:]
     @ObservationIgnored private var worktrees: [String: String] = [:]
+    /// Como a resposta de cada cartão cita a pergunta (`Q3 · título`).
+    @ObservationIgnored private var trechos: [String: TrechoDaPergunta] = [:]
     /// Sessão do Orca de cada cartão, para responder.
     @ObservationIgnored private var sessoes: [String: String] = [:]
     @ObservationIgnored private var dispensados = Set(UserDefaults.standard.stringArray(forKey: ModeloDoOrca.chave) ?? [])
@@ -54,7 +56,10 @@ final class ModeloDoOrca {
         if cartao.resposta == .aviso {
             await abrir(worktree: worktrees[cartao.id])
         } else {
-            guard let orca = localizarOrca(), await ClienteDoOrca(executavel: orca).enviar(texto, para: sessao)
+            let completo = trechos[cartao.id].map {
+                respostaComReferencia(texto, trecho: $0, seguiu: texto == respostaDaRecomendacao(cartao))
+            } ?? texto
+            guard let orca = localizarOrca(), await ClienteDoOrca(executavel: orca).enviar(completo, para: sessao)
             else { return false }
         }
         dispensar(cartao)
@@ -111,6 +116,7 @@ final class ModeloDoOrca {
         var novos: [CartaoDaCaixa] = []
         var sessoes: [String: String] = [:]
         var worktrees: [String: String] = [:]
+        var trechos: [String: TrechoDaPergunta] = [:]
         for bruto in lista {
             var a = bruto
             let candidato = (a.state == "done" || a.esperaNoOrca) && agora.timeIntervalSince(a.atualizadoEm) < janelaDoOrca
@@ -124,11 +130,12 @@ final class ModeloDoOrca {
                 }
                 // O `list` segue dizendo `blocked` de terminal já fechado; o transcript diz `done`.
                 if a.esperaNoOrca, leitura?.estado == "done" { a = a.comEstado("done") }
-                if !dispensados.contains(a.idDoCartao),
-                    let cartao = cartaoDoOrca(a, mensagem: leitura?.mensagem, agora: agora) {
-                    novos.append(cartao)
-                    sessoes[cartao.id] = a.orcaSessionId
-                    worktrees[cartao.id] = a.worktreeId
+                for p in perguntasDoOrca(a, mensagem: leitura?.mensagem, agora: agora)
+                where !dispensados.contains(p.cartao.id) {
+                    novos.append(p.cartao)
+                    sessoes[p.cartao.id] = a.orcaSessionId
+                    worktrees[p.cartao.id] = a.worktreeId
+                    trechos[p.cartao.id] = p.trecho
                 }
             }
             agentes.append(a)
@@ -139,13 +146,17 @@ final class ModeloDoOrca {
         // Esquece o que saiu da lista: o id leva o turno, então não volta.
         let vivos = Set(lista.map(\.idDoCartao))
         leituras = leituras.filter { vivos.contains($0.key) }
-        let podados = dispensados.intersection(vivos)
+        // `…-q2` é a segunda pergunta do mesmo turno: vive enquanto o turno vive.
+        let podados = dispensados.filter { d in
+            vivos.contains(d) || d.range(of: "-q", options: .backwards).map { vivos.contains(String(d[..<$0.lowerBound])) } == true
+        }
         if podados != dispensados {
             dispensados = podados
             UserDefaults.standard.set(dispensados.sorted(), forKey: Self.chave)
         }
         self.sessoes = sessoes
         self.worktrees = worktrees
+        self.trechos = trechos
         // Dispensado enquanto as leituras rodavam não volta.
         novos.removeAll { dispensados.contains($0.id) }
         novos.sort { ($0.criadoEm ?? .distantPast) > ($1.criadoEm ?? .distantPast) }

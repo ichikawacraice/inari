@@ -138,4 +138,33 @@ import Testing
         }
         #expect(agenda.pedidos.count == 2)
     }
+
+    @Test func cadaPerguntaMarcadaViraUmCartãoComARecomendaçãoDela() {
+        let msg = """
+        Fiz a parte 1.
+
+        ---
+
+        > **❓ Q2 · migrar o banco agora?**
+        > - **O caso:** a tabela cresce.
+        > - **Recomendo:** migrar hoje — porque é pequena.
+
+        > **❓ Q3 · apagar o branch velho?**
+        > - **Recomendo:** apagar — porque já entrou.
+        """
+        let ps = perguntasDoOrca(agente(), mensagem: msg, agora: agora)
+        #expect(ps.map(\.trecho?.referencia) == ["Q2 · migrar o banco agora?", "Q3 · apagar o branch velho?"])
+        #expect(ps.map(\.cartao.recomendacao) == ["migrar hoje — porque é pequena.", "apagar — porque já entrou."])
+        #expect(ps[1].cartao.id == ps[0].cartao.id + "-q1")
+        #expect(!ps[1].cartao.corpo.contains("Q2"))
+    }
+
+    @Test func respostaCitaAPerguntaEARecomendaçãoSeguida() throws {
+        let pt = TrechoDaPergunta(titulo: "Q3 · apagar?", corpo: "Q3 · apagar?", recomendacao: "apagar")
+        #expect(respostaComReferencia("Yes, go with the recommendation.", trecho: pt, seguiu: true)
+            == "Q3 · apagar?: sigo a sua recomendação — apagar")
+        #expect(respostaComReferencia("não, espera", trecho: pt, seguiu: false) == "Q3 · apagar?: não, espera")
+        let en = try #require(trechoDaPergunta("Delete the branch?\n\nRecommend: yes"))
+        #expect(respostaComReferencia("ok", trecho: en, seguiu: true) == "Delete the branch?: go with your recommendation — yes")
+    }
 }
