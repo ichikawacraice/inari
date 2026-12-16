@@ -213,4 +213,20 @@ private func configAtiva(_ uuid: String) -> String {
         #expect(estado["desconhecido"] == .booleano(true))
         #expect(estado["contas"]?["aaaaaaaa-1111"]?["extra"] == .numero("7"))
     }
+
+    @Test func removerTiraDaListaGuardaOLoginERecusaAEmUsoEATroca() throws {
+        let (loja, base) = try loja(ativa: "aaaaaaaa-1111", estado: Self.estadoDoNome)
+        defer { try? FileManager.default.removeItem(at: base) }
+        try escrever("{}", em: loja.perfil("bbbbbbbb-2222").appendingPathComponent("config.json"))
+        #expect(throws: ErroDeNome.emUso) { try loja.remover("aaaaaaaa-1111") }
+        #expect(throws: ErroDeNome.contaDesconhecida) { try loja.remover("zzzzzzzz-9999") }
+        try escrever("4242", em: loja.raiz.appendingPathComponent("troca.lock"))
+        #expect(throws: ErroDeNome.ocupado) { try loja.remover("bbbbbbbb-2222", vivo: { $0 == 4242 }) }
+        try loja.remover("bbbbbbbb-2222", agora: Date(timeIntervalSince1970: 1_800_000_000), vivo: { _ in false })
+        #expect(try loja.contas().map(\.id) == ["aaaaaaaa-1111", "dddddddd-4444"])
+        #expect(try estadoLido(loja)["desconhecido"] == .booleano(true))
+        let fm = FileManager.default
+        #expect(!fm.fileExists(atPath: loja.perfil("bbbbbbbb-2222").path))
+        #expect(fm.fileExists(atPath: loja.raiz.appending(path: "removidas/bbbbbbbb-2222-1800000000/config.json").path))
+    }
 }
