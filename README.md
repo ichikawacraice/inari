@@ -68,7 +68,7 @@ The **Install hooks** button is disabled outside an `.app` (for example with `sw
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/cota.gif" alt="The fox sad as the quota runs out, then happy when it renews" width="110"></td>
-    <td><b>Accounts and quota.</b> The 5-hour and weekly usage of the account in use, account switching, and resuming Claude app sessions that stopped on quota once it comes back.</td>
+    <td><b>Accounts and quota.</b> The 5-hour and weekly usage of the account in use, account switching, and resuming Claude app sessions that stopped on quota once it comes back. Orca chats are resumed by Orca itself (its <b>Continue chats automatically when a usage limit resets</b> setting), so Inari does not send them a second "continue".</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/imagens/readme/comemorando.gif" alt="The fox celebrating with confetti and a trophy" width="110"></td>
