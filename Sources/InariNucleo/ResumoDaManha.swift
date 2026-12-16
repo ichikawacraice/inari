@@ -74,3 +74,32 @@ public func montarResumoDaManha(
         entregas: entregas.map { "\($0.rotulo) \($0.titulo)" },
         cota: cota.map { (cincoHoras: $0.0, semana: $0.1) })
 }
+
+// Títulos dos blocos com o número já no singular ou no plural.
+
+/// `1 reunião hoje` / `3 reuniões hoje`.
+public func tituloDasReunioesDoResumo(_ n: Int) -> String {
+    n == 1 ? tr("1 reunião hoje", "1 meeting today") : tr("\(n) reuniões hoje", "\(n) meetings today")
+}
+
+/// `1 PR esperando você` / `2 PRs esperando você`.
+public func tituloDosPRsDoResumo(_ n: Int) -> String {
+    n == 1 ? tr("1 PR esperando você", "1 PR waiting on you") : tr("\(n) PRs esperando você", "\(n) PRs waiting on you")
+}
+
+/// `1 entrega desde ontem` / `2 entregas desde ontem`.
+public func tituloDasEntregasDoResumo(_ n: Int) -> String {
+    n == 1 ? tr("1 entrega desde ontem", "1 delivery since yesterday")
+        : tr("\(n) entregas desde ontem", "\(n) deliveries since yesterday")
+}
+
+/// `1 sessão terminou · 2 perguntas abertas`.
+public func linhaDoOrcaNoResumo(terminadas: Int, perguntas: Int) -> String {
+    let sessoes = terminadas == 1
+        ? tr("1 sessão terminou", "1 session finished")
+        : tr("\(terminadas) sessões terminaram", "\(terminadas) sessions finished")
+    let abertas = perguntas == 1
+        ? tr("1 pergunta aberta", "1 open question")
+        : tr("\(perguntas) perguntas abertas", "\(perguntas) open questions")
+    return "\(sessoes) · \(abertas)"
+}
