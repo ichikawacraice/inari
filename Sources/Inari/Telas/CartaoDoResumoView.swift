@@ -24,26 +24,24 @@ struct CartaoDoResumoView: View {
                     .font(.system(size: 12)).foregroundStyle(Paleta.secundario)
             }
             if !resumo.reunioes.isEmpty {
-                bloco(tr("Reuniões de hoje", "Today's meetings"), .calendario) {
+                bloco(tituloDasReunioesDoResumo(resumo.reunioes.count), .calendario) {
                     ForEach(Array(resumo.reunioes.enumerated()), id: \.offset) { _, r in
                         linha("\(r.hora)  \(r.titulo.isEmpty ? tr("(sem título)", "(no title)") : r.titulo)")
                     }
                 }
             }
             if !resumo.prs.isEmpty {
-                bloco(tr("PRs esperando você (\(resumo.prs.count))", "PRs waiting on you (\(resumo.prs.count))"), .github) {
+                bloco(tituloDosPRsDoResumo(resumo.prs.count), .github) {
                     ForEach(Array(resumo.prs.prefix(3).enumerated()), id: \.offset) { _, t in linha(t) }
                 }
             }
             if let orca = resumo.orca {
                 bloco(tr("Orca", "Orca"), .sessoes) {
-                    linha(tr(
-                        "\(orca.terminadas) sessões terminaram · \(orca.perguntas) perguntas abertas",
-                        "\(orca.terminadas) sessions finished · \(orca.perguntas) open questions"))
+                    linha(linhaDoOrcaNoResumo(terminadas: orca.terminadas, perguntas: orca.perguntas))
                 }
             }
             if !resumo.entregas.isEmpty {
-                bloco(tr("Entregas desde ontem (\(resumo.entregas.count))", "Delivered since yesterday (\(resumo.entregas.count))"), .entregas) {
+                bloco(tituloDasEntregasDoResumo(resumo.entregas.count), .entregas) {
                     ForEach(Array(resumo.entregas.prefix(3).enumerated()), id: \.offset) { _, t in linha(t) }
                 }
             }

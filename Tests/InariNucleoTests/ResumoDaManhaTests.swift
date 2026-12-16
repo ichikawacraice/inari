@@ -63,4 +63,18 @@ import Testing
         // 01:00 UTC de 16/12 ainda é 15/12 em São Paulo.
         #expect(diaDoResumo(ISO8601DateFormatter().date(from: "2026-12-16T01:00:00Z")!) == "2026-12-15")
     }
+
+    @Test func singularEPluralNosDoisIdiomas() {
+        IdiomaDoApp.$forcado.withValue(.portugues) {
+            #expect(tituloDasReunioesDoResumo(1) == "1 reunião hoje")
+            #expect(tituloDosPRsDoResumo(2) == "2 PRs esperando você")
+            #expect(tituloDasEntregasDoResumo(1) == "1 entrega desde ontem")
+            #expect(linhaDoOrcaNoResumo(terminadas: 1, perguntas: 0) == "1 sessão terminou · 0 perguntas abertas")
+        }
+        IdiomaDoApp.$forcado.withValue(.ingles) {
+            #expect(tituloDosPRsDoResumo(1) == "1 PR waiting on you")
+            #expect(tituloDasEntregasDoResumo(3) == "3 deliveries since yesterday")
+            #expect(linhaDoOrcaNoResumo(terminadas: 2, perguntas: 1) == "2 sessions finished · 1 open question")
+        }
+    }
 }
