@@ -500,6 +500,7 @@ struct IlhaView: View {
         let daAgenda = modelo.agenda.avisos
         let reunioes = modelo.reunioes.avisos
         let antes = (sugestao == nil ? 0 : 1) + (comRetomada ? 1 : 0) + daAgenda.count + reunioes.count
+        let rapidos = modelo.agenda.lembretes.filter(\.naTela)
         let lembretes = modelo.lembretes
         let itens = modelo.caixa.itens
         if let erro = modelo.erroDaCaixa {
@@ -511,7 +512,7 @@ struct IlhaView: View {
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         let daCaixa = modelo.cartoesDaCaixa
-        if sugestao == nil && !comRetomada && daAgenda.isEmpty && reunioes.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
+        if sugestao == nil && !comRetomada && daAgenda.isEmpty && reunioes.isEmpty && rapidos.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
             Text(tr("Tudo seguindo", "All good")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
@@ -549,10 +550,19 @@ struct IlhaView: View {
         }
         ForEach(Array(lembretes.enumerated()), id: \.element) { i, tipo in
             CartaoDeLembreteView(
-                tipo: tipo, minutos: modelo.ajustes.lembretes.minutos(tipo), modo: modo,
+                titulo: tipo.titulo, resumo: tipo.resumo(minutos: modelo.ajustes.lembretes.minutos(tipo)),
+                confirmar: tipo.confirmar, modo: modo,
                 mudouEm: modelo.ultimaMudancaNaLista, aoConfirmar: { modelo.confirmarLembrete(tipo) }, aoAdiar: { modelo.adiarLembrete(tipo) }
             )
             .entrada(2 + antes + i, aberta: aberta, reduzir: reduzirMovimento)
+        }
+        ForEach(Array(rapidos.enumerated()), id: \.element.id) { i, l in
+            CartaoDeLembreteView(
+                titulo: l.texto, resumo: textoDaHoraDoPedido(.hora(l.hora)),
+                confirmar: tr("Feito", "Done"), modo: modo, mudouEm: modelo.ultimaMudancaNaLista,
+                aoConfirmar: { modelo.agenda.concluirLembrete(l.id) }, aoAdiar: { modelo.agenda.adiarLembrete(l.id) }
+            )
+            .entrada(2 + antes + lembretes.count + i, aberta: aberta, reduzir: reduzirMovimento)
         }
         ForEach(Array(daCaixa.enumerated()), id: \.element.id) { i, c in
             CartaoDaCaixaView(

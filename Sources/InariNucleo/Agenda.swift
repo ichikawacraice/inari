@@ -121,13 +121,46 @@ public struct Agenda: Sendable, Equatable {
     public private(set) var avisos: [AvisoDaAgenda]
     /// Pedidos que saíram da lista e ainda não tiveram resultado: se o Inari fechar no meio, não se sabe se saíram.
     public private(set) var emEnvio: [PedidoAgendado]
+    /// Lembretes rápidos, ordenados pela hora; os vencidos ficam com `naTela` até "Feito".
+    public private(set) var lembretes: [LembreteRapido]
 
     public init(
-        pedidos: [PedidoAgendado] = [], avisos: [AvisoDaAgenda] = [], emEnvio: [PedidoAgendado] = []
+        pedidos: [PedidoAgendado] = [], avisos: [AvisoDaAgenda] = [], emEnvio: [PedidoAgendado] = [],
+        lembretes: [LembreteRapido] = []
     ) {
         self.pedidos = pedidos.sorted { $0.quando.alvo < $1.quando.alvo }
         self.avisos = avisos
         self.emEnvio = emEnvio
+        self.lembretes = lembretes.sorted { $0.hora < $1.hora }
+    }
+
+    // MARK: - Lembretes rápidos
+
+    public mutating func lembrar(_ l: LembreteRapido) {
+        lembretes.append(l)
+        lembretes.sort { $0.hora < $1.hora }
+    }
+
+    /// Marca "na tela" e devolve os que venceram agora, cada um uma vez. Atrasado (Mac dormindo) também vale.
+    public mutating func lembretesVencidos(agora: Date) -> [LembreteRapido] {
+        var novos: [LembreteRapido] = []
+        for i in lembretes.indices where !lembretes[i].naTela && lembretes[i].hora <= agora {
+            lembretes[i].naTela = true
+            novos.append(lembretes[i])
+        }
+        return novos
+    }
+
+    /// "Feito" ou cancelar: sai da lista.
+    public mutating func concluirLembrete(_ id: UUID) {
+        lembretes.removeAll { $0.id == id }
+    }
+
+    public mutating func adiarLembrete(_ id: UUID, agora: Date) {
+        guard let i = lembretes.firstIndex(where: { $0.id == id }) else { return }
+        lembretes[i].hora = agora.addingTimeInterval(AgendaDeLembretes.adiamento)
+        lembretes[i].naTela = false
+        lembretes.sort { $0.hora < $1.hora }
     }
 
     private mutating func inserir(_ p: PedidoAgendado) {
@@ -222,7 +255,7 @@ public struct Agenda: Sendable, Equatable {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .iso8601
         return (try? d.decode(Formato.self, from: dados)).map {
-            Agenda(pedidos: $0.pedidos, avisos: $0.avisos ?? [], emEnvio: $0.emEnvio ?? [])
+            Agenda(pedidos: $0.pedidos, avisos: $0.avisos ?? [], emEnvio: $0.emEnvio ?? [], lembretes: $0.lembretes ?? [])
         }
     }
 
@@ -230,13 +263,14 @@ public struct Agenda: Sendable, Equatable {
         let e = JSONEncoder()
         e.dateEncodingStrategy = .iso8601
         e.outputFormatting = [.sortedKeys]
-        return (try? e.encode(Formato(pedidos: pedidos, avisos: avisos, emEnvio: emEnvio))) ?? Data("{\"pedidos\":[]}".utf8)
+        return (try? e.encode(Formato(pedidos: pedidos, avisos: avisos, emEnvio: emEnvio, lembretes: lembretes))) ?? Data("{\"pedidos\":[]}".utf8)
     }
 
     private struct Formato: Codable {
         var pedidos: [PedidoAgendado]
         var avisos: [AvisoDaAgenda]?
         var emEnvio: [PedidoAgendado]?
+        var lembretes: [LembreteRapido]?
     }
 }
 

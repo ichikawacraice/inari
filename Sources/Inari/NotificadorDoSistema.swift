@@ -68,6 +68,27 @@ final class NotificadorDoSistema: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// Lembretes rápidos que venceram; só sai se o operador já permitiu (não pede permissão por isso).
+    func mostrar(lembretes: [LembreteRapido]) {
+        guard !lembretes.isEmpty, let centro else { return }
+        let (categoria, chave, titulo) = (Self.categoria, Self.chaveDoDestino, tr("Lembrete", "Reminder"))
+        // `@Sendable`: as conclusões chegam fora da main (ver INA-F94 acima).
+        centro.getNotificationSettings { @Sendable ajustes in
+            guard ajustes.authorizationStatus == .authorized else { return }
+            for l in lembretes {
+                let conteudo = UNMutableNotificationContent()
+                conteudo.title = titulo
+                conteudo.body = l.texto
+                conteudo.sound = .default
+                conteudo.categoryIdentifier = categoria
+                conteudo.userInfo = [chave: DestinoDoAviso.caixa.rawValue]
+                UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: l.id.uuidString, content: conteudo, trigger: nil)) { @Sendable erro in
+                    if let erro { NSLog("Inari: notificação recusada pelo macOS: \(erro.localizedDescription)") }
+                }
+            }
+        }
+    }
+
     // MARK: UNUserNotificationCenterDelegate
 
     /// Com o Inari em primeiro plano o macOS esconde a notificação por padrão: aqui ela aparece igual.

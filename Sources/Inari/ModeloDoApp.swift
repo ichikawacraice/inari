@@ -170,6 +170,7 @@ final class ModeloDoApp {
     var avisosNaTela: Int {
         pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) + cartoesDaCaixaAbertos
             + github.avisos.count + (temCartaoDeRetomada ? 1 : 0) + agenda.avisos.count + reunioes.avisos.count
+            + agenda.lembretes.filter(\.naTela).count
     }
 
     /// Há contagem ou resultado de retomada na tela.
@@ -371,6 +372,13 @@ final class ModeloDoApp {
         retomada.ligado = { [weak self] in self?.ajustes.retomarPorCota ?? false }
         retomada.aoAbrirContagem = { [weak self] in self?.pedirParaAbrir() }
         agenda.aoAvisar = { [weak self] in self?.pedirParaAbrir() }
+        agenda.aoLembrar = { [weak self] lembrados in
+            guard let self else { return }
+            self.pedirParaAbrir()
+            self.tocarAviso()
+            // A ilha não vai abrir sozinha (reunião ou "abrir sozinha" desligado): o macOS avisa, se já permitido.
+            if self.reuniao != nil || !self.ajustes.abrirSozinha { self.notificador.mostrar(lembretes: lembrados) }
+        }
         contas.aoAtualizar = { [weak self] in
             guard let self else { return }
             self.atualizarTristeza()
