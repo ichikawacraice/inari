@@ -167,4 +167,19 @@ import Testing
         let en = try #require(trechoDaPergunta("Delete the branch?\n\nRecommend: yes"))
         #expect(respostaComReferencia("ok", trecho: en, seguiu: true) == "Delete the branch?: go with your recommendation — yes")
     }
+
+    @Test func marcaNoMeioDoTextoNãoÉPergunta() {
+        let msg = """
+        - [#116](x): resposta que cita a pergunta e um cartão por ❓.
+        - Não testei: o cartão por ❓ numa pergunta real.
+
+        ---
+
+        > **❓ Q2 · Por onde seguir agora**
+        > - **Recomendo:** Conexões — porque fecha o pedido.
+        """
+        let ps = perguntasDaMensagem(msg)
+        #expect(ps.map(\.titulo) == ["Q2 · Por onde seguir agora"])
+        #expect(perguntasDaMensagem("Feito: um cartão por ❓.\n\nTudo certo.").isEmpty)
+    }
 }

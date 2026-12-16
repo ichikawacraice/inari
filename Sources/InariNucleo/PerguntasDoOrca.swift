@@ -107,7 +107,7 @@ public struct TrechoDaPergunta: Sendable, Equatable {
 /// Cada pergunta marcada com ❓ vira um trecho, com a própria recomendação; sem marca, o trecho único (ou nenhum).
 public func perguntasDaMensagem(_ mensagem: String) -> [TrechoDaPergunta] {
     let linhas = mensagem.components(separatedBy: "\n")
-    let inicios = linhas.indices.filter { linhas[$0].contains("❓") }
+    let inicios = linhas.indices.filter { marcaPergunta(linhas[$0]) }
     guard inicios.count > 1 else { return trechoDaPergunta(mensagem).map { [$0] } ?? [] }
     return inicios.enumerated().compactMap { k, inicio in
         let fim = k + 1 < inicios.count ? inicios[k + 1] : linhas.endIndex
@@ -131,11 +131,11 @@ public func trechoDaPergunta(_ mensagem: String) -> TrechoDaPergunta? {
     let linhas = mensagem.components(separatedBy: "\n")
     let corpo: String
     var titulos: [String] = []
-    if let inicio = linhas.firstIndex(where: { $0.contains("❓") }) {
+    if let inicio = linhas.firstIndex(where: marcaPergunta) {
         let trecho = linhas[inicio...]
         corpo = trecho.map { limparMarkdown($0).replacingOccurrences(of: "❓", with: "").trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }.joined(separator: "\n")
-        titulos = trecho.filter { $0.contains("❓") }.map { linha in
+        titulos = trecho.filter(marcaPergunta).map { linha in
             limparMarkdown(linha).replacingOccurrences(of: "❓", with: "").trimmingCharacters(in: .whitespaces)
         }
     } else {
@@ -158,6 +158,11 @@ public func trechoDaPergunta(_ mensagem: String) -> TrechoDaPergunta? {
 }
 
 private let limiteDoCorpo = 900
+
+/// A linha abre uma pergunta só com o ❓ no começo (depois de `>`, `**`, `#`, `-`): citado no meio do texto, não conta.
+private func marcaPergunta(_ linha: String) -> Bool {
+    limparMarkdown(linha).drop { "*#-• ".contains($0) }.hasPrefix("❓")
+}
 
 private func terminaEmPergunta(_ paragrafo: String) -> Bool {
     let semFecho = paragrafo.trimmingCharacters(in: CharacterSet(charactersIn: "*_)\"' \n"))
