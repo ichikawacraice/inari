@@ -123,6 +123,15 @@ final class ModeloDoApp {
     /// Reuniões do Calendário do Mac: cartões antes e o modo reunião durante o evento.
     let reunioes = ModeloDasReunioes()
 
+    /// Dia (São Paulo) do cartão "Bom dia" na tela; `nil` sem cartão. Sai com Dispensar ou quando vira o dia.
+    private(set) var diaDoResumoNaTela: String?
+    /// Última vez que o "Bom dia" entrou ou saiu: entra na trava de clique.
+    private(set) var resumoMudouEm = Date.distantPast
+    /// As reuniões lidas quando o resumo entrou (`nil` com Reuniões desligado): evita ler o Calendário a cada desenho.
+    @ObservationIgnored private var reunioesDoResumo: [EventoDoCalendario]?
+    @ObservationIgnored private var despertouParaOResumo: NSObjectProtocol?
+    private static let chaveDoResumo = "inari.resumo.dia"
+
     /// Pedidos agendados para uma sessão (INA-F57).
     let agenda = ModeloDaAgenda(enviador: EnviadorDoClaude(), criador: CriadorDeSessaoDoClaude(), arquivo: Caminhos.agenda)
 
@@ -162,7 +171,7 @@ final class ModeloDoApp {
     /// Quantos avisos a pílula conta: pendências mais lembretes.
     /// Quando algo sob o cursor mudou pela última vez (pendências ou lembretes), para a trava de 500 ms.
     var ultimaMudancaNaLista: Date? {
-        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm, retomada.mudouEm, agenda.mudouEm, reunioes.mudouEm)
+        max(caixa.ultimaMudanca ?? .distantPast, lembretesMudaramEm, sugestaoMudouEm, caixaDeArquivosMudouEm, github.mudouEm, perguntas.mudouEm, retomada.mudouEm, agenda.mudouEm, reunioes.mudouEm, resumoMudouEm)
     }
     /// Última vez que o cartão da troca sugerida entrou ou saiu: entra na trava de clique.
     private(set) var sugestaoMudouEm = Date.distantPast
@@ -171,6 +180,39 @@ final class ModeloDoApp {
         pendencias.count + lembretes.count + (contas.sugestao == nil ? 0 : 1) + cartoesDaCaixaAbertos
             + github.avisos.count + (temCartaoDeRetomada ? 1 : 0) + agenda.avisos.count + reunioes.avisos.count
             + agenda.lembretes.filter(\.naTela).count
+            + (resumoNaTela ? 1 : 0)
+    }
+
+    private var resumoNaTela: Bool { diaDoResumoNaTela.map { $0 == diaDoResumo(Date()) } ?? false }
+
+    /// O "Bom dia" montado agora sobre o que os modelos já leram (os blocos se enchem conforme as leituras chegam).
+    var resumoDaManha: ResumoDaManha? {
+        guard resumoNaTela else { return nil }
+        return montarResumoDaManha(
+            agora: Date(), reunioes: reunioesDoResumo, github: ajustes.github ? github.avisos : nil,
+            agentesDoOrca: ajustes.orca ? orca.agentes : nil, perguntasDoOrca: orca.cartoes.count,
+            entregues: sessoes.disponivel ? sessoes.painel.entregues : nil,
+            conta: contas.linhas.first { $0.ativa && $0.produto == .claude })
+    }
+
+    /// Primeira abertura do dia depois da hora mínima: põe o "Bom dia" na tela e grava o dia.
+    private func mostrarResumoSeForODia() {
+        let agora = Date()
+        guard deveMostrarResumo(
+            agora: agora, ultimoDia: UserDefaults.standard.string(forKey: Self.chaveDoResumo),
+            horaMinima: ajustes.horaDoResumo, ligado: ajustes.resumoDaManha)
+        else { return }
+        let dia = diaDoResumo(agora)
+        UserDefaults.standard.set(dia, forKey: Self.chaveDoResumo)
+        reunioesDoResumo = ajustes.reunioes ? reunioes.eventos(do: agora) : nil
+        diaDoResumoNaTela = dia
+        resumoMudouEm = agora
+    }
+
+    func dispensarResumo() {
+        diaDoResumoNaTela = nil
+        reunioesDoResumo = nil
+        resumoMudouEm = Date()
     }
 
     /// Há contagem ou resultado de retomada na tela.
@@ -405,6 +447,18 @@ final class ModeloDoApp {
             self.tocarAviso()
         }
         if ajustes.reunioes { ligarReunioes() }
+        // O Mac acordou depois da hora mínima: abre a ilha, que mostra o "Bom dia" (`ilhaAbriu`).
+        despertouParaOResumo = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, deveMostrarResumo(
+                    agora: Date(), ultimoDia: UserDefaults.standard.string(forKey: Self.chaveDoResumo),
+                    horaMinima: self.ajustes.horaDoResumo, ligado: self.ajustes.resumoDaManha)
+                else { return }
+                self.pedirParaAbrir(aba: .precisaDeVoce)
+            }
+        }
         let coordenador = coordenador
         let retomada = retomada
         let servidor = ServidorDeSocket(
@@ -614,6 +668,7 @@ final class ModeloDoApp {
 
     func parar() {
         gravarLookSeMudou()
+        if let despertouParaOResumo { NSWorkspace.shared.notificationCenter.removeObserver(despertouParaOResumo) }
         github.parar()
         orca.parar()
         retomada.parar()
@@ -887,6 +942,7 @@ final class ModeloDoApp {
 
     /// A ilha acabou de abrir: com aviso na tela a raposinha lê a notinha.
     func ilhaAbriu() {
+        mostrarResumoSeForODia()
         humor.ilhaAbriu(comAvisos: avisosNaTela > 0, em: Date())
     }
 

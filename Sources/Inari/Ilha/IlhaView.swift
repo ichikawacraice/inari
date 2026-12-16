@@ -494,6 +494,24 @@ struct IlhaView: View {
     }
 
     /// Retomada, agenda e reuniões do calendário, depois a troca sugerida, depois lembretes, depois a caixa por arquivo, depois os cartões de hook, por último os do GitHub. A trava de 500 ms (`ultimaMudanca`) segue valendo na lista.
+    /// Cada bloco do "Bom dia" leva à aba dele; reuniões e PRs abrem fora (Calendário e GitHub).
+    private func irDoResumo(para destino: DestinoDoResumo) {
+        switch destino {
+        case .calendario:
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
+        case .github:
+            if let url = URL(string: "https://github.com/pulls/review-requested") { NSWorkspace.shared.open(url) }
+        case .sessoes:
+            // Sem o kit não há aba Sessões; as perguntas do Orca já estão nesta lista.
+            if modelo.sessoes.disponivel { estado.aba = .sessoes }
+        case .entregas:
+            estado.aba = .sessoes
+            modelo.sessoes.mostrarEntregues()
+        case .contas:
+            estado.aba = .contas
+        }
+    }
+
     @ViewBuilder private var avisos: some View {
         let sugestao = modelo.contas.sugestao
         let comRetomada = modelo.temCartaoDeRetomada
@@ -512,7 +530,15 @@ struct IlhaView: View {
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
         let daCaixa = modelo.cartoesDaCaixa
-        if sugestao == nil && !comRetomada && daAgenda.isEmpty && reunioes.isEmpty && rapidos.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
+        let resumo = modelo.resumoDaManha
+        if let resumo {
+            CartaoDoResumoView(
+                resumo: resumo, mudouEm: modelo.ultimaMudancaNaLista,
+                aoIr: { irDoResumo(para: $0) }, aoDispensar: { modelo.dispensarResumo() }
+            )
+            .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
+        }
+        if resumo == nil && sugestao == nil && !comRetomada && daAgenda.isEmpty && reunioes.isEmpty && rapidos.isEmpty && lembretes.isEmpty && modelo.semCartoes && modelo.github.avisos.isEmpty {
             Text(tr("Tudo seguindo", "All good")).font(.system(size: 13)).foregroundStyle(Paleta.secundario)
                 .entrada(2, aberta: aberta, reduzir: reduzirMovimento)
         }
