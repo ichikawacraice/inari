@@ -4,6 +4,8 @@ import SwiftUI
 struct ContasView: View {
     let modelo: ModeloDeContas
     var modo: ModoDaIlha = .normal
+    /// A janela de configurações é mais larga que a ilha: cabe mais do e-mail.
+    var larguraDoNome: CGFloat = 96
 
     private var medidas: MedidasDaIlha { .de(modo) }
 
@@ -50,7 +52,11 @@ struct ContasView: View {
             cartao(.codex, vazio: tr("Nenhuma conta do Codex. Entre no Codex ou adicione uma.", "No Codex account. Sign in to Codex or add one."))
             blocoDeAdicionarDoCodex
         }
+        .onAppear { modelo.telasAbertas += 1 }
         .onDisappear {
+            modelo.telasAbertas -= 1
+            // A ilha fechando não cancela o que está aberto na janela de configurações, e vice-versa.
+            guard modelo.telasAbertas == 0 else { return }
             modelo.cancelarTroca()
             modelo.cancelarPedidoDeAdicionar()
             modelo.cancelarPedidoDeAdicionarCodex()
@@ -72,7 +78,7 @@ struct ContasView: View {
             }
             ForEach(Array(doProduto.enumerated()), id: \.element.id) { indice, linha in
                 if indice > 0 { Rectangle().fill(Paleta.trilho).frame(height: 1) }
-                LinhaDeContaView(linha: linha, modelo: modelo, modo: modo, medidas: medidas)
+                LinhaDeContaView(linha: linha, modelo: modelo, modo: modo, medidas: medidas, larguraDoNome: larguraDoNome)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -172,6 +178,7 @@ private struct LinhaDeContaView: View {
     let modelo: ModeloDeContas
     let modo: ModoDaIlha
     let medidas: MedidasDaIlha
+    let larguraDoNome: CGFloat
 
     private var compacto: Bool { modo == .compacto }
 
@@ -180,15 +187,19 @@ private struct LinhaDeContaView: View {
             Grid(alignment: .center, horizontalSpacing: 12) {
                 GridRow {
                     Button { modelo.editarNome(linha.id) } label: {
-                        Text(linha.nome)
-                            .font(.system(size: 13, weight: linha.ativa ? .bold : .semibold))
-                            .foregroundStyle(linha.semLeitura ? Paleta.laranja : Paleta.texto)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                        HStack(spacing: 4) {
+                            Text(linha.nome)
+                                .font(.system(size: 13, weight: linha.ativa ? .bold : .semibold))
+                                .foregroundStyle(linha.semLeitura ? Paleta.laranja : Paleta.texto)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Image(systemName: "pencil").font(.system(size: 10)).foregroundStyle(Paleta.secundario)
+                        }
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(modelo.ocupado)
-                    .help(tr("Dar nome", "Rename"))
+                    .help(linha.ativa ? tr("Dar nome", "Rename") : tr("Dar nome ou remover", "Rename or remove"))
                     .contextMenu {
                         Button(tr("Dar nome", "Rename")) { modelo.editarNome(linha.id) }.disabled(modelo.ocupado)
                         if !linha.ativa {
@@ -197,7 +208,7 @@ private struct LinhaDeContaView: View {
                     }
                     .accessibilityLabel(tr("Dar nome à conta \(linha.nome)", "Rename account \(linha.nome)"))
                     .gridColumnAlignment(.leading)
-                    .frame(width: 82, alignment: .leading)
+                    .frame(width: larguraDoNome, alignment: .leading)
                     barra(
                         rotulo: compacto ? "5 h" : "5 h · \(linha.renovaCincoHoras ?? "—")",
                         uso: linha.usoCincoHoras,

@@ -64,8 +64,9 @@ final class ModeloDasReunioes {
         guard ligado else { return }
         if AcessoAoCalendario.atual == .naoPedido {
             // Pela versão com callback: a `async` manda a loja (não `Sendable`) para fora do MainActor.
+            // `@Sendable`: o EventKit responde fora da thread principal; sem isso o app fecha ao permitir.
             await withCheckedContinuation { (fim: CheckedContinuation<Void, Never>) in
-                loja.requestFullAccessToEvents { _, _ in fim.resume() }
+                loja.requestFullAccessToEvents { @Sendable _, _ in fim.resume() }
             }
         }
         acesso = AcessoAoCalendario.atual

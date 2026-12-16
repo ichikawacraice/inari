@@ -10,6 +10,7 @@ extension SecaoDeConfiguracao {
 
 private struct SecaoGeralView: View {
     @Bindable var modelo: ModeloDoApp
+    @State private var permissoes = PermissoesDoSistema()
 
     var body: some View {
         Form {
@@ -37,6 +38,19 @@ private struct SecaoGeralView: View {
                     "Com a ilha aberta pelo atalho ou por clique, Enter faz a ação principal do primeiro cartão e Esc a recusa.",
                     "With the island opened by the shortcut or a click, Enter runs the first card's main action and Esc declines it."))
             }
+            Section {
+                LabeledContent(tr("Notificações do macOS", "macOS notifications")) {
+                    switch permissoes.notificacoes {
+                    case .permitida: Text(tr("Permitidas", "Allowed")).foregroundStyle(.secondary)
+                    case .naoPedida:
+                        Button(tr("Permitir notificações", "Allow notifications")) { Task { await permissoes.pedirNotificacoes() } }
+                            .disabled(!permissoes.notificacoesDisponiveis)
+                    case .negada:
+                        Button(tr("Abrir Ajustes do Sistema", "Open System Settings")) { permissoes.abrirAjustesDeNotificacoes() }
+                    }
+                }
+            }
+            .task { await permissoes.reler() }
             Section {
                 LabeledContent(tr("Botões do app do Claude", "Claude app buttons")) {
                     if modelo.apertaNoClaude {

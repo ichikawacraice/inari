@@ -76,8 +76,17 @@ private struct SecaoConexoesView: View {
                 Text(tr("A música tocando aparece na ilha e a raposinha dança.", "Now playing shows in the island and the little fox dances."))
             }
             Section {
-                Cabecalho(nome: nome(.calendario), detectada: nil, instala: tr("nada", "nothing"))
-                Text(estadoDoCalendario).font(.callout).foregroundStyle(.secondary)
+                // Ligar pede o acesso ao Calendário (`ModeloDasReunioes.ligar`).
+                Toggle(isOn: $modelo.ajustes.reunioes) {
+                    Cabecalho(nome: nome(.calendario), detectada: nil, instala: tr("nada", "nothing"))
+                }
+                if modelo.ajustes.reunioes && modelo.reunioes.acesso == .negado {
+                    CalendarioNegadoView()
+                } else {
+                    Text(estadoDoCalendario).font(.callout).foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text(tr("Um cartão 10 e 1 min antes de cada reunião. Os calendários que avisam se escolhem na seção Reuniões.", "A card 10 and 1 min before each meeting. Choose which calendars alert you in the Meetings section."))
             }
         }
         .formStyle(.grouped)
@@ -91,6 +100,7 @@ private struct SecaoConexoesView: View {
     }
 
     private func reler() {
+        modelo.reunioes.relerAcesso()
         detectadas = .lerDoMac()
         hooksDoClaude = InstaladorDeHooks.temHooksDoInari(try? Data(contentsOf: Caminhos.ajustesDoClaude))
         hooksDoCodex = InstaladorDeHooks.temHooksDoInari(try? Data(contentsOf: PastaDoCodex.hooks))
@@ -121,17 +131,11 @@ private struct SecaoConexoesView: View {
         }
     }
 
-    /// Só o estado; ligar, pedir acesso e escolher calendários fica na seção Reuniões.
     private var estadoDoCalendario: String {
-        let ligado = modelo.ajustes.reunioes
-            ? tr("Avisos de reunião ligados (seção Reuniões).", "Meeting alerts on (Meetings section).")
-            : tr("Avisos de reunião desligados; ligue na seção Reuniões.", "Meeting alerts off; turn them on in the Meetings section.")
-        let acesso = switch modelo.reunioes.acesso {
-        case .permitido: tr("Acesso ao Calendário permitido.", "Calendar access allowed.")
-        case .naoPedido: tr("O Inari ainda não pediu acesso ao Calendário.", "Inari has not asked for Calendar access yet.")
-        case .negado: tr("Acesso ao Calendário negado.", "Calendar access denied.")
-        }
-        return ligado + " " + acesso
+        guard modelo.ajustes.reunioes else { return tr("Desligado.", "Off.") }
+        return modelo.reunioes.acesso == .permitido
+            ? tr("Acesso ao Calendário permitido.", "Calendar access allowed.")
+            : tr("Esperando você permitir o acesso ao Calendário.", "Waiting for you to allow Calendar access.")
     }
 }
 

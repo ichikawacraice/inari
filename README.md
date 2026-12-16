@@ -111,7 +111,7 @@ The fox is not decoration: its face tells you what your sessions are up to befor
 - **No Inari server.** The hook (`inari-hook`) talks to the app over a local socket. Inari only reaches services you already use, with your own logins: Anthropic's API to read your Claude quota, OpenAI's for the Codex quota, and GitHub through `gh`.
 - **Your settings are backed up.** Installing or removing hooks touches only Inari's entries in `~/.claude/settings.json`, and makes a backup first.
 - **Accessibility is optional.** It is used only to press **Create session**, **Do it here** and **Discard** in the Claude app from a suggested-session card (asked once, or in **Settings** → **General**). This needs the Claude app in Portuguese, since Inari finds those buttons by their Portuguese labels. Without it, the card just opens the session.
-- **Calendar is optional.** Inari asks for it only when you turn on **Meetings** (in **Settings** or the first-run guide). Events are read on your Mac and never leave it. If you declined before, the setting explains it and opens System Settings › Privacy & Security › Calendars.
+- **Calendar is optional.** Inari asks for it only when you turn on **Meetings** (in **Settings** → **Connections** or **Meetings**, or in the first-run guide). Events are read on your Mac and never leave it. If you declined before, the setting explains it and opens System Settings › Privacy & Security › Calendars.
 - **Cards live only in memory:** restarting the app clears them.
 - **Accounts you remove** leave the list, but their login is kept in a `removidas/` folder next to the others, so nothing is deleted.
 
@@ -195,7 +195,7 @@ The `~/.claude/settings.json.bak-inari-*` backups stay; delete them whenever you
 <summary><b>Settings</b></summary>
 
 
-A separate window (gear on the island → **All settings**) with a sidebar: **General** (language, open at login, sound, shortcut, quit), **Connections** (Orca, Claude Code and Codex hooks, ichikawa-plugins, GitHub, Music, Calendar), **Island**, **Reminders**, **Meetings** and **Accounts**.
+A separate window (gear on the island → **All settings**) with a sidebar: **General** (language, open at login, sound, shortcut, quit), **Connections** (Orca, Claude Code and Codex hooks, ichikawa-plugins, GitHub, Music, Calendar), **Island**, **Reminders**, **Meetings** and **Accounts** (add, rename, remove and switch accounts, same panel as the island).
 
 To add a section: create `Sources/Inari/Configuracoes/Secao<Name>.swift` with an `extension SecaoDeConfiguracao { static let … }` and add it to the list in `Configuracoes/Catalogo.swift`. `ordem` (order) sets the position (Geral 10, Conexões 15, Ilha 20, Lembretes 30, Reuniões 35, Contas 40).
 

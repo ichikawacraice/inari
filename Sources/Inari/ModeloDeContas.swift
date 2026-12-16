@@ -7,6 +7,8 @@ import Synchronization
 @MainActor @Observable
 final class ModeloDeContas {
     private(set) var linhas: [LinhaDeConta] = []
+    /// Quantas `ContasView` estão na tela (ilha e janela de configurações): só a última a sair cancela os pedidos.
+    @ObservationIgnored var telasAbertas = 0
     /// Quando as linhas foram montadas: o "agora" da idade da leitura na pílula.
     private(set) var montadasEm = Date()
     private(set) var estadoDaChave: EstadoDaChave = .sem
